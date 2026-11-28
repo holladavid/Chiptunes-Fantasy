@@ -39,6 +39,7 @@ function parseSid(bytes) {
     if (initAddress === 0) initAddress = loadAddress;
     return {
         isSidFile: true,
+        isRsid: magic === 'RSID',
         c64Code: bytes.slice(start),
         loadAddress,
         initAddress,

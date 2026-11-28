@@ -89,6 +89,7 @@ export async function loadSidFile(url) {
 
     return {
         isSidFile: true,
+        isRsid: magic === 'RSID',
         c64Code: c64Code, 
         loadAddress: loadAddress,
         initAddress: initAddress,

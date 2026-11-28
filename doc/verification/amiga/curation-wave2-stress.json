@@ -1,0 +1,177 @@
+{
+  "format": "chiptunes-fantasy-amiga-wave2-stress-v1",
+  "referenceStatus": "Offline production-worklet regression before master DSP; no hardware/UADE or browser-clipping claim.",
+  "sampleRate": 48000,
+  "workletSha256": "e7b793159453098497ca85965b36cdc91acd19f5eb21a7a16753e4bc66518c54",
+  "playlistSha256": "5e1e21f598293ea4a6ed9d342846fc278d430313feaf89b350f987a513846b6f",
+  "condomCorruption": {
+    "path": "demoscene/condom-corruption.mod",
+    "tuneSha256": "f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14",
+    "channels": 4,
+    "seconds": 210,
+    "trackerTicks": 11289,
+    "visitedOrders": 45,
+    "visitedRows": 64,
+    "observedSpeeds": [
+      3,
+      6
+    ],
+    "observedTempos": [
+      133,
+      140,
+      144,
+      148,
+      156,
+      160,
+      164,
+      168,
+      172,
+      176,
+      184
+    ],
+    "finalTransport": {
+      "order": 2,
+      "row": 53,
+      "tick": 0,
+      "speed": 3,
+      "bpm": 133
+    },
+    "inventory": {
+      "effects": {
+        "0F": 90,
+        "0C": 944,
+        "0A": 1425,
+        "09": 286,
+        "02": 33,
+        "0E": 543,
+        "01": 11,
+        "03": 4,
+        "0D": 10,
+        "05": 27
+      },
+      "speeds": {
+        "3": 26,
+        "6": 20
+      },
+      "tempos": {
+        "133": 33,
+        "140": 1,
+        "144": 1,
+        "148": 1,
+        "156": 1,
+        "160": 1,
+        "164": 1,
+        "168": 1,
+        "172": 1,
+        "176": 1,
+        "184": 1
+      }
+    },
+    "finite": true,
+    "audible": true,
+    "taps": [
+      {
+        "id": "paula",
+        "sha256": "77c89beee0d77bea62ac6b99f76bbf4d5df487ebc2a6cf72b6d7d3c044681277",
+        "rms": 0.43331841805197374,
+        "peak": 2.015748031496063,
+        "nonFiniteSamples": 0
+      },
+      {
+        "id": "zoh",
+        "sha256": "d29ff15f40d01c22e9a96089f0387eac4807304dec61b92ac4474017070094cc",
+        "rms": 0.41851628692132875,
+        "peak": 2.015472440944882,
+        "nonFiniteSamples": 0
+      },
+      {
+        "id": "a500",
+        "sha256": "80f6db6868f78a0a6febd9e4095c6053434e5d3f3503b977dc679d69e0b96a7b",
+        "rms": 0.270031587508032,
+        "peak": 1.3943114280700684,
+        "nonFiniteSamples": 0
+      }
+    ],
+    "checks": {
+      "fourChannels": true,
+      "finite": true,
+      "audible": true,
+      "completeOrderPass": true,
+      "allPatternRows": true,
+      "proTrackerSpeeds": true,
+      "tempoRamp": true,
+      "loopContinues": true,
+      "effectCoverage": true
+    },
+    "passed": true
+  },
+  "spaceDebris": {
+    "mod": {
+      "path": "demoscene/space-debris.mod",
+      "tuneSha256": "71e1cbdc8d19fef19fdcf68021ca53e7b9e4d0cdd5266abba73dd369d70d911c",
+      "type": "MOD",
+      "channels": 4,
+      "seconds": 8,
+      "finite": true,
+      "audible": true,
+      "taps": [
+        {
+          "id": "paula",
+          "sha256": "4050c6d3b6908a70ef6e59e83f48d056af8628f8715c39f7e5b5fdc7b0a5c62f",
+          "rms": 0.24173032709886583,
+          "peak": 1.3070866141732282,
+          "nonFiniteSamples": 0
+        },
+        {
+          "id": "zoh",
+          "sha256": "b68bb10e18881ef7b9a2e703aff3c5b797c1078789776a2b5f66dd55fb834eaf",
+          "rms": 0.23389370345736007,
+          "peak": 1.2716947588582677,
+          "nonFiniteSamples": 0
+        },
+        {
+          "id": "a500",
+          "sha256": "e1154d73949cf18e52b61febf25a07fc98ad258b1c013635d45712e6af471824",
+          "rms": 0.15973296128118308,
+          "peak": 0.8772624731063843,
+          "nonFiniteSamples": 0
+        }
+      ],
+      "passed": true
+    },
+    "xm": {
+      "path": "tracker-xm/space-debris.xm",
+      "tuneSha256": "7f8131135cf77247e4cace9a60ddac8bdc0b26c7c08ae701b944fbd17b40c0b8",
+      "type": "XM",
+      "channels": 32,
+      "seconds": 8,
+      "finite": true,
+      "audible": true,
+      "taps": [
+        {
+          "id": "paula",
+          "sha256": "0ddbbf48f6728c200d9111ac91a8fabd674bfabb5df82e3a4c21c982ac363b21",
+          "rms": 0.04734655071903458,
+          "peak": 0.4051571172965167,
+          "nonFiniteSamples": 0
+        },
+        {
+          "id": "zoh",
+          "sha256": "aa65e429d417e3c38f8df653db685f9a708bf35fb366b29c324b647685a968c7",
+          "rms": 0.047290531078706025,
+          "peak": 0.4032391054554976,
+          "nonFiniteSamples": 0
+        },
+        {
+          "id": "a500",
+          "sha256": "0e67e3978bb64e4bfac8b775c4b020f984f45199783c01fcba313102e002d07a",
+          "rms": 0.030711833261770252,
+          "peak": 0.23732201755046844,
+          "nonFiniteSamples": 0
+        }
+      ],
+      "passed": true
+    }
+  },
+  "passed": true
+}

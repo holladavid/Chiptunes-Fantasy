@@ -2,7 +2,7 @@
 
 ## Umfang und Primärquellen
 
-Die recherchierte C64-Sammlung umfasst 26 unveränderte Bestandspfade und 24 Neuzugänge aus der **High Voltage SID Collection #85**, veröffentlicht am 28. Juni 2026. Die Neuzugänge gliedern sich in 20 Spielmusiken und vier Demoscene-Arbeiten. Vier Assembly-Sieger und eine eigens erzeugte SID-Emulationstestdatei ergänzen die kuratierte Wiedergabeliste; die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
+Die recherchierte C64-Sammlung umfasst nach Wave 2 **66 Einträge**: 65 Musikstücke und eine eigens erzeugte SID-Emulationstestdatei. Die neun Wave-2-Neuzugänge aus der **High Voltage SID Collection #85** gliedern sich in fünf Spielmusiken und vier Demoscene-Arbeiten. Die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
 
 Als Primärquellen dienten:
 
@@ -12,9 +12,27 @@ Als Primärquellen dienten:
 - das offizielle HVSC-Versions-API unter <https://www.hvsc.c64.org/api/v1/version/7z>,
 - die nachfolgend genannten externen Interviews und Demoscene-Datenbanken.
 
-Die Integritätsdaten, Originalpfade und Parserbefunde der 24 Neuzugänge stehen in `tracks/c64/classics/provenance.json`. Die Museumstexte verlinken ihre Quellen direkt im Eintrag.
+Die Integritätsdaten, Originalpfade und Songlängen der neun Wave-2-Neuzugänge stehen in der folgenden Tabelle. Die Museumstexte verlinken ihre Quellen direkt im Eintrag.
 
 **Rechtehinweis:** Die öffentliche Verfügbarkeit einer SID-Datei in HVSC bedeutet weder Public Domain noch eine allgemeine Nutzungs-, Weitergabe- oder kommerzielle Lizenz. Die Rechte verbleiben bei den jeweiligen Inhabern. Die Sammlung wird hier als Provenienz- und Recherchequelle dokumentiert, nicht als pauschale Lizenzfreigabe.
+
+## Wave 2: neun zusätzliche HVSC-Dateien
+
+Alle Längen stammen direkt aus `C64Music/DOCUMENTS/Songlengths.md5` der HVSC #85. Die Schlüssel in `js/content/songlengths.js` folgen der Basename-Normalisierung des SID-Parsers. Bei *International Karate* beträgt die Hauptlänge damit exakt 645 Sekunden (10:45). *Fanta in Space* wurde anhand des lokalen SID-Headers und des tatsächlichen HVSC-Pfads Alexander Rotzsch (Fanta) zugeordnet, nicht Mahoney.
+
+| Lokaler Pfad unter `tracks/c64/` | HVSC-#85-Pfad | Bytes | SHA-256 | Songlänge(n) |
+|---|---|---:|---|---|
+| `games/international-karate.sid` | [`/MUSICIANS/H/Hubbard_Rob/International_Karate.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/H/Hubbard_Rob/International_Karate.sid) | 4.734 | `4f0aabdc89fa6317b080f1ed5e7af9eae1f06d3a07bd8b768a3210b5404bd456` | 10:45 |
+| `games/mutants.sid` | [`/MUSICIANS/G/Gray_Fred/Mutants.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/G/Gray_Fred/Mutants.sid) | 3.892 | `0e06eff3e65b52c5c936bc0a58c6f3eef73d4c50af5578e7493928ef7479791b` | 4:10 · 2:20 |
+| `games/deflektor.sid` | [`/MUSICIANS/D/Daglish_Ben/Deflektor.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/D/Daglish_Ben/Deflektor.sid) | 4.081 | `606ad4cb19e29c060bb77a9b44253dee62d3d972724acb6cddf625fc2466d44d` | 2:51 |
+| `games/cybernoid.sid` | [`/MUSICIANS/T/Tel_Jeroen/Cybernoid.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/T/Tel_Jeroen/Cybernoid.sid) | 4.734 | `5f96c242e7c9c7d61d4c4c7b8c58af4bb4cfe7dedce0c37ab10f869cda2b42a1` | 6:40 · 0:12 |
+| `games/r-type.sid` | [`/MUSICIANS/H/Huelsbeck_Chris/R-Type.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/H/Huelsbeck_Chris/R-Type.sid) | 40.666 | `a03665c42e2aeb1a09bfd99b0f32089f8dc48169afd8c8ecfe26e75f70132a92` | 14 Subsongs |
+| `demoscene/the-alibi.sid` | [`/MUSICIANS/L/Laxity/Alibi.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/L/Laxity/Alibi.sid) | 3.603 | `cce2ec4711fcd64de862e71e7d5004e427cdecadbce36f5395909768fa8a221d` | 3:16 |
+| `demoscene/second-reality-part-1.sid` | [`/MUSICIANS/K/KB/2nd_Reality_part_1.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/K/KB/2nd_Reality_part_1.sid) | 3.545 | `542f3c15db6965ce658b4628f7bb7891591f1d00614b8d6d62e7a914201211d6` | 1:37 |
+| `demoscene/fanta-in-space.sid` | [`/MUSICIANS/F/Fanta/Fanta_in_Space.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/F/Fanta/Fanta_in_Space.sid) | 51.325 | `7ce529688dfee0fdac9bd8cd22161d740706a80aaba1d8a6b4f252c07c04698b` | 2:56 |
+| `demoscene/a-mind-is-born.sid` | [`/MUSICIANS/L/Lft/A_Mind_Is_Born.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/L/Lft/A_Mind_Is_Born.sid) | 380 | `6d411c5f011d9a0578b8da03d6754eb13a0f1211a42c7b6d0984e2b9dd05ced4` | 2:16.527 |
+
+Bei *R-Type* lautet die vollständige HVSC-Längenliste in Sekunden: `131, 36, 26, 54, 36, 62, 31, 20, 41, 31, 36, 19, 6, 8`. *A Mind Is Born* verwendet den exakten Datenbankeintrag `136,527` Sekunden; die 256 Bytes des ursprünglichen Intros und die 380 Bytes des HVSC-SID-Containers werden im Museumstext bewusst unterschieden.
 
 ## Auswahl der 24 Neuzugänge
 

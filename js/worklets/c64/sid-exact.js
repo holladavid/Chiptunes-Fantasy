@@ -81,6 +81,7 @@ class SIDProcessor extends AudioWorkletProcessor {
                 this.initAddress = msg.initAddress;
                 this.playAddress = msg.playAddress;
                 this.songSpeedFlags = msg.speed;
+                this.isRsid = !!msg.isRsid;
 
                 this.sid = new SIDChip();
                 this.sid.useJfetSaturation = true;
@@ -111,7 +112,7 @@ class SIDProcessor extends AudioWorkletProcessor {
 
     runSubsongInit(songIndex, maxFrames) {
         songIndex &= 0xFF;
-        this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress);
+        this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress, this.isRsid);
 
         this.cpu.a = songIndex;
         this.cpu.x = songIndex;

@@ -1,4 +1,4 @@
-// Real Chromium acceptance of C64 folder navigation, museum rendering and production playback.
+// Real Chromium acceptance of the current 66-track C64 UI and production playback.
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/usr/bin/chromium \
 //     node tools/c64-browser-acceptance.mjs --report doc/verification/c64/curation-browser.json
 import { createHash } from 'node:crypto';
@@ -23,7 +23,7 @@ for (let index = 2; index < process.argv.length; index += 2) {
     if (!key?.startsWith('--') || index + 1 >= process.argv.length) throw new Error(`Ungültiges Argument: ${key}`);
     args.set(key.slice(2), process.argv[index + 1]);
 }
-const playMilliseconds = Number(args.get('milliseconds') || 1400);
+const playMilliseconds = Number(args.get('milliseconds') || 1800);
 if (!Number.isFinite(playMilliseconds) || playMilliseconds < 500) throw new RangeError('--milliseconds must be at least 500');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const sourceHash = relative => sha256(readFileSync(path.join(root, relative)));
@@ -62,17 +62,26 @@ const devices = [
     { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 ];
 const representatives = [
-    { path: 'classics/games/ocean-loader-2.sid', text: 'Ocean Loader 2', museum: 'OCEAN LOADER 2', format: 'PSID v2' },
-    { path: 'classics/demoscene/comaland-100-end.sid', text: 'Comaland 100% – End', museum: 'COMALAND 100%', format: 'RSID v2' },
-    { path: 'Commando.sid', text: 'Commando', museum: 'ROB HUBBARD — COMMANDO', format: 'PSID v2' }
+    { path: 'games/ocean-loader-2.sid', query: 'Ocean Loader 2', text: 'Ocean Loader 2', museum: 'OCEAN LOADER 2' },
+    { path: 'demoscene/comaland-100-facetime.sid', query: 'Comaland 100% – FaceTime', text: 'Comaland 100% – FaceTime', museum: 'COMALAND 100%' },
+    { path: 'games/commando.sid', query: 'games/commando.sid', text: 'Commando', museum: 'ROB HUBBARD — COMMANDO' },
+    { path: 'demoscene/fanta-in-space.sid', query: 'Fanta in Space', text: 'Fanta in Space', museum: 'FANTA — FANTA IN SPACE' },
+    { path: 'demoscene/a-mind-is-born.sid', query: 'A Mind Is Born', text: 'A Mind Is Born', museum: 'LINUS ÅKESSON' }
 ];
 const runs = [];
+
+async function selectTrack(page, representative) {
+    await page.locator('#track-search').fill(representative.query);
+    const item = page.locator(`#tracklist li[title$=" · ${representative.path}"]`);
+    await item.waitFor({ state: 'visible', timeout: 30000 });
+    await item.click();
+}
 
 async function readPlayback(page, representative) {
     await page.locator('#info-text h3', { hasText: representative.museum }).waitFor({ state: 'attached', timeout: 30000 });
     await page.waitForTimeout(playMilliseconds);
     return page.evaluate(async expected => {
-        const { getAudioContext, getAnalyserNode } = await import('/js/audio/audio-controller.js');
+        const { getAudioContext, getAnalyserNode, getSidNode } = await import('/js/audio/audio-controller.js');
         const analyser = getAnalyserNode();
         const samples = new Float32Array(analyser.fftSize);
         analyser.getFloatTimeDomainData(samples);
@@ -87,6 +96,7 @@ async function readPlayback(page, representative) {
             path: expected.path,
             contextState: getAudioContext().state,
             sampleRate: getAudioContext().sampleRate,
+            workletConnected: Boolean(getSidNode()),
             core: document.getElementById('core-selector').selectedOptions[0].textContent,
             activeTrack: document.querySelector('#tracklist .active-track')?.textContent || null,
             museum: document.querySelector('#info-text h3')?.textContent || null,
@@ -109,7 +119,7 @@ function validatePlayback(result, representative) {
     result.activeTrackMatches = result.activeTrack?.includes(representative.text) || false;
     result.passed = result.finiteOutput && result.audible && result.masterPeakWithinCeiling &&
         result.contextRunning && result.museumMatches && result.activeTrackMatches && result.safeSourceLinks &&
-        result.core.includes('MOS 6581');
+        result.workletConnected && result.core.includes('MOS 6581');
     return result;
 }
 
@@ -129,56 +139,39 @@ try {
 
         await page.goto(origin);
         await page.click('#boot-screen');
-        await page.locator('#tracklist .tracklist-folder', { hasText: 'classics' }).waitFor({ timeout: 30000 });
+        await page.locator('#tracklist .tracklist-folder').first().waitFor({ timeout: 30000 });
         const rootTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
         const rootFolders = await page.locator('#tracklist .tracklist-folder').allTextContents();
-        if (rootTracks !== 26 || rootFolders.length !== 1 || !rootFolders[0].includes('classics')) {
-            throw new Error(`${device.name}: unerwartete C64-Wurzelansicht`);
+        const expectedFolders = ['[DIR] games/', '[DIR] musicdisks/', '[DIR] demoscene/', '[DIR] tests/'];
+        if (rootTracks !== 0 || JSON.stringify(rootFolders) !== JSON.stringify(expectedFolders)) {
+            throw new Error(`${device.name}: unerwartete C64-Wurzelansicht ${JSON.stringify(rootFolders)}`);
         }
 
-        await page.locator('#tracklist .tracklist-folder', { hasText: 'classics' }).click();
-        const classicGroups = await page.locator('#tracklist .tracklist-folder').allTextContents();
-        if (classicGroups.length !== 2 || !classicGroups[0].includes('games') || !classicGroups[1].includes('demoscene')) {
-            throw new Error(`${device.name}: Klassikergruppen fehlen`);
-        }
         await page.locator('#tracklist .tracklist-folder', { hasText: 'games' }).click();
         const gameTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
-        if (gameTracks !== 20) throw new Error(`${device.name}: ${gameTracks} statt 20 Spielklassiker`);
-
-        const tracks = [];
-        await page.locator('#tracklist li', { hasText: representatives[0].text }).click();
-        const ocean = validatePlayback(await readPlayback(page, representatives[0]), representatives[0]);
-        tracks.push(ocean);
-        console.log(`UI ${device.name} ${representatives[0].path}: ${ocean.passed ? 'PASS' : 'FAIL'} RMS=${ocean.output.rms}`);
-        const screenshot = `doc/verification/c64/curation-${device.name}.png`;
-        await page.evaluate(() => {
-            const panel = document.getElementById('info-text');
-            const heading = panel.querySelector('h3');
-            panel.scrollTop += heading.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
-        });
-        await page.screenshot({ path: path.join(root, screenshot), fullPage: true });
-
+        if (gameTracks !== 50) throw new Error(`${device.name}: ${gameTracks} statt 50 Spieletitel`);
         await page.locator('#tracklist .tracklist-navigation').click();
         await page.locator('#tracklist .tracklist-folder', { hasText: 'demoscene' }).click();
-        const demoTrackItems = page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)');
-        const demoTracks = await demoTrackItems.count();
-        if (demoTracks !== 4) throw new Error(`${device.name}: ${demoTracks} statt vier Demoklassiker`);
-        const demoTitles = await demoTrackItems.allTextContents();
-        const expectedDemoTitles = ['Coma Light 13 – Tune 1', 'Edge of Disgrace', 'Radio Napalm', 'Comaland 100% – End'];
-        if (JSON.stringify(demoTitles) !== JSON.stringify(expectedDemoTitles)) {
-            throw new Error(`${device.name}: falsche Demo-Titel ${JSON.stringify(demoTitles)}`);
-        }
-        await page.locator('#tracklist li', { hasText: representatives[1].text }).click();
-        const comaland = validatePlayback(await readPlayback(page, representatives[1]), representatives[1]);
-        tracks.push(comaland);
-        console.log(`UI ${device.name} ${representatives[1].path}: ${comaland.passed ? 'PASS' : 'FAIL'} RMS=${comaland.output.rms}`);
+        const demoTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
+        if (demoTracks !== 13) throw new Error(`${device.name}: ${demoTracks} statt 13 Demoszene-Titel`);
+        await page.locator('#tracklist .tracklist-navigation').click();
 
-        await page.locator('#tracklist .tracklist-navigation').click();
-        await page.locator('#tracklist .tracklist-navigation').click();
-        await page.locator('#tracklist li').filter({ hasText: /^Commando$/ }).click();
-        const commando = validatePlayback(await readPlayback(page, representatives[2]), representatives[2]);
-        tracks.push(commando);
-        console.log(`UI ${device.name} ${representatives[2].path}: ${commando.passed ? 'PASS' : 'FAIL'} RMS=${commando.output.rms}`);
+        const tracks = [];
+        for (const representative of representatives) {
+            await selectTrack(page, representative);
+            const result = validatePlayback(await readPlayback(page, representative), representative);
+            tracks.push(result);
+            console.log(`UI ${device.name} ${representative.path}: ${result.passed ? 'PASS' : 'FAIL'} RMS=${result.output.rms}`);
+            if (representative.path === 'demoscene/fanta-in-space.sid') {
+                const screenshot = `doc/verification/c64/curation-${device.name}.png`;
+                await page.evaluate(() => {
+                    const panel = document.getElementById('info-text');
+                    const heading = panel.querySelector('h3');
+                    panel.scrollTop += heading.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
+                });
+                await page.screenshot({ path: path.join(root, screenshot), fullPage: true });
+            }
+        }
 
         const layout = await page.evaluate(() => ({
             viewportWidth: window.innerWidth,
@@ -186,9 +179,10 @@ try {
             museumVisible: Boolean(document.getElementById('info-text')?.offsetParent)
         }));
         runs.push({
-            device: device.name, rootTracks, rootFolders, classicGroups, gameTracks, demoTracks,
-            screenshot, layout, tracks, errors,
-            passed: tracks.every(track => track.passed) && errors.length === 0 && layout.museumVisible
+            device: device.name, rootTracks, rootFolders, gameTracks, demoTracks,
+            screenshot: `doc/verification/c64/curation-${device.name}.png`, layout, tracks, errors,
+            passed: tracks.every(track => track.passed) && errors.length === 0 && layout.museumVisible &&
+                layout.documentWidth <= layout.viewportWidth
         });
         await context.close();
     }
@@ -198,12 +192,14 @@ try {
 }
 
 const report = {
-    format: 'chiptunes-fantasy-c64-curation-browser-v1',
+    format: 'chiptunes-fantasy-c64-curation-browser-v2',
     referenceStatus: 'Real headless Chromium production UI and playback; no physical-device or underrun-proof claim.',
     browser: browser.version(),
     chromiumPath: process.env.CHROMIUM_PATH || 'Playwright default',
     playMilliseconds,
     appSha256: sourceHash('js/app.js'),
+    workletSha256: sourceHash('js/worklets/c64/sid-exact.js'),
+    cpuSha256: sourceHash('js/worklets/lib/cpu6502.js'),
     playlistSha256: sourceHash('tracks/c64/playlist.js'),
     museumSha256: sourceHash('tracks/c64/museum.js'),
     songlengthsSha256: sourceHash('js/content/songlengths.js'),

@@ -102,9 +102,12 @@ export class CPU6502 {
         this.hasPendingIcrRead = false;
         this.pendingIcrReadAddr = 0;
         this.pendingIcrReadTarget = 0;
+
+        // BRK chooses its vector while pushing PCL, not at opcode fetch.
+        this.brkVectorPending = false;
     }
 
-    reset(loadAddr, prgCode, initAddr = 0, playAddr = 0) {
+    reset(loadAddr, prgCode, initAddr = 0, playAddr = 0, rsid = false) {
         this.ram.fill(0);
         this.kernalRom.fill(0);
         
@@ -136,6 +139,7 @@ export class CPU6502 {
         this.hasPendingIcrRead = false;
         this.pendingIcrReadAddr = 0;
         this.pendingIcrReadTarget = 0;
+        this.brkVectorPending = false;
 
         for (let i = 0; i < prgCode.length; i++) {
             this.ram[loadAddr + i] = prgCode[i];
@@ -207,7 +211,8 @@ export class CPU6502 {
         this.ram[0x0318] = defaultNmi & 0xFF; this.ram[0x0319] = (defaultNmi >> 8) & 0xFF; 
 
         this.kernalRom[0x1FFE] = 0x48; this.kernalRom[0x1FFF] = 0xFF; 
-        this.kernalRom[0x1FFA] = 0x60; this.kernalRom[0x1FFB] = 0xFF; 
+        this.kernalRom[0x1FFA] = 0x60; this.kernalRom[0x1FFB] = 0xFF;
+        this.kernalRom[0x1FFC] = 0xE2; this.kernalRom[0x1FFD] = 0xFC;
 
         const irqEntry = [0x48, 0x8A, 0x48, 0x98, 0x48, 0xBA, 0xBD, 0x04, 0x01, 0x29, 0x10, 0xF0, 0x03, 0x6C, 0x16, 0x03, 0x6C, 0x14, 0x03];
         for (let i = 0; i < irqEntry.length; i++) {
@@ -227,9 +232,10 @@ export class CPU6502 {
         this.rasterCycles = 0;
         this.rasterIrqTarget = 0;
         
-        this.cia1TimerA = 19705; this.cia1TimerALatch = 19705;
+        const cia1ResetLatch = rsid ? 0x4025 : 19705;
+        this.cia1TimerA = cia1ResetLatch; this.cia1TimerALatch = cia1ResetLatch;
         this.cia1CtrlA = 0x01;
-        this.cia1Icr = 0; this.cia1IrqMask = 0x00;
+        this.cia1Icr = 0; this.cia1IrqMask = rsid ? 0x01 : 0x00;
         this.cia1InterruptActive = false;
         this.cia1InterruptDelay = 0;
         this.cia1TimerAUnderflowed = false;
@@ -608,7 +614,9 @@ export class CPU6502 {
             this.cia1InterruptDelay = 0;
         }
         if (cia2Condition && !this.cia2InterruptActive && this.cia2InterruptDelay === 0) {
-            this.cia2InterruptDelay = 1;
+            // Event scheduling observes the 6526 NMI after the complete
+            // following Phi2 cycle; the CPU samples it on the next boundary.
+            this.cia2InterruptDelay = 2;
         } else if (!cia2Condition && !this.cia2InterruptActive) {
             this.cia2InterruptDelay = 0;
         }
@@ -663,6 +671,7 @@ export class CPU6502 {
     }
 
     beginInstruction() {
+        this.brkVectorPending = false;
         this.pollInterrupts();
         const cyclesRemaining = this.step() - 1;
         this.commitWritesForCycle(cyclesRemaining);
@@ -670,6 +679,19 @@ export class CPU6502 {
     }
 
     advanceCycle(cyclesRemaining) {
+        // On a real NMOS 6510, BRK's fourth cycle (PCL push) is the
+        // interrupt-vector decision point. A latched NMI hijacks BRK here;
+        // consuming it also prevents a second NMI after the sequence.
+        if (this.brkVectorPending && cyclesRemaining === 4) {
+            const vector = this.nmiPending ? 0xFFFA : 0xFFFE;
+            if (this.nmiPending) {
+                this.nmiPending = false;
+                this.nmiAccepted = false;
+            }
+            this.pc = this.read(vector) | (this.read(vector + 1) << 8);
+            this.brkVectorPending = false;
+        }
+
         const nextRemaining = cyclesRemaining - 1;
         this.commitWritesForCycle(nextRemaining);
         return nextRemaining;
@@ -939,7 +961,8 @@ export class CPU6502 {
                 this.push(this.pc >> 8);
                 this.push(this.pc & 0xFF);
                 this.push(this.p | 0x10); 
-                this.p |= 0x04; 
+                this.p |= 0x04;
+                this.brkVectorPending = true;
                 this.pc = this.read(0xFFFE) | (this.read(0xFFFF) << 8);
                 cycles = 7;
             } break;
@@ -1062,6 +1085,7 @@ export class CPU6502 {
             case 0xDE: { let a = this.absX(); let oldV = this.read(a); let v = (oldV - 1) & 0xFF; this.setNZ(v); this.stageRmwWrite(a, oldV, v); cycles = 7; } break;
 
             case 0xA7: { let val = this.read(this.zp()); this.a = val; this.x = val; this.setNZ(val); cycles = 3; } break;
+            case 0xAB: { let val = this.read(this.pc++); this.a = val; this.x = val; this.setNZ(val); cycles = 2; } break;
             case 0xB7: { let val = this.read(this.zpY()); this.a = val; this.x = val; this.setNZ(val); cycles = 4; } break;
             case 0xAF: { let val = this.read(this.abs()); this.a = val; this.x = val; this.setNZ(val); cycles = 4; } break;
             case 0xBF: { 

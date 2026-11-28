@@ -1,4 +1,4 @@
-// Separate acceptance for the curated 73-track Amiga library.
+// Separate acceptance for the curated 83-track Amiga library.
 //   node tools/amiga-library-acceptance.mjs --seconds 2 \
 //     --report doc/verification/amiga/curation-library-corpus.json
 // Regression measurements only; no hardware/UADE truth or browser-dropout claim.
@@ -71,7 +71,7 @@ const report = {
     workletSha256: sourceHash('js/worklets/amiga/paula-exact.js'),
     playlistSha256: sourceHash('tracks/amiga/playlist.js'),
     museumSha256: sourceHash('tracks/amiga/museum.js'),
-    provenanceSha256: sourceHash('tracks/amiga/classics/provenance.json'),
+    sourceDocumentationSha256: sourceHash('doc/museum/amiga-track-sources.md'),
     corpus: {
         seconds,
         sampleRate: 48000,
@@ -99,7 +99,7 @@ const report = {
         note: 'This is not a browser underrun or device-specific performance proof.'
     }
 };
-report.passed = tracks.length === 73 && tracks.every(track => track.passed) &&
+report.passed = tracks.length === amigaPlaylist.length && tracks.every(track => track.passed) &&
     report.performance.withinOfflineRealTimeBudget;
 
 const filename = path.resolve(AMIGA_HARNESS_ROOT, args.get('report') || 'doc/verification/amiga/curation-library-corpus.json');

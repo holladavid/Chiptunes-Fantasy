@@ -1,4 +1,4 @@
-// Separate acceptance for the curated 55-track C64 library.
+// Separate acceptance for the curated 66-track C64 library.
 //   node tools/c64-library-acceptance.mjs --seconds 3 \
 //     --report doc/verification/c64/curation-library-corpus.json
 // Production-worklet regression measurements; no hardware-reference or browser-dropout claim.
@@ -51,7 +51,7 @@ function parseSid(relative, filename) {
     const key = filename.split('/').pop().toLowerCase().replace('.sid', '').replace(/[\s_-]/g, '');
     // The documented 2024 rip has no HVSC #85 length yet; mirror the parser's fallback.
     const lengths = SID_SLDB[key]?.lengths ||
-        (filename === 'assembly/transcend-the-game.sid' ? [180] : undefined);
+        (filename === 'demoscene/transcend-the-game.sid' ? [180] : undefined);
     if (!lengths || lengths.length !== songs) throw new Error(`${relative}: invalid curated song lengths`);
     const selectedLength = lengths[startSong > 0 ? startSong - 1 : 0];
     return {
@@ -59,6 +59,7 @@ function parseSid(relative, filename) {
         format: `${magic} v${view.getUint16(4, false)}`,
         track: {
             isSidFile: true,
+            isRsid: magic === 'RSID',
             c64Code: bytes.subarray(start),
             loadAddress,
             initAddress,
@@ -199,8 +200,7 @@ const report = {
     workletSha256: sourceHash('js/worklets/c64/sid-exact.js'),
     playlistSha256: sourceHash('tracks/c64/playlist.js'),
     museumSha256: sourceHash('tracks/c64/museum.js'),
-    provenanceSha256: sourceHash('tracks/c64/classics/provenance.json'),
-    assemblyProvenanceSha256: sourceHash('tracks/c64/assembly/provenance.json'),
+    sourceDocumentationSha256: sourceHash('doc/museum/c64-track-sources.md'),
     songlengthsSha256: sourceHash('js/content/songlengths.js'),
     corpus: {
         seconds,

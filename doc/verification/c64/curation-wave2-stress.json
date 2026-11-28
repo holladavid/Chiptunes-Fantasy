@@ -1,0 +1,89 @@
+{
+  "format": "chiptunes-fantasy-c64-wave2-stress-v1",
+  "referenceStatus": "Production-worklet regression measurements; no hardware-reference or browser-dropout claim.",
+  "sampleRate": 48000,
+  "calibrationRandomValue": 0.5,
+  "workletSha256": "4954dd61913edb12383dbe84b1bc0dd8b9daf03573fc7a5fe7b31ea277533431",
+  "cpuSha256": "a6158b6e7b167eb03271b6e763c1fc855542c6e5742828dc5d09886667a19d88",
+  "tracks": [
+    {
+      "path": "demoscene/fanta-in-space.sid",
+      "tuneSha256": "7ce529688dfee0fdac9bd8cd22161d740706a80aaba1d8a6b4f252c07c04698b",
+      "seconds": 12,
+      "frames": 576000,
+      "rms": 0.01981615127411892,
+      "peak": 0.35166534781455994,
+      "nonFinite": 0,
+      "irqCount": 0,
+      "nmiCount": 93800,
+      "registerWrites": 381907,
+      "d418Writes": 731,
+      "d418Histogram": {
+        "15": 679,
+        "31": 52
+      },
+      "distinctPitches": 87,
+      "pitchEventSha256": "29cd435e036bd50138ea4e9c042f330dda236a6d58d0c030484701ddf03edad4",
+      "finalPc": 74,
+      "finalGlobalBar": 0,
+      "endJump": null,
+      "afterEnd": null,
+      "checks": {
+        "finite": true,
+        "audible": true,
+        "sustainedNmiActivity": true,
+        "sustainedSidActivity": true,
+        "digitalVolumeActivity": true
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/a-mind-is-born.sid",
+      "tuneSha256": "6d411c5f011d9a0578b8da03d6754eb13a0f1211a42c7b6d0984e2b9dd05ced4",
+      "seconds": 142,
+      "frames": 6816000,
+      "rms": 0.211721784533272,
+      "peak": 0.9693552255630493,
+      "nonFinite": 0,
+      "irqCount": 8177,
+      "nmiCount": 0,
+      "registerWrites": 204777,
+      "d418Writes": 8177,
+      "d418Histogram": {
+        "31": 8048,
+        "64": 1,
+        "109": 128
+      },
+      "distinctPitches": 1058,
+      "pitchEventSha256": "7be7cfdcd80bcaae1feec9ceb75cda39138c4a5e2de1bd44a7b7fae88eff6606",
+      "finalPc": 72,
+      "finalGlobalBar": 64,
+      "endJump": {
+        "seconds": 136.288,
+        "opcode": 76,
+        "target": 72,
+        "irqCount": 8177,
+        "globalBar": 64,
+        "registerWrites": 204777
+      },
+      "afterEnd": {
+        "seconds": 5.712,
+        "rms": 0.00978407931679114,
+        "peak": 0.43196332454681396,
+        "irqCount": 0,
+        "registerWrites": 0
+      },
+      "checks": {
+        "finite": true,
+        "audible": true,
+        "allIrqBarsCompleted": true,
+        "evolvingMelody": true,
+        "sidechainDucking": true,
+        "deliberateTerminalLoop": true,
+        "silentTuneStateAfterEnd": true
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

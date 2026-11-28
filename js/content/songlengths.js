@@ -24,12 +24,14 @@ export const SID_SLDB = {
     "comicbakery": { lengths: [189, 34, 50, 3, 3, 12, 1, 1, 2, 8, 1, 1, 3, 1] },
     // games/miami-vice.sid — HVSC #85 MD5 match
     "miamivice": { lengths: [689.503, 130.237] },
-    // games/rambo-first-blood-part-ii.sid — bei Update auf HVSC-#85-Binary um Subsong 24 ergänzen
-    "rambofirstbloodpartii": { lengths: [215.745, 215.745, 189.369, 2.021, 118.745, 10.341, 5.671, 15.806, 12.295, 9.164, 168.103, 0.784, 0.685, 0.665, 2.58, 0.226, 0.425, 1.882, 0.366, 0.186, 16.425, 5.632, 61.766, 0.625] },
+    // games/rambo-first-blood-part-ii.sid — lokaler 23-Subsong-Rip: erste 23 HVSC-#85-Längen
+    "rambofirstbloodpartii": { lengths: [215.745, 215.745, 189.369, 2.021, 118.745, 10.341, 5.671, 15.806, 12.295, 9.164, 168.103, 0.784, 0.685, 0.665, 2.58, 0.226, 0.425, 1.882, 0.366, 0.186, 16.425, 5.632, 61.766] },
     // games/parallax.sid — HVSC #85 MD5 match
     "parallax": { lengths: [683.2, 416.204, 25.523, 107.38, 5.572] },
     // games/way-of-the-tiger.sid — HVSC #85 matching title path
     "wayofthetiger": { lengths: [169] },
+    // games/international-karate.sid — HVSC #85 Songlengths.md5
+    "internationalkarate": { lengths: [645] },
     // games/ghosts-n-goblins.sid — HVSC #85 MD5 match
     "ghostsngoblins": { lengths: [147, 230] },
     // games/glider-rider.sid — HVSC #85 MD5 match
@@ -38,6 +40,8 @@ export const SID_SLDB = {
     // --- GAMES: 1987–1989 ---
     // TODO: games/delta.sid — aus HVSC #85 Songlengths.md5 (/MUSICIANS/H/Hubbard_Rob/Delta.sid, 13 Subsongs) übernehmen
     "delta": { lengths: [682, 5, 5, 11, 11, 8, 7, 9, 11, 13, 16, 77, 77] },
+    // games/mutants.sid — HVSC #85 Songlengths.md5
+    "mutants": { lengths: [250, 140] },
     // games/wizball.sid — HVSC #85 matching title path
     "wizball": { lengths: [5.213, 99.603, 2.081, 214.895, 180.671, 5.652, 135.383, 5.77, 66.5] },
     // games/arkanoid.sid — HVSC #85 MD5 match
@@ -54,6 +58,8 @@ export const SID_SLDB = {
     "tobeontop": { lengths: [324, 161, 46, 62, 85, 62, 62, 92, 43, 54, 138, 123, 9, 9, 8, 3, 16, 4, 62] },
     // games/agent-x-ii.sid — HVSC #85 MD5 match
     "agentxii": { lengths: [154, 69, 24, 13, 217, 83] },
+    // games/deflektor.sid — HVSC #85 Songlengths.md5
+    "deflektor": { lengths: [171] },
     // games/ocean-loader-4.sid — HVSC #85 MD5 match
     "oceanloader4": { lengths: [192] },
     // games/platoon.sid — HVSC #85 MD5 match
@@ -62,12 +68,16 @@ export const SID_SLDB = {
     "bioniccommando": { lengths: [49, 8, 3, 57, 104, 77, 68, 94, 69, 55] },
     // games/last-ninja-2.sid — HVSC #85 MD5 match
     "lastninja2": { lengths: [267, 338, 303, 332, 237, 368, 226, 304, 228, 276, 126, 473, 211] },
+    // games/cybernoid.sid — HVSC #85 Songlengths.md5
+    "cybernoid": { lengths: [400, 12] },
     // games/cybernoid-ii.sid — HVSC #85 MD5 match
     "cybernoidii": { lengths: [346, 8] },
     // games/hawkeye.sid — HVSC #85 MD5 match
     "hawkeye": { lengths: [385, 12, 31, 3, 8, 58, 97, 70, 108, 115, 110, 135] },
     // games/katakis.sid — HVSC #85 MD5 match
     "katakis": { lengths: [333, 70, 85, 16, 85, 16, 85, 16, 85, 16, 85, 16, 85, 16, 83, 14, 8, 9, 3, 1, 1, 1, 3, 1, 2, 2, 2, 2, 1, 2, 1, 3, 3, 20] },
+    // games/r-type.sid — HVSC #85 Songlengths.md5
+    "rtype": { lengths: [131, 36, 26, 54, 36, 62, 31, 20, 41, 31, 36, 19, 6, 8] },
     // games/armalyte.sid — HVSC #85 MD5 match
     "armalyte": { lengths: [214, 182, 164, 24] },
     // games/turbo-outrun.sid — HVSC #85 MD5 match
@@ -108,16 +118,24 @@ export const SID_SLDB = {
     // --- DEMOSCENE (1989–2024) ---
     // demoscene/delta-tomas-danko.sid — HVSC #85 MD5 match (moved from "delta")
     "deltatomasdanko": { lengths: [77] },
+    // demoscene/the-alibi.sid — HVSC #85 Songlengths.md5 (/MUSICIANS/L/Laxity/Alibi.sid)
+    "thealibi": { lengths: [196] },
     // demoscene/radio-napalm.sid — HVSC #85 MD5 match (unswapped from "comalight13")
     "radionapalm": { lengths: [268.098] },
+    // demoscene/second-reality-part-1.sid — HVSC #85 Songlengths.md5
+    "secondrealitypart1": { lengths: [97] },
     // demoscene/edge-of-disgrace.sid — HVSC #85 MD5 match
     "edgeofdisgrace": { lengths: [874, 826, 715, 699, 577, 556, 484, 469, 374, 343, 327, 302, 190, 176, 91, 77] },
+    // demoscene/fanta-in-space.sid — HVSC #85 Songlengths.md5 (/MUSICIANS/F/Fanta/Fanta_in_Space.sid)
+    "fantainspace": { lengths: [176] },
     // demoscene/coma-light-13-tune-1.sid — HVSC #85 MD5 match (unswapped from "radionapalm")
     "comalight13tune1": { lengths: [38] },
     // demoscene/playhorse.sid — HVSC #85 MD5 match
     "playhorse": { lengths: [118, 153] },
     // demoscene/comaland-100-facetime.sid — HVSC #85 MD5 match (renamed from "comaland100end")
     "comaland100facetime": { lengths: [362.201] },
+    // demoscene/a-mind-is-born.sid — HVSC #85 Songlengths.md5
+    "amindisborn": { lengths: [136.527] },
     // demoscene/nine-nights-from-the-black-moon.sid — HVSC #85 MD5 match
     "ninenightsfromtheblackmoon": { lengths: [278.985] },
     // demoscene/scroll-of-antonius.sid — HVSC #85 MD5 match
