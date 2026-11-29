@@ -54,6 +54,29 @@ function gemdosFreeDriver() {
     );
 }
 
+function auxiliaryTimerAInit({ infinite = false, installHandler = true } = {}) {
+    return ({ address }) => {
+        const installerLength = 10 + 5 * 8 + 2;
+        const handler = address + installerLength;
+        return bytes(
+            words(0x23FC), longs(installHandler ? handler : 0), longs(0x4D * 4),
+            words(0x13FC, 0x0000, 0x00FF, 0xFA19), // stop Timer A
+            words(0x13FC, 0x00C8, 0x00FF, 0xFA1F), // data = 200
+            words(0x13FC, 0x0001, 0x00FF, 0xFA19), // delay mode, divide by four
+            words(0x13FC, 0x0020, 0x00FF, 0xFA07), // enable channel 13
+            words(0x13FC, 0x0020, 0x00FF, 0xFA13), // unmask channel 13
+            words(0x4E75),
+            infinite ? words(0x60FE) : bytes(
+                words(0x5279), longs(0x206),             // ADDQ.W #1,$206
+                ymImmediate(8, 15),
+                words(0x4E73)
+            )
+        );
+    };
+}
+
+const timerAFlags = bytes('FLAG~a', [0], 'y', [0]);
+
 function playDriver(kind = 'normal') {
     if (kind === 'infinite') return words(0x60FE);
     if (kind === 'stop') return words(0x4E72, 0x2000);
@@ -215,6 +238,68 @@ test('MFP replay preserves and executes a VBL handler installed by original init
     for (let index = 0; index < 100 && machine.bus.read(0x206, 1) === 0; index++) machine.clockCycle();
     assert.equal(machine.bus.read(0x206, 1), 1);
     assert.equal(machine.bus.read(0x204, 1), 4);
+});
+
+test('declared auxiliary Timer A survives host Timer C setup and executes original code', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit(),
+    }), { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    assert.equal(machine.bus.mfp.control[0], 1);
+    assert.equal(machine.bus.mfp.reload[0], 200);
+    assert.equal(machine.bus.mfp.read8(0x07) & 0x20, 0x20);
+    assert.equal(machine.bus.mfp.read8(0x13) & 0x20, 0x20);
+    runFrames(machine, 2);
+    assert.equal(machine.bus.read(0x204, 1), 2);
+    assert.ok(machine.bus.read(0x206, 1) > 0);
+    assert.equal(machine.core.regs[8], 15);
+    machine.exit();
+});
+
+test('undeclared auxiliary Timer A remains stopped and masked', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50)],
+        init: auxiliaryTimerAInit(),
+    }), { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, []);
+    assert.equal(machine.bus.mfp.control[0], 0);
+    assert.equal(machine.bus.mfp.read8(0x07) & 0x20, 0);
+    assert.equal(machine.bus.mfp.read8(0x13) & 0x20, 0);
+    runFrames(machine, 2);
+    assert.equal(machine.bus.read(0x204, 1), 2);
+    assert.equal(machine.bus.read(0x206, 1), 0);
+    machine.exit();
+});
+
+test('active auxiliary timer rejects a handler outside the original driver', () => {
+    expectCode('INVALID_REPLAY_VECTOR', () => new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit({ installHandler: false }),
+    }), { length: 0 }));
+});
+
+test('auxiliary interrupt code is contained by the playback instruction limit', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit({ infinite: true }),
+    }), { length: 0, playInstructionLimit: 100 });
+    expectCode('PLAY_INSTRUCTION_LIMIT', () => {
+        for (let index = 0; index < 5000; index++) machine.clockCycle();
+    });
+});
+
+test('original VBL interrupt code is contained by the playback instruction limit', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 200)],
+        init: ({ address }) => bytes(
+            words(0x23FC), longs(address + 12), longs(0x70), words(0x4E75),
+            words(0x60FE)
+        ),
+    }), { length: 0, playInstructionLimit: 100 });
+    expectCode('PLAY_INSTRUCTION_LIMIT', () => {
+        for (let index = 0; index < 50_000; index++) machine.clockCycle();
+    });
 });
 
 test('NTSC VBL and all four MFP timer sources reach their replay handler', async t => {

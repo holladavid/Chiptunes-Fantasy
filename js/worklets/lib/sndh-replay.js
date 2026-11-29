@@ -110,10 +110,11 @@ export class SndhMachine {
         this.currentFrame = 0;
         this.playCount = 0;
         this.replayActive = false;
-        this.replayInstructionStart = 0;
+        this.playbackInstructionStart = 0;
         this.finished = false;
         this.exited = false;
         this.timerProgramming = null;
+        this.auxiliaryTimers = [];
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + track.data.length + 3) & ~3;
         this.gemdosHeapLimit = USER_STACK;
         this.gemdosAllocatedBytes = 0;
@@ -213,22 +214,73 @@ export class SndhMachine {
         }
     }
 
-    silenceMfp() {
-        this.bus.writeByte(0xFFFA07, 0);
-        this.bus.writeByte(0xFFFA09, 0);
+    activeAuxiliaryTimers(source) {
+        const timers = [];
+        for (const flag of this.track.flags.timers || []) {
+            const name = `T${flag}`;
+            const timer = TIMER_SOURCES.indexOf(name);
+            if (timer < 0 || name === source) continue;
+            const channel = TIMER_CHANNELS[timer];
+            const enablePort = channel >= 8 ? 0x07 : 0x09;
+            const maskPort = channel >= 8 ? 0x13 : 0x15;
+            const bit = 1 << (channel & 7);
+            let control;
+            if (timer === MFP_TIMER_A) control = this.bus.readByte(0xFFFA19) & 0x0F;
+            else if (timer === MFP_TIMER_B) control = this.bus.readByte(0xFFFA1B) & 0x0F;
+            else if (timer === MFP_TIMER_C) control = (this.bus.readByte(0xFFFA1D) >>> 4) & 7;
+            else control = this.bus.readByte(0xFFFA1D) & 7;
+            const active = control !== 0
+                && (this.bus.readByte(0xFFFA00 | enablePort) & bit)
+                && (this.bus.readByte(0xFFFA00 | maskPort) & bit);
+            if (!active) continue;
+
+            const vector = 0x40 + channel;
+            const handler = this.bus.read(vector * 4, 2);
+            const codeEnd = SNDH_LOAD_ADDRESS + this.track.data.length;
+            if ((handler & 1) || handler < SNDH_LOAD_ADDRESS || handler >= codeEnd) {
+                fail('INVALID_REPLAY_VECTOR', `SNDH-Zusatztimer ${name} hat keinen gültigen Handler im Originaltreiber`);
+            }
+            timers.push(timer);
+        }
+        return timers;
+    }
+
+    silenceMfp(preservedTimers = []) {
+        const preserved = new Set(preservedTimers);
+        const enableValues = [0, 0];
+        const maskValues = [0, 0];
+        for (const timer of preserved) {
+            const channel = TIMER_CHANNELS[timer];
+            const group = channel >= 8 ? 0 : 1;
+            const enablePort = channel >= 8 ? 0x07 : 0x09;
+            const maskPort = channel >= 8 ? 0x13 : 0x15;
+            const bit = 1 << (channel & 7);
+            enableValues[group] |= this.bus.readByte(0xFFFA00 | enablePort) & bit;
+            maskValues[group] |= this.bus.readByte(0xFFFA00 | maskPort) & bit;
+        }
+
+        this.bus.writeByte(0xFFFA07, enableValues[0]);
+        this.bus.writeByte(0xFFFA09, enableValues[1]);
         this.bus.writeByte(0xFFFA0B, 0);
         this.bus.writeByte(0xFFFA0D, 0);
-        this.bus.writeByte(0xFFFA13, 0);
-        this.bus.writeByte(0xFFFA15, 0);
-        this.bus.writeByte(0xFFFA19, 0);
-        this.bus.writeByte(0xFFFA1B, 0);
-        this.bus.writeByte(0xFFFA1D, 0);
+        this.bus.writeByte(0xFFFA13, maskValues[0]);
+        this.bus.writeByte(0xFFFA15, maskValues[1]);
+        const timerAControl = preserved.has(MFP_TIMER_A) ? this.bus.readByte(0xFFFA19) & 0x0F : 0;
+        const timerBControl = preserved.has(MFP_TIMER_B) ? this.bus.readByte(0xFFFA1B) & 0x0F : 0;
+        const timerCdControl = this.bus.readByte(0xFFFA1D);
+        this.bus.writeByte(0xFFFA19, timerAControl);
+        this.bus.writeByte(0xFFFA1B, timerBControl);
+        this.bus.writeByte(0xFFFA1D,
+            (preserved.has(MFP_TIMER_C) ? timerCdControl & 0x70 : 0)
+            | (preserved.has(MFP_TIMER_D) ? timerCdControl & 0x07 : 0));
         this.bus.writeByte(0xFFFA17, 0x40); // vector base $40, automatic EOI
     }
 
     configureReplayInterrupt() {
         const source = this.track.timing.source;
-        this.silenceMfp();
+        const auxiliaryTimers = this.activeAuxiliaryTimers(source);
+        this.silenceMfp(auxiliaryTimers);
+        this.auxiliaryTimers = auxiliaryTimers.map(timer => TIMER_SOURCES[timer]);
         if (source === '!V') {
             this.bus.write(28 * 4, 2, HANDLER_ADDRESS);
             this.bus.verticalBlankPending = false;
@@ -258,8 +310,8 @@ export class SndhMachine {
         const enablePort = channel >= 8 ? 0x07 : 0x09;
         const maskPort = channel >= 8 ? 0x13 : 0x15;
         const bit = 1 << (channel & 7);
-        this.bus.writeByte(0xFFFA00 | enablePort, bit);
-        this.bus.writeByte(0xFFFA00 | maskPort, bit);
+        this.bus.writeByte(0xFFFA00 | enablePort, this.bus.readByte(0xFFFA00 | enablePort) | bit);
+        this.bus.writeByte(0xFFFA00 | maskPort, this.bus.readByte(0xFFFA00 | maskPort) | bit);
         this.bus.writeByte(0xFFFA1F + timer * 2, program.dataRegister);
         if (timer === MFP_TIMER_A) this.bus.writeByte(0xFFFA19, program.control);
         else if (timer === MFP_TIMER_B) this.bus.writeByte(0xFFFA1B, program.control);
@@ -281,9 +333,11 @@ export class SndhMachine {
     clockCycle() {
         const cpu = this.cpu;
         if (!this.finished) {
+            // Every original interrupt routine is bounded, not only the host's
+            // declared replay handler. Reset the budget only while idle.
+            if (cpu.pc === IDLE_ADDRESS) this.playbackInstructionStart = cpu.instructions;
             if (cpu.pc === HANDLER_ADDRESS && !this.replayActive) {
                 this.replayActive = true;
-                this.replayInstructionStart = cpu.instructions;
             }
             try {
                 cpu.step();
@@ -293,10 +347,10 @@ export class SndhMachine {
             }
             this.bus.advanceCpuTime(SNDH_CPU_CLOCKS_PER_INSTRUCTION);
 
+            if (cpu.pc !== IDLE_ADDRESS && cpu.instructions - this.playbackInstructionStart > this.playInstructionLimit) {
+                fail('PLAY_INSTRUCTION_LIMIT', `Replay-/Interrupt-Routine überschreitet ${this.playInstructionLimit} Befehle`);
+            }
             if (this.replayActive) {
-                if (cpu.instructions - this.replayInstructionStart > this.playInstructionLimit) {
-                    fail('PLAY_INSTRUCTION_LIMIT', `Play-Routine überschreitet ${this.playInstructionLimit} Befehle`);
-                }
                 if (cpu.pc === IDLE_ADDRESS && !cpu.stopped) {
                     this.replayActive = false;
                     this.currentFrame++;
