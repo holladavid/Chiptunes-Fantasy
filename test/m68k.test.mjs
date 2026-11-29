@@ -193,7 +193,7 @@ test('A7 und Bytezugriff: (A7)+ zählt um 2; unbekannte Opcodes werfen mit PC', 
     const c = run([0x224F, 0x101F, 0x240F, 0x554F, 0x4E75]);
     assert.equal(c.d[2] - c.a[1], 2);
     assert.throws(() => run([0xA000]), /Line-A\/F/);
-    assert.throws(() => run([0x4E41]), /nicht implementiert/);
+    assert.throws(() => run([0x4E7A]), /nicht implementiert/);
 });
 
 test('Schreib-Watch: meldet Schreibzugriffe auf genau eine Adresse (für die Loop-Erkennung)', () => {
