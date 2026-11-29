@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parseYM } from '../js/parsers/ym-parser.js';
 import { YM2149Core } from '../js/worklets/lib/ym2149-core.js';
 import {
+    decodeYM5Effect,
     decodeYM6Effect,
     mfpTimerFrequency,
     YM6_EFFECT,
@@ -67,13 +68,12 @@ test('YM6 decodes both effect slots without an R14/R15 Digidrum fallback', () =>
 });
 
 test('real Punish YM5 frame 2307 starts sample 0 as a Digidrum on voice C', () => {
-    const path = new URL('../tracks/atari/punish-your-machine/PYM_Best_Part_of_Creation.YM', import.meta.url);
+    const path = new URL('../tracks/atari/demoscene/punish-your-machine/best-part-of-creation.ym', import.meta.url);
     const track = parseYM(readFileSync(path));
     const punishFrame = track.frames[2307];
 
-    assert.equal(punishFrame[3] & 0x3F, 0x31, 'raw YM5 R3 voice/low-nibble payload');
-    assert.equal(punishFrame[3], 0x71, 'YM5-only normalization adds the YM6 Digidrum type');
-    const decoded = decodeYM6Effect(punishFrame, 1);
+    assert.equal(punishFrame[3], 0x31, 'raw YM5 R3 remains unchanged');
+    const decoded = decodeYM5Effect(punishFrame, 1);
     assert.deepEqual(decoded, {
         type: YM6_EFFECT.DIGIDRUM,
         voice: 3,
@@ -84,13 +84,49 @@ test('real Punish YM5 frame 2307 starts sample 0 as a Digidrum on voice C', () =
     });
 
     const effects = new YM6Effects();
-    effects.applyFrame(punishFrame, track.digidrums);
+    effects.applyFrame(punishFrame, track.digidrums, 'YM5!');
     assert.equal(effects.digidrumStartMask, 0b10);
     assert.equal(effects.slots[1].active, true);
     assert.equal(effects.slots[1].voice, 3);
     assert.equal(effects.slots[1].sample, track.digidrums[0]);
     effects.clockCycle(new YM2149Core());
     assert.equal(effects.slots[1].samplePosition, 1);
+});
+
+test('YM5 decodes SID Voice and Digidrum from separate descriptor semantics', () => {
+    const value = frame();
+    value[1] = 0xA1; // High pitch bits must not turn this into Sinus-SID.
+    value[6] = 1 << 5;
+    value[14] = 4;
+    value[9] = 15;
+    value[3] = 0x51;
+    value[8] = (2 << 5) | 3;
+    value[15] = 8;
+
+    assert.deepEqual(decodeYM5Effect(value, 0), {
+        type: YM6_EFFECT.SID_VOICE, voice: 2, timerPredivisor: 1, timerCount: 4,
+        parameter: 15, active: true
+    });
+    assert.deepEqual(decodeYM5Effect(value, 1), {
+        type: YM6_EFFECT.DIGIDRUM, voice: 1, timerPredivisor: 2, timerCount: 8,
+        parameter: 3, active: true
+    });
+});
+
+test('A Sixties Slow is a real YM5 SID-Voice timer stress case', () => {
+    const path = new URL('../tracks/atari/demoscene/overlanders/a-sixties-slow.ym', import.meta.url);
+    const track = parseYM(readFileSync(path));
+    const frequencies = new Set();
+    let activeFrames = 0;
+    for (const frame of track.frames) {
+        const command = decodeYM5Effect(frame, 0);
+        if (!command.active) continue;
+        activeFrames++;
+        assert.equal(command.voice, 3);
+        frequencies.add(mfpTimerFrequency(command.timerPredivisor, command.timerCount));
+    }
+    assert.equal(activeFrames, 11648);
+    assert.equal(frequencies.size, 13);
 });
 
 test('MFP rates use the encoded predivisor and timer count', () => {

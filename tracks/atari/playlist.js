@@ -1,5 +1,5 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (86 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (100 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { atariMuseumMetadata } from './museum.js';
@@ -48,6 +48,9 @@ const atariTracks = [
     { path: 'games/xenon/end-of-level-battle.ym',               category: 'games', title: 'Xenon – End-of-Level-Battle', listTitle: 'End-of-Level-Battle' },
     { path: 'games/speedball/speedball-1.ym',                   category: 'games', title: 'Speedball – Archivfassung 1', listTitle: 'Archivfassung 1' },
     { path: 'games/bionic-commando.ym',                         category: 'games', title: 'Bionic Commando', listTitle: 'Bionic Commando' },
+    { path: 'games/ik-plus.ym',                                 category: 'games', title: 'IK+ (International Karate +)', listTitle: 'IK+' },
+    { path: 'games/out-run-magical-sound-shower.ym',            category: 'games', title: 'Out Run – Magical Sound Shower', listTitle: 'Out Run – Magical Sound Shower' },
+    { path: 'games/robocop-title.ym',                           category: 'games', title: 'RoboCop – Titel', listTitle: 'RoboCop – Titel' },
     { path: 'games/giana-sisters/title.ym',                     category: 'games', title: 'The Great Giana Sisters – Titel', listTitle: 'Titel' },
     { path: 'games/giana-sisters/ingame-1.ym',                  category: 'games', title: 'The Great Giana Sisters – Ingame 1', listTitle: 'Ingame 1' },
     { path: 'games/giana-sisters/ingame-2.ym',                  category: 'games', title: 'The Great Giana Sisters – Ingame 2', listTitle: 'Ingame 2' },
@@ -57,6 +60,7 @@ const atariTracks = [
 
     // --- GAMES: 1989 ---
     { path: 'games/xenon-2/megablast.ym',                       category: 'games', title: 'Xenon 2 – Megablast', listTitle: 'Megablast' },
+    { path: 'games/future-wars.ym',                             category: 'games', title: 'Future Wars – Time Travellers', listTitle: 'Future Wars' },
     { path: 'games/chambers-of-shaolin/title.ym',               category: 'games', title: 'Chambers of Shaolin – Titel', listTitle: 'Titel' },
     { path: 'games/chambers-of-shaolin/loader.ym',              category: 'games', title: 'Chambers of Shaolin – Loader', listTitle: 'Loader' },
     { path: 'games/stormlord/title.ym',                         category: 'games', title: 'Stormlord – Titel', listTitle: 'Titel' },
@@ -69,6 +73,7 @@ const atariTracks = [
 
     // --- GAMES: 1990–1991 ---
     { path: 'games/enchanted-land-intro.ym',                    category: 'games', title: 'Enchanted Land – Intro', listTitle: 'Enchanted Land – Intro' },
+    { path: 'games/lotus-esprit-turbo-challenge.ym',            category: 'games', title: 'Lotus Esprit Turbo Challenge', listTitle: 'Lotus Esprit Turbo Challenge' },
     { path: 'games/dragonflight/title.ym',                      category: 'games', title: 'Dragonflight – Titel', listTitle: 'Titel' },
     { path: 'games/dragonflight/city-1.ym',                     category: 'games', title: 'Dragonflight – Stadt 1', listTitle: 'Stadt 1' },
     { path: 'games/dragonflight/city-2.ym',                     category: 'games', title: 'Dragonflight – Stadt 2', listTitle: 'Stadt 2' },
@@ -77,12 +82,15 @@ const atariTracks = [
     ...wingsOfDeathTracks,
     { path: 'games/turrican/turrican-1-world-1-1.ym',           category: 'games', title: 'Turrican – World 1-1', listTitle: 'World 1-1' },
     { path: 'games/turrican/turrican-2-desert-rocks.ym',        category: 'games', title: 'Turrican 2 – The Desert Rocks', listTitle: 'The Desert Rocks' },
+    { path: 'games/awesome.ym',                                 category: 'games', title: 'Awesome', listTitle: 'Awesome' },
     ...lethalXcessTracks,
 
     // --- GAMES: 1992 ---
     ...amberstarTracks,
+    { path: 'games/no-second-prize.ym',                         category: 'games', title: 'No Second Prize', listTitle: 'No Second Prize' },
 
-    // --- DEMOSCENE (1989–1993) ---
+    // --- DEMOSCENE (1988–2003) ---
+    { path: 'demoscene/big-demo/ace-2-digital.ym',              category: 'demoscene', title: 'The B.I.G. Demo – Ace II Digital', listTitle: 'B.I.G. Demo – Ace II Digital' },
     { path: 'demoscene/thalion-intro.ym',                       category: 'demoscene', title: 'Thalion – Intro', listTitle: 'Thalion – Intro' },
     { path: 'demoscene/union-demo/loader.ym',                   category: 'demoscene', title: 'The Union Demo – Loader', listTitle: 'Loader' },
     { path: 'demoscene/union-demo/menu.ym',                     category: 'demoscene', title: 'The Union Demo – Menu', listTitle: 'Menu' },
@@ -95,13 +103,19 @@ const atariTracks = [
     { path: 'demoscene/union-demo/starballs-screen.ym',         category: 'demoscene', title: 'The Union Demo – Starballs Screen', listTitle: 'Starballs Screen' },
     { path: 'demoscene/union-demo/beat-dis-screen.ym',          category: 'demoscene', title: 'The Union Demo – Beat Dis Screen', listTitle: 'Beat Dis Screen' },
     { path: 'demoscene/union-demo/superscroller-screen.ym',     category: 'demoscene', title: 'The Union Demo – SuperScroller Screen', listTitle: 'SuperScroller Screen' },
+    { path: 'demoscene/sowatt/techtron.ym',                     category: 'demoscene', title: 'SoWatt – TechTron', listTitle: 'SoWatt – TechTron' },
     { path: 'demoscene/syntax-terror/syntax-terror.ym',         category: 'demoscene', title: 'Syntax Terror – Screen nicht bezeichnet', listTitle: 'Screen unbekannt' },
     { path: 'demoscene/syntax-terror/tex-24hours.ym',           category: 'demoscene', title: 'Syntax Terror – TeX 24hours Screen', listTitle: 'TeX 24hours' },
     { path: 'demoscene/syntax-terror/tlb-screen.ym',            category: 'demoscene', title: 'Syntax Terror – TLB Screen', listTitle: 'TLB Screen' },
     { path: 'demoscene/punish-your-machine/best-part-of-creation.ym', category: 'demoscene', title: 'Punish Your Machine – Best Part of Creation', listTitle: 'Best Part of Creation' },
+    { path: 'demoscene/decade-demo/reset.ym',                   category: 'demoscene', title: 'Decade Demo – Reset', listTitle: 'Decade Demo – Reset' },
+    { path: 'demoscene/cream/ace-2.ym',                         category: 'demoscene', title: 'Songs That Make You Go Hmm – Ace II', listTitle: 'Hmm 1 – Ace II' },
+    { path: 'demoscene/phaleon/intro.ym',                       category: 'demoscene', title: 'Phaleon GigaDemo – Intro', listTitle: 'Phaleon – Intro' },
+    { path: 'demoscene/overlanders/a-sixties-slow.ym',          category: 'demoscene', title: 'The Overlanders – A Sixties Slow', listTitle: 'A Sixties Slow' },
     { path: 'demoscene/synergy/main-menu.ym',                   category: 'demoscene', title: 'Synergy – Main Menu', listTitle: 'Main Menu' },
     { path: 'demoscene/synergy/credits.ym',                     category: 'demoscene', title: 'Synergy – Credits', listTitle: 'Credits' },
-    { path: 'demoscene/remixes/shades-giana-remix.ym',          category: 'demoscene', title: 'Shades & Giana Sisters – Remix', listTitle: 'Shades & Giana Sisters' }
+    { path: 'demoscene/remixes/shades-giana-remix.ym',          category: 'demoscene', title: 'Shades & Giana Sisters – Remix', listTitle: 'Shades & Giana Sisters' },
+    { path: 'demoscene/checkpoint/sure-trip-1.ym',              category: 'demoscene', title: '505 / Checkpoint – Sure Trip 1', listTitle: '505 – Sure Trip 1' }
 ];
 
 export const atariPlaylist = atariTracks.map((track, index) => {

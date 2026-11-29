@@ -17,6 +17,9 @@ function museum(title, history, replay, ...sources) {
 const wiki = (slug, label) => ({ label: `Wikipedia: ${label}`, url: `https://en.wikipedia.org/wiki/${slug}` });
 const exotica = (slug, label = slug) => ({ label: `ExoticA: ${label}`, url: `https://www.exotica.org.uk/wiki/${slug}` });
 const hol = (id, label) => ({ label: `Hall of Light: ${label}`, url: `https://amiga.abime.net/${id}` });
+const demozoo = (id, label) => ({ label: `Demozoo: ${label}`, url: `https://demozoo.org/productions/${id}/` });
+const atarilegend = (slug, label) => ({ label: `Atari Legend: ${label}`, url: `https://www.atarilegend.com/games/${slug}` });
+const sndh = (id, label) => ({ label: `SNDH Archive: ${label}`, url: `https://sndh.atari.org/dl.php?ID=${id}&t=l` });
 const ST_SOUND = { label: 'GitHub: Leonard / ST-Sound YM', url: 'https://github.com/arnaud-carre/StSound' };
 const ATARI_SOURCES = { label: 'Lokal: tracks/atari/SOURCES.md', url: './tracks/atari/SOURCES.md' };
 
@@ -411,5 +414,117 @@ export const atariMuseumMetadata = {
         `Ein echtes Geschenk an alle C64- und ST-Nostalgiker: In diesem über sechsminütigen Mammut-Remix verschmilzt <strong>Jochen Hippel</strong> gleich zwei der berühmtesten frühen C64-Kompositionen seines Freundes <strong>Chris Hülsbeck</strong> – die epische 1987er C64-Musicdisk-Hymne <em>Shades</em> (einst „Listing des Monats“ im <em>64’er</em>-Magazin) und <em>The Great Giana Sisters</em> – zu einem einzigen, mitreißenden Atari-ST-Medley.`,
         `<strong>YM6! · 18.200 Frames (364 s = 6:04 min!) · Konversion: Leonard</strong>. Eingebettet als <code>Shades &amp; Giana Sisters Remix</code>. Auf über sechs Minuten Spielzeit zeigt Hippel die komplette Kunst des ST-Chipsound-Handwerks ohne jede Sample-Hilfe.`,
         exotica('Jochen_Hippel', 'Jochen Hippel')
+    ),
+
+    // =========================================================================
+    // WAVE 2 — GAMES
+    // =========================================================================
+    "games/ik-plus.ym": museum(
+        'DAVE LOWE / ROB HUBBARD — IK+ (1988)',
+        `Nach <em>International Karate</em> setzte Archer Maclean 1988 mit <strong>IK+</strong> auf Atari ST und Amiga noch einen drauf: drei gleichzeitig kämpfende Karateka, flüssige Moves und Bonusrunden. Während Rob Hubbard die 8-Bit-Vorlage schuf, übernahm <strong>Dave Lowe (Uncle Art)</strong> die 16-Bit-Musik – bekannt auch für <em>Carrier Command</em>, <em>Beneath a Steel Sky</em> und <em>Frontier: Elite II</em>.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 22.943 Frames (458,86 s)</strong>. Die lange Aufnahme bewahrt Lowes ST-Bearbeitung von Hubbards Motiv als reinen dreistimmigen YM2149-Registerstrom; die Quelldatei enthält keine eingebetteten Digidrums.`,
+        wiki('International_Karate_%2B', 'IK+'),
+        ATARI_SOURCES
+    ),
+    "games/out-run-magical-sound-shower.ym": museum(
+        'JASON C. BROOKE / HIROSHI KAWAGUCHI — OUT RUN / MAGICAL SOUND SHOWER (1988)',
+        `Segas Cabrio-Racer <strong>Out Run</strong> erschien 1988 über U.S. Gold auf dem Atari ST. <strong>Jason C. Brooke</strong> adaptierte Hiroshi Kawaguchis <em>Magical Sound Shower</em>; der überlieferte Anekdotenschatz seiner Arbeit umfasst dabei Transkriptionen nach Gehör von Arcade-Mitschnitten. Die helle Lead-Linie und die federnde Begleitung machten die ST-Fassung zu einem eigenen Chip-Klassiker.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 9.599 Frames (191,98 s)</strong>. Eingebettet ist <code>Outrun - Magical Sound Shower</code>. Der unkomprimierte Dump stammt aus <code>Brooke Jason/Outrun 1.ym</code> und bleibt einschließlich seiner Metadaten unverändert.`,
+        wiki('Out_Run', 'Out Run'),
+        ATARI_SOURCES
+    ),
+    "games/robocop-title.ym": museum(
+        'JONATHAN DUNN — ROBOCOP / TITEL (1988)',
+        `Ocean Softwares <strong>RoboCop</strong> überraschte 1988 mit einer fast melancholischen Titelmelodie von <strong>Jonathan Dunn</strong>. Die ST-Datei wird im SNDH-Archiv unter Peter Johnson geführt; die redaktionelle Zuordnung der Komposition zu Dunn und die konkrete Archivgutschrift werden deshalb ausdrücklich nebeneinander ausgewiesen.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 1.776 Frames (35,52 s)</strong>. Statt des ungeeigneten 1-MHz-CPC-Dumps nutzt diese Aufnahme die offizielle ST-SNDH, Subtune 2. SC68 lieferte den Registerstrom; daraus entstand ein vollständiger, interleaveter YM5-Container ohne erfundene Digidrums.`,
+        wiki('RoboCop_(1988_video_game)', 'RoboCop'),
+        sndh(1730, 'RoboCop ST-SNDH'),
+        ATARI_SOURCES
+    ),
+    "games/future-wars.ym": museum(
+        'JEAN BAUDLOT — FUTURE WARS: TIME TRAVELLERS (1989)',
+        `Delphine Softwares <strong>Les Voyageurs du Temps</strong> verband Paul Cuissets <em>Cinématique</em>-Engine mit Grafik von Éric Chahi und Musik des französischen Komponisten und Produzenten <strong>Jean Baudlot</strong>. Die ST-Fassung besitzt eine eigenständige YM2149-Umsetzung statt der gesampelten Amiga-Musik.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 200 Hz · 18.152 Frames (90,76 s)</strong>. Die offizielle SNDH trägt ausdrücklich <code>TC200</code>: Der Replay wird 200-mal pro Sekunde aufgerufen, nicht im üblichen 50-Hz-VBL-Raster. Subtune 1 wurde mit SC68 aufgezeichnet; die <code>FRMS</code>-Angabe begrenzt die Aufnahme exakt auf 18.152 Frames.`,
+        wiki('Future_Wars', 'Future Wars'),
+        sndh(3534, 'Future Wars ST-SNDH'),
+        ATARI_SOURCES
+    ),
+    "games/lotus-esprit-turbo-challenge.ym": museum(
+        'BEN DAGLISH — LOTUS ESPRIT TURBO CHALLENGE (1990)',
+        `Für Magnetic Fields und Gremlin Graphics’ <strong>Lotus Esprit Turbo Challenge</strong> (1990) lieferte <strong>Ben Daglish</strong> der Atari-ST-Fassung eine eigene musikalische Identität. Knackige Synth-Bässe und treibende Race-Leads stehen bewusst neben den Fassungen für andere Heimcomputer.`,
+        `<strong>YM-Archiv: YM3! · implizit 2 MHz / 50 Hz · 5.372 Frames (107,44 s)</strong>. Der historische YM3-Container besitzt weder Metadaten noch Effekt-Samplebank. Seine 14 Register pro Frame werden unverändert als Atari-ST-Stream interpretiert.`,
+        wiki('Lotus_(video_game_series)', 'Lotus'),
+        atarilegend('lotus-esprit-turbo-challenge', 'Lotus Esprit Turbo Challenge'),
+        ATARI_SOURCES
+    ),
+    "games/awesome.ym": museum(
+        'COUNT ZERO (NIC ALDERTON) — AWESOME (1991)',
+        `Der britische Demoscener <strong>Nic Alderton alias Count Zero</strong> kam über Electronic Images zu Psygnosis und vertonte auf dem Atari ST unter anderem <em>The Killing Game Show</em> und <strong>Awesome</strong>. Sein eigener 68000-Sounddriver und seine direkt in Hexdaten geschriebenen Noten prägen den kühlen, treibenden Score.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 6.063 Frames (121,26 s)</strong>. Eingebettet als <code>Awesome Ingame Music 2</code>; ausgewählt wurde die Archivdatei <code>Awesome 6.ym</code>. Die Wiedergabe nutzt ausschließlich die aufgezeichneten YM2149-Register.`,
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "games/no-second-prize.ym": museum(
+        'BIG ALEC / MATTHIAS STEINWACHS — NO SECOND PRIZE (1992)',
+        `Thalions spätes 3D-Motorradrennen <strong>No Second Prize</strong> kombinierte Maussteuerung mit schneller Polygon-Grafik. Die Kompositionen stammen von <strong>Matthias Steinwachs</strong>; für die ST-Adaption engagierte das Team den jungen <strong>Gunnar Gaubatz (Big Alec)</strong>, der bereits mit <em>Punish Your Machine</em> in der Demoscene aufgefallen war.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 6.754 Frames (135,08 s)</strong>. Eingebettet als <code>No Second Prize Intro Music</code>. Die Aufnahme bewahrt Big Alecs ST-Umsetzung als reinen YM2149-Registerstrom und macht Originalkomposition und Arrangement kenntlich.`,
+        atarilegend('no-second-prize', 'No Second Prize'),
+        wiki('No_Second_Prize_(video_game)', 'No Second Prize'),
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
+    // WAVE 2 — DEMOSCENE
+    // =========================================================================
+    "demoscene/big-demo/ace-2-digital.ym": museum(
+        'MAD MAX (TEX) / ROB HUBBARD — THE B.I.G. DEMO / ACE II DIGITAL (1988)',
+        `The Exceptions veröffentlichten die <strong>B.I.G. Demo</strong> im Januar 1988 mit einer außergewöhnlich großen Musiksammlung. Im <em>Digital Department</em> übertrug <strong>Jochen Hippel (Mad Max)</strong> Rob Hubbards <em>Ace II</em> mit mehrstimmigen Software-Samples auf den Standard-ST – ein wichtiger früher Gegenpol zu den üblichen Rechteck-Arrangements.`,
+        `<strong>YM-Archiv: YMT2 · 50 Hz · 24.000 Frames (480 s) · 3 Stimmen · 7 Samples</strong>. YMT2 ist kein 16-Register-Dump: Jede Stimme speichert Sampleindex, Lautstärke/Loopflag und Frequenz. Der Player rekonstruiert die unsigned 8-Bit-Samplebank, Frequenzverschiebung, lineare Interpolation und endrelative Looplängen direkt aus dem Container.`,
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "demoscene/sowatt/techtron.ym": museum(
+        'AN COOL / THE CAREBEARS — SOWATT / TECHTRON (1989)',
+        `Die schwedischen <strong>CareBears</strong> zeigten <strong>SoWatt</strong> 1989 auf ihrer Carebears Convention. <strong>Anders Nilsson (AN Cool)</strong>, später durch den TCB Tracker auch für ST-Samplemusik wichtig, steuerte Code und Musik bei. Die ausgewählte Archivdatei ist <code>AN Cool/ancool2.ym</code>.`,
+        `<strong>YM-Archiv: YM2! · implizit 2 MHz / 50 Hz · 8.450 Frames (169 s)</strong>. Der Legacy-Replay schreibt bei einem Hüllkurven-Trigger <code>R12=0</code> und <code>R13=10</code>. Die Datei nutzt nach vollständigem Scan keine externe Mad-Max-Digidrumbank; deshalb bleibt die Wiedergabe vollständig aus dem gelieferten Datenstrom möglich.`,
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "demoscene/decade-demo/reset.ym": museum(
+        'COUNT ZERO / ELECTRONIC IMAGES — DECADE DEMO / RESET (1991)',
+        `Die 1991er <strong>Decade Demo</strong> von Electronic Images / The Inner Circle enthält mit <em>Reset</em> eines der persönlich besonders geschätzten Stücke von <strong>Count Zero (Nic Alderton)</strong>. Sein britischer Gegenentwurf zur deutschen Hippel-Schule entstand mit eigenem Assembler-Synthesizer und manuell notierten Hexdaten.`,
+        `<strong>YM-Archiv: YM3! · implizit 2 MHz / 50 Hz · 8.450 Frames (169 s)</strong>. Der Container <code>Decade Reset</code> enthält keine Namens- oder Samplemetadaten. Die Wiedergabe verwendet die 14 interleaveten Register-Ebenen unverändert.`,
+        demozoo(8040, 'Decade Demo'),
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "demoscene/cream/ace-2.ym": museum(
+        'TAO / CREAM / ROB HUBBARD — SONGS THAT MAKE YOU GO HMM 1 / ACE II (1991)',
+        `<strong>Frank Seemann (Tao / Cream)</strong> übertrug für seine Musicdisk <strong>Songs That Make You Go Hmm 1</strong> Rob Hubbards <em>Ace II</em> auf den Atari ST. Im direkten Vergleich mit Mad Max’ YMT2-Fassung von 1988 zeigt die Auswahl, wie unterschiedlich ST-Musiker dieselbe C64-Vorlage angehen konnten.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 17.763 Frames (355,26 s)</strong>. Der Dump enthält zwar Bitmuster in den YM5-Effektfeldern, aber keine gültige MFP-Frequenz aus Predivisor und Timer-Count. Er wird deshalb als Registerstück ausgewiesen, nicht als nachgewiesener aktiver SID- oder Sync-Buzzer-Stresstest.`,
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "demoscene/phaleon/intro.ym": museum(
+        'LAP / NEXT — PHALEON GIGADEMO / INTRO (1992)',
+        `Die französische Gruppe <strong>NeXT</strong> veröffentlichte die mehrere Disketten umfassende <strong>Phaleon GigaDemo</strong> 1992. <strong>Lap (Emmanuel Lary)</strong> steuerte das Eröffnungsthema bei; der Dateiname und die eingebetteten Metadaten identifizieren die Aufnahme eindeutig als <code>Phaleon Intro</code>.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 5.118 Frames (102,36 s)</strong>. Die Aufnahme konzentriert sich auf den aufgezeichneten YM2149-Registerstrom ohne eingebettete Digidrums und ohne unbelegte Effektbehauptungen.`,
+        wiki('Atari_ST', 'Atari ST'),
+        ATARI_SOURCES
+    ),
+    "demoscene/overlanders/a-sixties-slow.ym": museum(
+        'JESS / THE OVERLANDERS — A SIXTIES SLOW (1992/93)',
+        `<strong>Jean-Sébastien Gérard (Jess)</strong> prägte mit The Overlanders die französische YM2149-Szene. <em>A Sixties Slow</em> zeigt seine melodische, entspannte Seite und ist zugleich ein technisch besonders wertvoller Beleg für timergetriebene SID-Voice-Erzeugung auf dem Atari ST.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 12.544 Frames (250,88 s)</strong>. In 11.648 Frames ist ein SID-Voice-Code auf Stimme C gesetzt; Predivisor und Count erzeugen 13 reale MFP-Frequenzen. Der Player trennt diese Befehle von den Originalregistern und moduliert die Kanallautstärke auf dem MFP-Zeitraster.`,
+        ST_SOUND,
+        ATARI_SOURCES
+    ),
+    "demoscene/checkpoint/sure-trip-1.ym": museum(
+        '505 (NILS FESKE) / CHECKPOINT — SURE TRIP 1',
+        `<strong>Nils Feske (505)</strong> gehörte zu Checkpoint und später zum Umfeld der YM Rockerz, die den Atari-YM-Klang weit über die kommerzielle ST-Ära hinaus pflegten. Konkret ausgewählt wurde die Archivdatei <code>505 (Nils Feske)/Sure Trip 1.ym</code>; der eingebettete Titel lautet <code>Sure Trip 1</code>.`,
+        `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 9.024 Frames (180,48 s)</strong>. Ein vollständiger Scan findet keine gültigen YM5-SID- oder Digidrum-Kommandos. Der Track dokumentiert daher 505s Register- und Hüllkurvenarbeit, nicht einen erfundenen YM6-Timer-Stresstest.`,
+        ST_SOUND,
+        ATARI_SOURCES
     )
 };

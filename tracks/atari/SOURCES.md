@@ -1,6 +1,6 @@
 # Atari-ST-Musik: Quellen und Aufnahme
 
-## Datenquelle der 13 neuen YM-Dateien
+## Datenquelle der 13 YM-Dateien aus Wave 1
 
 Die neuen Registerdumps stammen aus dem öffentlichen Referenzarchiv **YM Jukebox**:
 
@@ -37,3 +37,44 @@ Bei **Xenon 2 – Megablast** fehlen im YM3!-Container Titel- und Autorenmetadat
 - <https://vgmrips.net/packs/pack/xenon-2-megablast-atari-st>
 
 Die physischen Pfade aller bereits vorhandenen YM-Dateien blieben unverändert. Die neue Browsing-Hierarchie verwendet `path` als logischen Anzeigepfad und `sourcePath` als Ladeort; dadurch bleiben insbesondere die vorhandenen Produktions-Baseline-Pfade stabil.
+
+
+## Datenquelle der 14 YM-Dateien aus Wave 2
+
+Zwölf Dateien stammen aus dem oben fixierten **YM-Jukebox**-Stand und wurden aus ihrem LH5-Container entpackt. Die entpackten inneren Datenströme wurden unverändert übernommen. *RoboCop* und *Future Wars* stammen dagegen aus offiziellen ST-SNDH-Dateien; die Gründe und die Konvertierung sind weiter unten dokumentiert.
+
+Alle 14 Aufnahmen verwenden den Atari-ST-Masterclock von **2.000.000 Hz**. Bei YM2!, YM3! und YMT2 ist dieser Wert formatbedingt implizit; bei den YM5!-Dateien steht er im Header. Ein zunächst geprüfter CPC-RoboCop-Dump mit 1.000.000 Hz wurde verworfen. Ebenso wurden keine ZX-Spectrum-Dateien mit 1.773.400 Hz übernommen.
+
+| Projektdatei | Quelle im YM-Jukebox | Innerer Dateiname | Format · Frames · Rate | SHA-256 |
+|---|---|---|---|---|
+| `games/ik-plus.ym` | `data/Uncle Art (Dave Lowe)/Ik+.ym` | `IKP.BIN` | YM5! · 22.943 · 50 Hz | `a13a8b2161bb1c4195b195845dbff3d1e0f279d643b28824426e70331577fcab` |
+| `games/out-run-magical-sound-shower.ym` | `data/Brooke Jason/Outrun 1.ym` | `OUTRUN.YM` | YM5! · 9.599 · 50 Hz | `07eb91e8cfdbae3807fd49c7c15531b0164cddfc21a378a440e97d793246505a` |
+| `games/lotus-esprit-turbo-challenge.ym` | `data/Daglish Ben/Lotus Esprit 1.ym` | `YM_001.BIN` | YM3! · 5.372 · 50 Hz | `6381e0b6edb88cb178ad9ce821f416bc0e6d751678023d47ba4d5b5d8e7c08a9` |
+| `games/awesome.ym` | `data/Count Zero (Nic Alderton)/Awesome 6.ym` | `COUNT_04.YMA` | YM5! · 6.063 · 50 Hz | `9842f074cba953d8e443aecc29be54c130d449c44264e290df1f870b8e792275` |
+| `games/no-second-prize.ym` | `data/Big Alec (Gunnar Gaubatz)/No Second Prize 1 - intro.ym` | `NOSECO~1.YM` | YM5! · 6.754 · 50 Hz | `1293b59028061dfb1f66fc649f48910051055e9462b3ba61ce7a0548eccded33` |
+| `demoscene/big-demo/ace-2-digital.ym` | `data/Hippel.Jochen (Mad Max)/Big Demo/Ace 2 Digital.ym` | `BIGTUNE1` | YMT2 · 24.000 · 50 Hz | `bce937666d9bea2594b17d3d3959e645f42cf2bf4ed3f4a816cdaf6c20ea1765` |
+| `demoscene/sowatt/techtron.ym` | `data/AN Cool/ancool2.ym` | `ANCOOL2` | YM2! · 8.450 · 50 Hz | `66eae632df7bf62697ab939693e8cb23704fd784288e83e1c7cec4bdc678c04d` |
+| `demoscene/decade-demo/reset.ym` | `data/Count Zero (Nic Alderton)/Decade Reset.ym` | `COUNT02` | YM3! · 8.450 · 50 Hz | `85b3737831d112ab25b38512e91cb46e2384e07f84ed92a62e559e3fc043bc2f` |
+| `demoscene/phaleon/intro.ym` | `data/Lap (Emmanuel Lary)/Phaleon Intro.ym` | `PHALINT.YM` | YM5! · 5.118 · 50 Hz | `00ab5ef155ce8b3233e25a300948cf49e16a874b25dbc165884f34c30eb4fb56` |
+| `demoscene/overlanders/a-sixties-slow.ym` | `data/Jess (Jean-Sebastien Gerard)/A Sixties Slow.ym` | `ASLOWS~1.YM` | YM5! · 12.544 · 50 Hz | `38ca9b644661b9ef4ea7beb5103bccda4cdf7ede4700c759d94566e954a44f1b` |
+| `demoscene/cream/ace-2.ym` | `data/Tao (Frank Seemann)/Songs That Makes You Go Hmm 1/Ace 2.ym` | `ACE2.Y5` | YM5! · 17.763 · 50 Hz | `8cd271d5ebad7858af39fbe353fe1ab4d43a746ab63a52d53a774a4b89829733` |
+| `demoscene/checkpoint/sure-trip-1.ym` | `data/505 (Nils Feske)/Sure Trip 1.ym` | `SONG_088.YM` | YM5! · 9.024 · 50 Hz | `f8527c5f2f4c58a6c9b94ba2e647ab1224f9c485623ee2214d5fa19172aac114` |
+| `games/robocop-title.ym` | Offizielle SNDH ID 1730, Subtune 2 | ST-SNDH mit zehn Subtunes | YM5! · 1.776 · 50 Hz | `7b3fdb6cda501a94a151a02126bc1cabceed4a49392422b8bb04bb072bb50dab` |
+| `games/future-wars.ym` | SNDH ID 3534, Subtune 1 | `Baudlot_Jean/Future_Wars.sndh` | YM5! · 18.152 · 200 Hz | `2b86119b7c9d19b2263e18b7e7b3c10ab5d58632592f3512195eabd4ace4447c` |
+
+### SNDH- und SC68-Provenienz
+
+- **RoboCop:** <https://sndh.atari.org/dl.php?ID=1730&t=l>, Subtune 2. Die SNDH-Datei enthält zehn Subtunes und das Timing-Kennzeichen `TC50`; `FRMS=1776` ergibt 35,52 Sekunden. Das Archiv führt Peter Johnson, während die Komposition des bekannten Titels Jonathan Dunn zugeordnet wird. Beide Ebenen werden im Museumstext unterschieden. Der zuvor im Implementierungsplan genannte Jukebox-Pfad `data/Jonathan Dunn/robocop.ym` enthielt dagegen einen CPC-Dump mit 1 MHz und wurde nicht verwendet.
+- **Future Wars:** <https://sndh.atari.org/dl.php?ID=3534&t=l>, Subtune 1. Die Datei `Baudlot_Jean/Future_Wars.sndh` enthält zehn Subtunes, `TC200` und für Subtune 1 `FRMS=18152`; das ergibt 90,76 Sekunden bei 200 Hz. Im fixierten Jukebox-Archiv lag kein verwendbarer Future-Wars-Dump vor.
+- **Aufzeichnung:** SC68 3.0.0.20261128 wurde mit `--ym-engine=dump --ym-clean-dump` verwendet. Die gemessenen konstanten Dump-Abstände betrugen 40.064 YM-Cycles bei RoboCop und 10.016 YM-Cycles bei Future Wars. Diese Werte wurden als Konsistenzprüfung akzeptiert und nicht auf angenommene Idealwerte geändert.
+- **YM5-Erzeugung:** Die Dumps wurden in interleavete 16-Register-YM5!-Streams mit 2 MHz, 50 beziehungsweise 200 Hz und Loop-Frame 0 überführt. Nicht geschriebene Register behalten ihren Zustand; `R13` wird ohne expliziten Schreibzugriff pro Frame auf `0xFF` gesetzt. Es wurden keine Digidrums ergänzt. Ein regulärer `End!`-Marker schließt beide erzeugten Container ab.
+
+### Formatspezifische Prüfung und Abweichungen vom ursprünglichen Plan
+
+- `demoscene/big-demo/ace-2-digital.ym` ist **YMT2**, nicht YM5/YM6. Der Container besitzt drei Stimmen, sieben Samples, Frequenzverschiebung 3 und plane-weise Interleaving. Die Patternlänge beträgt strukturell 24.000 Frames beziehungsweise 288.000 Bytes.
+- `demoscene/sowatt/techtron.ym` ist **YM2!**. Ein vollständiger Scan fand kein `R10 & 0x80`; die nicht eingebettete Mad-Max-Digidrumbank wird daher nicht benötigt.
+- `demoscene/overlanders/a-sixties-slow.ym` ist der nachgewiesene **YM5-SID-Voice-Stresstest**: 11.648 Frames mit Voicecode 3 und 13 reale MFP-Frequenzen aus gültigen Predivisor-/Count-Kombinationen.
+- Bei `demoscene/cream/ace-2.ym` kommen Effekt-Bitmuster vor, aber Predivisor × Count ist jeweils null. Bei `demoscene/checkpoint/sure-trip-1.ym` wurden keine YM5-SID-/Digidrum-Kommandos gefunden. Beide Titel werden deshalb nicht als aktive YM6-/Timer-Effekt-Benchmarks bezeichnet.
+- Für 505 wurde konkret **Sure Trip 1** ausgewählt. Für SoWatt stammt der gewählte Track aus `AN Cool/ancool2.ym`; die Archivdatei trägt keinen eigenen Titel „TechTron“ im YM2-Header, weil YM2 keine Metadaten speichert.
+
+Die redaktionelle Zuordnung trennt bei **IK+** (Dave Lowe nach Rob Hubbard), **Out Run** (Jason C. Brooke nach Hiroshi Kawaguchi), **No Second Prize** (Big Alec nach Matthias Steinwachs) und beiden **Ace-II**-Stücken (Mad Max beziehungsweise Tao nach Rob Hubbard) Originalkomposition und ST-Arrangement.

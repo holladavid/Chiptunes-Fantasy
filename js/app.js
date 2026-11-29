@@ -1056,7 +1056,9 @@ function startPlayback() {
                 digidrums: trackData.digidrums,
                 masterClock: trackData.metadata?.masterClock,
                 playerRate: getPlayerRate(trackData),
-                loopFrame: trackData.metadata?.loopFrame || 0
+                loopFrame: trackData.metadata?.loopFrame || 0,
+                format: trackData.metadata?.type,
+                tracker: trackData.tracker || null
             });
         }
     }
@@ -1494,6 +1496,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
                     trackData = parsedFile.frames;
                     trackData.digidrums = parsedFile.digidrums || [];
                     trackData.metadata = parsedFile.metadata;
+                    trackData.tracker = parsedFile.tracker || null;
                 }
 
                 if (isAmigaSystem) {

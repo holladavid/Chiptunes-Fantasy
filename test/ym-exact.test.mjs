@@ -30,7 +30,8 @@ function startTrack(processor, track, overrides = {}) {
         data: {
             type: 'PLAY_TRACK', track: track.frames, digidrums: track.digidrums,
             masterClock: track.metadata?.masterClock, playerRate: track.metadata?.playerRate,
-            loopFrame: track.metadata?.loopFrame, ...overrides
+            loopFrame: track.metadata?.loopFrame, format: track.metadata?.type,
+            tracker: track.tracker || null, ...overrides
         }
     });
     processor.fadeVol = 1;
@@ -52,7 +53,8 @@ function renderBlocks(processor, count = 375) {
 }
 
 function renderVariableBlocks(processor, pattern, totalSamples = 4096) {
-    const hash = createHash('sha256');
+    const leftHash = createHash('sha256');
+    const rightHash = createHash('sha256');
     let rendered = 0;
     let block = 0;
     while (rendered < totalSamples) {
@@ -64,10 +66,11 @@ function renderVariableBlocks(processor, pattern, totalSamples = 4096) {
             assert.ok(Number.isFinite(left[i]));
             assert.ok(Number.isFinite(right[i]));
         }
-        hash.update(Buffer.from(left.buffer)).update(Buffer.from(right.buffer));
+        leftHash.update(Buffer.from(left.buffer));
+        rightHash.update(Buffer.from(right.buffer));
         rendered += size;
     }
-    return hash.digest('hex');
+    return createHash('sha256').update(leftHash.digest()).update(rightHash.digest()).digest('hex');
 }
 
 test('ym-exact production output matches the reviewed Phase 5 baseline', async () => {
@@ -90,7 +93,8 @@ test('restarting a track is bit-identical to a fresh worklet', async () => {
         data: {
             type: 'PLAY_TRACK', track: track.frames, digidrums: track.digidrums,
             masterClock: track.metadata.masterClock, playerRate: track.metadata.playerRate,
-            loopFrame: track.metadata.loopFrame
+            loopFrame: track.metadata.loopFrame, format: track.metadata.type,
+            tracker: track.tracker || null
         }
     });
     assert.equal(restarted.fadeVol, 0);
@@ -219,4 +223,51 @@ test('all twelve corpus tracks with stored loop points return to their own loop 
         checked++;
     }
     assert.equal(checked, 12);
+});
+
+test('Wave 2 YM2, YM5-SID, YMT2 and 200 Hz paths are block-size independent and restart identically', async () => {
+    const paths = [
+        'tracks/atari/demoscene/sowatt/techtron.ym',
+        'tracks/atari/demoscene/overlanders/a-sixties-slow.ym',
+        'tracks/atari/demoscene/big-demo/ace-2-digital.ym',
+        'tracks/atari/games/future-wars.ym'
+    ];
+    for (const path of paths) {
+        const track = await loadYmFile(path);
+        const regular = new Processor();
+        const irregular = new Processor();
+        startTrack(regular, track);
+        startTrack(irregular, track);
+        const expected = renderVariableBlocks(regular, [128]);
+        assert.equal(renderVariableBlocks(irregular, [1, 17, 64, 255, 3, 128]), expected, path);
+
+        const restarted = new Processor();
+        startTrack(restarted, track);
+        renderBlocks(restarted, 7);
+        startTrack(restarted, track);
+        const restartedHash = renderVariableBlocks(restarted, [128]);
+        const fresh = new Processor();
+        startTrack(fresh, track);
+        assert.equal(renderVariableBlocks(fresh, [128]), restartedHash, `${path} restart`);
+    }
+});
+
+test('Future Wars advances its production transport at the stored 200 Hz rate', async () => {
+    const track = await loadYmFile('tracks/atari/games/future-wars.ym');
+    assert.equal(track.metadata.playerRate, 200);
+    const processor = new Processor();
+    startTrack(processor, track);
+    renderBlocks(processor, 75);
+    assert.equal(processor.currentFrame, 41);
+});
+
+test('YMT2 uses the sample mixer instead of writing tracker rows into YM registers', async () => {
+    const track = await loadYmFile('tracks/atari/demoscene/big-demo/ace-2-digital.ym');
+    const processor = new Processor();
+    startTrack(processor, track);
+    assert.equal(processor.isTracker, true);
+    assert.equal(processor.trackerPlayer.voices.length, 3);
+    renderBlocks(processor, 8);
+    assert.ok(processor.trackerPlayer.voices.some(voice => voice.running));
+    assert.ok(Math.abs(processor.volA) + Math.abs(processor.volB) + Math.abs(processor.volC) > 0);
 });

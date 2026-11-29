@@ -2,7 +2,7 @@
 // =========================================================
 // YM2149F CORE (CYCLE-EXACT 2MHz, LOG-DAC, TRUE 5-BIT ENV)
 // Interpolated 256-phase Kaiser polyphase resampling, linear channel summing,
-// 64-step envelope state machine and YM6 effect injection.
+// 64-step envelope state machine, format-correct YM5/YM6 effects and YMT sampling.
 // =========================================================
 
 import { AtariAnalogFilter } from '../lib/dsp-utils.js';
@@ -10,6 +10,7 @@ import { YM2149Core } from '../lib/ym2149-core.js';
 import { YM6Effects } from '../lib/ym6-effects.js';
 import { TwoStagePolyphaseResampler } from '../lib/polyphase-resampler.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
+import { YMTPlayer } from '../lib/ymt-player.js';
 
 class YMExactProcessor extends AudioWorkletProcessor {
     constructor() {
@@ -20,6 +21,9 @@ class YMExactProcessor extends AudioWorkletProcessor {
 
         this.digidrums = [];
         this.effects = new YM6Effects(this.clock);
+        this.format = 'YM6!';
+        this.isTracker = false;
+        this.trackerPlayer = null;
 
         this.trackData = null;
         this.currentFrame = 0;
@@ -47,6 +51,9 @@ class YMExactProcessor extends AudioWorkletProcessor {
                 this.trackData = Array.isArray(msg.track) ? msg.track : null;
                 const trackLen = this.trackData ? this.trackData.length : 0;
                 this.digidrums = msg.digidrums || [];
+                this.format = typeof msg.format === 'string' ? msg.format : 'YM6!';
+                this.isTracker = this.format === 'YMT1' || this.format === 'YMT2';
+                this.trackerPlayer = this.isTracker && msg.tracker ? new YMTPlayer(msg.tracker, sampleRate) : null;
                 this.currentFrame = 0;
                 this.playerRate = Number.isFinite(msg.playerRate) && msg.playerRate > 0 ? msg.playerRate : 50;
                 this.loopFrame = Number.isInteger(msg.loopFrame) && msg.loopFrame >= 0 && msg.loopFrame < trackLen
@@ -55,7 +62,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                 this.sampleCounter = 0;
                 this.effects.reset();
                 this.resampler.reset();
-                this.isPlaying = trackLen > 0;
+                this.isPlaying = trackLen > 0 && (!this.isTracker || !!this.trackerPlayer);
 
                 this.fadeVol = 0.0;
                 this.volA = 0;
@@ -65,7 +72,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
             } else if (msg.type === 'STOP_TRACK') {
                 this.isPlaying = false;
             } else if (msg.type === 'RESUME_TRACK') {
-                this.isPlaying = !!(this.trackData && this.trackData.length > 0);
+                this.isPlaying = !!(this.trackData && this.trackData.length > 0 && (!this.isTracker || this.trackerPlayer));
             } else if (msg.type === 'SEEK_TRACK') {
                 if (this.trackData && this.trackData.length > 0) {
                     const len = this.trackData.length;
@@ -74,6 +81,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     this.sampleCounter = 0;
                     this.effects.reset();
                     this.resampler.reset();
+                    if (this.trackerPlayer) this.trackerPlayer.reset();
                 }
             }
         };
@@ -97,22 +105,22 @@ class YMExactProcessor extends AudioWorkletProcessor {
 
             let decimationSum = 0;
 
-            if (this.trackData && this.trackData.length > 0) {
-                const cyclesToRun = this.resampler.beginSample();
-
+            if (this.isPlaying && this.trackData && this.trackData.length > 0) {
                 this.sampleCounter--;
                 if (this.sampleCounter <= 0) {
                     this.sampleCounter += sampleRate / this.playerRate;
 
                     const frame = this.trackData[this.currentFrame];
-                    if (frame) {
+                    if (this.trackerPlayer) {
+                        this.trackerPlayer.applyFrame(frame);
+                    } else if (frame) {
                         for (let r = 0; r < 16; r++) {
                             this.core.writeRegister(r, frame[r]);
                         }
 
-                        this.effects.applyFrame(frame, this.digidrums);
+                        this.effects.applyFrame(frame, this.digidrums, this.format);
                         if (this.effects.digidrumStartMask !== 0) {
-                            this.port.postMessage({ type: 'DEBUG', msg: 'YM6 Digidrum' });
+                            this.port.postMessage({ type: 'DEBUG', msg: `${this.format} Digidrum` });
                         }
                     }
 
@@ -120,18 +128,26 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     if (this.currentFrame >= this.trackData.length) this.currentFrame = this.loopFrame;
                 }
 
-                // =========================================================
-                // 2.0 MHz CYCLE-EXACT LOCKSTEP LOOP
-                // =========================================================
-                for (let c = 0; c < cyclesToRun; c++) {
-                    const effectLevels = this.effects.clockCycle(this.core);
-                    const mixedSample = this.core.clockCycle(-1, 0, effectLevels);
-                    this.volA = this.core.volA;
-                    this.volB = this.core.volB;
-                    this.volC = this.core.volC;
-                    this.resampler.write(mixedSample);
+                if (this.trackerPlayer) {
+                    decimationSum = this.trackerPlayer.mixSample();
+                    this.volA = Math.abs(this.trackerPlayer.levels[0] || 0);
+                    this.volB = Math.abs(this.trackerPlayer.levels[1] || 0);
+                    this.volC = Math.abs(this.trackerPlayer.levels[2] || 0);
+                } else {
+                    // =====================================================
+                    // 2.0 MHz CYCLE-EXACT LOCKSTEP LOOP
+                    // =====================================================
+                    const cyclesToRun = this.resampler.beginSample();
+                    for (let c = 0; c < cyclesToRun; c++) {
+                        const effectLevels = this.effects.clockCycle(this.core);
+                        const mixedSample = this.core.clockCycle(-1, 0, effectLevels);
+                        this.volA = this.core.volA;
+                        this.volB = this.core.volB;
+                        this.volC = this.core.volC;
+                        this.resampler.write(mixedSample);
+                    }
+                    decimationSum = this.resampler.process();
                 }
-                decimationSum = this.resampler.process();
             }
 
             const finalSample = this.analogOut.process(decimationSum) * this.fadeVol;
