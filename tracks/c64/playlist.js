@@ -61,7 +61,8 @@ const c64Tracks = [
     { path: 'games/creatures-2.sid',                 category: 'games',      listTitle: 'Creatures 2' },
     { path: 'games/mayhem-in-monsterland.sid',       category: 'games',      listTitle: 'Mayhem in Monsterland' },
 
-    // --- MUSICDISKS (1988–1989) ---
+    // --- MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989) ---
+    { path: 'musicdisks/shades.sid',                  category: 'musicdisks', listTitle: 'Shades' },
     { path: 'musicdisks/compilation-i.sid',          category: 'musicdisks', listTitle: 'Compilation I' },
     { path: 'musicdisks/compilation-iii.sid',        category: 'musicdisks', listTitle: 'Compilation III' },
 

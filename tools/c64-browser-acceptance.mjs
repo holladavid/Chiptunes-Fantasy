@@ -1,4 +1,4 @@
-// Real Chromium acceptance of the current 66-track C64 UI and production playback.
+// Real Chromium acceptance of the current 67-track C64 UI and production playback.
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/usr/bin/chromium \
 //     node tools/c64-browser-acceptance.mjs --report doc/verification/c64/curation-browser.json
 import { createHash } from 'node:crypto';
@@ -65,6 +65,7 @@ const representatives = [
     { path: 'games/ocean-loader-2.sid', query: 'Ocean Loader 2', text: 'Ocean Loader 2', museum: 'OCEAN LOADER 2' },
     { path: 'demoscene/comaland-100-facetime.sid', query: 'Comaland 100% – FaceTime', text: 'Comaland 100% – FaceTime', museum: 'COMALAND 100%' },
     { path: 'games/commando.sid', query: 'games/commando.sid', text: 'Commando', museum: 'ROB HUBBARD — COMMANDO' },
+    { path: 'musicdisks/shades.sid', query: 'Shades', text: 'Shades', museum: 'CHRIS HÜLSBECK — SHADES', auditionMilliseconds: 6500 },
     { path: 'demoscene/fanta-in-space.sid', query: 'Fanta in Space', text: 'Fanta in Space', museum: 'FANTA — FANTA IN SPACE' },
     { path: 'demoscene/a-mind-is-born.sid', query: 'A Mind Is Born', text: 'A Mind Is Born', museum: 'LINUS ÅKESSON' }
 ];
@@ -79,7 +80,7 @@ async function selectTrack(page, representative) {
 
 async function readPlayback(page, representative) {
     await page.locator('#info-text h3', { hasText: representative.museum }).waitFor({ state: 'attached', timeout: 30000 });
-    await page.waitForTimeout(playMilliseconds);
+    await page.waitForTimeout(representative.auditionMilliseconds || playMilliseconds);
     return page.evaluate(async expected => {
         const { getAudioContext, getAnalyserNode, getSidNode } = await import('/js/audio/audio-controller.js');
         const analyser = getAnalyserNode();
@@ -94,6 +95,7 @@ async function readPlayback(page, representative) {
         const links = [...document.querySelectorAll('#info-text .museum-sources a')];
         return {
             path: expected.path,
+            auditionMilliseconds: expected.auditionMilliseconds,
             contextState: getAudioContext().state,
             sampleRate: getAudioContext().sampleRate,
             workletConnected: Boolean(getSidNode()),
@@ -107,7 +109,7 @@ async function readPlayback(page, representative) {
                 link.rel === 'noopener noreferrer' && link.protocol === 'https:'),
             output: { peak, rms: Math.sqrt(sumSquare / samples.length), nonFinite }
         };
-    }, representative);
+    }, { ...representative, auditionMilliseconds: representative.auditionMilliseconds || playMilliseconds });
 }
 
 function validatePlayback(result, representative) {
@@ -151,6 +153,10 @@ try {
         const gameTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
         if (gameTracks !== 50) throw new Error(`${device.name}: ${gameTracks} statt 50 Spieletitel`);
         await page.locator('#tracklist .tracklist-navigation').click();
+        await page.locator('#tracklist .tracklist-folder', { hasText: 'musicdisks' }).click();
+        const musicdiskTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
+        if (musicdiskTracks !== 3) throw new Error(`${device.name}: ${musicdiskTracks} statt 3 Musik-Titel`);
+        await page.locator('#tracklist .tracklist-navigation').click();
         await page.locator('#tracklist .tracklist-folder', { hasText: 'demoscene' }).click();
         const demoTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
         if (demoTracks !== 13) throw new Error(`${device.name}: ${demoTracks} statt 13 Demoszene-Titel`);
@@ -162,7 +168,7 @@ try {
             const result = validatePlayback(await readPlayback(page, representative), representative);
             tracks.push(result);
             console.log(`UI ${device.name} ${representative.path}: ${result.passed ? 'PASS' : 'FAIL'} RMS=${result.output.rms}`);
-            if (representative.path === 'demoscene/fanta-in-space.sid') {
+            if (representative.path === 'musicdisks/shades.sid') {
                 const screenshot = `doc/verification/c64/curation-${device.name}.png`;
                 await page.evaluate(() => {
                     const panel = document.getElementById('info-text');
@@ -179,7 +185,7 @@ try {
             museumVisible: Boolean(document.getElementById('info-text')?.offsetParent)
         }));
         runs.push({
-            device: device.name, rootTracks, rootFolders, gameTracks, demoTracks,
+            device: device.name, rootTracks, rootFolders, gameTracks, musicdiskTracks, demoTracks,
             screenshot: `doc/verification/c64/curation-${device.name}.png`, layout, tracks, errors,
             passed: tracks.every(track => track.passed) && errors.length === 0 && layout.museumVisible &&
                 layout.documentWidth <= layout.viewportWidth

@@ -109,7 +109,10 @@ export const SID_SLDB = {
     // games/mayhem-in-monsterland.sid — HVSC #85 MD5 match
     "mayheminmonsterland": { lengths: [21, 154, 113, 8, 80, 30, 3, 93, 17, 54, 32, 26, 47, 39, 26, 12, 13, 63, 41, 11, 62, 58, 14, 72] },
 
-    // --- MUSICDISKS (1988–1989) ---
+    // --- MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989) ---
+    // musicdisks/shades.sid — HVSC #85 Songlengths.md5, MD5 c0420cd35bcef4cef55bb8cb80ef1add
+    // Quelle: /MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid
+    "shades": { lengths: [298.5] },
     // musicdisks/compilation-i.sid — HVSC #85 matching title path
     "compilationi": { lengths: [273, 164, 161, 202] },
     // musicdisks/compilation-iii.sid — key updated from compilationii

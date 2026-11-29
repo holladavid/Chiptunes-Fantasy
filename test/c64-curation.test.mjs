@@ -40,22 +40,26 @@ function header(relative) {
         magic: bytes.toString('ascii', 0, 4),
         version: view.getUint16(4, false),
         dataOffset: view.getUint16(6, false),
+        initAddress: view.getUint16(10, false),
+        playAddress: view.getUint16(12, false),
         songs: view.getUint16(14, false),
         startSong: view.getUint16(16, false),
+        speed: view.getUint32(18, false),
+        flags: view.getUint16(118, false),
         title: text(22),
         author: text(54),
         released: text(86)
     };
 }
 
-test('Kuration: 66 eindeutige Einträge bleiben in ihren kuratierten Systemgruppen', () => {
-    assert.equal(c64Playlist.length, 66);
-    assert.equal(c64TrackPaths.length, 66);
-    assert.equal(new Set(c64TrackPaths).size, 66);
+test('Kuration: 67 eindeutige Einträge bleiben in ihren kuratierten Systemgruppen', () => {
+    assert.equal(c64Playlist.length, 67);
+    assert.equal(c64TrackPaths.length, 67);
+    assert.equal(new Set(c64TrackPaths).size, 67);
     assert.deepEqual(c64Playlist.map(entry => entry.path), c64TrackPaths);
     assert.ok(c64TrackPaths.every(filename => filename.endsWith('.sid')));
     assert.equal(c64TrackPaths.filter(filename => filename.startsWith('games/')).length, 50);
-    assert.equal(c64TrackPaths.filter(filename => filename.startsWith('musicdisks/')).length, 2);
+    assert.equal(c64TrackPaths.filter(filename => filename.startsWith('musicdisks/')).length, 3);
     assert.equal(c64TrackPaths.filter(filename => filename.startsWith('demoscene/')).length, 13);
     assert.deepEqual(c64TrackPaths.filter(filename => filename.startsWith('tests/')), ['tests/sid-emulation-test.sid']);
     for (const [filename] of wave2) assert.ok(c64TrackPaths.includes(filename), filename);
@@ -64,9 +68,9 @@ test('Kuration: 66 eindeutige Einträge bleiben in ihren kuratierten Systemgrupp
 });
 
 test('Kuration: jeder Titel besitzt einen eigenen strukturierten Museumstext mit sicheren Quellenlinks', () => {
-    assert.equal(Object.keys(c64MuseumMetadata).length, 66);
+    assert.equal(Object.keys(c64MuseumMetadata).length, 67);
     assert.deepEqual(Object.keys(c64MuseumMetadata).sort(), [...c64TrackPaths].sort());
-    assert.equal(new Set(Object.values(c64MuseumMetadata)).size, 66);
+    assert.equal(new Set(Object.values(c64MuseumMetadata)).size, 67);
     for (const entry of c64Playlist) {
         const museumText = c64MuseumMetadata[entry.path];
         assert.equal(entry.composerInfo, museumText);
@@ -103,8 +107,40 @@ test('Wave 2: sichtbare Titel, Autoren und Subsongzahlen folgen den gelieferten 
     assert.match(c64MuseumMetadata['demoscene/fanta-in-space.sid'], /Alexander Rotzsch/);
 });
 
+test('Shades: Wettbewerbssieg, Soundmonitor-Geschichte und filterkorrigierte HVSC-Datei sind nachvollziehbar', () => {
+    const filename = 'musicdisks/shades.sid';
+    const sid = header(`tracks/c64/${filename}`);
+    const entry = c64Playlist.find(item => item.path === filename);
+    const text = c64MuseumMetadata[filename];
+    assert.ok(entry);
+    assert.equal(entry.listTitle, 'Shades');
+    assert.equal(searchTracks(trackRegistry.c64, 'Shades')[0].song.path, filename);
+    assert.equal(sid.magic, 'PSID');
+    assert.equal(sid.version, 2);
+    assert.equal(sid.title, 'Shades (filter corrected)');
+    assert.equal(sid.author, 'Chris Hülsbeck');
+    assert.equal(sid.released, '1986 Markt & Technik');
+    assert.equal(sid.songs, 1);
+    assert.equal(sid.startSong, 1);
+    assert.equal(sid.initAddress, 0x7000);
+    assert.equal(sid.playAddress, 0x742e);
+    assert.equal(sid.speed, 1);
+    assert.equal(sid.flags, 0x14);
+    assert.equal(sid.bytes.length, 11070);
+    assert.equal(digest('sha256', sid.bytes), 'ac7c91d0c4fef41bbc9d9e50840492269151075727efa7182a68dc1a26f1d708');
+    assert.equal(digest('md5', sid.bytes), 'c0420cd35bcef4cef55bb8cb80ef1add');
+    assert.deepEqual(SID_SLDB.shades.lengths, [298.5]);
+    for (const expected of ['64’er', 'Platz 1', 'Hexadezimalwerte', 'Maschinensprachemonitor',
+        'Soundmonitor', 'Filterkorrektur', 'kein Remix', '4:58,5', '6581', 'CIA-Timing']) {
+        assert.ok(text.includes(expected), expected);
+    }
+    const documentation = source('doc/museum/c64-track-sources.md').toString();
+    assert.ok(documentation.includes('Shades_filter_corrected.sid'));
+    assert.ok(documentation.includes('c0420cd35bcef4cef55bb8cb80ef1add'));
+});
+
 test('Kuration: Songlength-Schlüssel und Subsonglisten passen zu allen lokalen SID-Dateien', () => {
-    assert.equal(Object.keys(SID_SLDB).length, 65);
+    assert.equal(Object.keys(SID_SLDB).length, 66);
     for (const filename of c64TrackPaths) {
         const sid = header(`tracks/c64/${filename}`);
         assert.ok(['PSID', 'RSID'].includes(sid.magic), filename);
@@ -130,7 +166,7 @@ test('Kuration: Tracklist-Navigation bildet alle vier aktuellen C64-Gruppen ab',
     const rootEntries = getTracklistEntries(trackRegistry.c64);
     assert.deepEqual(rootEntries.map(entry => entry.name), ['games', 'musicdisks', 'demoscene', 'tests']);
     assert.ok(rootEntries.every(entry => entry.type === 'folder'));
-    const expected = { games: 50, musicdisks: 2, demoscene: 13, tests: 1 };
+    const expected = { games: 50, musicdisks: 3, demoscene: 13, tests: 1 };
     for (const folder of rootEntries) {
         const tracks = getTracklistEntries(trackRegistry.c64, folder.path);
         assert.equal(tracks.length, expected[folder.name], folder.name);
@@ -142,26 +178,29 @@ test('Kuration: Tracklist-Navigation bildet alle vier aktuellen C64-Gruppen ab',
 
 test('Kuration: Wave-2-Quellen und Rechtehinweis sind dokumentiert', () => {
     const documentation = source('doc/museum/c64-track-sources.md').toString();
-    assert.match(documentation, /66 Einträge/);
+    assert.match(documentation, /67 Einträge/);
     assert.match(documentation, /HVSC #85/);
     assert.match(documentation, /weder Public Domain/i);
     assert.match(documentation, /F\/Fanta\/Fanta_in_Space\.sid/);
     for (const [filename] of wave2) assert.ok(documentation.includes(filename), filename);
 });
 
-test('Kuration: separate 66-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', () => {
+test('Kuration: separate 67-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', () => {
     const result = json('doc/verification/c64/curation-library-corpus.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-curation-library-v1');
     assert.equal(result.passed, true);
     assert.equal(result.engine, 'exact');
     assert.equal(result.processor, 'sid-exact-processor');
-    assert.equal(result.corpus.trackCount, 66);
-    assert.equal(result.corpus.tracks.length, 66);
+    assert.equal(result.corpus.trackCount, 67);
+    assert.equal(result.corpus.tracks.length, 67);
     assert.deepEqual(result.corpus.tracks.map(track => track.path), c64TrackPaths);
-    assert.equal(Object.values(result.corpus.formatCounts).reduce((sum, count) => sum + count, 0), 66);
+    assert.equal(Object.values(result.corpus.formatCounts).reduce((sum, count) => sum + count, 0), 67);
     assert.ok(result.corpus.tracks.every(track => track.passed && track.finite && track.audible &&
         track.deterministic && track.blockIndependent && track.restartIdentical));
     assert.deepEqual(result.corpus.silentTracks, []);
+    const shades = result.corpus.tracks.find(track => track.path === 'musicdisks/shades.sid');
+    assert.equal(shades.discardSeconds, 5);
+    assert.ok(shades.audible && shades.metrics.rms > 0.05);
     assert.equal(result.performance.withinOfflineRealTimeBudget, true);
     assert.equal(result.workletSha256, digest('sha256', source('js/worklets/c64/sid-exact.js')));
     assert.equal(result.playlistSha256, digest('sha256', source('tracks/c64/playlist.js')));
@@ -203,6 +242,7 @@ test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden'
         'games/ocean-loader-2.sid',
         'demoscene/comaland-100-facetime.sid',
         'games/commando.sid',
+        'musicdisks/shades.sid',
         'demoscene/fanta-in-space.sid',
         'demoscene/a-mind-is-born.sid'
     ];
@@ -212,10 +252,15 @@ test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden'
         assert.equal(run.rootTracks, 0);
         assert.deepEqual(run.rootFolders, ['[DIR] games/', '[DIR] musicdisks/', '[DIR] demoscene/', '[DIR] tests/']);
         assert.equal(run.gameTracks, 50);
+        assert.equal(run.musicdiskTracks, 3);
         assert.equal(run.demoTracks, 13);
         assert.equal(run.layout.documentWidth, run.layout.viewportWidth);
         assert.equal(run.layout.museumVisible, true);
         assert.deepEqual(run.tracks.map(track => track.path), expectedTracks);
+        const shades = run.tracks.find(track => track.path === 'musicdisks/shades.sid');
+        assert.equal(shades.auditionMilliseconds, 6500);
+        assert.equal(shades.timeTotal, '04:58');
+        assert.ok(shades.audible && shades.output.rms > 0.01);
         assert.ok(run.tracks.every(track => track.passed && track.contextRunning && track.workletConnected &&
             track.finiteOutput && track.audible && track.masterPeakWithinCeiling && track.safeSourceLinks &&
             track.museumMatches && track.activeTrackMatches));

@@ -4,13 +4,16 @@
   "engine": "exact",
   "processor": "sid-exact-processor",
   "workletSha256": "4954dd61913edb12383dbe84b1bc0dd8b9daf03573fc7a5fe7b31ea277533431",
-  "playlistSha256": "7ce03bb83396a5afe27e6c5f8b5f1a6f165b45c9d2d2b9b37cdb91bac3d2556e",
-  "museumSha256": "9df6585deed4328650b6891b0462dd0a4f9c5c29509902a00cb7ed3392e17095",
-  "sourceDocumentationSha256": "c39409db6e69b4b8f4cdfdd35d5c93371e2283a3082f749415646f30370113df",
-  "songlengthsSha256": "9c5a4edac0cacfa428fa91c20de823841eb46eecdf3260d29dd1bd7a2b1ea504",
+  "playlistSha256": "e05309a49ebd287a42d344edb62b8e9d115c6990753ee836cfdc917aa651ed43",
+  "museumSha256": "69a86c285c1785018b9e51801624ac2004758cc516037b53ad8f14544315e995",
+  "sourceDocumentationSha256": "fdb69b39bbba508857eb66ce12d556f398d581b4dc6f812228da523096361399",
+  "songlengthsSha256": "f7c57cc422bff6cdec41e77bacf87f7afd96199fdfdbfd9b0c1f6e1211234ba9",
   "corpus": {
     "seconds": 3,
     "discardSeconds": 0.25,
+    "trackDiscardSeconds": {
+      "musicdisks/shades.sid": 5
+    },
     "sampleRate": 48000,
     "blockSize": 128,
     "irregularBlockPattern": [
@@ -27,9 +30,9 @@
       "rmsExclusive": 0.00001,
       "peakExclusive": 0.0001
     },
-    "trackCount": 66,
+    "trackCount": 67,
     "formatCounts": {
-      "PSID v2": 57,
+      "PSID v2": 58,
       "RSID v2": 9
     },
     "finite": true,
@@ -40,7 +43,7 @@
     "maximumPeak": 0.8345441222190857,
     "minimumRms": 0.00911184107652057,
     "silentTracks": [],
-    "maximumOfflineRealTimeRatio": 0.24220775723076748,
+    "maximumOfflineRealTimeRatio": 0.24708147169230954,
     "tracks": [
       {
         "path": "games/lazy-jones.sid",
@@ -48,12 +51,13 @@
         "format": "PSID v2",
         "songs": 21,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22816283015384614,
+        "maximumOfflineRealTimeRatio": 0.2278336233846154,
         "metrics": {
           "pcmSha256": "f47220cbe9bbc16eb8f3597c4c3a1f64e9118c5fc285ee0b55131e61dafb6c1b",
           "frames": 144000,
@@ -66,7 +70,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22816283015384614
+          "offlineRealTimeRatio": 0.2278336233846154
         },
         "passed": true
       },
@@ -76,12 +80,13 @@
         "format": "PSID v2",
         "songs": 19,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2349632516923077,
+        "maximumOfflineRealTimeRatio": 0.24446337938461538,
         "metrics": {
           "pcmSha256": "e0e9b99794be2e6348933e6586b85228191d1abed1c7c012e4d20c8ae2b35e73",
           "frames": 144000,
@@ -94,7 +99,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2349632516923077
+          "offlineRealTimeRatio": 0.24446337938461538
         },
         "passed": true
       },
@@ -104,12 +109,13 @@
         "format": "PSID v2",
         "songs": 19,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2229478821538463,
+        "maximumOfflineRealTimeRatio": 0.23298151538461528,
         "metrics": {
           "pcmSha256": "fd88bf15dec43303829337f9e02899d0a3c2a15ddf0af742489454ec49d0c872",
           "frames": 144000,
@@ -122,7 +128,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2229478821538463
+          "offlineRealTimeRatio": 0.23298151538461528
         },
         "passed": true
       },
@@ -132,12 +138,13 @@
         "format": "PSID v2",
         "songs": 17,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2100022553846155,
+        "maximumOfflineRealTimeRatio": 0.21535134092307662,
         "metrics": {
           "pcmSha256": "b9662c3b02dec6d2b3a4d217160e6e5a9e32c9c114a7481b27942cf911b877fb",
           "frames": 144000,
@@ -150,7 +157,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2093877593846152
+          "offlineRealTimeRatio": 0.2123237289230769
         },
         "passed": true
       },
@@ -160,12 +167,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19685605661538452,
+        "maximumOfflineRealTimeRatio": 0.19778484030769267,
         "metrics": {
           "pcmSha256": "e69e04a1827211d0e49b2ca223ecfc2659ead1921dbb9af69b987bc284b52183",
           "frames": 144000,
@@ -178,7 +186,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19685605661538452
+          "offlineRealTimeRatio": 0.19778484030769267
         },
         "passed": true
       },
@@ -188,12 +196,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19688237046153853,
+        "maximumOfflineRealTimeRatio": 0.19995107415384644,
         "metrics": {
           "pcmSha256": "d83c93fe71307e08eb392d5cc991c8e5f772b50d7daaa6f39f5753686b2915f8",
           "frames": 144000,
@@ -206,7 +215,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19688237046153853
+          "offlineRealTimeRatio": 0.19966964369230789
         },
         "passed": true
       },
@@ -216,12 +225,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2150479600000007,
+        "maximumOfflineRealTimeRatio": 0.21933375907692243,
         "metrics": {
           "pcmSha256": "ae7a38898568fd6d0849fd6d4b05b1ce2edb400e1fa1896fb3aa24e8be478ed5",
           "frames": 144000,
@@ -234,7 +244,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2150479600000007
+          "offlineRealTimeRatio": 0.21933375907692243
         },
         "passed": true
       },
@@ -244,12 +254,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2307584532307687,
+        "maximumOfflineRealTimeRatio": 0.2306818661538463,
         "metrics": {
           "pcmSha256": "9dffd91f6b4a4e717c3dcb7e99696cdbea1b4924069a8b33b43bce6d75c1e212",
           "frames": 144000,
@@ -262,7 +273,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2304952683076923
+          "offlineRealTimeRatio": 0.22910686646153827
         },
         "passed": true
       },
@@ -272,12 +283,13 @@
         "format": "PSID v2",
         "songs": 14,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.1966145975384615,
+        "maximumOfflineRealTimeRatio": 0.19129688707692324,
         "metrics": {
           "pcmSha256": "db817771e55ec0f44eda5fc49aeae9110d311fe9637c042aa4dc9675a47187dc",
           "frames": 144000,
@@ -290,7 +302,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19551822646153877
+          "offlineRealTimeRatio": 0.19129688707692324
         },
         "passed": true
       },
@@ -300,12 +312,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22695062492307624,
+        "maximumOfflineRealTimeRatio": 0.2321167403076923,
         "metrics": {
           "pcmSha256": "6e45483cb559a76b537ecb0e2ae3297749dc335e33ef567dfb5aba77ea15631b",
           "frames": 144000,
@@ -318,7 +331,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22695062492307624
+          "offlineRealTimeRatio": 0.2321167403076923
         },
         "passed": true
       },
@@ -328,12 +341,13 @@
         "format": "PSID v2",
         "songs": 23,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21324149230769232,
+        "maximumOfflineRealTimeRatio": 0.22030511292307683,
         "metrics": {
           "pcmSha256": "cdf503d198fa6b2f7043d936a33a74252c8963ec13564d5f9f3b8c987f75db93",
           "frames": 144000,
@@ -346,7 +360,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21324149230769232
+          "offlineRealTimeRatio": 0.22030511292307683
         },
         "passed": true
       },
@@ -356,12 +370,13 @@
         "format": "PSID v2",
         "songs": 5,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.1969199639999984,
+        "maximumOfflineRealTimeRatio": 0.1913669852307693,
         "metrics": {
           "pcmSha256": "22917342e6d16d8c1e51fb56e44031f446e6f04b3346f7f8f63e1ee02be1815f",
           "frames": 144000,
@@ -374,7 +389,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19486482492307663
+          "offlineRealTimeRatio": 0.19095123169230646
         },
         "passed": true
       },
@@ -384,12 +399,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2310716661538463,
+        "maximumOfflineRealTimeRatio": 0.23585426584615532,
         "metrics": {
           "pcmSha256": "2a51463cfd91ce6946ea522aff1c8e4df2c30c383288939c695cefbca3d57eac",
           "frames": 144000,
@@ -402,7 +418,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2310716661538463
+          "offlineRealTimeRatio": 0.23585426584615532
         },
         "passed": true
       },
@@ -412,12 +428,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20377450276923123,
+        "maximumOfflineRealTimeRatio": 0.1970266959999997,
         "metrics": {
           "pcmSha256": "c9def95855962501513652dec0097633fcab64ce18b21b246a8fa0bef2108c38",
           "frames": 144000,
@@ -430,7 +447,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20377450276923123
+          "offlineRealTimeRatio": 0.1968368006153838
         },
         "passed": true
       },
@@ -440,12 +457,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 2,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22171920000000123,
+        "maximumOfflineRealTimeRatio": 0.23621471507692388,
         "metrics": {
           "pcmSha256": "f000c57a8b3b1d4a11e8e45041aafaf1e7cf6d86a641cfde511f7797615b7c17",
           "frames": 144000,
@@ -458,7 +476,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22171920000000123
+          "offlineRealTimeRatio": 0.23621471507692388
         },
         "passed": true
       },
@@ -468,12 +486,13 @@
         "format": "PSID v2",
         "songs": 3,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20705612707692153,
+        "maximumOfflineRealTimeRatio": 0.22100975292307648,
         "metrics": {
           "pcmSha256": "3446d731a1171a37b45bf19923d2ac1ff32609611af3c8443b14d8a735c3ce93",
           "frames": 144000,
@@ -486,7 +505,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20705612707692153
+          "offlineRealTimeRatio": 0.22089428215384563
         },
         "passed": true
       },
@@ -496,12 +515,13 @@
         "format": "PSID v2",
         "songs": 13,
         "startSong": 12,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2249367012307697,
+        "maximumOfflineRealTimeRatio": 0.23944295169230856,
         "metrics": {
           "pcmSha256": "d9ea26da8038ab7b4f1d46463547a24909e1ce685dd0a71758b4f60e52262edd",
           "frames": 144000,
@@ -514,7 +534,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2249367012307697
+          "offlineRealTimeRatio": 0.23944295169230856
         },
         "passed": true
       },
@@ -524,12 +544,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20418135907692173,
+        "maximumOfflineRealTimeRatio": 0.21435303046153814,
         "metrics": {
           "pcmSha256": "41ee027236d988b64bfb00e4df38c6b80baa994742d8ff932f0e32c2ea34527f",
           "frames": 144000,
@@ -542,7 +563,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20382700123076883
+          "offlineRealTimeRatio": 0.2141382519999998
         },
         "passed": true
       },
@@ -552,12 +573,13 @@
         "format": "PSID v2",
         "songs": 9,
         "startSong": 4,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2245795221538462,
+        "maximumOfflineRealTimeRatio": 0.23675009969230787,
         "metrics": {
           "pcmSha256": "014803707300e7aa91e12de651169e95bc179c08ff6c014b1058d635684336b7",
           "frames": 144000,
@@ -570,7 +592,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2245795221538462
+          "offlineRealTimeRatio": 0.23675009969230787
         },
         "passed": true
       },
@@ -580,12 +602,13 @@
         "format": "RSID v2",
         "songs": 20,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19416390092307792,
+        "maximumOfflineRealTimeRatio": 0.19574452646153917,
         "metrics": {
           "pcmSha256": "d2739122b6099e7716665dba40144942936e4ad8c43fb5935c39a18d6c0374ef",
           "frames": 144000,
@@ -598,7 +621,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19416390092307792
+          "offlineRealTimeRatio": 0.19574452646153917
         },
         "passed": true
       },
@@ -608,12 +631,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21074266953846046,
+        "maximumOfflineRealTimeRatio": 0.21107323046153761,
         "metrics": {
           "pcmSha256": "b32bdde22097acd9671537724fb7e5faa8a1de680b51c491686c92c4a0d615e3",
           "frames": 144000,
@@ -626,7 +650,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21074266953846046
+          "offlineRealTimeRatio": 0.21107000276922974
         },
         "passed": true
       },
@@ -636,12 +660,13 @@
         "format": "RSID v2",
         "songs": 11,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19844412676923093,
+        "maximumOfflineRealTimeRatio": 0.19978090830769193,
         "metrics": {
           "pcmSha256": "a3fa548185361e1ea1a63263ee472c8ac7372272e50bd1453886f4f58aefca94",
           "frames": 144000,
@@ -654,7 +679,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19844412676923093
+          "offlineRealTimeRatio": 0.19978090830769193
         },
         "passed": true
       },
@@ -664,12 +689,13 @@
         "format": "PSID v2",
         "songs": 11,
         "startSong": 3,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2004005981538458,
+        "maximumOfflineRealTimeRatio": 0.2099888215384652,
         "metrics": {
           "pcmSha256": "336465711ca1b734dfa9f78d1f882828b8ccb4697c0d8e22550f534d5ef27d19",
           "frames": 144000,
@@ -682,7 +708,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19885647507692472
+          "offlineRealTimeRatio": 0.2099888215384652
         },
         "passed": true
       },
@@ -692,12 +718,13 @@
         "format": "RSID v2",
         "songs": 23,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2067762098461524,
+        "maximumOfflineRealTimeRatio": 0.2123533289230769,
         "metrics": {
           "pcmSha256": "db5f759f47b67a35a09acb710124fb2b0c2700c1a92a8851520735f9802572c0",
           "frames": 144000,
@@ -710,7 +737,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2067762098461524
+          "offlineRealTimeRatio": 0.2123533289230769
         },
         "passed": true
       },
@@ -720,12 +747,13 @@
         "format": "RSID v2",
         "songs": 19,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21959796215384714,
+        "maximumOfflineRealTimeRatio": 0.2226002852307731,
         "metrics": {
           "pcmSha256": "9273a7c891a1aee083943618b3564c87ac262cf10bb70108751f2a5f17403c6e",
           "frames": 144000,
@@ -738,7 +766,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20983614769230974
+          "offlineRealTimeRatio": 0.2226002852307731
         },
         "passed": true
       },
@@ -748,12 +776,13 @@
         "format": "PSID v2",
         "songs": 6,
         "startSong": 2,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21215166861538398,
+        "maximumOfflineRealTimeRatio": 0.22310337446153594,
         "metrics": {
           "pcmSha256": "42838be7630b131c554b209b0535308e4669443509e0b78bc9eb08675d484229",
           "frames": 144000,
@@ -766,7 +795,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2121245427692327
+          "offlineRealTimeRatio": 0.22262104215384282
         },
         "passed": true
       },
@@ -776,12 +805,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.18717764799999825,
+        "maximumOfflineRealTimeRatio": 0.18824059784615216,
         "metrics": {
           "pcmSha256": "e9497d8c086d1c842ede07378b01ab26671909abc07983d6c4c89d471032f8f7",
           "frames": 144000,
@@ -794,7 +824,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.18475930523076722
+          "offlineRealTimeRatio": 0.1874710381538428
         },
         "passed": true
       },
@@ -804,12 +834,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19581954676923433,
+        "maximumOfflineRealTimeRatio": 0.20018722799999747,
         "metrics": {
           "pcmSha256": "9c8411697b807cb41f9b1582ce35d1e1ce52f25240ef302a87b0283b24aa9065",
           "frames": 144000,
@@ -822,7 +853,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19581954676923433
+          "offlineRealTimeRatio": 0.19872747723077192
         },
         "passed": true
       },
@@ -832,12 +863,13 @@
         "format": "PSID v2",
         "songs": 9,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20166629600000138,
+        "maximumOfflineRealTimeRatio": 0.2119936766153864,
         "metrics": {
           "pcmSha256": "c59f2a6880399bf7945a4c365a4e9252a36f2a1e7529e530f28bba537bc7d732",
           "frames": 144000,
@@ -850,7 +882,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20166629600000138
+          "offlineRealTimeRatio": 0.2119936766153864
         },
         "passed": true
       },
@@ -860,12 +892,13 @@
         "format": "PSID v2",
         "songs": 10,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.24052278799999757,
+        "maximumOfflineRealTimeRatio": 0.23585281661538354,
         "metrics": {
           "pcmSha256": "b86a37f872ce635905ca7aea73ccf5c91df3a8c01d51fd9d4072800eaf55e2a2",
           "frames": 144000,
@@ -878,7 +911,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23992386369230764
+          "offlineRealTimeRatio": 0.23585281661538354
         },
         "passed": true
       },
@@ -888,12 +921,13 @@
         "format": "PSID v2",
         "songs": 13,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19759526369230856,
+        "maximumOfflineRealTimeRatio": 0.20042799723076707,
         "metrics": {
           "pcmSha256": "e70458097bda14e3b2e542629c940b10e0fbc8ed9738e4426f883169a72f7de5",
           "frames": 144000,
@@ -906,7 +940,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19588330061538503
+          "offlineRealTimeRatio": 0.20042799723076707
         },
         "passed": true
       },
@@ -916,12 +950,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2158860849230774,
+        "maximumOfflineRealTimeRatio": 0.22425754061538297,
         "metrics": {
           "pcmSha256": "05520f867a67a28c37e1eec1e7b48ef44fb282f44215b6468ab4b51ccadd9e59",
           "frames": 144000,
@@ -934,7 +969,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21563131200000107
+          "offlineRealTimeRatio": 0.2220886329230763
         },
         "passed": true
       },
@@ -944,12 +979,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2255566901538494,
+        "maximumOfflineRealTimeRatio": 0.2248492695384641,
         "metrics": {
           "pcmSha256": "3cb430a8145b545540e5d5a1c81209395f20c0c5105fff54df46ef701afc35fd",
           "frames": 144000,
@@ -962,7 +998,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22119218369230378
+          "offlineRealTimeRatio": 0.2248492695384641
         },
         "passed": true
       },
@@ -972,12 +1008,13 @@
         "format": "PSID v2",
         "songs": 12,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20809820276922816,
+        "maximumOfflineRealTimeRatio": 0.20803175353846298,
         "metrics": {
           "pcmSha256": "903bbb4d396bfcceacbe57cf698791cccdf6bffdbc2db3cfff96f5108c9165b8",
           "frames": 144000,
@@ -990,7 +1027,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20809820276922816
+          "offlineRealTimeRatio": 0.20768781538461692
         },
         "passed": true
       },
@@ -1000,12 +1037,13 @@
         "format": "PSID v2",
         "songs": 34,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21358800061538707,
+        "maximumOfflineRealTimeRatio": 0.21055484307692565,
         "metrics": {
           "pcmSha256": "c4b98ec4de2f03c6da38afbcfa5b4d58473da2c682e8ee12211e8f1047771374",
           "frames": 144000,
@@ -1018,7 +1056,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21358800061538707
+          "offlineRealTimeRatio": 0.21055484307692565
         },
         "passed": true
       },
@@ -1028,12 +1066,13 @@
         "format": "PSID v2",
         "songs": 14,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.1937220843076939,
+        "maximumOfflineRealTimeRatio": 0.19721796984615503,
         "metrics": {
           "pcmSha256": "03c8aab24a1f68b9dfd2564e949a7b7fd9b4a87b6a486541211f2b5d2b1c0cbb",
           "frames": 144000,
@@ -1046,7 +1085,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.1923359990769263
+          "offlineRealTimeRatio": 0.19721796984615503
         },
         "passed": true
       },
@@ -1056,12 +1095,13 @@
         "format": "PSID v2",
         "songs": 4,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20609095015384418,
+        "maximumOfflineRealTimeRatio": 0.21548033815384574,
         "metrics": {
           "pcmSha256": "986fe4aeefa9652601cb788cd026001ae1f98e75553ba0e95b5d485b8fea3ac2",
           "frames": 144000,
@@ -1074,7 +1114,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20609095015384418
+          "offlineRealTimeRatio": 0.21548033815384574
         },
         "passed": true
       },
@@ -1084,12 +1124,13 @@
         "format": "RSID v2",
         "songs": 12,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23571181938461422,
+        "maximumOfflineRealTimeRatio": 0.22299413753846267,
         "metrics": {
           "pcmSha256": "9e35c90add496da890246355152b6e6b42e329117738f26cc1b6e83941b7f570",
           "frames": 144000,
@@ -1102,7 +1143,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23380626184615538
+          "offlineRealTimeRatio": 0.22299413753846267
         },
         "passed": true
       },
@@ -1112,12 +1153,13 @@
         "format": "RSID v2",
         "songs": 3,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22259934615384555,
+        "maximumOfflineRealTimeRatio": 0.2330410692307722,
         "metrics": {
           "pcmSha256": "3c883b421a850b609cb45014621184ecc8ad1427f3c5e25fedbbe35f86c2720a",
           "frames": 144000,
@@ -1130,7 +1172,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22259934615384555
+          "offlineRealTimeRatio": 0.2330410692307722
         },
         "passed": true
       },
@@ -1140,12 +1182,13 @@
         "format": "PSID v2",
         "songs": 4,
         "startSong": 3,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22204099107692196,
+        "maximumOfflineRealTimeRatio": 0.2236345652307724,
         "metrics": {
           "pcmSha256": "4b1bc56e986fb26d25d0aa374b3ba4f6219e679f2c97e96fbbd12eaaed9847c7",
           "frames": 144000,
@@ -1158,7 +1201,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22204099107692196
+          "offlineRealTimeRatio": 0.2228824021538469
         },
         "passed": true
       },
@@ -1168,12 +1211,13 @@
         "format": "PSID v2",
         "songs": 7,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23428810615384899,
+        "maximumOfflineRealTimeRatio": 0.22560819261538564,
         "metrics": {
           "pcmSha256": "cc6a92c24cc8a01e9fee6f7e9006c3189ed93ff14bb40a6f46d08c4ff90cc69b",
           "frames": 144000,
@@ -1186,7 +1230,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23422933323076892
+          "offlineRealTimeRatio": 0.22560819261538564
         },
         "passed": true
       },
@@ -1196,12 +1240,13 @@
         "format": "PSID v2",
         "songs": 32,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.24127834338461532,
+        "maximumOfflineRealTimeRatio": 0.24708147169230954,
         "metrics": {
           "pcmSha256": "089c227d77d8fefbbff69ad6568a277e536084b3b85c9b5b5162054cd9ba70f1",
           "frames": 144000,
@@ -1214,7 +1259,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.24127834338461532
+          "offlineRealTimeRatio": 0.24536681907692065
         },
         "passed": true
       },
@@ -1224,12 +1269,13 @@
         "format": "PSID v2",
         "songs": 4,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2033860310769255,
+        "maximumOfflineRealTimeRatio": 0.21532709200000122,
         "metrics": {
           "pcmSha256": "30e8e457bca8c355974e2500b2c3eed8cfdab75acb11e4107dfa9f05a7dd8d61",
           "frames": 144000,
@@ -1242,7 +1288,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2033860310769255
+          "offlineRealTimeRatio": 0.21532709200000122
         },
         "passed": true
       },
@@ -1252,12 +1298,13 @@
         "format": "PSID v2",
         "songs": 6,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21853092953846162,
+        "maximumOfflineRealTimeRatio": 0.2283627218461524,
         "metrics": {
           "pcmSha256": "a783c3429e7b3351038604fb3025928b5e249813883113e39e1dd14a892b93a6",
           "frames": 144000,
@@ -1270,7 +1317,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21716138553845946
+          "offlineRealTimeRatio": 0.22761350338461434
         },
         "passed": true
       },
@@ -1280,12 +1327,13 @@
         "format": "PSID v2",
         "songs": 8,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.24220775723076748,
+        "maximumOfflineRealTimeRatio": 0.24151457353846098,
         "metrics": {
           "pcmSha256": "2a53a0201c539f185c18eb32c254bf9c2cfc131c2bbdcd76d264b258ce0fcc82",
           "frames": 144000,
@@ -1298,7 +1346,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23017708000000298
+          "offlineRealTimeRatio": 0.24148954861538593
         },
         "passed": true
       },
@@ -1308,12 +1356,13 @@
         "format": "PSID v2",
         "songs": 10,
         "startSong": 3,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2149494338461574,
+        "maximumOfflineRealTimeRatio": 0.22096748830768495,
         "metrics": {
           "pcmSha256": "826e529670b89609d2735b9f68ae7656e6be089cf8b257b7d3e8794f24a6f91a",
           "frames": 144000,
@@ -1326,7 +1375,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21383941323077307
+          "offlineRealTimeRatio": 0.21883619630769288
         },
         "passed": true
       },
@@ -1336,12 +1385,13 @@
         "format": "PSID v2",
         "songs": 3,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20624502430769365,
+        "maximumOfflineRealTimeRatio": 0.21983259938462063,
         "metrics": {
           "pcmSha256": "504515e1d4e3901813bc4c8852537a4f0ee338ecdb3670db1c02e65418731294",
           "frames": 144000,
@@ -1354,7 +1404,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20624502430769365
+          "offlineRealTimeRatio": 0.21983259938462063
         },
         "passed": true
       },
@@ -1364,12 +1414,13 @@
         "format": "PSID v2",
         "songs": 20,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22352340338461532,
+        "maximumOfflineRealTimeRatio": 0.2309262907692285,
         "metrics": {
           "pcmSha256": "168c982380830d17837fb4c0f83fd999ad63844d4684af14bfe4a62262525dcb",
           "frames": 144000,
@@ -1382,7 +1433,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22336929230768987
+          "offlineRealTimeRatio": 0.2309262907692285
         },
         "passed": true
       },
@@ -1392,12 +1443,13 @@
         "format": "PSID v2",
         "songs": 18,
         "startSong": 2,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.20024516399999936,
+        "maximumOfflineRealTimeRatio": 0.21310279015384506,
         "metrics": {
           "pcmSha256": "056d6eeb5f2a2a87f83ef882d3b04ff1b87e16cec43074aa1c68a1d82bdd1b68",
           "frames": 144000,
@@ -1410,7 +1462,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.1992809898461609
+          "offlineRealTimeRatio": 0.2112170950769214
         },
         "passed": true
       },
@@ -1420,12 +1472,13 @@
         "format": "PSID v2",
         "songs": 24,
         "startSong": 2,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.1957607095384648,
+        "maximumOfflineRealTimeRatio": 0.20656263692308074,
         "metrics": {
           "pcmSha256": "0d387455cdeb169db4753a9b91c698dabe7b31e0ba978c4f92d3f8c2208e4897",
           "frames": 144000,
@@ -1438,7 +1491,36 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19481830184614787
+          "offlineRealTimeRatio": 0.2061288400000015
+        },
+        "passed": true
+      },
+      {
+        "path": "musicdisks/shades.sid",
+        "tuneSha256": "ac7c91d0c4fef41bbc9d9e50840492269151075727efa7182a68dc1a26f1d708",
+        "format": "PSID v2",
+        "songs": 1,
+        "startSong": 1,
+        "discardSeconds": 5,
+        "deterministic": true,
+        "blockIndependent": true,
+        "restartIdentical": true,
+        "finite": true,
+        "audible": true,
+        "maximumOfflineRealTimeRatio": 0.1998730768750029,
+        "metrics": {
+          "pcmSha256": "2250f2b455a2b16948ce43bf207ae2168cdac10775906a81cce54a88a6859936",
+          "frames": 144000,
+          "rmsL": 0.11132128285178754,
+          "rmsR": 0.11132128285178754,
+          "rms": 0.11132128285178754,
+          "peak": 0.432874858379364,
+          "dcL": 0.00034086637729661284,
+          "dcR": 0.00034086637729661284,
+          "stereoCorrelation": 1,
+          "sideRms": 0,
+          "nonFinite": 0,
+          "offlineRealTimeRatio": 0.1998730768750029
         },
         "passed": true
       },
@@ -1448,12 +1530,13 @@
         "format": "PSID v2",
         "songs": 4,
         "startSong": 3,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23682545815384948,
+        "maximumOfflineRealTimeRatio": 0.23162733692307777,
         "metrics": {
           "pcmSha256": "4f76a0e76a8d82758903f692fe7f63f382425da5eb42be5ae780204445cc8b17",
           "frames": 144000,
@@ -1466,7 +1549,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2358638778461609
+          "offlineRealTimeRatio": 0.23162733692307777
         },
         "passed": true
       },
@@ -1476,12 +1559,13 @@
         "format": "PSID v2",
         "songs": 4,
         "startSong": 3,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19511911784615726,
+        "maximumOfflineRealTimeRatio": 0.20087197569231144,
         "metrics": {
           "pcmSha256": "cb1ff0542ce49e09758cbbdd32c99bdf21caf4e3997d6115f81a12726fcc1082",
           "frames": 144000,
@@ -1494,7 +1578,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19511911784615726
+          "offlineRealTimeRatio": 0.2007206676923043
         },
         "passed": true
       },
@@ -1504,12 +1588,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2077237806153806,
+        "maximumOfflineRealTimeRatio": 0.2192209655384605,
         "metrics": {
           "pcmSha256": "1c330f72b21f74d2944bfb41639198140648be4908121cb8fc58e9fe81513016",
           "frames": 144000,
@@ -1522,7 +1607,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2077237806153806
+          "offlineRealTimeRatio": 0.2192209655384605
         },
         "passed": true
       },
@@ -1532,12 +1617,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2223326535384672,
+        "maximumOfflineRealTimeRatio": 0.2342438812307709,
         "metrics": {
           "pcmSha256": "937326cf6ce53f1f0db4a72ceddcc9c01a6fe8c17162d57b5a18ce83a4ccf5a0",
           "frames": 144000,
@@ -1550,7 +1636,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22229823784616132
+          "offlineRealTimeRatio": 0.23325825384614737
         },
         "passed": true
       },
@@ -1560,12 +1646,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21524110184615264,
+        "maximumOfflineRealTimeRatio": 0.22579737107692144,
         "metrics": {
           "pcmSha256": "6a4c2b6e1490f2992d4af88f7ec1d5a133610f682c72a56ab9cf70b94bd0073c",
           "frames": 144000,
@@ -1578,7 +1665,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21515013261538787
+          "offlineRealTimeRatio": 0.22559158030769322
         },
         "passed": true
       },
@@ -1588,12 +1675,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2271770313846198,
+        "maximumOfflineRealTimeRatio": 0.23693253969230976,
         "metrics": {
           "pcmSha256": "a1dbd84037097e269e5ab1c97f994e93e2546501d31586ecf649c7681f4c523a",
           "frames": 144000,
@@ -1606,7 +1694,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21861938523077584
+          "offlineRealTimeRatio": 0.2363367673846123
         },
         "passed": true
       },
@@ -1616,12 +1704,13 @@
         "format": "PSID v2",
         "songs": 16,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21205319476922832,
+        "maximumOfflineRealTimeRatio": 0.22067641753846637,
         "metrics": {
           "pcmSha256": "2b6de034bb1e803b7e0831efa086258e4fe1a0ee9ac864b9fe1c3db2e09ed441",
           "frames": 144000,
@@ -1634,7 +1723,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2119811978461579
+          "offlineRealTimeRatio": 0.22043760830769316
         },
         "passed": true
       },
@@ -1644,12 +1733,13 @@
         "format": "RSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2010037067692297,
+        "maximumOfflineRealTimeRatio": 0.20345449261538362,
         "metrics": {
           "pcmSha256": "3d4bf9246a102a1027a6609bd5ca461be34f777ca98d339291918cb632522fd4",
           "frames": 144000,
@@ -1662,7 +1752,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2010037067692297
+          "offlineRealTimeRatio": 0.20345449261538362
         },
         "passed": true
       },
@@ -1672,12 +1762,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19507569630769117,
+        "maximumOfflineRealTimeRatio": 0.197086234461543,
         "metrics": {
           "pcmSha256": "02ab6ec59c5f00def9146d92d759315779dc86a03ce2f7a0ebaf3879d4b71b8f",
           "frames": 144000,
@@ -1690,7 +1781,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19451175353846226
+          "offlineRealTimeRatio": 0.197086234461543
         },
         "passed": true
       },
@@ -1700,12 +1791,13 @@
         "format": "PSID v2",
         "songs": 2,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19400491261538655,
+        "maximumOfflineRealTimeRatio": 0.18873009015384237,
         "metrics": {
           "pcmSha256": "28ae18c68535d230e5557ce77072f8bef4c9777d8addfc6c9199b62f67e86791",
           "frames": 144000,
@@ -1718,7 +1810,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19335159476922575
+          "offlineRealTimeRatio": 0.18729671815385182
         },
         "passed": true
       },
@@ -1728,12 +1820,13 @@
         "format": "RSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21094012492307676,
+        "maximumOfflineRealTimeRatio": 0.21630502430768683,
         "metrics": {
           "pcmSha256": "2fd3788b4b0f444803515f0da7bd330dd49e97a777c5b1c3f967d138960cc3cf",
           "frames": 144000,
@@ -1746,7 +1839,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21094012492307676
+          "offlineRealTimeRatio": 0.21622573169230375
         },
         "passed": true
       },
@@ -1756,12 +1849,13 @@
         "format": "RSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23655499630768856,
+        "maximumOfflineRealTimeRatio": 0.24589929599999988,
         "metrics": {
           "pcmSha256": "d7a2b76d6fd39b8bcbacf0b4e1f3f33e56d1ffea9b87a7b2df01223dd76f3b90",
           "frames": 144000,
@@ -1774,7 +1868,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22482846092308262
+          "offlineRealTimeRatio": 0.24589929599999988
         },
         "passed": true
       },
@@ -1784,12 +1878,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23850384892307472,
+        "maximumOfflineRealTimeRatio": 0.23472820769230693,
         "metrics": {
           "pcmSha256": "11fde2f92255f239a25fc8a766b8b7c785ee7cabb697eae6a9d8663b8831b1b6",
           "frames": 144000,
@@ -1802,7 +1897,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23593600123077452
+          "offlineRealTimeRatio": 0.23472820769230693
         },
         "passed": true
       },
@@ -1812,12 +1907,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19865229938461337,
+        "maximumOfflineRealTimeRatio": 0.2031751726153844,
         "metrics": {
           "pcmSha256": "9fd20e564e48f7ba729dd18dd7a43224e4e4599513bbc616603f9da00f01b2ad",
           "frames": 144000,
@@ -1830,7 +1926,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19865229938461337
+          "offlineRealTimeRatio": 0.20281570153846407
         },
         "passed": true
       },
@@ -1840,12 +1936,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.1941180821538437,
+        "maximumOfflineRealTimeRatio": 0.2015697172307678,
         "metrics": {
           "pcmSha256": "0973a4ccdc7c45def0ff41ee0e51d81df5ff4009d001a90a7eb6bf16a8321ad5",
           "frames": 144000,
@@ -1858,7 +1955,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.19385026615384357
+          "offlineRealTimeRatio": 0.20043382184614894
         },
         "passed": true
       },
@@ -1868,12 +1965,13 @@
         "format": "PSID v2",
         "songs": 1,
         "startSong": 1,
+        "discardSeconds": 0.25,
         "deterministic": true,
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.19527567507691967,
+        "maximumOfflineRealTimeRatio": 0.19900731107691982,
         "metrics": {
           "pcmSha256": "5e58450d076d89dc121bff752083bc25aefdd6987307625246712c5f59458c29",
           "frames": 144000,
@@ -1886,7 +1984,7 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.1943196024615407
+          "offlineRealTimeRatio": 0.1975253172307723
         },
         "passed": true
       }

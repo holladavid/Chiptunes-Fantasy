@@ -7,9 +7,9 @@
   "appSha256": "2e7260448f370fc7efb16b523ce2636783b53b726433b0c00e7bdf3539d7fe96",
   "workletSha256": "4954dd61913edb12383dbe84b1bc0dd8b9daf03573fc7a5fe7b31ea277533431",
   "cpuSha256": "a6158b6e7b167eb03271b6e763c1fc855542c6e5742828dc5d09886667a19d88",
-  "playlistSha256": "7ce03bb83396a5afe27e6c5f8b5f1a6f165b45c9d2d2b9b37cdb91bac3d2556e",
-  "museumSha256": "9df6585deed4328650b6891b0462dd0a4f9c5c29509902a00cb7ed3392e17095",
-  "songlengthsSha256": "9c5a4edac0cacfa428fa91c20de823841eb46eecdf3260d29dd1bd7a2b1ea504",
+  "playlistSha256": "e05309a49ebd287a42d344edb62b8e9d115c6990753ee836cfdc917aa651ed43",
+  "museumSha256": "69a86c285c1785018b9e51801624ac2004758cc516037b53ad8f14544315e995",
+  "songlengthsSha256": "f7c57cc422bff6cdec41e77bacf87f7afd96199fdfdbfd9b0c1f6e1211234ba9",
   "runs": [
     {
       "device": "desktop",
@@ -21,6 +21,7 @@
         "[DIR] tests/"
       ],
       "gameTracks": 50,
+      "musicdiskTracks": 3,
       "demoTracks": 13,
       "screenshot": "doc/verification/c64/curation-desktop.png",
       "layout": {
@@ -31,6 +32,7 @@
       "tracks": [
         {
           "path": "games/ocean-loader-2.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -43,7 +45,7 @@
           "safeSourceLinks": true,
           "output": {
             "peak": 0.1650470346212387,
-            "rms": 0.06072546398054502,
+            "rms": 0.0563312214555444,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -56,6 +58,7 @@
         },
         {
           "path": "demoscene/comaland-100-facetime.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -67,8 +70,8 @@
           "timeTotal": "06:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4449880123138428,
-            "rms": 0.18962955672246626,
+            "peak": 0.410636842250824,
+            "rms": 0.17420071685949928,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -81,6 +84,7 @@
         },
         {
           "path": "games/commando.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -92,8 +96,34 @@
           "timeTotal": "03:55",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4644427001476288,
-            "rms": 0.11155116781950382,
+            "peak": 0.4930783808231354,
+            "rms": 0.11523813960364607,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "contextRunning": true,
+          "museumMatches": true,
+          "activeTrackMatches": true,
+          "passed": true
+        },
+        {
+          "path": "musicdisks/shades.sid",
+          "auditionMilliseconds": 6500,
+          "contextState": "running",
+          "sampleRate": 44100,
+          "workletConnected": true,
+          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "activeTrack": "Shadesmusicdisks/shades.sid",
+          "museum": "[ MUSEUM: CHRIS HÜLSBECK — SHADES (1986) ]",
+          "binaryAnalysis": "\n                    [ADDR] 0x4E40\n                    [SONG] 1/1\n                    [INIT] 0x7000\n                    [SIZE] 10 KB\n                    [PLAY] 0x742E\n                    [FILT] ANALOG\n                ",
+          "subsong": "[SUB 1/1]",
+          "timeTotal": "04:58",
+          "safeSourceLinks": true,
+          "output": {
+            "peak": 0.3295147716999054,
+            "rms": 0.10117073647136626,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -106,6 +136,7 @@
         },
         {
           "path": "demoscene/fanta-in-space.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -117,8 +148,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.0006082890322431922,
-            "rms": 0.0002993602301275994,
+            "peak": 0.0005977503024041653,
+            "rms": 0.0002993590527877415,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -131,6 +162,7 @@
         },
         {
           "path": "demoscene/a-mind-is-born.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -142,8 +174,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3127194941043854,
-            "rms": 0.1524898283762361,
+            "peak": 0.47042709589004517,
+            "rms": 0.15488639971259172,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -168,6 +200,7 @@
         "[DIR] tests/"
       ],
       "gameTracks": 50,
+      "musicdiskTracks": 3,
       "demoTracks": 13,
       "screenshot": "doc/verification/c64/curation-mobile.png",
       "layout": {
@@ -178,6 +211,7 @@
       "tracks": [
         {
           "path": "games/ocean-loader-2.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -190,7 +224,7 @@
           "safeSourceLinks": true,
           "output": {
             "peak": 0.1650470346212387,
-            "rms": 0.060236135280400324,
+            "rms": 0.059826234010243805,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -203,6 +237,7 @@
         },
         {
           "path": "demoscene/comaland-100-facetime.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -214,8 +249,8 @@
           "timeTotal": "06:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4449880123138428,
-            "rms": 0.1827930781769279,
+            "peak": 0.410636842250824,
+            "rms": 0.1683435480728667,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -228,6 +263,7 @@
         },
         {
           "path": "games/commando.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -240,7 +276,33 @@
           "safeSourceLinks": true,
           "output": {
             "peak": 0.4930783808231354,
-            "rms": 0.11984920875244731,
+            "rms": 0.11882940543492163,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "contextRunning": true,
+          "museumMatches": true,
+          "activeTrackMatches": true,
+          "passed": true
+        },
+        {
+          "path": "musicdisks/shades.sid",
+          "auditionMilliseconds": 6500,
+          "contextState": "running",
+          "sampleRate": 44100,
+          "workletConnected": true,
+          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "activeTrack": "Shadesmusicdisks/shades.sid",
+          "museum": "[ MUSEUM: CHRIS HÜLSBECK — SHADES (1986) ]",
+          "binaryAnalysis": "\n                    [ADDR] 0x4E40\n                    [SONG] 1/1\n                    [INIT] 0x7000\n                    [SIZE] 10 KB\n                    [PLAY] 0x742E\n                    [FILT] ANALOG\n                ",
+          "subsong": "[SUB 1/1]",
+          "timeTotal": "04:58",
+          "safeSourceLinks": true,
+          "output": {
+            "peak": 0.3295147716999054,
+            "rms": 0.09886737019647572,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -253,6 +315,7 @@
         },
         {
           "path": "demoscene/fanta-in-space.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -264,8 +327,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.0005993683007545769,
-            "rms": 0.00029934510131412084,
+            "peak": 0.0006024489412084222,
+            "rms": 0.0002993640740369295,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,6 +341,7 @@
         },
         {
           "path": "demoscene/a-mind-is-born.sid",
+          "auditionMilliseconds": 1800,
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
@@ -289,8 +353,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2987205386161804,
-            "rms": 0.14873325632189538,
+            "peak": 0.31434258818626404,
+            "rms": 0.1478743128265999,
             "nonFinite": 0
           },
           "finiteOutput": true,

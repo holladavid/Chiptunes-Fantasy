@@ -320,8 +320,16 @@ export const c64MuseumMetadata = {
     ),
 
     // =========================================================================
-    // MUSICDISKS (1988–1989)
+    // MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989)
     // =========================================================================
+    "musicdisks/shades.sid": museum(
+        'CHRIS HÜLSBECK — SHADES (1986)',
+        `Was 1986 als Beitrag eines 16-Jährigen zum Musikwettbewerb der <strong>64’er</strong> begann, wurde <strong>Chris Hülsbecks</strong> erster großer Erfolg: <strong>Shades</strong> belegte <strong>Platz 1</strong>. Noch bemerkenswerter ist die Arbeitsweise dahinter. Hülsbeck tippte das Stück nicht in einen komfortablen Tracker, sondern als kryptische Hexadezimalwerte in einen <strong>Maschinensprachemonitor</strong>. Nach dem Wettbewerb ersetzte er diese Zahlen durch lesbare Notennamen und entwickelte daraus seinen <strong>Soundmonitor</strong>. Shades markiert deshalb doppelt einen Anfang: als eigenständige C64-Komposition und als Auslöser des Musikwerkzeugs, mit dem Hülsbecks Arbeitsweise für den SID entscheidend einfacher wurde.`,
+        `<strong>PSID v2 · 1 Subsong · PAL · MOS 6581 · CIA-Timing · 4:58,5 min</strong>. Init <code>$7000</code>, Play <code>$742E</code>. Diese Playlist nutzt <em>Shades_filter_corrected.sid</em>. Hülsbeck erklärte später, dass der Filter seines C64 während der Komposition leicht danebenlag und ihm ein Vergleich mit anderen Geräten fehlte; Shades klang dadurch stärker bedämpft als beabsichtigt. Schon in der nächsten 64’er-Ausgabe nach dem Wettbewerb lieferte er ein kleines Korrekturprogramm nach. Die korrigierte HVSC-Fassung folgt seiner ursprünglichen Klangabsicht enger – <strong>kein Remix und keine spätere Neuaufnahme</strong>, sondern eine historisch dokumentierte Filterkorrektur desselben Stücks.`,
+        deepsid('/MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid'),
+        csdb(20462, 'Shades / 64’er Music Competition'),
+        { label: 'Elektron: Chris-Hülsbeck-Interview', url: 'https://www.elektron.se/kulture/chris-hulsbeck' }
+    ),
     "musicdisks/compilation-i.sid": museum(
         'CHRIS HÜLSBECK — COMPILATION I (1988/89)',
         `Ende der 80er begann die Ära der kommerziellen und halb-offiziellen C64-Musicdisks – Alben direkt für den Heimcomputer. In <strong>Compilation I</strong> versammelte <strong>Chris Hülsbeck</strong> vier eigenständige Kompositionen ohne Spielzwang: <em>Elladita</em>, <em>Time</em>, <em>Old Imagines</em> und <em>Trioly</em> (eine Anspielung auf die markanten Triolen-Läufe). Obwohl im Header 1989 steht, entstanden die Stücke laut Hülsbeck bereits im September und Oktober 1988.`,
