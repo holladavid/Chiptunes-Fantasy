@@ -1,18 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 import { atariPlaylist } from '../tracks/atari/playlist.js';
 import { parseYM } from '../js/parsers/ym-parser.js';
+import { parseSNDH } from '../js/parsers/sndh-parser.js';
 
 const bySource = sourcePath => atariPlaylist.find(song => song.sourcePath === sourcePath);
 
 test('Every curated Atari track has a unique logical path, source and museum card', () => {
-    assert.equal(atariPlaylist.length, 100);
-    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 100);
-    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 100);
-    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 74);
-    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 26);
+    assert.equal(atariPlaylist.length, 110);
+    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 110);
+    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 110);
+    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 78);
+    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 32);
 
     for (const song of atariPlaylist) {
         assert.ok(song.title, song.path);
@@ -25,8 +27,10 @@ test('Every curated Atari track has a unique logical path, source and museum car
 });
 
 test('All 100 physical YM sources parse with their documented 2 MHz clock and replay rate', () => {
+    const ymSongs = atariPlaylist.filter(song => !song.sourcePath.toLowerCase().endsWith('.sndh'));
+    assert.equal(ymSongs.length, 100);
     let frameTotal = 0;
-    for (const song of atariPlaylist) {
+    for (const song of ymSongs) {
         const bytes = readFileSync(new URL(`../tracks/atari/${song.sourcePath}`, import.meta.url));
         const parsed = parseYM(bytes);
         assert.ok(parsed.frames.length > 0, song.sourcePath);
@@ -36,6 +40,54 @@ test('All 100 physical YM sources parse with their documented 2 MHz clock and re
         frameTotal += parsed.frames.length;
     }
     assert.equal(frameTotal, 943_026);
+});
+
+test('All ten physical SNDH sources retain their verified bytes, metadata and timers', () => {
+    const expected = new Map([
+        ['games/jupiter-probe.sndh', { title: 'Jupiter Probe', composer: 'Rob Hubbard', subtunes: 1, rate: 50, timers: [], sha256: '617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e' }],
+        ['games/killing-game-show.sndh', { title: 'Killing Game Show', composer: 'Count Zero', subtunes: 24, rate: 50, timers: [], sha256: '4e3aef537f45ae91cb031767660e04babcf057eb98396925b33652d4c382e289' }],
+        ['games/a-prehistoric-tale.sndh', { title: 'A Prehistoric Tale - Sid', composer: 'Mad Max', subtunes: 14, rate: 50, timers: ['A', 'B', 'D'], sha256: '3119b15244d0c663f576e392eb6863166ac1359ddb0d7ed81f936eca7b8d49e5' }],
+        ['games/frontier-elite-2.sndh', { title: 'Elite 2 - Frontier', composer: 'Dave Lowe', subtunes: 4, rate: 50, timers: [], sha256: '434b55e2ed9ecf320ae572bd9d0607b139055aed4cdcab98a9a3e2880c7b95a4' }],
+        ['demoscene/ooh-crikey/outer-mongolia.sndh', { title: 'Ooh Crikey - No Sheep', composer: 'Mad Max', subtunes: 1, rate: 50, timers: [], sha256: '4aed8bd9bc4b28d5769af1a8b34c0b86f1774a64e252310b37d6469ac47de19b' }],
+        ['demoscene/overlanders/singing-green-frog.sndh', { title: 'The singing Green Frog', composer: 'Jess', subtunes: 1, rate: 50, timers: [], sha256: '8fcba3f41ba1d04fbc102af39456bc97f3b54d6a61725dc8b659f66158045ec7' }],
+        ['demoscene/cream/150-mph-sid.sndh', { title: '150 MPH - STMYGM 2 version', composer: 'Tao', subtunes: 1, rate: 50, timers: ['A'], sha256: '109bb08cc3a9088717f109eb50bd122f8e60c67a7bf0322dda8687e21d8599bc' }],
+        ['demoscene/ym-rockerz/spacedisko.sndh', { title: 'SPACEDISKO', composer: 'xyce & 505', subtunes: 1, rate: 200, timers: ['A', 'B', 'D'], sha256: 'ddd56bb58637a9abc4d645aef8395a8548cb9ff115731bffd6d0fb942d54a7e3' }],
+        ['demoscene/stniccc-2015/flash-of-the-rom.sndh', { title: 'Flash of the ROM', composer: 'gwEm', subtunes: 1, rate: 59, timers: ['A', 'B', 'D'], sha256: '14dcc7f4f5a98ae5b17c1e07f8512c0636c800973db2f3efd274e4961c9cceea' }],
+        ['demoscene/effect/zoomed.sndh', { title: 'Zoomed!', composer: 'Xrwwr', subtunes: 1, rate: 200, timers: [], sha256: 'da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8' }]
+    ]);
+    const sndhSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.sndh'));
+    assert.equal(sndhSongs.length, 10);
+    assert.deepEqual(new Set(sndhSongs.map(song => song.sourcePath)), new Set(expected.keys()));
+
+    for (const song of sndhSongs) {
+        const wanted = expected.get(song.sourcePath);
+        const bytes = readFileSync(new URL(`../tracks/atari/${song.sourcePath}`, import.meta.url));
+        assert.equal(createHash('sha256').update(bytes).digest('hex'), wanted.sha256, song.sourcePath);
+        assert.equal(bytes.subarray(12, 16).toString('ascii'), 'SNDH', song.sourcePath);
+        const parsed = parseSNDH(bytes);
+        assert.equal(parsed.format, 'SNDH', song.sourcePath);
+        assert.equal(parsed.title, wanted.title, song.sourcePath);
+        assert.equal(parsed.composer, wanted.composer, song.sourcePath);
+        assert.equal(parsed.subtuneCount, wanted.subtunes, song.sourcePath);
+        assert.equal(parsed.defaultSubtune, 1, song.sourcePath);
+        assert.equal(parsed.timing.frequencyHz, wanted.rate, song.sourcePath);
+        assert.deepEqual(parsed.flags.timers, wanted.timers, song.sourcePath);
+        assert.equal(parsed.flags.ste, false, song.sourcePath);
+        assert.equal(parsed.flags.dmaRate, null, song.sourcePath);
+        assert.equal(parsed.durations.source, 'FRMS', song.sourcePath);
+        assert.ok(parsed.subtunes.every(subtune => Number.isFinite(subtune.seconds) && !subtune.endless), song.sourcePath);
+        assert.doesNotMatch(song.composerInfo, /68000-Takt exakt|cycle-accurate 68000/i, song.sourcePath);
+    }
+});
+
+test('Native SNDH museum cards retain corrected counts and exact replay rates', () => {
+    assert.match(bySource('games/killing-game-show.sndh').composerInfo, /24 Subtunes/);
+    assert.match(bySource('games/a-prehistoric-tale.sndh').composerInfo, /14 Subtunes/);
+    assert.match(bySource('games/frontier-elite-2.sndh').composerInfo, /4 Subtunes/);
+    assert.match(bySource('demoscene/cream/150-mph-sid.sndh').composerInfo, /ID 4114/);
+    assert.match(bySource('demoscene/ym-rockerz/spacedisko.sndh').composerInfo, /TC200/);
+    assert.match(bySource('demoscene/stniccc-2015/flash-of-the-rom.sndh').composerInfo, /TC59/);
+    assert.match(bySource('demoscene/effect/zoomed.sndh').composerInfo, /TC200/);
 });
 
 test('Corrected Xenon and Syntax Terror cards follow their embedded metadata', () => {

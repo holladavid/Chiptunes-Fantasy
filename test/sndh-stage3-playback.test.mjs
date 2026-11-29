@@ -54,15 +54,15 @@ function gemdosFreeDriver() {
     );
 }
 
-function auxiliaryTimerAInit({ infinite = false, installHandler = true } = {}) {
+function auxiliaryTimerAInit({ infinite = false, installHandler = true, initiallyStopped = false } = {}) {
     return ({ address }) => {
         const installerLength = 10 + 5 * 8 + 2;
         const handler = address + installerLength;
         return bytes(
-            words(0x23FC), longs(installHandler ? handler : 0), longs(0x4D * 4),
+            words(0x23FC), longs(typeof installHandler === 'number' ? installHandler : installHandler ? handler : 0), longs(0x4D * 4),
             words(0x13FC, 0x0000, 0x00FF, 0xFA19), // stop Timer A
             words(0x13FC, 0x00C8, 0x00FF, 0xFA1F), // data = 200
-            words(0x13FC, 0x0001, 0x00FF, 0xFA19), // delay mode, divide by four
+            words(0x13FC, initiallyStopped ? 0x0000 : 0x0001, 0x00FF, 0xFA19), // delay mode, divide by four
             words(0x13FC, 0x0020, 0x00FF, 0xFA07), // enable channel 13
             words(0x13FC, 0x0020, 0x00FF, 0xFA13), // unmask channel 13
             words(0x4E75),
@@ -105,6 +105,7 @@ function makeSndh({
     const padding = (16 + tagBytes.length) & 1;
     const driver = 16 + tagBytes.length + padding + 4;
     if (typeof init === 'function') init = init({ address: SNDH_LOAD_ADDRESS + driver });
+    if (typeof play === 'function') play = play({ address: SNDH_LOAD_ADDRESS + driver + init.length + exit.length });
     const tail = bytes(tagBytes, new Array(padding).fill(0), 'HDNS', init, exit, play);
     const result = new Uint8Array(16 + tail.length);
     result.set(text('SNDH'), 12);
@@ -257,6 +258,84 @@ test('declared auxiliary Timer A survives host Timer C setup and executes origin
     machine.exit();
 });
 
+test('declared stopped Timer A stays routed until the original play routine starts it', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit({ initiallyStopped: true }),
+        play: words(
+            0x13FC, 0x0001, 0x00FF, 0xFA19, // original play starts Timer A
+            0x4E75
+        ),
+    }), { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    assert.equal(machine.bus.mfp.control[0], 0);
+    assert.equal(machine.bus.mfp.read8(0x07) & 0x20, 0x20);
+    assert.equal(machine.bus.mfp.read8(0x13) & 0x20, 0x20);
+    assert.equal(machine.bus.read(0x206, 1), 0);
+    runFrames(machine, 2);
+    assert.equal(machine.bus.mfp.control[0], 1);
+    assert.ok(machine.bus.read(0x206, 1) > 0);
+    assert.equal(machine.core.regs[8], 15);
+    machine.exit();
+});
+
+test('stopped Timer A may install its original handler during play before the first interrupt', () => {
+    let handlerAddress = 0;
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: args => {
+            handlerAddress = args.address + 10 + 5 * 8 + 2;
+            return auxiliaryTimerAInit({ initiallyStopped: true, installHandler: false })(args);
+        },
+        play: () => bytes(
+            words(0x23FC), longs(handlerAddress), longs(0x4D * 4),
+            words(0x13FC, 0x0001, 0x00FF, 0xFA19),
+            words(0x4E75)
+        ),
+    }), { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    assert.equal(machine.bus.mfp.control[0], 0);
+    runFrames(machine, 2);
+    assert.ok(machine.bus.read(0x206, 1) > 0);
+    assert.equal(machine.core.regs[8], 15);
+    machine.exit();
+});
+
+test('generated Timer A handler runs from bounded RAM beyond the file bytes', () => {
+    const generatedHandler = 0x20000;
+    const track = makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: args => bytes(
+            words(0x23FC), longs(0x52790000), longs(generatedHandler),
+            words(0x23FC), longs(0x02064E73), longs(generatedHandler + 4),
+            auxiliaryTimerAInit({ initiallyStopped: true, installHandler: generatedHandler })(args)
+        ),
+        play: words(
+            0x13FC, 0x0001, 0x00FF, 0xFA19,
+            0x4E75
+        ),
+    });
+    assert.ok(generatedHandler >= SNDH_LOAD_ADDRESS + track.data.length);
+    const machine = new SndhMachine(track, { length: 0 });
+    runFrames(machine, 2);
+    assert.ok(machine.bus.read(0x206, 1) > 0);
+    machine.exit();
+});
+
+test('stopped Timer A with an invalid handler is rejected before interrupt entry', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit({ initiallyStopped: true, installHandler: false }),
+        play: words(
+            0x13FC, 0x0001, 0x00FF, 0xFA19,
+            0x4E75
+        ),
+    }), { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    expectCode('INVALID_REPLAY_VECTOR', () => runFrames(machine, 2));
+    assert.equal(machine.bus.read(0x206, 1), 0);
+});
+
 test('undeclared auxiliary Timer A remains stopped and masked', () => {
     const machine = new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50)],
@@ -272,7 +351,7 @@ test('undeclared auxiliary Timer A remains stopped and masked', () => {
     machine.exit();
 });
 
-test('active auxiliary timer rejects a handler outside the original driver', () => {
+test('active auxiliary timer rejects a handler outside bounded SNDH RAM', () => {
     expectCode('INVALID_REPLAY_VECTOR', () => new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50), timerAFlags],
         init: auxiliaryTimerAInit({ installHandler: false }),

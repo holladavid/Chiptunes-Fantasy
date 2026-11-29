@@ -115,6 +115,19 @@ export class SndhMachine {
         this.exited = false;
         this.timerProgramming = null;
         this.auxiliaryTimers = [];
+        const acknowledgeInterrupt = this.cpu.onInterruptAcknowledge;
+        this.cpu.onInterruptAcknowledge = level => {
+            if (level === 6) {
+                const vector = this.bus.mfp.getInterruptVector();
+                const timer = TIMER_CHANNELS.indexOf(vector - 0x40);
+                if (timer >= 0 && this.auxiliaryTimers.includes(TIMER_SOURCES[timer])) {
+                    // Stopped drivers may install their handler during play.
+                    // Validate the current vector before every auxiliary entry.
+                    this.assertAuxiliaryTimerVector(timer);
+                }
+            }
+            return acknowledgeInterrupt(level);
+        };
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + track.data.length + 3) & ~3;
         this.gemdosHeapLimit = USER_STACK;
         this.gemdosAllocatedBytes = 0;
@@ -214,6 +227,17 @@ export class SndhMachine {
         }
     }
 
+    assertAuxiliaryTimerVector(timer) {
+        const name = TIMER_SOURCES[timer];
+        const vector = 0x40 + TIMER_CHANNELS[timer];
+        const handler = this.bus.read(vector * 4, 2);
+        // Generated interrupt stubs may live in BSS beyond the file bytes.
+        // Keep them inside bounded user RAM, below both stacks and host code.
+        if ((handler & 1) || handler < SNDH_LOAD_ADDRESS || handler >= USER_STACK) {
+            fail('INVALID_REPLAY_VECTOR', `SNDH-Zusatztimer ${name} hat keinen gültigen Handler im begrenzten SNDH-RAM`);
+        }
+    }
+
     activeAuxiliaryTimers(source) {
         const timers = [];
         for (const flag of this.track.flags.timers || []) {
@@ -224,22 +248,19 @@ export class SndhMachine {
             const enablePort = channel >= 8 ? 0x07 : 0x09;
             const maskPort = channel >= 8 ? 0x13 : 0x15;
             const bit = 1 << (channel & 7);
+            // Init may route a declared timer while leaving it stopped until
+            // the first play call. Preserve that route: silenceMfp() keeps the
+            // channel stopped, and only the original driver may start it later.
+            const routed = (this.bus.readByte(0xFFFA00 | enablePort) & bit)
+                && (this.bus.readByte(0xFFFA00 | maskPort) & bit);
+            if (!routed) continue;
+
             let control;
             if (timer === MFP_TIMER_A) control = this.bus.readByte(0xFFFA19) & 0x0F;
             else if (timer === MFP_TIMER_B) control = this.bus.readByte(0xFFFA1B) & 0x0F;
             else if (timer === MFP_TIMER_C) control = (this.bus.readByte(0xFFFA1D) >>> 4) & 7;
             else control = this.bus.readByte(0xFFFA1D) & 7;
-            const active = control !== 0
-                && (this.bus.readByte(0xFFFA00 | enablePort) & bit)
-                && (this.bus.readByte(0xFFFA00 | maskPort) & bit);
-            if (!active) continue;
-
-            const vector = 0x40 + channel;
-            const handler = this.bus.read(vector * 4, 2);
-            const codeEnd = SNDH_LOAD_ADDRESS + this.track.data.length;
-            if ((handler & 1) || handler < SNDH_LOAD_ADDRESS || handler >= codeEnd) {
-                fail('INVALID_REPLAY_VECTOR', `SNDH-Zusatztimer ${name} hat keinen gültigen Handler im Originaltreiber`);
-            }
+            if (control !== 0) this.assertAuxiliaryTimerVector(timer);
             timers.push(timer);
         }
         return timers;

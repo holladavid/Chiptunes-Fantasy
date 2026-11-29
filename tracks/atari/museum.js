@@ -18,10 +18,13 @@ const wiki = (slug, label) => ({ label: `Wikipedia: ${label}`, url: `https://en.
 const exotica = (slug, label = slug) => ({ label: `ExoticA: ${label}`, url: `https://www.exotica.org.uk/wiki/${slug}` });
 const hol = (id, label) => ({ label: `Hall of Light: ${label}`, url: `https://amiga.abime.net/${id}` });
 const demozoo = (id, label) => ({ label: `Demozoo: ${label}`, url: `https://demozoo.org/productions/${id}/` });
+const demozooMusic = (id, label) => ({ label: `Demozoo: ${label}`, url: `https://demozoo.org/music/${id}/` });
 const atarilegend = (slug, label) => ({ label: `Atari Legend: ${label}`, url: `https://www.atarilegend.com/games/${slug}` });
 const sndh = (id, label) => ({ label: `SNDH Archive: ${label}`, url: `https://sndh.atari.org/dl.php?ID=${id}&t=l` });
 const ST_SOUND = { label: 'GitHub: Leonard / ST-Sound YM', url: 'https://github.com/arnaud-carre/StSound' };
 const ATARI_SOURCES = { label: 'Lokal: tracks/atari/SOURCES.md', url: './tracks/atari/SOURCES.md' };
+const ROB_TARI = { label: 'C64 Audio: Rob-tari', url: 'https://c64audio.com/blogs/news/rob-tari-rob-hubbard-on-the-atari-8-bit-and-st-platforms' };
+const COUNT_ZERO_INTERVIEW = { label: 'RockABIT: Count-Zero-Interview', url: 'http://rockabit.weebly.com/count-zero.html' };
 
 const amberstarHighlights = [
     // Archivnummer #1 (amber-20.ym) bis #20 (amber-01.ym)
@@ -525,6 +528,96 @@ export const atariMuseumMetadata = {
         `<strong>Nils Feske (505)</strong> gehörte zu Checkpoint und später zum Umfeld der YM Rockerz, die den Atari-YM-Klang weit über die kommerzielle ST-Ära hinaus pflegten. Konkret ausgewählt wurde die Archivdatei <code>505 (Nils Feske)/Sure Trip 1.ym</code>; der eingebettete Titel lautet <code>Sure Trip 1</code>.`,
         `<strong>YM-Archiv: YM5! · 2 MHz · 50 Hz · 9.024 Frames (180,48 s)</strong>. Ein vollständiger Scan findet keine gültigen YM5-SID- oder Digidrum-Kommandos. Der Track dokumentiert daher 505s Register- und Hüllkurvenarbeit, nicht einen erfundenen YM6-Timer-Stresstest.`,
         ST_SOUND,
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
+    // NATIVE SNDH-KURATIERUNG — GAMES
+    // =========================================================================
+    "games/jupiter-probe.sndh": museum(
+        'ROB HUBBARD — JUPITER PROBE (1987)',
+        `<strong>Jupiter Probe</strong> gehört zu Rob Hubbards frühen Atari-ST-Arbeiten für Microdeal. Während <em>Goldrunner</em> Hubbards C64-Stück aus <em>Human Race</em> weiterverwendete, war <strong>Jupiter Probe ein eigens für den ST geschriebenes Original</strong>. Das Stück zeigt seine rhythmische Bass- und Lead-Arbeit in einer deutlich anderen Klangumgebung als beim SID.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 5.633 Frames</strong>. Die Datei enthält den originalen 68000-Replay statt eines aufgezeichneten Registerstroms. Er läuft im begrenzten ST-/MFP-Modell und speist denselben YM2149Core wie die übrigen Atari-Titel.`,
+        ROB_TARI,
+        sndh(1506, 'Jupiter Probe'),
+        ATARI_SOURCES
+    ),
+    "games/killing-game-show.sndh": museum(
+        'COUNT ZERO / RAY NORRISH — THE KILLING GAME SHOW (1990/91)',
+        `Für Psygnosis’ <strong>The Killing Game Show</strong> übertrug <strong>Nic Alderton alias Count Zero</strong> das musikalische Material von Ray Norrish auf den Atari ST. In einem RockABIT-Interview beschreibt Alderton seinen ungewöhnlichen Arbeitsweg: erst einen eigenen YM-Synthesizer programmieren, dann jede Note als Hexdaten in den Quelltext schreiben – einen Tracker baute er nie. Die ST-Veröffentlichung wird je nach Quelle mit 1990 oder 1991 datiert; die SNDH trägt <code>YEAR=1991</code>.`,
+        `<strong>Native SNDH · 24 Subtunes · TC50 · reine YM2149-Ausgabe</strong>. Die Datei bündelt kurze Jingles und längere Musikstücke in einem einzigen 68000-Treiber. Alle 24 Subtunes wurden einzeln mit Init, 200 Play-Aufrufen und Exit geprüft.`,
+        COUNT_ZERO_INTERVIEW,
+        atarilegend('the-killing-game-show', 'The Killing Game Show'),
+        sndh(774, 'Killing Game Show'),
+        ATARI_SOURCES
+    ),
+    "games/a-prehistoric-tale.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — A PREHISTORIC TALE / SID-SUITE',
+        `The Lost Boys und Thalion veröffentlichten <strong>A Prehistoric Tale</strong> 1990 für Atari ST und Amiga; <strong>Jochen Hippel (Mad Max)</strong> schrieb die Musik. Die hier ausgewählte Archivdatei ist ausdrücklich die spätere <strong>SID-Fassung</strong>, nicht die normale Rip-Variante. Ihr <code>YEAR=2017</code> bezieht sich auf diese Archivfassung und nicht auf das Entstehungsjahr des Spiels.`,
+        `<strong>Native SNDH · 14 Subtunes · TC50 · deklarierte MFP-Timer A/B/D</strong>. Die Suite enthält 14 statt der im ursprünglichen Plan angenommenen 15 Subtunes. Die Zusatzinterrupts werden zusammen mit dem Hauptaufruf im begrenzten 68000-Replay ausgeführt; STE-DMA wird nicht benötigt.`,
+        wiki('A_Prehistoric_Tale', 'A Prehistoric Tale'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        sndh(5180, 'A Prehistoric Tale – SID'),
+        ATARI_SOURCES
+    ),
+    "games/frontier-elite-2.sndh": museum(
+        'DAVE LOWE (UNCLE ART) — FRONTIER: ELITE II (1993)',
+        `David Brabens <strong>Frontier: Elite II</strong> erschien 1993 auch für den Atari ST. <strong>Dave Lowe</strong>, bereits durch <em>Starglider</em>, <em>Carrier Command</em> und zahlreiche ST-Adaptionen bekannt, komponierte die Musik. Die archivierte SNDH trägt <code>YEAR=1994</code>; das Museum unterscheidet diesen Dateiwert vom Erscheinungsjahr des Spiels.`,
+        `<strong>Native SNDH · 4 Subtunes · TC50 · reine YM2149-Ausgabe</strong>. Die vier Subtunes bleiben als gemeinsame Suite mit einem Originaltreiber erhalten. Die Wiedergabe verwendet den begrenzten 68000-/MFP-Pfad und keine Ersatzaufzeichnung.`,
+        wiki('Frontier:_Elite_II', 'Frontier: Elite II'),
+        wiki('David_Lowe_(video_game_composer)', 'Dave Lowe'),
+        sndh(1881, 'Elite 2 – Frontier'),
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
+    // NATIVE SNDH-KURATIERUNG — DEMOSCENE
+    // =========================================================================
+    "demoscene/ooh-crikey/outer-mongolia.sndh": museum(
+        'MAD MAX / THE LOST BOYS — OUTER MONGOLIA (1991)',
+        `<strong>Ooh Crikey Wot a Scorcher</strong> war das 1991er Megademo von The Lost Boys mit Musik von <strong>Jochen Hippel (Mad Max)</strong>. Der lange Titel <em>There Aren’t Any Sheep in Outer Mongolia</em> wurde ebenso zum Szene-Ohrwurm wie sein treibendes Zusammenspiel aus Bass, Akkorden und Perkussion. Das SNDH-Archiv führt die Datei als <em>There Are No Sheep In Outer Mongolia</em>.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 10.656 Frames</strong>. Ausgewählt ist die ursprüngliche YM2149-Fassung aus <code>Mad_Max/Demos/Ooh_Crikey</code>, nicht die separate spätere SID-Konvertierung. Der originale 68000-Replay erzeugt die Registeränderungen zur Laufzeit.`,
+        demozoo(63521, 'Ooh Crikey Wot a Scorcher'),
+        sndh(2153, 'There Are No Sheep'),
+        ATARI_SOURCES
+    ),
+    "demoscene/overlanders/singing-green-frog.sndh": museum(
+        'JESS / THE OVERLANDERS — THE SINGING GREEN FROG (1993)',
+        `<strong>Jean-Sébastien Gérard alias Jess</strong> prägte mit The Overlanders die französische YM2149-Szene. Demozoo datiert das Einzelstück <strong>The Singing Green Frog</strong> auf den 29. September 1993. Eine konkrete Verwendung in <em>Froggies Over the Fence</em> ist für diese Datei nicht ausreichend belegt und wird deshalb nicht behauptet.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 13.433 Frames</strong>. Der Header enthält abweichend davon <code>YEAR=1991</code>; für die historische Einordnung wird das dokumentierte Veröffentlichungsdatum verwendet. Diese reine YM-Datei deklariert keine Zusatztimer und keine STE-DMA.`,
+        demozooMusic(104691, 'The Singing Green Frog'),
+        sndh(1687, 'The Singing Green Frog'),
+        ATARI_SOURCES
+    ),
+    "demoscene/cream/150-mph-sid.sndh": museum(
+        'TAO / CREAM — 150 MPH / STMYGM2 (1996)',
+        `<strong>Frank Seemann alias Tao</strong> gehörte mit Cream zu den wichtigen Stimmen der späteren Atari-ST-Chipmusik. <strong>150 MPH</strong> erschien 1996 im Umfeld von <em>Songs That Make U Go Mmh2</em>. Bewusst ausgewählt ist die eigenständig archivierte <strong>STMYGM2-Version</strong> – weder die Fassung aus <em>Steps</em> noch die spätere, wesentlich größere Magic-Synth-3.0-Datei.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · deklarierter MFP-Timer A</strong>. Der 50-Hz-Haupttreiber und der zusätzliche Timer-Interrupt erzeugen die SID-artige Lautstärkebearbeitung direkt auf dem YM2149. Die exakt übernommene Datei ist SNDH ID 4114; STE-DMA bleibt unbeteiligt.`,
+        sndh(4114, '150 MPH – STMYGM2'),
+        ATARI_SOURCES
+    ),
+    "demoscene/ym-rockerz/spacedisko.sndh": museum(
+        '505 & XYCE — SPACEDISKO (OUTLINE 2015)',
+        `<strong>Spacedisko</strong> von <strong>505 und xyce</strong> gewann am 15. Mai 2015 die Oldskool-Music-Competition der Outline in den Niederlanden. Der eingebettete Autor <code>xyce &amp; 505</code> und der Konverter <code>Music-Mon V2.5e</code> identifizieren die ausgewählte 505-Archivdatei eindeutig. Disco-Groove und melodiöse Chip-Arbeit treffen hier auf einen deutlich schnelleren Replay als im klassischen 50-Hz-Betrieb.`,
+        `<strong>Native SNDH · 1 Subtune · TC200 · deklarierte MFP-Timer A/B/D</strong>. Das geerbte <code>YEAR=1991</code> ist kein plausibler Beleg für die Produktion und wird ausdrücklich nicht als Veröffentlichungsjahr verwendet. Maßgeblich sind die belegte Party-Veröffentlichung 2015 und der tatsächlich geprüfte 200-Hz-Replay.`,
+        demozooMusic(138082, 'Spacedisko'),
+        sndh(4755, 'Spacedisko'),
+        ATARI_SOURCES
+    ),
+    "demoscene/stniccc-2015/flash-of-the-rom.sndh": museum(
+        'GWEM — FLASH OF THE ROM (STNICCC 2015)',
+        `<strong>Gareth Morris alias gwEm</strong>, Entwickler von maxYMiser, gewann mit <strong>Flash of the ROM</strong> den YM2149-Wettbewerb der STNICCC 2015. Die offizielle Ergebnisliste nennt The Mind, Mad Max und Rob Hubbard als Jury sowie Tomchis <em>Chom</em> auf Platz zwei. Der Titel verbindet dichte Akkorde und präzise Bassarbeit mit einem technisch anspruchsvollen Replay.`,
+        `<strong>Native SNDH · 1 Subtune · TC59 · deklarierte MFP-Timer A/B/D</strong>. Der Hauptaufruf läuft mit 59 statt 50 Hz. Der Treiber installiert und erzeugt Interruptcode zur Laufzeit; der Player validiert diese Handler vor ihrem Einsprung im begrenzten SNDH-RAM. <code>FRMS=8430</code> bleibt unverändert.`,
+        demozooMusic(151580, 'Flash of the ROM'),
+        sndh(4877, 'Flash of the ROM'),
+        ATARI_SOURCES
+    ),
+    "demoscene/effect/zoomed.sndh": museum(
+        'XRWWR / EFFECT — ZOOMED! (SILLY VENTURE 2K19)',
+        `<strong>Xrwwr</strong> steuerte mit <strong>Zoomed!</strong> die Musik zu Effects 96K-Intro <em>Do Old School Intros Possess Artistic Credibility</em> bei. Die Produktion erschien am 7. Dezember 2019 und gewann die Atari-ST/STE-96K-Intro-Competition der Silly Venture 2k19. Die Musikdatei bewahrt den Soundtrack als eigenständigen nativen Replay.`,
+        `<strong>Native SNDH · 1 Subtune · TC200 · Music-Mon V2.5e</strong>. Der 68000-Replay wird 200-mal pro Sekunde aufgerufen; diese Datei deklariert keine zusätzlichen MFP-Kanäle. Die schnelle Hauptrate wird im selben begrenzten Ausführungsmodell wie VBL- und 50-Hz-Titel verarbeitet.`,
+        demozoo(271656, 'Do Old School Intros Possess Artistic Credibility'),
+        sndh(5431, 'Zoomed!'),
         ATARI_SOURCES
     )
 };

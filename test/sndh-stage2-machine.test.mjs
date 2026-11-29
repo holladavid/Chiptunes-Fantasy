@@ -369,6 +369,32 @@ test('ST-Bus: 24-Bit-RAM ist big-endian; YM2149-Ports und Mirrors werden decodie
     assert.equal(bus.readByte(0xFA0000), 0xFF);      // ungemappter Bus floatet high
 });
 
+test('ST-Bus: Mehrbyte-Schreibzugriffe laufen big-endian mit sichtbarer Portreihenfolge', () => {
+    const bus = new AtariStBus({ ramSize: 0x10000 });
+    const writes = [];
+    const writeByte = bus.writeByte.bind(bus);
+    bus.writeByte = (address, value) => {
+        writes.push([address, value & 0xFF]);
+        writeByte(address, value);
+    };
+
+    bus.write(0xFF8800, 2, 0x01000500);
+    assert.deepEqual(writes, [
+        [0xFF8800, 0x01],                         // zuerst YM-Register 1 wählen
+        [0xFF8801, 0x00],
+        [0xFF8802, 0x05],                         // danach dessen Datenport schreiben
+        [0xFF8803, 0x00],
+    ]);
+    assert.equal(bus.ymSelected, 1);
+    assert.equal(bus.ym.regs[0], 0);
+    assert.equal(bus.ym.regs[1], 5);
+
+    writes.length = 0;
+    bus.write(0xFFFA16, 1, 0x0040);
+    assert.deepEqual(writes, [[0xFFFA16, 0x00], [0xFFFA17, 0x40]]);
+    assert.equal(bus.readByte(0xFFFA17), 0x40);
+});
+
 test('ST-Bus: MFP-Wortzugriff, Videozustand und PAL/NTSC-VBL-Periode', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
     bus.write(0xFFFA16, 1, 0x0040);                  // Highbyte auf geradem Port ignoriert

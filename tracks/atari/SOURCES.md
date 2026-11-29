@@ -78,3 +78,31 @@ Alle 14 Aufnahmen verwenden den Atari-ST-Masterclock von **2.000.000 Hz**. Bei Y
 - Für 505 wurde konkret **Sure Trip 1** ausgewählt. Für SoWatt stammt der gewählte Track aus `AN Cool/ancool2.ym`; die Archivdatei trägt keinen eigenen Titel „TechTron“ im YM2-Header, weil YM2 keine Metadaten speichert.
 
 Die redaktionelle Zuordnung trennt bei **IK+** (Dave Lowe nach Rob Hubbard), **Out Run** (Jason C. Brooke nach Hiroshi Kawaguchi), **No Second Prize** (Big Alec nach Matthias Steinwachs) und beiden **Ace-II**-Stücken (Mad Max beziehungsweise Tao nach Rob Hubbard) Originalkomposition und ST-Arrangement.
+
+
+## Datenquelle der zehn nativen SNDH-Dateien
+
+Die Dateien stammen aus dem offiziellen Gesamtarchiv <https://sndh.atari.org/files/sndh2026_lf.zip> (ZIP-SHA-256 `98dd26e672ab9ccfe47eb9779b2c292276c798ef89be943ea92552f9a4691127`). Alle zehn sind bereits ungepackt, besitzen das SNDH-Magic an Offset 12 und wurden byteweise unverändert übernommen. Es wurde weder ein ICE-Depacker hinzugefügt noch die Parsergrammatik gelockert. Die numerischen IDs wurden zusätzlich über die jeweiligen Original-Downloads des SNDH-Archivs geprüft.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | ID | Subtunes · Timing | SHA-256 |
+|---|---|---:|---|---|
+| `games/jupiter-probe.sndh` | `Hubbard_Rob/Jupiter_Probe.sndh` | [1506](https://sndh.atari.org/dl.php?ID=1506&t=l) | 1 · TC50 | `617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e` |
+| `games/killing-game-show.sndh` | `Count_Zero/Killing_Game_Show.sndh` | [774](https://sndh.atari.org/dl.php?ID=774&t=l) | 24 · TC50 | `4e3aef537f45ae91cb031767660e04babcf057eb98396925b33652d4c382e289` |
+| `games/a-prehistoric-tale.sndh` | `Mad_Max/Games/SID/A_Prehistoric_Tale.sndh` | [5180](https://sndh.atari.org/dl.php?ID=5180&t=l) | 14 · TC50 + A/B/D | `3119b15244d0c663f576e392eb6863166ac1359ddb0d7ed81f936eca7b8d49e5` |
+| `games/frontier-elite-2.sndh` | `Lowe_Dave/Elite_2-Frontier.sndh` | [1881](https://sndh.atari.org/dl.php?ID=1881&t=l) | 4 · TC50 | `434b55e2ed9ecf320ae572bd9d0607b139055aed4cdcab98a9a3e2880c7b95a4` |
+| `demoscene/ooh-crikey/outer-mongolia.sndh` | `Mad_Max/Demos/Ooh_Crikey/There_Are_No_Sheep.sndh` | [2153](https://sndh.atari.org/dl.php?ID=2153&t=l) | 1 · TC50 | `4aed8bd9bc4b28d5769af1a8b34c0b86f1774a64e252310b37d6469ac47de19b` |
+| `demoscene/overlanders/singing-green-frog.sndh` | `Jess/The_Singing_Green_Frog.sndh` | [1687](https://sndh.atari.org/dl.php?ID=1687&t=l) | 1 · TC50 | `8fcba3f41ba1d04fbc102af39456bc97f3b54d6a61725dc8b659f66158045ec7` |
+| `demoscene/cream/150-mph-sid.sndh` | `Tao/Songs_That_Make_U_Go_Mmh2/150_mph.sndh` | [4114](https://sndh.atari.org/dl.php?ID=4114&t=l) | 1 · TC50 + A | `109bb08cc3a9088717f109eb50bd122f8e60c67a7bf0322dda8687e21d8599bc` |
+| `demoscene/ym-rockerz/spacedisko.sndh` | `505/Spacedisko.sndh` | [4755](https://sndh.atari.org/dl.php?ID=4755&t=l) | 1 · TC200 + A/B/D | `ddd56bb58637a9abc4d645aef8395a8548cb9ff115731bffd6d0fb942d54a7e3` |
+| `demoscene/stniccc-2015/flash-of-the-rom.sndh` | `gwEm/Flash_of_the_Rom.sndh` | [4877](https://sndh.atari.org/dl.php?ID=4877&t=l) | 1 · TC59 + A/B/D | `14dcc7f4f5a98ae5b17c1e07f8512c0636c800973db2f3efd274e4961c9cceea` |
+| `demoscene/effect/zoomed.sndh` | `Xrwwr/Zoomed.sndh` | [5431](https://sndh.atari.org/dl.php?ID=5431&t=l) | 1 · TC200 | `da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8` |
+
+### Prüfumfang und redaktionelle Korrekturen
+
+- Alle **49 Subtunes** der Auswahl bestanden Init, 200 Play-Aufrufe und Exit; alle 49 erzeugten nicht stille, endliche und in zwei Läufen bitidentische PCM-Ausgaben. Der bisherige Update-Korpus erreichte anschließend erneut 220 vollständig ausgeführte Subtunes. Das ist keine Kompatibilitätszusage für das gesamte SNDH-Archiv.
+- Die ursprünglich geplanten 15 Subtunes von *A Prehistoric Tale* wurden auf die tatsächlich enthaltenen **14**, *The Killing Game Show* auf **24** und *Frontier: Elite II* auf **4** korrigiert.
+- *150 MPH* ist exakt die **STMYGM2-Fassung, ID 4114**. ID 2248 und die Magic-Synth-3.0-Fassung ID 4160 sind andere Dateien und wurden nicht übernommen.
+- SNDH-`YEAR` ist nicht automatisch das Produktionsjahr. Auffällige Werte wie 2017 bei der Prehistoric-SID-Fassung, 1991 bei *Spacedisko* und 1991 bei *The Singing Green Frog* werden im Museum ausdrücklich vom belegten historischen Kontext getrennt.
+- Für *The Singing Green Frog* ist der 29. September 1993 über [Demozoo](https://demozoo.org/music/104691/) belegt; die im Plan vorgeschlagene konkrete Zuordnung zu *Froggies Over the Fence* wurde mangels ausreichender Belege nicht übernommen.
+
+Weitere redaktionelle Referenzen: [Rob-tari / C64 Audio](https://c64audio.com/blogs/news/rob-tari-rob-hubbard-on-the-atari-8-bit-and-st-platforms), [Count-Zero-Interview / RockABIT](http://rockabit.weebly.com/count-zero.html), [Ooh Crikey / Demozoo](https://demozoo.org/productions/63521/), [Spacedisko / Demozoo](https://demozoo.org/music/138082/), [STNICCC-2015-Ergebnisse](https://files.scene.org/get:se2-http/parties/2015/stniccc15/results.txt), [Zoomed-Produktion / Demozoo](https://demozoo.org/productions/271656/).

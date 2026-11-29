@@ -1,5 +1,5 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (100 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (110 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
@@ -44,6 +44,7 @@ const lethalXcessTracks = Array.from({ length: 7 }, (_, i) => {
 const atariTracks = [
     // --- GAMES: 1987–1988 ---
     { path: 'games/goldrunner.ym',                              category: 'games', title: 'Goldrunner', listTitle: 'Goldrunner' },
+    { path: 'games/jupiter-probe.sndh',                         category: 'games', title: 'Jupiter Probe', listTitle: 'Jupiter Probe' },
     { path: 'games/xenon/title.ym',                             category: 'games', title: 'Xenon – Titel', listTitle: 'Titel' },
     { path: 'games/xenon/ingame.ym',                            category: 'games', title: 'Xenon – Ingame', listTitle: 'Ingame' },
     { path: 'games/xenon/end-of-level-battle.ym',               category: 'games', title: 'Xenon – End-of-Level-Battle', listTitle: 'End-of-Level-Battle' },
@@ -73,6 +74,8 @@ const atariTracks = [
     { path: 'games/led-storm/led-storm-1.ym',                   category: 'games', title: 'LED Storm – Archivfassung 1', listTitle: 'Archivfassung 1' },
 
     // --- GAMES: 1990–1991 ---
+    { path: 'games/killing-game-show.sndh',                     category: 'games', title: 'The Killing Game Show – 24 Subtunes', listTitle: 'The Killing Game Show' },
+    { path: 'games/a-prehistoric-tale.sndh',                    category: 'games', title: 'A Prehistoric Tale – SID-Suite', listTitle: 'A Prehistoric Tale – SID' },
     { path: 'games/enchanted-land-intro.ym',                    category: 'games', title: 'Enchanted Land – Intro', listTitle: 'Enchanted Land – Intro' },
     { path: 'games/lotus-esprit-turbo-challenge.ym',            category: 'games', title: 'Lotus Esprit Turbo Challenge', listTitle: 'Lotus Esprit Turbo Challenge' },
     { path: 'games/dragonflight/title.ym',                      category: 'games', title: 'Dragonflight – Titel', listTitle: 'Titel' },
@@ -86,11 +89,12 @@ const atariTracks = [
     { path: 'games/awesome.ym',                                 category: 'games', title: 'Awesome', listTitle: 'Awesome' },
     ...lethalXcessTracks,
 
-    // --- GAMES: 1992 ---
+    // --- GAMES: 1992–1993 ---
     ...amberstarTracks,
     { path: 'games/no-second-prize.ym',                         category: 'games', title: 'No Second Prize', listTitle: 'No Second Prize' },
+    { path: 'games/frontier-elite-2.sndh',                      category: 'games', title: 'Frontier: Elite II – Vier Subtunes', listTitle: 'Frontier: Elite II' },
 
-    // --- DEMOSCENE (1988–2003) ---
+    // --- DEMOSCENE (1988–2019) ---
     { path: 'demoscene/big-demo/ace-2-digital.ym',              category: 'demoscene', title: 'The B.I.G. Demo – Ace II Digital', listTitle: 'B.I.G. Demo – Ace II Digital' },
     { path: 'demoscene/thalion-intro.ym',                       category: 'demoscene', title: 'Thalion – Intro', listTitle: 'Thalion – Intro' },
     { path: 'demoscene/union-demo/loader.ym',                   category: 'demoscene', title: 'The Union Demo – Loader', listTitle: 'Loader' },
@@ -116,7 +120,15 @@ const atariTracks = [
     { path: 'demoscene/synergy/main-menu.ym',                   category: 'demoscene', title: 'Synergy – Main Menu', listTitle: 'Main Menu' },
     { path: 'demoscene/synergy/credits.ym',                     category: 'demoscene', title: 'Synergy – Credits', listTitle: 'Credits' },
     { path: 'demoscene/remixes/shades-giana-remix.ym',          category: 'demoscene', title: 'Shades & Giana Sisters – Remix', listTitle: 'Shades & Giana Sisters' },
-    { path: 'demoscene/checkpoint/sure-trip-1.ym',              category: 'demoscene', title: '505 / Checkpoint – Sure Trip 1', listTitle: '505 – Sure Trip 1' }
+    { path: 'demoscene/checkpoint/sure-trip-1.ym',              category: 'demoscene', title: '505 / Checkpoint – Sure Trip 1', listTitle: '505 – Sure Trip 1' },
+
+    // --- Native SNDH-Replays, innerhalb des Blocks chronologisch ---
+    { path: 'demoscene/ooh-crikey/outer-mongolia.sndh',         category: 'demoscene', title: 'Ooh Crikey – There Aren’t Any Sheep in Outer Mongolia', listTitle: 'Ooh Crikey – Outer Mongolia' },
+    { path: 'demoscene/overlanders/singing-green-frog.sndh',    category: 'demoscene', title: 'Jess / The Overlanders – The Singing Green Frog', listTitle: 'Jess – The Singing Green Frog' },
+    { path: 'demoscene/cream/150-mph-sid.sndh',                 category: 'demoscene', title: 'Tao / Cream – 150 MPH (STMYGM2)', listTitle: 'Tao – 150 MPH (STMYGM2)' },
+    { path: 'demoscene/ym-rockerz/spacedisko.sndh',             category: 'demoscene', title: '505 & xyce – Spacedisko', listTitle: '505 & xyce – Spacedisko' },
+    { path: 'demoscene/stniccc-2015/flash-of-the-rom.sndh',     category: 'demoscene', title: 'gwEm – Flash of the ROM', listTitle: 'gwEm – Flash of the ROM' },
+    { path: 'demoscene/effect/zoomed.sndh',                     category: 'demoscene', title: 'Xrwwr / Effect – Zoomed!', listTitle: 'Xrwwr – Zoomed!' }
 ];
 
 export async function loadAtariTrackFile(path) {

@@ -132,9 +132,12 @@ export class AtariStBus {
 
     write(address, size, value) {
         const count = byteCount(size);
-        for (let index = count - 1; index >= 0; index--) {
-            this.writeByte((address + index) & 0xFFFFFF, value & 0xFF);
-            value = Math.floor(value / 256);
+        // External buses transfer the most-significant byte first. This order
+        // is observable on write-oriented ports: YM long writes select their
+        // register at offset 0 before sending data at offset 2.
+        for (let index = 0; index < count; index++) {
+            const shift = (count - 1 - index) * 8;
+            this.writeByte((address + index) & 0xFFFFFF, value >>> shift);
         }
     }
 

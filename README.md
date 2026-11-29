@@ -70,8 +70,8 @@ Each soundchip pillar drives a real-time SVG silicon die and external motherboar
 *   **MOS 8364 Paula (Amiga 500):** 4-channel Agnus/Paula DMA telemetry (`LC`, `LEN`, `PER`, `Hz`, 6-bit `AUDxVOL`), Dual 14-Bit Multiplying DACs with **live animated 4× Zero-Order Hold (ZOH) staircase oscilloscopes**, authentic DIP-48 pin assignments (`Pin 31 AUDA`, `Pin 30 AUDB`, `Pin 28 CCK`, `Pin 12 DMAL`), `DMACON` & FIFO status, and an external linear A500 filter stage (`4.421 kHz` static RC + morphing `3.09 kHz` LED filter).
 *   **Yamaha YM2149F (Atari ST):** Live period-scaled square-wave oscilloscopes for Tone A/B/C, 17-bit LFSR noise activity, dedicated CRT scope for all 16 5-bit Hardware Envelope shapes with Sync-Buzzer detection, visible HEG and Digidrum DAC injection buses, authentic `Pin 22 CLOCK` indicator, 32-step Log-DAC readout, and external Atari ST board output filters.
 
-### 📚 250-Entry Curated Library & Story-First Digital Museum
-*   **Three Computer Pillars:** **250 curated entries** across **Amiga (83)**, **Commodore 64 (67: 66 music tracks + 1 60-test SID emulation suite)**, and **Atari ST (100)** with full-library cross-folder transport stepping (`BUS >` / `< MEM`), search, and subsong switching.
+### 📚 260-Entry Curated Library & Story-First Digital Museum
+*   **Three Computer Pillars:** **260 curated entries** across **Amiga (83)**, **Commodore 64 (67: 66 music tracks + 1 60-test SID emulation suite)**, and **Atari ST (110)** with full-library cross-folder transport stepping (`BUS >` / `< MEM`), search, and subsong switching.
 *   **Story-First Museum & Workspace Modes:** Switch right-hand panels between `[ SPLIT ]`, `[ MUSEUM ]` (`[A]`), and `[ CHIP ]` modes. Every track features fact-checked historical liner notes, DeepSID/CSDb/Demozoo/Modland provenance, binary structure analysis, system hardware dossiers, register cheat sheets, and a synchronized adaptive bottom scroller (`TRACK` / `TECH` / `STORY`) with direct `MUSEUM ↗` jumping.
 
 ### 🎧 Audiophile Master Bus DSP & Ergonomics
@@ -98,6 +98,7 @@ Each system supports an **Exact** hardware-oriented core plus optional **Fantasy
 ### 3. Yamaha YM2149F (Atari ST)
 *   **2 MHz Cycle-Stepped Digital Core:** Three tone generators, shared 17-bit noise LFSR, 5-bit hardware envelope, active-low mixer gates, and 32-level logarithmic DAC summing.
 *   **YM2/YM3/YM5/YM6, YMT1/YMT2 & MFP-Timer Effects:** Format-correct YM5/YM6 decoding without register normalization, two MFP-clocked effect slots for Digidrum, SID-Voice, Sinus-SID and Sync-Buzzer, variable replay rates including 200 Hz, plus interpolated YMT sample voices with end-relative loops.
+*   **Bounded Native SNDH Replay:** Selected YM2149/MFP SNDH files execute their original 68000 init, play, exit and auxiliary timer handlers in a memory- and instruction-bounded ST environment with multi-subtune support. This deterministic instruction-slot model is not a cycle-accurate 68000 claim; ICE-packed files and unsupported DMA hardware remain controlled rejections, while `ym-exact` stays a register-dump player.
 *   **Two-Stage 256-Phase Kaiser-Sinc Resampler & Blade Runner v2.5:** Converts 2 MHz output to 44.1/48/96 kHz (`>98 dB` stopband attenuation) with linear `15.9 kHz` LP / `25 Hz` HP filtering, alongside the *YM Blade Runner v2.5* CS-80 ZDF-SVF + Dimension-D + Lexicon 224 core.
 
 ---
