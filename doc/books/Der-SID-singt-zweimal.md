@@ -770,9 +770,235 @@ Schließlich besitzt jeder Amiga-Programmierer den berüchtigten „Höhen-Schal
 
 ---
 
+## 17. Yamaha YM2149F — Architektur, DIP-40-Schnittstellen & die Atari-ST-Peripherie
+
+### Interne Komponenten und Signalfluss
+
+Auf dem Papier wirkt der Yamaha YM2149F SSG (*Software-Controlled Sound Generator*) wesentlich schlichter als SID oder Paula: kein analoges Filter, kein DMA-Samplebus. Seine Stärke liegt in einer glasklaren, vollständig digitalen Taktkette — plus zwei unerwarteten Eigenheiten, die im Atari ST alles verändern [[29]](#quellen) [[38]](#quellen):
+
+```text
+          +-----------------------------------------------------------------------+
+          |                    YAMAHA YM2149F SSG (2,0 MHz)                       |
+          |                                                                       |
+ Pin 22   |  +------------+     +----------------------------------------------+  |
+ CLOCK -->|->| :1 / :2    |---->| 3x 12-Bit Rechteck-Tongeneratoren (R0..R5)   |  |
+ (2 MHz)  |  | (Pin26/SEL)|--+  +-----------------------+----------------------+  |
+          |  +------------+  |                          |                         |
+          |                  |  +-----------------------v----------------------+  |
+          |                  +->| 17-Bit Rausch-LFSR (R6) -> Aktiv-Low-Mischer |  |
+          |                  |  | gate = (tDis | tone) & (nDis | noise) [R7]   |  |
+          |                  |  +-----------------------+----------------------+  |
+          |                  |                          |                         |
+          |                  |  +-------------------+   v                         |
+          |                  +->| 5-Bit Hardware-   |-->+---> 3x 5-Bit Log-DAC    |
+          |                     | Hüllkurve (HEG)   |         (~1,5 dB/Stufe)     |
+          |                     | 32 Stufen R11-R13 |            |    |    |      |
+          |                     +-------------------+            v    v    v      |
+          |                                                    Pin4 Pin3 Pin38    |
+          |  [IOA0..7 (R14) & IOB0..7 (R15) -> Floppy/RS232/Centronics]  A   B   C |
+          +--------------------------------------------------------------+----+---+
+                                                                         |    |   |
+                 Atari-ST-Platine: 3x 1 kOhm Summierung (R43-R45) -------+----+---+
+                                   -> 15,9 kHz LP + 25 Hz HP -> Mono-Ausgang
+```
+
+#### 1. Drei Rechteck-Tongeneratoren (`R0–R5`) & 17-Bit-Rausch-LFSR (`R6`)
+
+* **12-Bit-Tongeneratoren (`A, B, C`):** Jeder Kanal besitzt einen 12-Bit-Periodenteiler (`1` bis `4095`; `0` wird wie `1` behandelt). Ein interner Vorteiler zählt bei jedem zweiten Halbtakt `8 × TP` Mastertakte herunter und kippt den Ausgang — ein voller Rechteckzyklus dauert somit **`16 × TP`** Zyklen (bei einem `2,0-MHz`-Eingangstakt im Atari ST ergibt sich $f_{\text{Ton}} = \frac{2.000.000}{16 \cdot \max(\text{TP}, 1)}$, also rund `30,5 Hz` bis `125 kHz`). Anders als bipolare `±1`-Synthesizer erzeugt der YM2149F **unipolare Rechteckwellen** zwischen `0` und der positiven DAC-Stufe!
+* **17-Bit-Rausch-LFSR (`R6`):** Alle drei Stimmen teilen sich einen einzigen Pseudozufallsgenerator mit 5-Bit-Periode (`1..31`, alle `16 × Period_N` Takte). Bei jedem Schritt schiebt sich das 17-Bit-Register mit Rückkopplung `Bit 0 XOR Bit 3 -> Bit 16` weiter.
+
+#### 2. Der Aktiv-Low-Mischer (`R7`) & die Geburtsstunde der Digidrums
+
+Register `R7` birgt für Einsteiger eine klassische Stolperfalle: Die sechs Mischer-Bits (`0–2` für Ton A/B/C, `3–5` für Rauschen A/B/C) sind **aktiv-low** (`0 = AN`, `1 = AUS`). In boolescher Logik gilt pro Stimme:
+
+$$\text{gate} = (\text{toneDisable} \lor \text{toneOut}) \land (\text{noiseDisable} \lor \text{noiseOut})$$
+
+Aus genau dieser Formel folgt eine verblüffende Konsequenz: Schaltet man in `R7` für einen Kanal **sowohl Ton als auch Rauschen auf `1` (AUS)**, bleibt $\text{gate}$ dauerhaft auf **`1` (HIGH)** geklemmt! Statt zu verstummen, legt der Kanal die jeweils in `R8–R10` eingestellte Lautstärkestufe direkt als **konstante Gleichspannung** an den Ausgang. Genau diesen Zustand nutzen Atari-ST-Programmierer bei **Digidrums**: Sie deaktivieren Ton und Rauschen des Kanals und feuern über MFP-Timer tausende Male pro Sekunde 4-Bit-PCM-Werte ins Lautstärkeregister!
+
+#### 3. 32-Stufen-Hardware-Hüllkurve (`R11–R13`) & 5-Bit-Log-DACs
+
+Hier steckt Yamahas größtes stilles Upgrade gegenüber dem älteren GI AY-3-8910 [[29]](#quellen):
+* Ein gemeinsamer **16-Bit-Periodenzähler (`R11/R12`)** taktet die **Hardware-Hüllkurve (`HEG`)** mit **`8 × EP`** Takten je Schritt (`256 × EP` für eine komplette `32`-Stufen-Rampe) — mit **32 feinen Stufen (`5 Bit`)** bei doppelter Schrittfrequenz statt der groben 16 Stufen beim GI-Chip!
+* **Register `R13` (untere 4 Bits `0..15`)** wählt **10 eindeutige Hüllkurvenformen**:
+
+| `R13` | Symbol | Hüllkurvenverlauf (32 Stufen pro Rampe) |
+|---:|:---:|---|
+| `0–3`, `9` | `\___` | Einmal fallend (`31 → 0`), dann dauerhaft auf `0` |
+| `4–7`, `15` | `/___` | Einmal steigend (`0 → 31`), dann schlagartig auf `0` |
+| `8` | `\\\\` | Endlos wiederholter fallender Sägezahn |
+| `10` | `\/\/` | Endloses Dreieck (fallend, steigend, fallend …) |
+| `11` | `\‾‾‾` | Einmal fallend (`31 → 0`), dann Sprung auf Maximum `31` |
+| `12` | `////` | Endlos wiederholter steigender Sägezahn |
+| `13` | `/‾‾‾` | Einmal steigend (`0 → 31`), dann dauerhaft auf `31` |
+| `14` | `/\/\` | Endloses Dreieck (steigend, fallend, steigend …) |
+
+* **Drei 5-Bit-Logarithmus-DACs:** Steuert ein Kanal feste Lautstärke (`R8–R10` Bit 4 = `0`), werden seine 4 Bits `0..15` auf jede zweite Stufe der 5-Bit-Kurve abgebildet (`0` ist stumm; sonst `2 × V4 + 1` in `YM2149Core`). Erst wenn Bit 4 (`$10`) gesetzt ist, fahren die Stufen mit voller **32-Stufen-Auflösung** durch die logarithmische Kennlinie (rund `-1,5 dB` pro 5-Bit-Stufe bzw. `-3 dB` pro 4-Bit-Stufe).
+
+---
+
+### Schnittstellen, DIP-40-Pinout & die Atari-ST-Peripherie
+
+Im 40-poligen DIP-Gehäuse zeigt der YM2149F seine Wurzeln aus General Instruments CP1610-Prozessorwelt — kombiniert mit zwei im Atari ST hochkritischen I/O-Ports [[38]](#quellen) [[39]](#quellen):
+
+```text
+                      +------\/------+
+       VSS  (GND)     |  1        40 |  VCC  (+5V Versorgung)
+       N.C.           |  2        39 |  TEST1 (nicht beschalten)
+  ANALOG B  (Kanal B) |  3        38 |  ANALOG C (Kanal C)
+  ANALOG A  (Kanal A) |  4        37 |  DA0  (Multiplexed Bus)
+       N.C.           |  5        36 |  DA1
+      IOB7  (Centr.7) |  6        35 |  DA2
+      IOB6  (Centr.6) |  7        34 |  DA3
+      IOB5  (Centr.5) |  8        33 |  DA4
+      IOB4  (Centr.4) |  9   YM   32 |  DA5
+      IOB3  (Centr.3) | 10  2149F 31 |  DA6
+      IOB2  (Centr.2) | 11   SSG  30 |  DA7
+      IOB1  (Centr.1) | 12        29 |  BC1  (Bus Control 1)
+      IOB0  (Centr.0) | 13        28 |  BC2  (Bus Control 2 = +5V)
+      IOA7  (Reserv.) | 14        27 |  BDIR (Bus Direction)
+      IOA6  (GPO/Mon) | 15        26 |  /SEL (Clock :1 / :2)
+      IOA5  (/STROBE) | 16        25 |  A8   (Chip-Select Hi)
+      IOA4  (RS232DTR)| 17        24 |  /A9  (Chip-Select Lo)
+      IOA3  (RS232RTS)| 18        23 |  /RESET
+      IOA2  (Floppy1) | 19        22 |  CLOCK (2,0 MHz im ST)
+      IOA1  (Floppy0) | 20        21 |  IOA0  (Floppy Side 0/1)
+                      +--------------+
+```
+
+* **Das 3-Leitungs-Busprotokoll (`DA0–7`, `BDIR`, `BC1`, `BC2`):** Weil Daten und Registeradressen über dieselben acht Pins `DA0–DA7` laufen, steuert der Atari ST über die Logik `BDIR`, `BC1` und `BC2` (im ST fest auf `+5V` gelegt) vier Buszustände [[38]](#quellen):
+
+| `BDIR` | `BC2` | `BC1` | Modus | Funktion |
+|:---:|:---:|:---:|---|---|
+| `0` | `1` | `0` | **Inactive** | Bus hochohmig (Ruhezustand) |
+| `0` | `1` | `1` | **Read from PSG** | Liest Daten aus aktuell gewähltem Register auf `DA0–DA7` |
+| `1` | `1` | `0` | **Write to PSG** | Schreibt `DA0–DA7` in aktuell gewähltes Register |
+| `1` | `1` | `1` | **Latch Address** | Übernimmt `DA0–DA7` (`0..15`) als neue Register-Adresse |
+
+* **Taktung (`CLOCK` Pin 22 & `/SEL` Pin 26) & Analog-Summierung:** Im Atari ST liegt an Pin `22` ein **`2,0-MHz`**-Takt, während `/SEL` (Pin `26`) auf High (`+5V`) liegt (bei Low-Pegel halbiert `/SEL` den Eingangstakt intern auf 1 MHz für 4-MHz-Boards). Die drei getrennten Analog-Ausgänge (`ANALOG A` Pin 4, `ANALOG B` Pin 3, `ANALOG C` Pin 38) werden auf der ST-Platine über drei **`1-kΩ`-Widerstände (`R43–R45`)** passiv zu einem Mono-Signal summiert und tiefpassgefiltert.
+* **Die versteckte Atari-ST-Schnittstelle (`IOA0–7` / `IOB0–7`) — Die Floppy-Falle!**
+  Während **Port B (`R15`, `IOB0–7`)** die acht parallelen Centronics-Druckerdatenleitungen (`D0–D7`) treibt, hängen an **Port A (`R14`, `IOA0–7`)** lebenswichtige Systemsignale [[39]](#quellen):
+
+  | Bit in `R14` | Signal | Aufgabe im Atari ST |
+  |:---:|---|---|
+  | `0` | `SIDE0` | Diskettenseite (`0` = Seite 0, `1` = Seite 1) |
+  | `1` | `DRV0` | Floppy-Laufwerk A aktivieren (`aktiv-low`) |
+  | `2` | `DRV1` | Floppy-Laufwerk B aktivieren (`aktiv-low`) |
+  | `3` | `RTS` | Serielle RS-232-Flusskontrolle (`Request To Send`) |
+  | `4` | `DTR` | Serielle RS-232-Bereitschaft (`Data Terminal Ready`) |
+  | `5` | `/STROBE` | Centronics-Drucker-Strobe-Impuls |
+  | `6` | `GPO` | Freier Ausgang / Monitor-Steuerleitung |
+  | `7` | *(Reserviert)* | Systemintern (z. B. DSP-/Erweiterungsleitung je nach Modell) |
+
+  **Warum das lebenswichtig ist:** Damit Port A und Port B auf den Bus schreiben können, müssen **Bits `6` und `7` im Mixer-Register `R7` auf `1` (Output!) stehen**. Überschreibt ein Musiktreiber `R7` blind mit `move.b #$3E,d0` (Bits `6–7` = `0` = Input!), fallen die Ausgangstreiber ab — sofort bricht der Floppy-Zugriff ab oder die Laufwerks-LEDs spielen verrückt!
+* **Der unverzichtbare Partner: MFP MC68901 (`$FFFA00`):** Der Multifunktionsbaustein des Atari ST besitzt vier mit `2.457.600 Hz` gespeiste Timer (`A, B, C, D`) samt sieben Vorteiler-Stufen (`/4, /10, /16, /50, /64, /100, /200`). Darüber laufen nicht nur schnelle `200-Hz`-Musiktreiber (*Future Wars*), sondern auch **Digidrums**, **SID-Voice**, **Sinus-SID** und **Sync-Buzzer**.
+
+---
+
+### Registerkarte (`R0–R15`, `$FFFF8800/$FFFF8802` & YM5/YM6)
+
+Im Speicher des Atari ST liegt der YM2149F auf geraden Byte-Adressen (`D8–D15`):
+* **`$FFFF8800`** (`R/W`): **Register-Auswahl** beim Schreiben (`0..15`), bzw. **Register-Auslesen** beim Lesen.
+* **`$FFFF8802`** (`W`): **Daten-Schreiben** in das zuvor gewählte Register (gespiegelt alle 4 Bytes auf `$FFFF8804/$FFFF8806` usw.; saubere 32-Bit-Adressen `$FFFF88xx` vermeiden Bus-Errors auf 68030-Atari-TT/Falcon!).
+
+| Reg | Kürzel | Bits | Funktion |
+|:---:|---|---|---|
+| `R0 / R1` | `TONE A LO/HI` | `R0[7:0]`, `R1[3:0]` | 12-Bit-Tonperiode Kanal A *(YM5/YM6: `R1[7:4]` = Effekt-Slot 0 Typ & Stimme)* |
+| `R2 / R3` | `TONE B LO/HI` | `R2[7:0]`, `R3[3:0]` | 12-Bit-Tonperiode Kanal B *(YM5/YM6: `R3[7:4]` = Effekt-Slot 1 Typ & Stimme)* |
+| `R4 / R5` | `TONE C LO/HI` | `R4[7:0]`, `R5[3:0]` | 12-Bit-Tonperiode Kanal C |
+| `R6` | `NOISE PER` | `Bits 4..0` (`1..31`) | 5-Bit-Rauschperiode *(YM5/YM6: `R6[7:5]` = MFP-Vorteiler Slot 0)* |
+| `R7` | `MIXER` | `7:IOB` `6:IOA` `5..3:NC..NA` `2..0:TC..TA` | **Bits 0–5 aktiv-low (`0=AN`)!** · **Bits 6–7 immer `1` (Output!) halten** |
+| `R8` | `VOL A` | `Bit 4: HEG`, `Bits 3..0: Pegel` | Kanal-A-Pegel (`0–15` oder `16`=HEG) *(YM5/YM6: `R8[7:5]` = Vorteiler Slot 1)* |
+| `R9 / R10` | `VOL B / C` | `Bit 4: HEG`, `Bits 3..0: Pegel` | Kanal-B/C-Pegel (`0–15` oder `16`=HEG) |
+| `R11 / R12` | `ENV LO/HI` | 16-Bit `EP` | 16-Bit-Periode der 5-Bit-Hardware-Hüllkurve (`256 × EP` Takte/Rampe) |
+| `R13` | `ENV SHAPE` | `Bits 3..0` | Kurvenform `0..15` **& sofortiger Reset!** *(YM-Container: `$FF` = nicht schreiben)* |
+| `R14` | `IO PORT A` | `Bits 0..7` | Floppy-Steuerung, RS-232, Strobe *(YM5/YM6: Timer-Count Slot 0)* |
+| `R15` | `IO PORT B` | `Bits 0..7` | Centronics-Daten `D0–D7` *(YM5/YM6: Timer-Count Slot 1)* |
+
+---
+
+## 18. YM2149-Programmierung in der Praxis (68000-Assembler & MFP-Tricks)
+
+### Schritt 1: Supervisor-Modus & der legendäre `movep`-Trick
+
+Auf dem Atari ST liegen alle Hardware-Register im geschützten Bereich — ohne Supervisor-Modus löst jeder Zugriff auf `$FFFF8800` sofort zwei oder drei Bomben (*Bus Error*) aus. Danach folgt das legendäre ST-Idiom **`movep`** (*Move Peripheral Data*): Weil die Select- (`$FFFF8800`) und Data-Adresse (`$FFFF8802`) genau `2` Bytes auseinanderliegen und der Bus alle `4` Bytes spiegelt, überträgt **`movep.w`** ein komplettes `(Reg, Wert)`-Paar — und **`movep.l`** sogar **zwei komplette Register auf einen Schlag**!
+
+```asm
+; === SCHRITT 1: Supervisor-Modus betreten & Register schnell beschreiben ===
+        clr.l   -(sp)               ; GEMDOS Super(0): Supervisor-Modus anfordern
+        move.w  #$20,-(sp)
+        trap    #1
+        addq.l  #6,sp
+        move.l  d0,old_ssp          ; Alten User-Stack sichern
+
+        lea     $ffff8800.w,a0      ; YM2149-Basis (32-Bit-sicher für ST/STE/TT)
+        move.l  #$001c0101,d0       ; R0 = $1C, R1 = $01 -> TP = $011C (284 = 440,1 Hz A-4!)
+        movep.l d0,(a0)             ; Schreibt R0->$FF8800/02 UND R1->$FF8804/06 in 1 Befehl!
+```
+
+### Schritt 2: Die goldene Regel für Register 7 (`MIXER`) & erster Ton
+
+Bevor wir Kanal A auf den Ausgang schalten, retten wir zwingend die oberen beiden I/O-Bits (`6` und `7`) von `R7`, damit Floppy- und Drucker-Steuerung intakt bleiben:
+
+```asm
+; === SCHRITT 2: R7-Floppy-Bits schützen & ersten A-4-Ton ausgeben ===
+        lea     $ffff8800.w,a0
+        move.b  #7,(a0)             ; Register R7 auswählen
+        move.b  (a0),d0             ; Aktuellen R7-Wert auslesen
+        andi.b  #$c0,d0             ; NUR Bits 6 & 7 (Port A/B Out!) behalten
+        ori.b   #$3e,d0             ; %00_111_110 -> Noise A/B/C AUS, Ton B/C AUS, Ton A AN!
+        move.b  #$07,(a0)
+        move.b  d0,2(a0)            ; Sicher in R7 ($FFFF8802) schreiben
+
+        move.w  #$080f,d0           ; R8 = $0F -> Kanal A maximale feste Lautstärke (15)
+        movep.w d0,(a0)             ; Select R8 + Write $0F in einem Rutsch!
+```
+
+### Schritt 3: Hardware-Hüllkurven ohne die `R13`-Falle
+
+Soll statt konstanter Lautstärke die 32-stufige Hardware-Hüllkurve übernehmen, setzt man Bit 4 von `R8` (`$10`) und lädt die 16-Bit-Periode in `R11/R12`. Dabei gilt eine eiserne Regel: **Schreibe `R13` ausschließlich dann, wenn die Hüllkurve wirklich neu gestartet werden soll!** Jeder Schreibzugriff auf `R13` setzt den internen `32`-Schritt-Zähler hart an den Anfang zurück — würde ein 50-Hz-Treiber `R13` in jedem Frame erneut beschreiben, bliebe die Hüllkurve in einer endlosen Neustart-Schleife hängen und würde nie ausklingen. Genau deshalb speichern `.ym`-Container im Frame den Sonderwert `$FF` als Signal: *„`R13` in diesem Tick nicht anfassen!“*
+
+### Schritt 4: Prinzipskizze eines MFP-Timer-A-Interrupts (`$134`) für Digidrums & Sync-Buzzer
+
+Um auf dem Atari ST echte 4-Bit-**Digidrums** (~`8 kHz`) oder einen knarzenden **Sync-Buzzer** abzuspielen, übernimmt **MFP Timer A** (Vektor **`$134`**, Vorteiler `/4` auf `2.457.600 Hz`, Zähler `77` ≈ `7.979 Hz`):
+
+```asm
+; === SCHRITT 4: MFP Timer A ($134) für Digidrum / Sync-Buzzer einrichten ===
+setup_timer_a:
+        move.w  #$2700,sr           ; Alle CPU-Interrupts sperren
+        clr.b   $fffffa19.w         ; TACR: Timer A zunächst anhalten
+        move.l  #timer_a_isr,$134.w ; Interrupt-Vektor für MFP Timer A ($134) setzen
+        bset    #5,$fffffa07.w      ; IERA Bit 5: Timer A aktivieren
+        bset    #5,$fffffa13.w      ; IMRA Bit 5: Timer A demaskieren
+        move.b  #77,$fffffa1f.w     ; TADR: 2.457.600 / (4 * 77) = ~7.979 Hz
+        move.b  #1,$fffffa19.w      ; TACR: Delay-Mode, Vorteiler /4 -> START!
+        move.w  #$2300,sr           ; Interrupts wieder freigeben
+        rts
+
+; Schnelle Timer-A-Interrupt-Routine (Variante A: Digidrum auf Kanal A)
+; Vorab muss in R7 Ton A & Noise A AUS sein (Bit 0=1, Bit 3=1 -> Gate dauerhaft HIGH!)
+timer_a_isr:
+        movem.l d0/a0-a1,-(sp)
+        movea.l digi_ptr(pc),a0     ; Aktuelle Sample-Position (0..15 vorab über Log-DAC-LUT)
+        move.b  (a0)+,d0            ; 4-Bit-Lautstärkewert (0..15) holen
+        move.l  a0,digi_ptr
+        lea     $ffff8800.w,a1
+        move.b  #8,(a1)             ; R8 (Vol A) wählen -> direkte DC-Modulation im Log-DAC!
+        move.b  d0,2(a1)            ; (Variante Sync-Buzzer: stattdessen #13 & Shape -> R13!)
+        subq.l  #1,digi_len
+        bne.s   .done
+        clr.b   $fffffa19.w         ; Sample zu Ende -> Timer A stoppen
+.done:  bclr    #5,$fffffa0f.w      ; ISRA Bit 5: Software-EOI im MFP quittieren
+        movem.l (sp)+,d0/a0-a1
+        rte
+```
+
+Ein entscheidendes Detail aus der Praxis: Da der YM2149-DAC logarithmisch gestuft ist, klingt ein lineares 4-Bit-PCM-Sample ohne Korrektur stark verzerrt. Darum rechnet der Treiber (oder Konverter) die linearen `8`-Bit-Samples vorab über eine nichtlineare **Log-DAC-Lookup-Tabelle** auf die `0..15`-Stufen von `R8–R10` um — genau so klingen *Wings of Death*, *Turrican II* und *Punish Your Machine* auf dem Atari ST druckvoll und präzise.
+
+---
+
 # Vierter Teil: Sterbendes Silizium und die lange Jagd nach der Emulation
 
-## 17. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
+## 19. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
 
 Während die Musik des Commodore 64 zeitlos blieb, erwies sich das physische Silizium aus den achtziger Jahren als verwundbar. In Werkstätten und Foren der Retro-Szene — treffend zusammengefasst unter dem Schlagwort *„When the SID hits the fan“* — gehört der Ausfall des Soundchips zu den häufigsten Todesursachen alter C64-Platinen. [[20]](#quellen) [[21]](#quellen)
 
@@ -789,7 +1015,7 @@ Aus dieser Not entstand ab Ende der neunziger Jahre eine faszinierende Parallelw
 * **Präzision in Logikgattern und ARM-Kernen (*FPGASID*, *ARMSID*, *BackSID*, *UltiSID*):** In den folgenden Jahren erreichte die Hardware-Nachbildung ein völlig neues Niveau. Projekte wie der **FPGASID** (der die digitale und analoge Schaltung in einem programmierbaren FPGA nachbildet) sowie schnelle ARM-basierte Drop-in-Ersatzchips wie **ARMSID** und **BackSID** passten exakt in den 28-poligen Sockel des C64, unterstützen sogar die analogen Maus-/Paddle-Eingänge und lassen sich per Software zwischen 6581- und 8580-Charakteristik umschalten. [[22]](#quellen) [[23]](#quellen)
 * **Die Open-Source-Revolution mit dem Raspberry Pi RP2040 (*SIDKick Pico* & *USBSID-Pico*):** Ab 2023/2024 zeigte der Entwickler **Frenetic** mit dem **SIDKick Pico** (und der kompakten Einzelplatinen-Variante *SKPico2040DAC*), was moderne Mikrocontroller leisten können: Auf einer winzigen Platine von der Größe des alten DIP-28-Chips taktet ein zweikerniger RP2040-Prozessor, der den Datenbus des C64 in Echtzeit belauscht und eine hochpräzise `reSID`/`reSIDfp`-Emulation — auf Wunsch sogar als **Dual-Stereo-SID** samt zusätzlicher FM-Klangerzeugung — direkt im echten C64 ausführt. [[23]](#quellen) [[24]](#quellen) Und Projekte wie **USBSID-Pico** schlagen heute den Bogen zurück zum PC und Browser, indem sie echte oder emulierte SID-Chips über WebUSB direkt aus Webanwendungen wie *DeepSID* ansprechbar machen.
 
-## 18. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
+## 20. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
 
 Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wissenschaftliche Pionierarbeit, ohne die eine präzise Browser-Emulation undenkbar wäre:
 
@@ -797,7 +1023,7 @@ Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wisse
 2. **Die wissenschaftliche Wende — Dag Lems *reSID* (1998–2004):** 1998 veröffentlichte der Norweger **Dag Lem** die Bibliothek **reSID**. [[8]](#quellen) Lem verließ die ungenaue Methode, den Chip nur im 44,1-kHz-Raster der Soundkarte zu berechnen: Er ließ Phasenakkumulatoren, LFSR-Schieberegister und den 15-Bit-ADSR-Zähler exakt im **1-Megahertz-Takt** des C64 laufen und untersuchte geöffnete 6581- und 8580-Chips unter dem Mikroskop (*Die-Shots*).
 3. **Die Entschlüsselung der analogen Nichtlinearität — *reSIDfp*:** Ab Mitte der 2000er Jahre modellierten **Antti S. Lankila** und später **Leandro Nini** (*libsidplayfp* / *reSIDfp*) die nichtlinearen Kennlinien der FET-Schalter im 6581-Filter und die Verzerrungen der analogen Stufen mit Fließkomma-Präzision. [[9]](#quellen)
 
-## 19. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
+## 21. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
 
 Als *Chiptunes Fantasy* antrat, diese Tradition in den modernen Webbrowser zu holen, galt ein kompromissloses Gesetz: **Kein einziger Ton darf vorgerendert sein, und kein externes Framework darf zwischen dem Code und der Maschine stehen.**
 
@@ -852,13 +1078,13 @@ Statt historische Genauigkeit und modernen Studio-Genuss in einem faulen Komprom
 
 Wie bringt man einer solchen Architektur Schritt für Schritt bei, verlässlich und überprüfbar zu arbeiten? Statt blind nach Gehör an Dutzenden Schrauben gleichzeitig zu drehen, durchlief die SID-Engine von *Chiptunes Fantasy* sechs streng voneinander abgegrenzte Entwicklungsphasen.
 
-## 20. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
+## 22. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
 
 Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur eine einzige Filterformel verändert wurde, entstand ein **Offline-Mess-Harness** (`tools/sid-render.mjs`). Zehn synthetische Register-Testfälle und reproduzierbare Referenz-Renderings legten das Verhalten des Ausgangszustands als unverrückbare Baseline fest.
 
 Der Grundsatz dahinter ist einfach, wird aber in vielen Emulationsprojekten vernachlässigt: Wer keine Messuhr besitzt, kann eine Verbesserung nicht von einem bloßen Zufall unterscheiden.
 
-## 21. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
+## 23. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
 
 Die erste bauliche Erneuerung galt der Brücke zwischen der 985.248-Hz-Welt des Chips und der 48-kHz-Welt der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen**.
 
@@ -870,7 +1096,7 @@ Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen nahezu spiegelgla
 
 Gleichzeitig konnte im Exact-Pfad eine alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden: Sie hatte lediglich den Höhenabfall des früheren, kürzeren Filters ausgeglichen und hätte beim neuen, bis 20 kHz linearen Resampler eine unnatürliche Höhenanhebung verursacht.
 
-## 22. Phase 2 — Die digitale Seele des 6581
+## 24. Phase 2 — Die digitale Seele des 6581
 
 In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behelfslösungen befreit:
 
@@ -880,7 +1106,7 @@ In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von a
 
 Dabei wurde strikt auf **saubere Urheberschaft (Clean-Room-Prinzip)** geachtet: Externe Projekte wie `reSIDfp` oder `VICE` dienten als Vergleichs- und Beobachtungsobjekte, doch kein fremder GPL-Code und keine internen Tabellen wurden in unsere Engine kopiert.
 
-## 23. Phase 3 — Das Filter wird vermessen, nicht verklärt
+## 25. Phase 3 — Das Filter wird vermessen, nicht verklärt
 
 Das analoge Filter des 6581 ist das Gebiet, auf dem in Foren und Dokumentationen am meisten Mythen kursieren. Um für den Exact-Pfad eine nachvollziehbare, ehrliche Grundlage zu schaffen, wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen.
 
@@ -898,7 +1124,7 @@ Diese Tabelle ist ein Bekenntnis zu wissenschaftlicher Redlichkeit: Ein Medianfe
 
 Auch der Temperaturregler im *Hardware-Lab* der Benutzeroberfläche wurde sauber eingeordnet: Er moduliert ausschließlich die ausdrücklich als explorativ gekennzeichneten Drift-Parameter, ohne die kalibrierte 6581-R3-Grundkurve zu verfälschen.
 
-## 24. Phase 4 — Der Prozessor tritt in den Vordergrund
+## 26. Phase 4 — Der Prozessor tritt in den Vordergrund
 
 Warum klangen manche Stücke mit schnellen Timern oder Digidrums trotz gutem Filter noch immer unruhig? Weil in der Musik des C64 **die Zeit selbst Teil des Klangs ist**.
 
@@ -913,7 +1139,7 @@ Phase 4 verankerte diese zeitliche Präzision tief im CPU- und CIA-Kern (`test/s
 * **VIC-II RDY-Stalls (Badlines):** Wenn der Grafikchip den Prozessor für 40 Takte anhält, pausieren Lesezugriffe sofort, während bereits angestoßene Schreibzyklen wie auf echter Hardware zu Ende geführt werden;
 * **Der wiedereintrittsfähige Play-IRQ-Wrapper (`$FFD0`) für *Arkanoid*:** Wenn Martin Galways prozedurale `$D418`-Trommelschleife über mehrere Bildschirmframes hinweg im Vordergrund rechnet und dabei Interrupts per `CLI` zulässt, unterbricht unser 14-Byte-KERNAL-Wrapper die Trommelschleife alle 20 Millisekunden, rettet die Register `A`, `X` und `Y` auf den Stack, führt das 50-Hz-Update der drei Melodiestimmen aus und kehrt per `RTI` nahtlos in den nächsten Takt der Trommelberechnung zurück.
 
-## 25. Phase 5 — Zwei Klassiker auf dem Prüfstand
+## 27. Phase 5 — Zwei Klassiker auf dem Prüfstand
 
 Zum Abschluss mussten sich die **unveränderten Produktions-Worklets** (`sid-exact.js` und `sid-fantasy.js`) an echter Musik beweisen. Gerendert wurden jeweils zwanzig Sekunden aus Rob Hubbards ***Commando*** und Martin Galways ***Arkanoid*** — zwei Stücke, die mit Hard Sync, schnellen Arpeggios und mehrframigen Vordergrund-Digidrums fast jede Baugruppe der Emulation gleichzeitig fordern.
 
@@ -932,7 +1158,7 @@ Das Ergebnis im Fantasy-Pfad war exakt so lokal begrenzt wie berechnet: Im Subba
 
 # Sechster Teil: Was wir heute wissen — und was nicht
 
-## 26. Drei Arten von Wahrheit
+## 28. Drei Arten von Wahrheit
 
 Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen von „Richtigkeit“ sauber auseinanderzuhalten:
 
@@ -942,7 +1168,7 @@ Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen vo
 
 Die sechs Phasen in *Chiptunes Fantasy* liefern starke, nachprüfbare Belege auf den ersten beiden Ebenen — und benennen offen, wo die dritte Ebene beginnt.
 
-## 27. Die offenen Kapitel der Forschung
+## 29. Die offenen Kapitel der Forschung
 
 Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forscher warten:
 
@@ -951,7 +1177,7 @@ Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forsche
 * **Ein eigenständiger Exact-8580-Pfad:** Der spätere HMOS-II-Chip CSG 8580 (und sein Bruder 6582) verdient eines Tages ein eigenes, ebenso streng vermessenes Exact-Modell (mit linearen DACs, geänderter Kombinationslogik und 8580-Filterkennlinie) — getrennt vom künstlerischen Fantasy-Studio-Pfad.
 * **Vollständige Bus-Simulation aller Grenz-Opcodes:** So weitreichend die CPU- und CIA-Präzisierung in Phase 4 für die Musikwiedergabe war, bleibt ein lückenloser Zyklus-für-Zyklus-Simulator sämtlicher undokumentierter 6510-Grenzverhalten eine eigene Disziplin.
 
-## 28. Das Fundament steht
+## 30. Das Fundament steht
 
 Was heute vor uns liegt, ist eine SID-Architektur, die in **50 automatisierten Tests ohne einen einzigen SID-Fehler** besteht, deren Resampler bis auf Bruchteile eines Dezibels vermessen ist, deren Filter gegen 639 externe Antworten geprüft wurde und deren zwei Seelen — **Exact** und **Fantasy** — sauber voneinander getrennt im Browser arbeiten.
 
@@ -1218,6 +1444,12 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
 37. **Commodore-Amiga, Inc.: *Amiga Hardware Reference Manual* — *The Audio State Machine*, `ADKCON` & Paula DIP-48 Pin-Belegung.**  
     [amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html](https://amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html)
 
+38. **Yamaha Corporation: *YM2149F Software-Controlled Sound Generator (SSG)* — DIP-40 Pinout, `BDIR/BC1/BC2`-Busprotokoll & Hüllkurvenformen.**  
+    [uni-stuttgart.de / Yamaha YM2149 Reference](https://ftp.informatik.uni-stuttgart.de/) · [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)
+
+39. **Atari ST Hardware Internals: *YM2149F I/O Port A/B Belegung & MC68901 MFP Timer-Register*.**  
+    [info-coach.fr/atari/hardware/interfaces.php](https://info-coach.fr/atari/hardware/interfaces.php)
+
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 4 abgeschlossen (inkl. Dritter Teil Block B: MOS 8364 Paula Architektur, DIP-48-Pinout, Registerkarte & 68000-Assembler-Praxis). Es folgt Block C zum Yamaha YM2149F (Schritt 5).*
+*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 5 abgeschlossen (Dritter Teil vollständig: SID, Paula und YM2149F inkl. Pinouts, Registerkarten und Assembler-Praxis). Es folgen Teile 4–5 (Hardware-Retter, Browser-Engines & Blade-Runner-DSP, Schritt 6).*
