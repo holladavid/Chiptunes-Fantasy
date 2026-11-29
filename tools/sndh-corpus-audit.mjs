@@ -1,5 +1,6 @@
 // Audit an external SNDH file/directory without adding corpus data to the app.
 //   node tools/sndh-corpus-audit.mjs --corpus /path/to/sndh --plays 20 --out /tmp/sndh-audit.json
+//   node tools/sndh-corpus-audit.mjs --corpus /path/to/sndh --all-subtunes 1 --max-subtune-runs 500
 //   node tools/sndh-corpus-audit.mjs --corpus /path/to/tune.sndh --plays 200 --pcm-seconds 1
 // Execution success, YM activity and optional PCM output are reported separately.
 import { createHash } from 'node:crypto';
@@ -21,9 +22,25 @@ const corpusRoot = path.resolve(args.get('corpus'));
 const plays = Number(args.get('plays') || 20);
 const pcmSeconds = Number(args.get('pcm-seconds') || 0);
 const sampleRate = Number(args.get('sample-rate') || 24_000);
+const allSubtunes = args.get('all-subtunes') === '1';
+const maxSubtuneRuns = Number(args.get('max-subtune-runs') || 1_000);
+const maxTotalCycles = Number(args.get('max-total-cycles') || 500_000_000);
+const maxPcmRuns = Number(args.get('max-pcm-runs') || 32);
+if (args.has('all-subtunes') && !['0', '1'].includes(args.get('all-subtunes'))) {
+    throw new RangeError('--all-subtunes muss 0 oder 1 sein');
+}
 if (!Number.isInteger(plays) || plays < 1 || plays > 10_000) throw new RangeError('--plays muss zwischen 1 und 10000 liegen');
 if (!Number.isFinite(pcmSeconds) || pcmSeconds < 0 || pcmSeconds > 10) throw new RangeError('--pcm-seconds muss zwischen 0 und 10 liegen');
 if (!Number.isInteger(sampleRate) || sampleRate < 8_000 || sampleRate > 96_000) throw new RangeError('--sample-rate muss zwischen 8000 und 96000 liegen');
+if (!Number.isInteger(maxSubtuneRuns) || maxSubtuneRuns < 1 || maxSubtuneRuns > 100_000) {
+    throw new RangeError('--max-subtune-runs muss zwischen 1 und 100000 liegen');
+}
+if (!Number.isInteger(maxTotalCycles) || maxTotalCycles < 1 || maxTotalCycles > 2_000_000_000) {
+    throw new RangeError('--max-total-cycles muss zwischen 1 und 2000000000 liegen');
+}
+if (!Number.isInteger(maxPcmRuns) || maxPcmRuns < 0 || maxPcmRuns > 1_000) {
+    throw new RangeError('--max-pcm-runs muss zwischen 0 und 1000 liegen');
+}
 const filter = (args.get('filter') || '').toLowerCase();
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -49,11 +66,13 @@ const filenames = collectFiles(corpusRoot)
         relative: statSync(corpusRoot).isFile() ? path.basename(filename) : path.relative(corpusRoot, filename).split(path.sep).join('/'),
     }))
     .filter(entry => entry.relative.toLowerCase().includes(filter))
-    .sort((a, b) => a.relative.localeCompare(b.relative));
+    .sort((a, b) => a.relative.localeCompare(b));
 if (filenames.length === 0) throw new Error('Keine passenden SNDH-Dateien gefunden');
 
 function errorInfo(error) {
-    return { code: error?.code || 'UNCLASSIFIED_ERROR', message: String(error?.message || error) };
+    const info = { code: error?.code || 'UNCLASSIFIED_ERROR', message: String(error?.message || error) };
+    if (Number.isInteger(error?.offset)) info.offset = error.offset;
+    return info;
 }
 
 function constructorPhase(code) {
@@ -61,8 +80,25 @@ function constructorPhase(code) {
     return 'init';
 }
 
-function renderPcm(track) {
-    const renderer = new SndhRenderer(track, { sampleRate, length: 0, autoLoop: false });
+let attemptedSubtuneRuns = 0;
+let totalCycles = 0;
+let pcmRuns = 0;
+
+function skippedAudit(subtune, code, message) {
+    return {
+        subtune,
+        initCompleted: false,
+        playCompleted: false,
+        exitCompleted: false,
+        fullyExecuted: false,
+        skipped: true,
+        phase: 'skipped',
+        error: { code, message },
+    };
+}
+
+function renderPcm(track, subtune) {
+    const renderer = new SndhRenderer(track, { sampleRate, length: 0, autoLoop: false, subtune });
     const sampleCount = Math.max(1, Math.round(pcmSeconds * sampleRate));
     const hash = createHash('sha256');
     const encoded = Buffer.allocUnsafe(4);
@@ -98,6 +134,102 @@ function renderPcm(track) {
     };
 }
 
+function auditSubtune(track, subtune) {
+    if (attemptedSubtuneRuns >= maxSubtuneRuns) {
+        return skippedAudit(subtune, 'SUBTUNE_RUN_LIMIT', `Gesamtlimit von ${maxSubtuneRuns} Subtune-Läufen erreicht`);
+    }
+    if (totalCycles >= maxTotalCycles) {
+        return skippedAudit(subtune, 'TOTAL_CYCLE_LIMIT', `Gesamtlimit von ${maxTotalCycles} Playback-Instruktionsslots erreicht`);
+    }
+    attemptedSubtuneRuns++;
+    const audit = {
+        subtune,
+        initCompleted: false,
+        playCompleted: false,
+        exitCompleted: false,
+    };
+    let machine = null;
+    let ymWrites = 0;
+    let cycles = 0;
+    try {
+        machine = new SndhMachine(track, { length: 0, subtune });
+        audit.initCompleted = true;
+        const originalWriteRegister = machine.core.writeRegister;
+        machine.core.writeRegister = function countedWrite(register, value) {
+            ymWrites++;
+            return originalWriteRegister.call(this, register, value);
+        };
+    } catch (error) {
+        audit.error = errorInfo(error);
+        audit.phase = constructorPhase(audit.error.code);
+    }
+
+    if (machine) {
+        const expectedCycles = plays * 2_000_000 / track.timing.frequencyHz;
+        const subtuneCycleLimit = Math.min(
+            50_000_000,
+            Math.max(2_000_000, Math.ceil(expectedCycles * 1.5 + 200_000))
+        );
+        const remainingCycles = maxTotalCycles - totalCycles;
+        const maximumCycles = Math.min(subtuneCycleLimit, remainingCycles);
+        try {
+            while (machine.playCount < plays && cycles < maximumCycles) {
+                machine.clockCycle();
+                cycles++;
+            }
+            audit.playCompleted = machine.playCount >= plays;
+            if (!audit.playCompleted) {
+                const limitedByTotal = remainingCycles < subtuneCycleLimit && cycles >= remainingCycles;
+                audit.phase = 'play';
+                audit.error = limitedByTotal
+                    ? { code: 'TOTAL_CYCLE_LIMIT', message: `Gesamtlimit von ${maxTotalCycles} Playback-Instruktionsslots erreicht` }
+                    : { code: 'PLAY_CYCLE_LIMIT', message: `${plays} Play-Aufrufe nicht innerhalb von ${maximumCycles} Instruktionsslots erreicht` };
+            }
+        } catch (error) {
+            audit.phase = 'play';
+            audit.error = errorInfo(error);
+        } finally {
+            totalCycles += cycles;
+        }
+        audit.playCount = machine.playCount;
+        audit.cycles = cycles;
+        audit.maximumCycles = maximumCycles;
+        audit.subtuneCycleLimit = subtuneCycleLimit;
+        audit.playYmWrites = ymWrites;
+        audit.registers = Array.from(machine.core.regs);
+        audit.silentInWindow = audit.playCompleted && ymWrites === 0;
+        try {
+            machine.exit();
+            audit.exitCompleted = machine.exited;
+        } catch (error) {
+            audit.phase = 'exit';
+            audit.error = errorInfo(error);
+        }
+        audit.exitYmWrites = ymWrites - audit.playYmWrites;
+    }
+    audit.fullyExecuted = audit.initCompleted && audit.playCompleted && audit.exitCompleted;
+
+    if (pcmSeconds > 0 && audit.playCompleted) {
+        if (pcmRuns >= maxPcmRuns) {
+            audit.pcm = { skipped: 'PCM_RUN_LIMIT', maximumRuns: maxPcmRuns };
+        } else {
+            pcmRuns++;
+            try {
+                const first = renderPcm(track, subtune);
+                const repeated = renderPcm(track, subtune);
+                audit.pcm = {
+                    ...first,
+                    deterministic: first.sha256 === repeated.sha256,
+                    repeatedSha256: repeated.sha256,
+                };
+            } catch (error) {
+                audit.pcm = { error: errorInfo(error) };
+            }
+        }
+    }
+    return audit;
+}
+
 const records = [];
 for (let index = 0; index < filenames.length; index++) {
     const { filename, relative } = filenames[index];
@@ -110,6 +242,7 @@ for (let index = 0; index < filenames.length; index++) {
         initCompleted: false,
         playCompleted: false,
         exitCompleted: false,
+        fullyExecuted: false,
     };
     let track = null;
     try {
@@ -128,71 +261,24 @@ for (let index = 0; index < filenames.length; index++) {
         record.phase = 'parse';
         record.error = errorInfo(error);
         records.push(record);
+        console.error(`[${index + 1}/${filenames.length}] ${relative}: parse/${record.error.code}`);
         continue;
     }
 
-    let machine = null;
-    let ymWrites = 0;
-    let cycles = 0;
-    try {
-        machine = new SndhMachine(track, { length: 0 });
-        record.initCompleted = true;
-        const originalWriteRegister = machine.core.writeRegister;
-        machine.core.writeRegister = function countedWrite(register, value) {
-            ymWrites++;
-            return originalWriteRegister.call(this, register, value);
-        };
-    } catch (error) {
-        record.error = errorInfo(error);
-        record.phase = constructorPhase(record.error.code);
+    const selected = allSubtunes
+        ? Array.from({ length: track.subtuneCount }, (_, subtuneIndex) => subtuneIndex + 1)
+        : [track.defaultSubtune];
+    record.selectedSubtunes = selected;
+    record.subtuneAudits = selected.map(subtune => auditSubtune(track, subtune));
+    for (const field of ['initCompleted', 'playCompleted', 'exitCompleted', 'fullyExecuted']) {
+        record[field] = record.subtuneAudits.every(audit => audit[field]);
     }
-
-    if (machine) {
-        const expectedCycles = plays * 2_000_000 / track.timing.frequencyHz;
-        const maximumCycles = Math.min(50_000_000, Math.max(2_000_000, Math.ceil(expectedCycles * 1.5 + 200_000)));
-        try {
-            while (machine.playCount < plays && cycles < maximumCycles) {
-                machine.clockCycle();
-                cycles++;
-            }
-            record.playCompleted = machine.playCount >= plays;
-            if (!record.playCompleted) {
-                record.phase = 'play';
-                record.error = { code: 'PLAY_CYCLE_LIMIT', message: `${plays} Play-Aufrufe nicht innerhalb von ${maximumCycles} Instruktionsslots erreicht` };
-            }
-        } catch (error) {
-            record.phase = 'play';
-            record.error = errorInfo(error);
-        }
-        record.playCount = machine.playCount;
-        record.cycles = cycles;
-        record.maximumCycles = maximumCycles;
-        record.playYmWrites = ymWrites;
-        record.registers = Array.from(machine.core.regs);
-        record.silentInWindow = record.playCompleted && ymWrites === 0;
-        try {
-            machine.exit();
-            record.exitCompleted = machine.exited;
-        } catch (error) {
-            record.phase = 'exit';
-            record.error = errorInfo(error);
-        }
-        record.exitYmWrites = ymWrites - record.playYmWrites;
-    }
-    record.fullyExecuted = record.initCompleted && record.playCompleted && record.exitCompleted;
-
-    if (pcmSeconds > 0 && record.playCompleted) {
-        try {
-            const first = renderPcm(track);
-            const repeated = renderPcm(track);
-            record.pcm = {
-                ...first,
-                deterministic: first.sha256 === repeated.sha256,
-                repeatedSha256: repeated.sha256,
-            };
-        } catch (error) {
-            record.pcm = { error: errorInfo(error) };
-        }
+    record.playYmWrites = record.subtuneAudits.reduce((sum, audit) => sum + (audit.playYmWrites || 0), 0);
+    record.silentInWindow = record.subtuneAudits.some(audit => audit.silentInWindow);
+    const firstIncomplete = record.subtuneAudits.find(audit => !audit.fullyExecuted);
+    if (firstIncomplete) {
+        record.phase = firstIncomplete.phase;
+        record.error = firstIncomplete.error;
     }
     records.push(record);
     if (!record.fullyExecuted || (index + 1) % 10 === 0 || index + 1 === filenames.length) {
@@ -200,14 +286,22 @@ for (let index = 0; index < filenames.length; index++) {
     }
 }
 
+const subtuneAudits = records.flatMap(record => (record.subtuneAudits || []).map(audit => ({ path: record.path, ...audit })));
 const errors = {};
 const phases = {};
 for (const record of records) {
-    if (record.phase) increment(phases, record.phase);
-    if (record.error?.code) increment(errors, record.error.code);
+    if (record.phase === 'parse') {
+        increment(phases, record.phase);
+        increment(errors, record.error.code);
+    }
 }
-const pcmRecords = records.filter(record => record.pcm && !record.pcm.error);
+for (const audit of subtuneAudits) {
+    if (audit.phase) increment(phases, audit.phase);
+    if (audit.error?.code && !audit.skipped) increment(errors, audit.error.code);
+}
+const pcmRecords = subtuneAudits.filter(audit => audit.pcm && !audit.pcm.error && !audit.pcm.skipped);
 const sourceFiles = [
+    'tools/sndh-corpus-audit.mjs',
     'js/parsers/sndh-parser.js',
     'js/worklets/lib/sndh-replay.js',
     'js/worklets/lib/m68k.js',
@@ -215,38 +309,68 @@ const sourceFiles = [
     'js/worklets/lib/mfp68901.js',
     'js/worklets/lib/ym2149-core.js',
 ];
+
 const report = {
-    format: 'chiptunes-fantasy-sndh-corpus-audit-v1',
-    scope: 'External SNDH corpus; default subtune only; original 68000 init/play/exit with production instruction limits.',
-    options: { plays, pcmSeconds, sampleRate, filter: filter || null },
+    format: 'chiptunes-fantasy-sndh-corpus-audit-v2',
+    scope: allSubtunes
+        ? 'External SNDH corpus; all subtunes; original 68000 init/play/exit with production instruction limits and global audit budgets.'
+        : 'External SNDH corpus; default subtune only; original 68000 init/play/exit with production instruction limits and global audit budgets.',
+    options: {
+        plays,
+        pcmSeconds,
+        sampleRate,
+        filter: filter || null,
+        allSubtunes,
+        maxSubtuneRuns,
+        maxTotalCycles,
+        maxPcmRuns,
+    },
     summary: {
         files: records.length,
         parsed: records.filter(record => record.parsed).length,
         parseRejected: records.filter(record => !record.parsed).length,
+        subtuneRunsSelected: subtuneAudits.length,
+        subtuneRunsAttempted: attemptedSubtuneRuns,
+        subtuneRunsSkipped: subtuneAudits.filter(audit => audit.skipped).length,
         hardwareRejected: phases.hardware || 0,
-        initCompleted: records.filter(record => record.initCompleted).length,
-        playCompleted: records.filter(record => record.playCompleted).length,
-        exitCompleted: records.filter(record => record.exitCompleted).length,
-        fullyExecuted: records.filter(record => record.fullyExecuted).length,
-        ymActive: records.filter(record => record.playCompleted && record.playYmWrites > 0).length,
-        silentInWindow: records.filter(record => record.silentInWindow).length,
+        initCompleted: subtuneAudits.filter(audit => audit.initCompleted).length,
+        playCompleted: subtuneAudits.filter(audit => audit.playCompleted).length,
+        exitCompleted: subtuneAudits.filter(audit => audit.exitCompleted).length,
+        fullyExecuted: subtuneAudits.filter(audit => audit.fullyExecuted).length,
+        filesFullyExecuted: records.filter(record => record.fullyExecuted).length,
+        ymActive: subtuneAudits.filter(audit => audit.playCompleted && audit.playYmWrites > 0).length,
+        silentInWindow: subtuneAudits.filter(audit => audit.silentInWindow).length,
+        totalCycles,
         pcmChecked: pcmRecords.length,
-        pcmNonSilent: pcmRecords.filter(record => record.pcm.nonSilent).length,
-        pcmDeterministic: pcmRecords.filter(record => record.pcm.deterministic).length,
+        pcmSkipped: subtuneAudits.filter(audit => audit.pcm?.skipped).length,
+        pcmNonSilent: pcmRecords.filter(audit => audit.pcm.nonSilent).length,
+        pcmDeterministic: pcmRecords.filter(audit => audit.pcm.deterministic).length,
         phases: sortedObject(phases),
         errors: sortedObject(errors),
     },
     silentInWindowPaths: records.filter(record => record.silentInWindow).map(record => record.path),
-    controlledRejections: records.filter(record => !record.fullyExecuted).map(record => ({
-        path: record.path,
-        phase: record.phase,
-        error: record.error,
+    silentSubtunes: subtuneAudits.filter(audit => audit.silentInWindow).map(audit => ({ path: audit.path, subtune: audit.subtune })),
+    controlledRejections: [
+        ...records.filter(record => !record.parsed).map(record => ({ path: record.path, phase: record.phase, error: record.error })),
+        ...subtuneAudits.filter(audit => !audit.fullyExecuted && !audit.skipped).map(audit => ({
+            path: audit.path,
+            subtune: audit.subtune,
+            phase: audit.phase,
+            error: audit.error,
+        })),
+    ],
+    skippedSubtunes: subtuneAudits.filter(audit => audit.skipped).map(audit => ({
+        path: audit.path,
+        subtune: audit.subtune,
+        error: audit.error,
     })),
     limitations: [
         'No claim of compatibility with the complete SNDH archive.',
         'No STE/DMA/Falcon emulation, ICE unpacking or cycle-accuracy claim.',
         'Zero YM writes in a bounded window is not proof of a defective file.',
-        'Optional PCM checks cover only successfully executed selected files and are not hardware references.',
+        'Optional PCM checks cover only successfully executed selected subtunes and are not hardware references.',
+        'The global cycle budget bounds playback slots; each init/play/exit invocation retains its production instruction limit.',
+        'Run, cycle and PCM limits produce explicit skipped results instead of unbounded work.',
     ],
     sourceSha256: Object.fromEntries(sourceFiles.map(filename => [filename, sha256(readFileSync(path.join(projectRoot, filename)))])),
     files: records,
