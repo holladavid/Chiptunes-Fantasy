@@ -1,31 +1,48 @@
 # Der SID singt zweimal
 
-## Von Bob Yannes’ Synthesizer-Chip zur Echtzeit-Emulation in Chiptunes Fantasy
+## Und mit ihm Paula und der Yamaha: Die drei Stimmen der Heimcomputer-Ära von der Hauptplatine bis zur Echtzeit-Emulation in Chiptunes Fantasy
 
-*Eine technische Biographie des MOS 6581 — über die Ingenieure und Komponisten, die einem unvollkommenen Stück Silizium das Singen beibrachten, über sterbende Halbleiter und moderne Ersatzschaltungen, und über die jahrzehntelange Suche danach, seine Seele in Mathematik zu fassen.*
+*Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.5.0 — „Von Nerds für Nerds“**  
-> Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung des Commodore-Soundchips SID samt den Programmierer-Komponisten, die ihn zur Kunstform erhoben, und die ingenieurwissenschaftliche Rekonstruktion dieses Systems im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
+> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.0 — Three Pillars Edition) · „Von Nerds für Nerds“**  
+> Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
 
-## Prolog: Eine Datei, die kein Klang ist
+## Prolog: Drei Dateien, die kein Klang sind
 
-Wer eine klassische SID-Datei auf seiner Festplatte betrachtet, sieht zunächst ein Rätsel der Sparsamkeit. Oft ist sie kaum vier oder fünf Kilobyte groß — kleiner als das Vorschaubild eines modernen Musikalben-Covers, tausendmal kleiner als eine gewöhnliche MP3-Aufnahme. Öffnet man sie in einem Hexadezimal-Editor, blickt man nicht auf die sanft geschwungenen Wellenberge einer abgetasteten Schallwelle. Stattdessen erscheinen vier schlichte Buchstaben — `PSID` oder `RSID` —, gefolgt von einem Titel, dem Namen eines Komponisten, einem Erscheinungsjahr und einer dichten Kolonne scheinbar stummer Zahlen.
+Wer klassische Heimcomputer-Musik auf seiner Festplatte betrachtet, sieht zunächst drei Rätsel der Sparsamkeit. Öffnet man eine Commodore-64-Datei wie Rob Hubbards `commando.sid` (`4,1 KB`), ein Amiga-Modul wie Jesters `elysium.mod` (`127 KB`) oder Jochen Hippels `level-1.hipc` (`18 KB`) und einen Atari-ST-Dump wie `level-1.ym` aus *Wings of Death* (`195 KB`) in einem Hexadezimal-Editor, blickt man nicht auf fertige MP3- oder WAV-Konserven. Stattdessen erscheinen kryptische Kopfzeilen und stille Kolonnen aus Zahlen:
 
-Doch genau in dieser Stummheit liegt der Zauber: **Eine SID-Datei enthält keine aufgezeichnete Musik. Sie enthält eine Partitur samt ihrem eigenen kleinen Orchester als ausführbares Computerprogramm.**
+```text
+C64 (.sid):     0000: 50 53 49 44  00 02 00 7C ...  "PSID" -> 6502/6510-Maschinencode ($D400)
+Amiga (.mod):   0438: 4D 2E 4B 2E ...               "M.K." -> 8-Bit-PCM-Samples + 4-Spur-Patterns
+Amiga (.hipc):  0000: 43 4F 53 4F  00 00 00 40 ...  "COSO" -> Komprimierter 68000-Treiber + PCM
+Atari ST (.ym): 0000: 59 4D 36 21  4C 65 4F 6E ...  "YM6!LeOnArD!" -> Interleaved 2-MHz-Registerstrom
+```
 
-Geschrieben wurde dieses Programm vor rund vier Jahrzehnten in der Maschinensprache des 6510-Prozessors für den Commodore 64. Es kennt Speicheradressen wie `$D400`, an denen im echten Rechner die Register des *Sound Interface Device* (SID) lagen. Es berechnet Tonhöhen, öffnet und schließt elektronische Schalter, verschiebt Pulsbreiten im Takt von Fünfzigstelsekunden, verbiegt Filterkurven und nutzt mitunter physikalische Nebenwirkungen des Halbleiters aus, an die bei seiner Konstruktion niemand gedacht hatte.
+Jedes dieser Formate verkörpert eine völlig eigene Antwort auf die Frage, **wie man Musik in winzige Speicher zwingt**:
 
-Wenn *Chiptunes Fantasy* eine solche Datei im Browser lädt, wird deshalb keine Konserve geöffnet. Im Arbeitsspeicher entsteht für die Dauer des Stücks eine präzise getaktete Mikrowelt: Ein emulierter Prozessor liest Befehl für Befehl den historischen Maschinencode, Zeitgeber-Bausteine lösen fünfzigmal pro Sekunde — oder noch viel häufiger — Unterbrechungen aus, Schreibzugriffe treffen im exakt vorgesehenen Prozessortakt auf virtuelle Register, und ein digitales Modell des Soundchips formt daraus Schwingung für Schwingung neuen Klang.
+| System & Chip | Typische Formate | Was tatsächlich in der Datei steckt | Wie daraus Klang entsteht |
+|---|---|---|---|
+| **Commodore 64** (`MOS 6581/8580 SID`) | `.sid` (`PSID`, `RSID`) | Ausführbarer 6510-Maschinencode plus Treiberdaten | Virtuelle CPU + CIA-Timer schreiben 50–400×/s in Hardware-Register `$D400–$D418` (plus PlaySID `$D41D+`) |
+| **Commodore Amiga** (`MOS 8364 Paula`) | `.mod`, `.xm`, `.hipc`, `.hip` | 8-Bit-PCM-Samplebank + Pattern-Tabellen oder 68000-Treiber | Agnus-DMA holt Sample-Wörter aus dem Chip-RAM und füttert Paulas 4 Stereo-Kanäle (`L-R-R-L`) |
+| **Atari ST** (`Yamaha YM2149F`) | `.ym` (`YM2!`–`YM6!`, `YMT1`/`YMT2`) | Bildweise aufgezeichnete 16-Byte-Registerströme + Digidrums | Register-Player + MFP-68901-Timer-Slots takten 3 Rechteckkanäle, Rausch-LFSR & 5-Bit-Hüllkurve |
+
+Wenn *Chiptunes Fantasy* eine dieser Dateien im Browser lädt, wird deshalb nirgends ein vorgerenderter Audiostream abgespielt. Im Arbeitsspeicher entsteht für die Dauer des Stücks eine präzise getaktete Mikrowelt: Beim C64 arbeitet ein emulierter 6510-Prozessor im 985.248-Hz-PAL-Lockstep mit CIA-Timern und VIC-II-Badlines; beim Amiga füttert eine Agnus-Paula-DMA-Zustandsmaschine vier 16-Bit-Wortkanäle über das physische L-R-R-L-Routing und schaltet auf Wunsch die A500-Power-LED als Tiefpassfilter; beim Atari ST marschieren alle drei Tongeneratoren und MFP-Effektslots durch den 2-MHz-Takt eines Yamaha-PSG.
 
 Die großen Durchbrüche der Computergeschichte ereignen sich fast immer dort, wo technische Strenge und künstlerische Vorstellungskraft aufeinanderprallen. Im Handbuch der schwedischen *Elektron SidStation* — eines Ende der neunziger Jahre gebauten MIDI-Synthesizers, in dessen Innerem ein echter alter C64-Soundchip arbeitete — fand sich dafür ein poetischer Satz: *„Der SID ist der klassische Synthesizer, um den herum niemals ein Gehäuse gebaut wurde.“* [[14]](#quellen) [[15]](#quellen)
 
-Dieses fehlende Gehäuse schufen erst die Musiker mit ihrem Programmcode — und später die Entwickler von Emulatoren mit ihrer Mathematik. Deshalb singt der SID in dieser Geschichte zweimal: das erste Mal auf den warm werdenden Platinen des Commodore 64, das zweite Mal als Echtzeit-Rekonstruktion im Browser.
+Dieses fehlende Gehäuse schufen erst die Musiker mit ihrem Programmcode — und später die Entwickler von Emulatoren mit ihrer Mathematik. Doch mit Amiga und Atari ST tritt zu dieser Längsachse zwischen den 1980er Jahren und dem heutigen Browser eine faszinierende **zweite Achse**: drei völlig gegensätzliche Klangphilosophien an der historischen Schwelle von 8 zu 16 Bit.
+
+* Der **C64 (SID)** ist ein echter **subtraktiver Analog-Hybrid-Synthesizer** auf Silizium.
+* Der **Amiga (Paula)** bricht radikal mit der Wellenform-Synthese und setzt auf **4-kanaliges PCM-Sample-DMA** im Duett mit dem Coprozessor-Bus.
+* Der **Atari ST (YM2149F)** wirkt auf dem Papier wie ein Anachronismus — ein klassischer **taktgetriebener 8-Bit-PSG** neben einer schnellen 68000-CPU —, den erst die Demoszene mit Timer-Interrupts zum Sprechen, Dröhnen und Flüstern brachte.
+
+Darum singen nicht nur der SID, sondern mit ihm auch Paula und der Yamaha **zweimal**: das erste Mal auf den warm werdenden Hauptplatinen der achtziger Jahre, das zweite Mal als Echtzeit-Rekonstruktion im Browser.
 
 ---
 
-# Erster Teil: Der Chip, der eigentlich ein Instrument werden wollte
+# Erster Teil: Drei Klang-Philosophien — Die Chips und ihre Väter
 
 ## 1. Fünf Monate in Norristown — Bob Yannes, Charles Winterble und das Wunder von 1981
 
@@ -86,11 +103,43 @@ Dabei arbeiteten die Musiker unter einem eisernen Zeitdiktat. In einem Computers
 
 Aus diesem extremen Spardruck entstanden die raffiniertesten Algorithmen der 8-Bit-Geschichte.
 
+## 4. Viermal acht Bit durch den Bus — Jay Miner, Glenn Keller und Paula 8364 (Amiga, 1982–1987)
+
+Während Bob Yannes in Pennsylvania einen kompletten Analog-Synthesizer in 6581-Silizium goss, reifte gut viertausend Kilometer weiter westlich, im kalifornischen Los Gatos, eine völlig andere Idee vom Computerklang.
+
+Ende 1982 hatte sich eine kleine, eingeschworene Firma namens *Hi-Toro* (bald umbenannt in **Amiga Corporation**) zusammengefunden, um eigentlich eine neuartige Spielekonsole zu entwickeln — getarnt unter dem unverfänglichen Projektnamen **„Lorraine“** [[26]](#quellen) [[27]](#quellen). Ihr geistiger Vater war **Jay Miner**, der bereits Ataris gefeierte Heimcomputer der 400/800-Familie mitentworfen hatte. Miners Grundprinzip war Arbeitsteilung: Statt eine teure CPU alles selbst schuften zu lassen, sollten maßgeschneiderte Coprozessoren (*Custom Chips*) Grafik, Speicherverkehr und Ton per **Direct Memory Access (DMA)** im Hintergrund erledigen. Und weil im Silicon Valley die Angst vor Industriespionage umging, erhielten die geplanten Bausteine unverdächtige Frauennamen: *Agnus* (Adress- und DMA-Zentrale), *Daphne* bzw. *Denise* (Videodarstellung) und *Portia* — die schließlich zur weltberühmten **Paula** wurde [[27]](#quellen).
+
+Offiziell stand **Paula** (*MOS 8364*) für **P**orts, **A**udio, **U**ART und **L**ogic (auch wenn die Legende nicht vergaß, dass die Freundin ihres Schöpfers ebenfalls Paula hieß). Entworfen wurde der Baustein von einem jungen Ingenieur namens **Glenn Keller** unter Jay Miners Mentorschaft — und das Verblüffende ist bis heute: **Paula war Glenn Kellers allererstes eigenes Chip-Design überhaupt.** [[27]](#quellen) Bevor auch nur eine Belichtungsmaske belichtet wurde, musste Keller die komplette Logik auf riesigen *Labdec*-Steckplatinen aus rund **250 einzelnen Standard-TTL-Bauteilen** aufbauen — ein rauschendes Drahtlabyrinth, das zusammen über **300 Watt** Abwärme in das Labor von Los Gatos blies. Als Commodore 1984 Amiga Corp. übernahm und die Maschine aus der Konsolen-Wiege zum 16/32-Bit-Personalcomputer umbaute (1985 als *Amiga 1000*, ab 1987 als Millionen-Bestseller *Amiga 500*), war Kellers Erstlingswerk bereits in 48-poliges Silizium gegossen.
+
+Technisch bedeutete Paula einen radikalen Bruch mit dem SID. Sie besaß **keinen einzigen Wellenform-Oszillator**, keinen Phasenakkumulator für Sägezahn oder Dreieck, keinen ADSR-Hüllkurven-Automatismus und kein resonantes Multimode-Filter. Stattdessen dachte Glenn Keller den Ton konsequent als **digitalen Speicherstrom**:
+
+* **Vier identische 8-Bit-PCM-DMA-Kanäle:** Jeder Kanal liest über die gemeinsame DMA-Leitung `DMAL` 16-Bit-Wörter (jeweils zwei vorzeichenbehaftete 8-Bit-Samples im Zweierkomplement) direkt aus dem gemeinsamen **Chip-RAM** — gesteuert von Partnerchip **Fat Agnus**, der im strengen Takt der horizontalen Video-Rasterzeilen arbeitet [[26]](#quellen).
+* **Physisches Hard-Panning (`L-R-R-L`):** Kanal `0` und `3` sind fest auf den linken Cinch-Ausgang verdrahtet, Kanal `1` und `2` auf den rechten — im echten Amiga getrennt durch kaum mehr als 3 bis 4 Prozent Platinen-Übersprechen. Jeder Kanal multipliziert sein 8-Bit-Sample mit einer eigenen **6-Bit-PWM-Lautstärkestufe (`0` bis `64`)**, was rechnerisch einer **14-Bit-Multiplying-DAC-Auflösung** entspricht [[26]](#quellen).
+* **Taktgrenze aus dem Fernsehbild:** Weil Agnus pro PAL-Rasterzeile (`15,625 kHz`) jedem der vier Kanäle genau einen 16-Bit-Wort-Slot zuteilt, liegt die kürzeste reguläre Periodenzeit bei rund `123–124` Farbtakten — entsprechend etwa **28,87 kHz** maximaler Sample-Rate im regulären TV-Modus (und erst in späteren ECS/AGA-VGA-Modi mit doppelter Horizontalfrequenz bei rund **57 kHz**).
+* **Die Power-LED als Klangregler:** Am Ausgang des Amiga 500 sitzt hinter jedem Kanal ein fester RC-Tiefpass (rund `4,42 kHz`), gefolgt von einem zweiten, schaltbaren `12-dB/Okt`-Butterworth-Tiefpass (rund `3,09 kHz`), um harsche Treppenstufen (*Zero-Order Hold*) zu glätten. Aus reiner Sparsamkeit legte Commodore dessen Schaltleitung auf denselben Pin (`CIA-A`, `$BFE001` Bit 1), der auch die Helligkeit der Gehäuse-**Power-LED** regelt! Wer in seiner Musikroutine die Höhen dämpfte, schaltete für jedermann sichtbar das rote oder grüne Lämpchen am Amiga hell — und umgekehrt [[27]](#quellen).
+
+Dass Glenn Kellers Entwurf auf Anhieb ein Geniestreich war, zeigt seine beispiellose Lebensdauer: Während Grafik- und DMA-Chips im Laufe eines Jahrzehnts mehrfach umgebaut wurden (von *OCS* über *ECS* bis *AGA* mit *Alice* und *Lisa*), blieb der `MOS 8364 Paula` vom *Amiga 1000* (1985) über den *Amiga 500* bis zum *Amiga 1200* und *Amiga 4000* funktional praktisch unverändert.
+
+## 5. Der vergessene PSG im 16-Bit-Korsett — Jack Tramiel, Shiraz Shivji und der Yamaha YM2149F (Atari ST, 1985)
+
+Die Entstehung des dritten großen Heimcomputer-Klangs beginnt mit einem dramatischen Machtkampf. Im Januar 1984 verließ Commodore-Gründer Jack Tramiel nach einem Zerwürfnis mit Großaktionär Irving Gould sein eigenes Unternehmen — und kaufte wenige Monate später Warner Communications die schwer angeschlagene Consumer-Sparte von **Atari** ab [[28]](#quellen).
+
+Mit nach Sunnyvale zog Tramiel ein kleines Team loyaler Commodore-Veteranen, allen voran den brillanten Chefentwickler **Shiraz Shivji**, der zuvor bereits am C64 mitgearbeitet hatte. Der Auftrag war ebenso brutal wie einfach: Unter dem sprechenden Codenamen **„RBP“ (*Rock Bottom Price*)** sollte Shivji binnen kaum fünf Monaten einen leistungsfähigen 16/32-Bit-Rechner mit Motorola-68000-Prozessor und grafischer Oberfläche bauen, der Apples teuren Macintosh leistungsmäßig herausforderte, aber nur einen Bruchteil kostete — weshalb die Fachpresse das Gerät bald spöttisch **„Jackintosh“** taufte [[28]](#quellen). Auf der Winter-CES im Januar 1985 feierte der Atari ST Premiere.
+
+Unter diesem eisernen Preisdiktat war an einen maßgeschneiderten Custom-Soundchip à la SID oder Paula nicht zu denken. Jeder Cent auf der Hauptplatine zählte. Während Shivji dem Atari ST als historischen Geniestreich **eingebaute MIDI-In/Out-Buchsen** spendierte — und den Rechner damit über Nacht zum unverzichtbaren Steuerpult unzähliger Tonstudios von Depeche Mode bis Jean-Michel Jarre machte —, griff er für die eigene interne Klangerzeugung des Computers in die Schublade bewährter Standardware: den **Yamaha YM2149F SSG** (*Software-Controlled Sound Generator*) [[28]](#quellen) [[29]](#quellen).
+
+Auf den ersten Blick wirkte diese Wahl wie ein Rückschritt ins Jahr 1978: Der YM2149F war Yamahas lizenzierte, pinkompatible Weiterentwicklung des alten **General Instrument AY-3-8910**, wie er schon in *MSX*-Rechnern, dem *Amstrad CPC* und dem *ZX Spectrum 128* steckte [[29]](#quellen). Drei einfache Rechteck-Oszillatoren, ein einzelner gemeinsamer Rauschgenerator, keine analogen Filter, keine Pulsweitenmodulation, keine DMA-Samples. Und doch gab es zwei entscheidende Gründe, warum exakt dieser Chip im Atari ST landete:
+
+1. **Der doppelte Nutzen als System-Steuerbaustein:** Der 40-polige YM2149F brachte zwei vollständige 8-Bit-Ein-/Ausgabeports (`IOA` und `IOB`) mit. Shivji sparte sich dadurch teure Zusatzbausteine und hängte zentrale PC-Schnittstellen einfach an den Soundchip: **Port A (`R14`)** steuerte fortan die Auswahl von Diskettenlaufwerk A/B und Diskettenseite, serielle RS-232-Signale (`RTS`/`DTR`) sowie den Drucker-`/STROBE`, während **Port B (`R15`)** direkt die acht Datenleitungen (`D0–D7`) des Centronics-Druckerports bediente!
+2. **Yamahas versteckte Aufwertung gegenüber GI:** Obwohl pinkompatibel zum AY-3-8910, hatte Yamaha dem YM2149F neben einem schaltbaren Eingangs-Taktteiler (Pin 26 `/SEL`) eine deutlich feinere **5-Bit-Hardware-Hüllkurve (32 Stufen statt 16 beim GI-Original)** bei doppelter Taktung spendiert [[29]](#quellen).
+
+Aus dieser scheinbaren Not wurde die stolzeste Ehrenaufgabe der europäischen Demoszene. Während Amiga-Komponisten einfach eine gesampelte Snare oder eine echte Gitarrenaufnahme ins Chip-RAM luden, standen Atari-ST-Musiker vor drei nackten, unipolaren Rechteckwellen. Genau dieser Gegensatz prägte den Ehrgeiz einer ganzen Generation: Mit dem schnellen `8-MHz`-Motorola-68000 und dem programmierbaren Timer-Baustein **MFP MC68901** im Rücken brachten Programmierer und Komponisten dem alten PSG Dinge bei, die nie im Yamaha-Datenblatt gestanden hatten — von schreienden *SID-Voice*-Pulsen über knarzende *Sync-Buzzer*-Bässe bis hin zu 4-Bit-*Digidrums* mitten durch das Lautstärkeregister, lange bevor Atari 1989 dem **Atari STE** schließlich echte 8-Bit-Stereo-DMA-Hardware schenkte.
+
 ---
 
 # Zweiter Teil: Die Virtuosen des Maschinencodes
 
-## 4. Was drei Stimmen aus Komponisten machen — Wavetables, der ADSR-Bug und der „Hard Restart“
+## 6. Was drei Stimmen aus Komponisten machen — Wavetables, der ADSR-Bug und der „Hard Restart“
 
 Wie gelingt es, auf nur drei Stimmen gleichzeitig Schlagzeug, Bass, Akkorde und eine Solomelodie erklingen zu lassen? Wer moderne C64-Editoren wie *SID Factory II*, *GoatTracker* oder die klassischen Treiber von Jens-Christian Huus (*JCH / Chordian*) und Thomas E. Petersen (*Laxity*) untersucht, stößt auf zwei fundamentale Werkzeuge der SID-Kunst: **Tabellen-Multiplexing** und den **Hard Restart**. [[17]](#quellen)
 
@@ -113,12 +162,12 @@ Weil der Wechsel zwischen Geräusch-Attack und harmonischem Ton schneller erfolg
 
 Doch wer versuchte, auf dem SID schnelle Sechzehntelnoten abzufeuern, stieß bald auf eine tückische Eigenheit der Hardware, die unter Musikern als **ADSR Delay Bug** berüchtigt wurde. [[17]](#quellen)
 
-Wie in Kapitel 10 näher beschrieben wird, steuert der SID die Geschwindigkeit seiner Hüllkurven über einen internen 15-Bit-Zähler, der fortlaufend hochzählt und bei Erreichen eines Zielwerts zurückgesetzt wird. Spielt eine Stimme bereits eine Note und wird für die nächste Note neu angeschlagen, während die alte Hüllkurve noch nicht ganz auf null abgeklungen ist oder gerade die Ratenregister gewechselt werden, kann der interne Zähler über seinen neuen, kleineren Zielwert hinausschießen. Er muss dann erst alle **32.768 Takte** bis zum Überlauf durchzählen — was eine unvorhersehbare Verzögerung von bis zu **33 Millisekunden** verursacht! Die neue Note kommt zu spät, klingt verschluckt oder verliert ihren knackigen Anschlag.
+Wie in Kapitel 12 näher beschrieben wird, steuert der SID die Geschwindigkeit seiner Hüllkurven über einen internen 15-Bit-Zähler, der fortlaufend hochzählt und bei Erreichen eines Zielwerts zurückgesetzt wird. Spielt eine Stimme bereits eine Note und wird für die nächste Note neu angeschlagen, während die alte Hüllkurve noch nicht ganz auf null abgeklungen ist oder gerade die Ratenregister gewechselt werden, kann der interne Zähler über seinen neuen, kleineren Zielwert hinausschießen. Er muss dann erst alle **32.768 Takte** bis zum Überlauf durchzählen — was eine unvorhersehbare Verzögerung von bis zu **33 Millisekunden** verursacht! Die neue Note kommt zu spät, klingt verschluckt oder verliert ihren knackigen Anschlag.
 
 Um diesen Hardware-Fehler zu überlisten, entwickelten Programmierer wie JCH und Laxity die Technik des **Hard Restart (`HR`)** [[17]](#quellen):
 Exakt ein bis zwei Frames (20 bis 40 Millisekunden) *bevor* eine neue Note angeschlagen wird, schaltet der Musiktreiber das Gate-Bit der laufenden Note auf `0` und zwingt die ADSR-Register kurzzeitig auf Werte wie `$0000` oder `$0F00`. Dadurch wird die Hüllkurve rechtzeitig vor dem neuen Notenstart kontrolliert auf exakt null entladen. Wenn zwei Frames später die neue Note mit Gate `1` beginnt, startet ihr Anschlag jedes einzelne Mal mit mikrosekundengenauer Präzision. Erst dieser Kniff gab den späten C64-Stücken ab 1987 ihren unerbittlichen, maschinenhaft präzisen Groove.
 
-## 5. Rob Hubbard — Der Jazz-Musiker, der in Hexadezimal dachte
+## 7. Rob Hubbard — Der Jazz-Musiker, der in Hexadezimal dachte
 
 Als **Rob Hubbard** Anfang der achtziger Jahre zum ersten Mal einem Commodore 64 begegnete, war er kein Teenager mehr, sondern Ende zwanzig — ein ausgebildeter Berufsmusiker aus dem nordenglischen Hull und später Newcastle, der in Tanzkapellen, Jazz-Combos und Tonstudios gespielt hatte. Er kannte Harmonielehre, Kontrapunkt und Studiotechnik, doch als Studiomusiker war das Geld knapp. Also brachte er sich selbst bei, den 6502-Prozessor in Maschinensprache zu programmieren. [[6]](#quellen) [[7]](#quellen)
 
@@ -133,7 +182,7 @@ Seine Werke zwischen 1985 und 1987 lesen sich wie ein Kanon der elektronischen C
 
 Hubbard bewies, dass drei Stimmen auf einem Mikrochip ausreichten, um die Energie einer kompletten Rockband oder die Weite eines elektronischen Konzeptalbums zu entfesseln.
 
-## 6. Martin Galway — Der Klangmaler und der Puls im Lautstärkeregister
+## 8. Martin Galway — Der Klangmaler und der Puls im Lautstärkeregister
 
 Wenn Rob Hubbard der virtuose Jazz- und Prog-Rock-Solist des C64 war, dann war **Martin Galway** sein großer Klangmaler und Studio-Alchemist. Aufgewachsen in Nordirland und später im Umfeld von Ocean Software in Manchester tätig, betrachtete Galway den SID weniger als Notenabspielgerät denn als akustisches Labor. [[4]](#quellen) [[5]](#quellen)
 
@@ -143,7 +192,7 @@ Galway hörte sich Hubbards Treiber genau an — beide verband eine Mischung aus
 * ***Wizball* (1987):** Ein Meilenstein atmosphärischer Klangkunst. Im Titelstück ließ Galway das analoge Filter des 6581 mit hoher Resonanz über Minuten hinweg wie einen langsamen Atemzug über die Obertöne streichen. Zudem nutzte er eine Eigenheit des Chips aus: Wenn man im Steuerregister alle Wellenform-Bits auf null setzte (`$00`), fiel die Spannung am D/A-Wandler wegen der winzigen Kapazität der Datenleitungen nicht sofort ab, sondern hielt ihren Pegel bzw. „blutete“ weich aus — was seinen Melodien ein seltsam organisches Nachschwingen verlieh. Im Highscore-Thema (*Subsong 7*) wiederum trieb er schnelle 50-Hz-Arpeggios so dicht aneinander, dass jeder Emulator, dessen ADSR-Ratenzähler beim Gate-Wechsel falsch reagiert, ins Stolpern gerät.
 * ***Arkanoid* (1987) und die Geburt des `$D418`-Digidrums in der Spielmusik:** In den Credits von *Arkanoid* schrieb Galway den berühmten Satz: *„Wait a minute… There’s a drumkit inside my C64!“* Später stellte Galway in Interviews bescheiden klar, dass er die Sample-Wiedergabe über das Lautstärkeregister `$D418` nicht im Alleingang erfunden hatte — er hatte bestehende Sprach- und Sample-Routinen (unter anderem aus dem Umfeld früher *Digidrum*-Experimente) studiert und in seinen Musiktreiber integriert. [[4]](#quellen) Doch in *Arkanoid* ging er noch einen Schritt weiter: Statt bloß fertige Sample-Tabellen aus dem Speicher abzuspielen, ließ er den 6510-Prozessor die Trommelklänge zur Laufzeit über kleine mathematische Schleifen (`ADC #$65 / AND #$0F / STA $D418`) berechnen, während im Hintergrund die dreistimmige Musik weiterlief. Über das klangliche Resultat spottete er später selbstironisch als „farts and burps“ [[4]](#quellen) — technisch gesehen war es jedoch ein Bravourstück nebenläufiger Programmierung.
 
-## 7. Chris Hülsbeck — Der siebzehnjährige Rebell, „Shades“, der *Soundmonitor* und *Turrican*
+## 9. Chris Hülsbeck — Der siebzehnjährige Rebell, „Shades“, der *Soundmonitor* und *Turrican*
 
 Während in England Hubbard und Galway den Ton angaben, reifte in Deutschland ein siebzehnjähriger Schüler heran, der nicht nur unsterbliche Melodien schreiben, sondern nebenbei das Werkzeug erfinden sollte, das die gesamte europäische Demoszene veränderte: **Chris Hülsbeck**.
 
@@ -157,7 +206,7 @@ Auf dem C64 und kurz darauf auf dem Amiga (bei Rainbow Arts und Factor 5) schuf 
 * ***To Be On Top* (1987) & *Katakis* (1988):** In *To Be On Top* machte Hülsbeck das Komponieren von Computermusik selbst zum Spielinhalt und feuerte ein Feuerwerk aus Sample-Drums, Filterfahrten und treibenden CIA-Timer-Routinen ab; in *Katakis* lieferte er eine brachiale elektronische Kampfmusik ab.
 * ***Turrican* (1990) & *Turrican II: The Final Fight* (1991):** Mit der *Turrican*-Reihe schlug Hülsbeck die Brücke zwischen der 8-Bit-Welt des C64 (wo Ramiro Vaca die SID-Adaptionen betreute) und seiner neuen 7-Stimmen-TFMX-Architektur auf dem Amiga, deren hymnisches *Turrican-II*-Titelthema später sogar von großen Symphonieorchestern aufgeführt wurde. [[18]](#quellen)
 
-## 8. Die zweite Welle der Hexenmeister — Ben Daglish, Jeroen Tel, Tim Follin und Matt Gray
+## 10. Die zweite Welle der Hexenmeister — Ben Daglish, Jeroen Tel, Tim Follin und Matt Gray
 
 In der zweiten Hälfte der achtziger Jahre verwandelte sich die C64-Musik in ein hochspezialisiertes Feld, in dem eine neue Generation von Komponisten und Gruppen die Grenzen des Chips immer weiter hinausschob:
 
@@ -170,7 +219,7 @@ In der zweiten Hälfte der achtziger Jahre verwandelte sich die C64-Musik in ein
 
 # Dritter Teil: Wie der SID einen Klang baut
 
-## 9. Ein Oszillator, der durch die Zeit zählt
+## 11. Ein Oszillator, der durch die Zeit zählt
 
 Um zu begreifen, wie dieser Reichtum an Klängen technisch entsteht, lohnt ein Blick unter das Mikroskop — in die digitale Logik einer einzelnen SID-Stimme.
 
@@ -193,7 +242,7 @@ Aus den obersten zwölf Bits dieses Zählers formt der SID nun in jedem Takt sei
 
 In der Exact-Implementierung von *Chiptunes Fantasy* bleiben diese Wellenformpfade mit ihrer vollen **12-Bit-Auflösung** bis zur D/A-Wandlung erhalten, während die 8-Bit-Spiegelung des Ausleseregisters `OSC3` (`$D41B`) sauber davon getrennt bleibt.
 
-## 10. Die Hüllkurve: Wie aus einem Ton eine Note wird
+## 12. Die Hüllkurve: Wie aus einem Ton eine Note wird
 
 Ein nackter Oszillator kennt weder Anfang noch Ende; er tönt unaufhörlich weiter, solange er eine Frequenz hat. Erst der **Hüllkurvengenerator (Envelope Generator)** formt aus diesem endlosen Signal eine musikalische Note mit Anschlag, Körper und Ausklang.
 
@@ -211,7 +260,7 @@ Die eigentliche Raffinesse steckt in der Art, **wie** dieser Zähler gebremst wi
 
 Der Exact-Pfad bildet genau diese zustandsbehaftete Logik mit 15-Bit-Wraparound, Zwei-Takt-Gate-Pipeline und den exakten Schwellenwerten nach.
 
-## 11. Synchronisation, Ringmodulation und das analoge Filter
+## 13. Synchronisation, Ringmodulation und das analoge Filter
 
 Über die einzelnen Stimmen hinaus bietet der SID zwei kreuzweise Verschaltungen, bei denen die drei Oszillatoren im Ring miteinander sprechen (Stimme 1 blickt auf Stimme 3, Stimme 2 auf Stimme 1, Stimme 3 auf Stimme 2):
 
@@ -220,7 +269,7 @@ Der Exact-Pfad bildet genau diese zustandsbehaftete Logik mit 15-Bit-Wraparound,
 
 Hinter den drei Stimmen-Mischern wartet schließlich das **analoge Multimode-Filter**. Über eine Schaltmatrix (`$D417`) lässt sich für jede Stimme einzeln festlegen, ob sie durch dieses Filter läuft oder ungefiltert daran vorbeigeführt wird. Im Projekt wird dieses Filter als **Zwei-Integrator-Schleife mit Zero-Delay Feedback (ZDF)** modelliert, die gleichzeitig den Tiefpass- (LP), Bandpass- (BP) und Hochpass-Ausgang (HP) sowie deren additive Kombinationen (etwa `LP + HP` als Kerbfilter/*Notch*) bestimmt.
 
-## 12. Vom `$D418`-Trick bis zum 8-Bit-PWM-Wunder — Die vier Generationen der SID-Samples
+## 14. Vom `$D418`-Trick bis zum 8-Bit-PWM-Wunder — Die vier Generationen der SID-Samples
 
 Obwohl Bob Yannes beim Entwurf des SID keinerlei digitalen Sample-Kanal vorgesehen hatte, verwandelten Programmierer den Chip im Laufe der Jahre durch immer kühnere Schaltungstricks in einen echten PCM-Sample-Spieler. In der technischen Referenzsammlung `sid-digi` lassen sich vier historische Entwicklungsstufen unterscheiden [[19]](#quellen):
 
@@ -235,7 +284,7 @@ Gerade diese Sample-Techniken zeigen, warum ein SID-Emulator auf den einzelnen P
 
 # Vierter Teil: Sterbendes Silizium und die lange Jagd nach der Emulation
 
-## 13. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
+## 15. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
 
 Während die Musik des Commodore 64 zeitlos blieb, erwies sich das physische Silizium aus den achtziger Jahren als verwundbar. In Werkstätten und Foren der Retro-Szene — treffend zusammengefasst unter dem Schlagwort *„When the SID hits the fan“* — gehört der Ausfall des Soundchips zu den häufigsten Todesursachen alter C64-Platinen. [[20]](#quellen) [[21]](#quellen)
 
@@ -252,7 +301,7 @@ Aus dieser Not entstand ab Ende der neunziger Jahre eine faszinierende Parallelw
 * **Präzision in Logikgattern und ARM-Kernen (*FPGASID*, *ARMSID*, *BackSID*, *UltiSID*):** In den folgenden Jahren erreichte die Hardware-Nachbildung ein völlig neues Niveau. Projekte wie der **FPGASID** (der die digitale und analoge Schaltung in einem programmierbaren FPGA nachbildet) sowie schnelle ARM-basierte Drop-in-Ersatzchips wie **ARMSID** und **BackSID** passten exakt in den 28-poligen Sockel des C64, unterstützen sogar die analogen Maus-/Paddle-Eingänge und lassen sich per Software zwischen 6581- und 8580-Charakteristik umschalten. [[22]](#quellen) [[23]](#quellen)
 * **Die Open-Source-Revolution mit dem Raspberry Pi RP2040 (*SIDKick Pico* & *USBSID-Pico*):** Ab 2023/2024 zeigte der Entwickler **Frenetic** mit dem **SIDKick Pico** (und der kompakten Einzelplatinen-Variante *SKPico2040DAC*), was moderne Mikrocontroller leisten können: Auf einer winzigen Platine von der Größe des alten DIP-28-Chips taktet ein zweikerniger RP2040-Prozessor, der den Datenbus des C64 in Echtzeit belauscht und eine hochpräzise `reSID`/`reSIDfp`-Emulation — auf Wunsch sogar als **Dual-Stereo-SID** samt zusätzlicher FM-Klangerzeugung — direkt im echten C64 ausführt. [[23]](#quellen) [[24]](#quellen) Und Projekte wie **USBSID-Pico** schlagen heute den Bogen zurück zum PC und Browser, indem sie echte oder emulierte SID-Chips über WebUSB direkt aus Webanwendungen wie *DeepSID* ansprechbar machen.
 
-## 14. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
+## 16. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
 
 Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wissenschaftliche Pionierarbeit, ohne die eine präzise Browser-Emulation undenkbar wäre:
 
@@ -260,7 +309,7 @@ Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wisse
 2. **Die wissenschaftliche Wende — Dag Lems *reSID* (1998–2004):** 1998 veröffentlichte der Norweger **Dag Lem** die Bibliothek **reSID**. [[8]](#quellen) Lem verließ die ungenaue Methode, den Chip nur im 44,1-kHz-Raster der Soundkarte zu berechnen: Er ließ Phasenakkumulatoren, LFSR-Schieberegister und den 15-Bit-ADSR-Zähler exakt im **1-Megahertz-Takt** des C64 laufen und untersuchte geöffnete 6581- und 8580-Chips unter dem Mikroskop (*Die-Shots*).
 3. **Die Entschlüsselung der analogen Nichtlinearität — *reSIDfp*:** Ab Mitte der 2000er Jahre modellierten **Antti S. Lankila** und später **Leandro Nini** (*libsidplayfp* / *reSIDfp*) die nichtlinearen Kennlinien der FET-Schalter im 6581-Filter und die Verzerrungen der analogen Stufen mit Fließkomma-Präzision. [[9]](#quellen)
 
-## 15. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
+## 17. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
 
 Als *Chiptunes Fantasy* antrat, diese Tradition in den modernen Webbrowser zu holen, galt ein kompromissloses Gesetz: **Kein einziger Ton darf vorgerendert sein, und kein externes Framework darf zwischen dem Code und der Maschine stehen.**
 
@@ -315,13 +364,13 @@ Statt historische Genauigkeit und modernen Studio-Genuss in einem faulen Komprom
 
 Wie bringt man einer solchen Architektur Schritt für Schritt bei, verlässlich und überprüfbar zu arbeiten? Statt blind nach Gehör an Dutzenden Schrauben gleichzeitig zu drehen, durchlief die SID-Engine von *Chiptunes Fantasy* sechs streng voneinander abgegrenzte Entwicklungsphasen.
 
-## 16. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
+## 18. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
 
 Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur eine einzige Filterformel verändert wurde, entstand ein **Offline-Mess-Harness** (`tools/sid-render.mjs`). Zehn synthetische Register-Testfälle und reproduzierbare Referenz-Renderings legten das Verhalten des Ausgangszustands als unverrückbare Baseline fest.
 
 Der Grundsatz dahinter ist einfach, wird aber in vielen Emulationsprojekten vernachlässigt: Wer keine Messuhr besitzt, kann eine Verbesserung nicht von einem bloßen Zufall unterscheiden.
 
-## 17. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
+## 19. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
 
 Die erste bauliche Erneuerung galt der Brücke zwischen der 985.248-Hz-Welt des Chips und der 48-kHz-Welt der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen**.
 
@@ -333,7 +382,7 @@ Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen nahezu spiegelgla
 
 Gleichzeitig konnte im Exact-Pfad eine alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden: Sie hatte lediglich den Höhenabfall des früheren, kürzeren Filters ausgeglichen und hätte beim neuen, bis 20 kHz linearen Resampler eine unnatürliche Höhenanhebung verursacht.
 
-## 18. Phase 2 — Die digitale Seele des 6581
+## 20. Phase 2 — Die digitale Seele des 6581
 
 In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behelfslösungen befreit:
 
@@ -343,7 +392,7 @@ In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von a
 
 Dabei wurde strikt auf **saubere Urheberschaft (Clean-Room-Prinzip)** geachtet: Externe Projekte wie `reSIDfp` oder `VICE` dienten als Vergleichs- und Beobachtungsobjekte, doch kein fremder GPL-Code und keine internen Tabellen wurden in unsere Engine kopiert.
 
-## 19. Phase 3 — Das Filter wird vermessen, nicht verklärt
+## 21. Phase 3 — Das Filter wird vermessen, nicht verklärt
 
 Das analoge Filter des 6581 ist das Gebiet, auf dem in Foren und Dokumentationen am meisten Mythen kursieren. Um für den Exact-Pfad eine nachvollziehbare, ehrliche Grundlage zu schaffen, wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen.
 
@@ -361,7 +410,7 @@ Diese Tabelle ist ein Bekenntnis zu wissenschaftlicher Redlichkeit: Ein Medianfe
 
 Auch der Temperaturregler im *Hardware-Lab* der Benutzeroberfläche wurde sauber eingeordnet: Er moduliert ausschließlich die ausdrücklich als explorativ gekennzeichneten Drift-Parameter, ohne die kalibrierte 6581-R3-Grundkurve zu verfälschen.
 
-## 20. Phase 4 — Der Prozessor tritt in den Vordergrund
+## 22. Phase 4 — Der Prozessor tritt in den Vordergrund
 
 Warum klangen manche Stücke mit schnellen Timern oder Digidrums trotz gutem Filter noch immer unruhig? Weil in der Musik des C64 **die Zeit selbst Teil des Klangs ist**.
 
@@ -376,7 +425,7 @@ Phase 4 verankerte diese zeitliche Präzision tief im CPU- und CIA-Kern (`test/s
 * **VIC-II RDY-Stalls (Badlines):** Wenn der Grafikchip den Prozessor für 40 Takte anhält, pausieren Lesezugriffe sofort, während bereits angestoßene Schreibzyklen wie auf echter Hardware zu Ende geführt werden;
 * **Der wiedereintrittsfähige Play-IRQ-Wrapper (`$FFD0`) für *Arkanoid*:** Wenn Martin Galways prozedurale `$D418`-Trommelschleife über mehrere Bildschirmframes hinweg im Vordergrund rechnet und dabei Interrupts per `CLI` zulässt, unterbricht unser 14-Byte-KERNAL-Wrapper die Trommelschleife alle 20 Millisekunden, rettet die Register `A`, `X` und `Y` auf den Stack, führt das 50-Hz-Update der drei Melodiestimmen aus und kehrt per `RTI` nahtlos in den nächsten Takt der Trommelberechnung zurück.
 
-## 21. Phase 5 — Zwei Klassiker auf dem Prüfstand
+## 23. Phase 5 — Zwei Klassiker auf dem Prüfstand
 
 Zum Abschluss mussten sich die **unveränderten Produktions-Worklets** (`sid-exact.js` und `sid-fantasy.js`) an echter Musik beweisen. Gerendert wurden jeweils zwanzig Sekunden aus Rob Hubbards ***Commando*** und Martin Galways ***Arkanoid*** — zwei Stücke, die mit Hard Sync, schnellen Arpeggios und mehrframigen Vordergrund-Digidrums fast jede Baugruppe der Emulation gleichzeitig fordern.
 
@@ -395,7 +444,7 @@ Das Ergebnis im Fantasy-Pfad war exakt so lokal begrenzt wie berechnet: Im Subba
 
 # Sechster Teil: Was wir heute wissen — und was nicht
 
-## 22. Drei Arten von Wahrheit
+## 24. Drei Arten von Wahrheit
 
 Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen von „Richtigkeit“ sauber auseinanderzuhalten:
 
@@ -405,7 +454,7 @@ Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen vo
 
 Die sechs Phasen in *Chiptunes Fantasy* liefern starke, nachprüfbare Belege auf den ersten beiden Ebenen — und benennen offen, wo die dritte Ebene beginnt.
 
-## 23. Die offenen Kapitel der Forschung
+## 25. Die offenen Kapitel der Forschung
 
 Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forscher warten:
 
@@ -414,7 +463,7 @@ Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forsche
 * **Ein eigenständiger Exact-8580-Pfad:** Der spätere HMOS-II-Chip CSG 8580 (und sein Bruder 6582) verdient eines Tages ein eigenes, ebenso streng vermessenes Exact-Modell (mit linearen DACs, geänderter Kombinationslogik und 8580-Filterkennlinie) — getrennt vom künstlerischen Fantasy-Studio-Pfad.
 * **Vollständige Bus-Simulation aller Grenz-Opcodes:** So weitreichend die CPU- und CIA-Präzisierung in Phase 4 für die Musikwiedergabe war, bleibt ein lückenloser Zyklus-für-Zyklus-Simulator sämtlicher undokumentierter 6510-Grenzverhalten eine eigene Disziplin.
 
-## 24. Das Fundament steht
+## 26. Das Fundament steht
 
 Was heute vor uns liegt, ist eine SID-Architektur, die in **50 automatisierten Tests ohne einen einzigen SID-Fehler** besteht, deren Resampler bis auf Bruchteile eines Dezibels vermessen ist, deren Filter gegen 639 externe Antworten geprüft wurde und deren zwei Seelen — **Exact** und **Fantasy** — sauber voneinander getrennt im Browser arbeiten.
 
@@ -641,6 +690,21 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [sidspieler.de/player-c64.html](http://www.sidspieler.de/player-c64.html)  
     [pouet.net/prodlist.php?type%5B0%5D=demotool&order=added&page=46](https://www.pouet.net/prodlist.php?type%5B0%5D=demotool&order=added&page=46)
 
+26. **Commodore-Amiga, Inc.: *Amiga Hardware Reference Manual* (Chapter 5: *Audio Hardware* & *The Audio State Machine*).**  
+    [amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0182.html](https://amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0182.html)  
+    [archive.org/details/amiga-hardware-reference-manual-3rd-edition](https://archive.org/details/amiga-hardware-reference-manual-3rd-edition)
+
+27. **Wikipedia: *Amiga Original Chip Set (Paula / MOS 8364)* — Historie von Lorraine, Jay Miner, Glenn Keller und dem schaltbaren LED-Filter.**  
+    [en.wikipedia.org/wiki/Amiga_Original_Chip_Set#Paula](https://en.wikipedia.org/wiki/Amiga_Original_Chip_Set#Paula)
+
+28. **Wikipedia: *Atari ST* & *Shiraz Shivji* — Projekt „RBP“ (Rock Bottom Price), MIDI-Integration und I/O-Kopplung.**  
+    [en.wikipedia.org/wiki/Atari_ST](https://en.wikipedia.org/wiki/Atari_ST)  
+    [en.wikipedia.org/wiki/Shiraz_Shivji](https://en.wikipedia.org/wiki/Shiraz_Shivji)
+
+29. **Yamaha / MSX Wiki: *YM2149F Software-Controlled Sound Generator (SSG)* — Datenblatt und Vergleich zum GI AY-3-8910.**  
+    [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)  
+    [alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html](https://www.alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html)
+
 ---
 
-*Stand dieses Buches: Chiptunes Fantasy v1.5.0 nach Abschluss der SID-Phasen 0 bis 5. Spätere Erweiterungen an Modellen, Messreihen oder unterstützten Chip-Revisionen gehören in eine künftige Auflage.*
+*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 1 abgeschlossen (Prolog & Erster Teil: SID, Paula und YM2149F). Die Kapitel des Zweiten bis Siebten Teils werden in den folgenden Ausbauschritten sukzessive auf alle drei Säulen und v1.6.9 erweitert.*
