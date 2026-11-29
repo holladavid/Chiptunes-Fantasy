@@ -2,6 +2,7 @@
 // Atari ST YM2149 Jukebox Playlist Registry (100 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
+import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
 import { atariMuseumMetadata } from './museum.js';
 
 // Amberstar-Dumps lagen im Archiv rückwärts nummeriert (amber-20.ym = #1 .. amber-01.ym = #20).
@@ -118,6 +119,13 @@ const atariTracks = [
     { path: 'demoscene/checkpoint/sure-trip-1.ym',              category: 'demoscene', title: '505 / Checkpoint – Sure Trip 1', listTitle: '505 – Sure Trip 1' }
 ];
 
+export async function loadAtariTrackFile(path) {
+    const url = `tracks/atari/${path}`;
+    return path.toLowerCase().endsWith('.sndh')
+        ? await loadSndhFile(url)
+        : await loadYmFile(url);
+}
+
 export const atariPlaylist = atariTracks.map((track, index) => {
     const metaInfo = atariMuseumMetadata[track.path];
 
@@ -134,7 +142,7 @@ export const atariPlaylist = atariTracks.map((track, index) => {
         composerInfo: metaInfo,
         generator: function() { return []; },
         loadAsync: async function() {
-            return await loadYmFile(`tracks/atari/${track.path}`);
+            return await loadAtariTrackFile(track.path);
         }
     };
 });

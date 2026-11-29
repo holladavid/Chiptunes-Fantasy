@@ -1,0 +1,315 @@
+// Original 68000 SNDH replay on the minimal Atari ST machine.
+// One CPU instruction slot advances 4 CPU clocks and one 2 MHz YM2149 clock.
+// This is deterministic instruction-level scheduling, not cycle-accurate 68000 timing.
+
+import { AtariStBus, ATARI_CPU_CLOCK } from './atari-st-bus.js';
+import { YM2149Core } from './ym2149-core.js';
+import {
+    MFP_CLOCK, MFP_PREDIVISORS, MFP_TIMER_A, MFP_TIMER_B, MFP_TIMER_C, MFP_TIMER_D,
+} from './mfp68901.js';
+import { TwoStagePolyphaseResampler } from './polyphase-resampler.js';
+import { AtariAnalogFilter } from './dsp-utils.js';
+
+export const SNDH_LOAD_ADDRESS = 0x10000;
+export const SNDH_RAM_SIZE = 4 * 1024 * 1024;
+export const SNDH_MAX_FILE_SIZE = 3 * 1024 * 1024;
+export const SNDH_INIT_INSTRUCTION_LIMIT = 2_000_000;
+export const SNDH_PLAY_INSTRUCTION_LIMIT = 250_000;
+export const SNDH_EXIT_INSTRUCTION_LIMIT = 2_000_000;
+export const SNDH_CPU_CLOCKS_PER_INSTRUCTION = 4;
+
+const HANDLER_ADDRESS = 0x800;
+const IDLE_ADDRESS = 0x880;
+const SUPERVISOR_STACK = SNDH_RAM_SIZE - 0x1000;
+const USER_STACK = SUPERVISOR_STACK - 0x1000;
+const CALL_SENTINEL = 0xFFFFF0;
+const TIMER_SOURCES = ['TA', 'TB', 'TC', 'TD'];
+const TIMER_CHANNELS = [13, 8, 5, 4];
+
+export class SndhPlaybackError extends Error {
+    constructor(code, message, cause = null) {
+        super(message);
+        this.name = 'SndhPlaybackError';
+        this.code = code;
+        if (cause) this.cause = cause;
+    }
+}
+
+function fail(code, message) {
+    throw new SndhPlaybackError(code, message);
+}
+
+function requireInteger(value, minimum, maximum, label) {
+    if (!Number.isInteger(value) || value < minimum || value > maximum) {
+        fail('INVALID_OPTION', `${label} muss eine ganze Zahl zwischen ${minimum} und ${maximum} sein`);
+    }
+    return value;
+}
+
+function assertSupportedHardware(track) {
+    const flags = track.flags || {};
+    const unsupported = [
+        ['ste', 'STE-Hardware'],
+        ['digital', 'digitale Wiedergabe'],
+        ['hbl', 'HBL-Timing'],
+        ['lmc1992', 'LMC1992'],
+        ['aga', 'Amiga/AGA'],
+        ['dsp', 'Falcon-DSP'],
+        ['blitter', 'Blitter'],
+        ['cpu68020', '68020'],
+        ['filters', 'Falcon-Filter'],
+        ['stereo', 'DMA-Stereo'],
+    ];
+    for (const [key, label] of unsupported) {
+        if (flags[key]) fail('UNSUPPORTED_HARDWARE', `SNDH benötigt nicht unterstützte Hardware: ${label}`);
+    }
+    if (flags.dmaRate) fail('UNSUPPORTED_HARDWARE', 'SNDH benötigt nicht unterstützte DMA-Wiedergabe');
+}
+
+export function chooseMfpTimerDivider(frequencyHz) {
+    if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) fail('INVALID_TIMER_RATE', 'ungültige SNDH-Timerfrequenz');
+    let best = null;
+    for (let control = 1; control < MFP_PREDIVISORS.length; control++) {
+        const predivide = MFP_PREDIVISORS[control];
+        const idealData = MFP_CLOCK / (predivide * frequencyHz);
+        for (const data of [Math.max(1, Math.min(256, Math.floor(idealData))), Math.max(1, Math.min(256, Math.round(idealData)))]) {
+            const actualHz = MFP_CLOCK / (predivide * data);
+            const error = Math.abs(actualHz - frequencyHz);
+            if (!best || error < best.errorHz) {
+                best = { control, predivide, data, dataRegister: data & 0xFF, frequencyHz: actualHz, errorHz: error };
+            }
+        }
+    }
+    return best;
+}
+
+export class SndhMachine {
+    constructor(track, options = {}) {
+        if (!track || track.format !== 'SNDH' || !(track.data instanceof Uint8Array)) {
+            fail('INVALID_TRACK', 'SNDH-Maschine erwartet eine geparste SNDH-Datei');
+        }
+        if (track.data.length > SNDH_MAX_FILE_SIZE || SNDH_LOAD_ADDRESS + track.data.length >= USER_STACK) {
+            fail('FILE_TOO_LARGE', `SNDH-Datei überschreitet das Speicherlimit von ${SNDH_MAX_FILE_SIZE} Bytes`);
+        }
+        assertSupportedHardware(track);
+
+        this.track = track;
+        this.subtune = requireInteger(options.subtune ?? track.defaultSubtune ?? 1, 1, track.subtuneCount, 'Subtune');
+        this.initInstructionLimit = requireInteger(options.initInstructionLimit ?? SNDH_INIT_INSTRUCTION_LIMIT, 1, 20_000_000, 'Init-Instruktionslimit');
+        this.playInstructionLimit = requireInteger(options.playInstructionLimit ?? SNDH_PLAY_INSTRUCTION_LIMIT, 1, 2_000_000, 'Play-Instruktionslimit');
+        this.exitInstructionLimit = requireInteger(options.exitInstructionLimit ?? SNDH_EXIT_INSTRUCTION_LIMIT, 1, 20_000_000, 'Exit-Instruktionslimit');
+        const declaredLength = options.length ?? track.subtunes[this.subtune - 1]?.frames ?? 0;
+        this.totalFrames = declaredLength === null || declaredLength === undefined ? 0 : declaredLength;
+        if (!Number.isFinite(this.totalFrames) || this.totalFrames < 0) fail('INVALID_DURATION', 'ungültige SNDH-Länge');
+        this.totalFrames = Math.max(0, Math.round(this.totalFrames));
+
+        this.core = new YM2149Core(2_000_000);
+        this.bus = new AtariStBus({ ym: this.core, ramSize: SNDH_RAM_SIZE, region: this.vblRegion() });
+        this.cpu = this.bus.cpu;
+        this.currentFrame = 0;
+        this.playCount = 0;
+        this.replayActive = false;
+        this.replayInstructionStart = 0;
+        this.finished = false;
+        this.exited = false;
+        this.timerProgramming = null;
+
+        this.cpu.onTrap = trapNumber => fail('UNSUPPORTED_TRAP', `SNDH ruft nicht unterstützten TRAP #${trapNumber} auf`);
+        this.bus.load(SNDH_LOAD_ADDRESS, track.data);
+        this.installHostCode();
+        this.resetCpuState();
+        this.cpu.d[0] = this.subtune;
+        this.invoke(track.entryPoints.init + SNDH_LOAD_ADDRESS, this.initInstructionLimit, 'INIT');
+        this.configureReplayInterrupt();
+        this.resetForPlayback();
+    }
+
+    vblRegion() {
+        if (this.track.timing.source !== '!V') return 'PAL';
+        if (this.track.timing.frequencyHz === 50) return 'PAL';
+        if (this.track.timing.frequencyHz === 60) return 'NTSC';
+        fail('UNSUPPORTED_VBL_RATE', 'VBL-SNDH unterstützt ausschließlich 50 oder 60 Hz');
+        return 'PAL';
+    }
+
+    installHostCode() {
+        const playAddress = (SNDH_LOAD_ADDRESS + this.track.entryPoints.play) >>> 0;
+        this.bus.load(HANDLER_ADDRESS, Uint8Array.of(
+            0x4E, 0xB9, playAddress >>> 24, playAddress >>> 16, playAddress >>> 8, playAddress, 0x4E, 0x73
+        ));
+        this.bus.load(IDLE_ADDRESS, Uint8Array.of(0x60, 0xFE)); // idle: BRA.S *; STOP and interrupts remain usable
+    }
+
+    resetCpuState() {
+        const cpu = this.cpu;
+        cpu.d.fill(0);
+        cpu.a.fill(0);
+        cpu.a[7] = SUPERVISOR_STACK;
+        cpu.usp = USER_STACK;
+        cpu.sr = 0x2700;
+        cpu.pc = IDLE_ADDRESS;
+        cpu.stopped = false;
+        cpu.instructions = 0;
+        for (let level = 1; level <= 7; level++) cpu.clearInterrupt(level);
+    }
+
+    invoke(address, limit, phase) {
+        const cpu = this.cpu;
+        const startSp = cpu.a[7];
+        cpu.push(2, CALL_SENTINEL);
+        cpu.pc = address;
+        const end = cpu.instructions + limit;
+        try {
+            while (cpu.pc !== CALL_SENTINEL) {
+                if (cpu.stopped) fail(`${phase}_STOPPED`, `${phase}-Routine hält die CPU an, ohne zurückzukehren`);
+                cpu.step();
+                if (cpu.instructions > end) fail(`${phase}_INSTRUCTION_LIMIT`, `${phase}-Routine überschreitet ${limit} Befehle`);
+            }
+            if (cpu.a[7] !== startSp) fail(`${phase}_STACK_UNBALANCED`, `${phase}-Routine lässt den Stack unausgeglichen`);
+        } catch (error) {
+            if (error instanceof SndhPlaybackError) throw error;
+            throw new SndhPlaybackError(`${phase}_FAILED`, `${phase}-Routine konnte nicht ausgeführt werden: ${error.message}`, error);
+        }
+    }
+
+    silenceMfp() {
+        this.bus.writeByte(0xFFFA07, 0);
+        this.bus.writeByte(0xFFFA09, 0);
+        this.bus.writeByte(0xFFFA0B, 0);
+        this.bus.writeByte(0xFFFA0D, 0);
+        this.bus.writeByte(0xFFFA13, 0);
+        this.bus.writeByte(0xFFFA15, 0);
+        this.bus.writeByte(0xFFFA19, 0);
+        this.bus.writeByte(0xFFFA1B, 0);
+        this.bus.writeByte(0xFFFA1D, 0);
+        this.bus.writeByte(0xFFFA17, 0x40); // vector base $40, automatic EOI
+    }
+
+    configureReplayInterrupt() {
+        const source = this.track.timing.source;
+        this.silenceMfp();
+        if (source === '!V') {
+            this.bus.write(28 * 4, 2, HANDLER_ADDRESS);
+            this.bus.verticalBlankPending = false;
+            this.bus.vblPhase = 0;
+            this.bus.vblCount = 0;
+            this.bus.pollInterrupts();
+            return;
+        }
+
+        const timer = TIMER_SOURCES.indexOf(source);
+        if (timer < 0) fail('UNSUPPORTED_TIMER', `nicht unterstützte SNDH-Taktquelle ${source}`);
+        const channel = TIMER_CHANNELS[timer];
+        const vector = 0x40 + channel;
+        const program = chooseMfpTimerDivider(this.track.timing.frequencyHz);
+        this.timerProgramming = { timer, channel, vector, ...program };
+
+        // The host owns the declared replay timer. Other MFP channels stay quiet.
+        this.bus.write(vector * 4, 2, HANDLER_ADDRESS);
+
+        const enablePort = channel >= 8 ? 0x07 : 0x09;
+        const maskPort = channel >= 8 ? 0x13 : 0x15;
+        const bit = 1 << (channel & 7);
+        this.bus.writeByte(0xFFFA00 | enablePort, bit);
+        this.bus.writeByte(0xFFFA00 | maskPort, bit);
+        this.bus.writeByte(0xFFFA1F + timer * 2, program.dataRegister);
+        if (timer === MFP_TIMER_A) this.bus.writeByte(0xFFFA19, program.control);
+        else if (timer === MFP_TIMER_B) this.bus.writeByte(0xFFFA1B, program.control);
+        else if (timer === MFP_TIMER_C) this.bus.writeByte(0xFFFA1D, program.control << 4);
+        else this.bus.writeByte(0xFFFA1D, program.control);
+        this.bus.pollInterrupts();
+    }
+
+    resetForPlayback() {
+        this.cpu.clearInterrupt(4);
+        this.cpu.clearInterrupt(6);
+        this.cpu.sr = 0x2000;
+        this.cpu.pc = IDLE_ADDRESS;
+        this.cpu.stopped = false;
+        this.replayActive = false;
+        this.bus.pollInterrupts();
+    }
+
+    clockCycle() {
+        const cpu = this.cpu;
+        if (!this.finished) {
+            if (cpu.pc === HANDLER_ADDRESS && !this.replayActive) {
+                this.replayActive = true;
+                this.replayInstructionStart = cpu.instructions;
+            }
+            try {
+                cpu.step();
+            } catch (error) {
+                if (error instanceof SndhPlaybackError) throw error;
+                throw new SndhPlaybackError('PLAY_FAILED', `68000-Wiedergabe bei PC=$${cpu.pc.toString(16)} fehlgeschlagen: ${error.message}`, error);
+            }
+            this.bus.advanceCpuTime(SNDH_CPU_CLOCKS_PER_INSTRUCTION);
+
+            if (this.replayActive) {
+                if (cpu.instructions - this.replayInstructionStart > this.playInstructionLimit) {
+                    fail('PLAY_INSTRUCTION_LIMIT', `Play-Routine überschreitet ${this.playInstructionLimit} Befehle`);
+                }
+                if (cpu.pc === IDLE_ADDRESS && !cpu.stopped) {
+                    this.replayActive = false;
+                    this.currentFrame++;
+                    this.playCount++;
+                    if (this.totalFrames > 0 && this.currentFrame >= this.totalFrames) this.finished = true;
+                }
+            }
+        }
+        return this.core.clockCycle();
+    }
+
+    exit() {
+        if (this.exited) return;
+        this.cpu.stopped = false;
+        this.cpu.clearInterrupt(4);
+        this.cpu.clearInterrupt(6);
+        this.cpu.sr = 0x2700;
+        this.cpu.a[7] = SUPERVISOR_STACK;
+        this.invoke(this.track.entryPoints.exit + SNDH_LOAD_ADDRESS, this.exitInstructionLimit, 'EXIT');
+        this.exited = true;
+        this.finished = true;
+    }
+
+    get cpuClock() {
+        return ATARI_CPU_CLOCK;
+    }
+}
+
+export class SndhRenderer {
+    constructor(track, options = {}) {
+        this.sampleRate = requireInteger(options.sampleRate, 8000, 384000, 'Sample-Rate');
+        this.track = track;
+        this.options = { ...options, sampleRate: this.sampleRate };
+        this.autoLoop = options.autoLoop !== false;
+        this.core = null;
+        this.machine = null;
+        this.resampler = new TwoStagePolyphaseResampler(2_000_000, this.sampleRate, {
+            attenuation: 96,
+            passbandHz: 20000,
+            maximumStopbandHz: this.sampleRate * 0.5,
+        });
+        this.analogOut = new AtariAnalogFilter(this.sampleRate);
+        this.startMachine();
+    }
+
+    startMachine() {
+        if (this.machine && !this.machine.exited) this.machine.exit();
+        this.machine = new SndhMachine(this.track, this.options);
+        this.core = this.machine.core;
+    }
+
+    renderSample() {
+        if (this.machine.finished && this.autoLoop) this.startMachine();
+        const cycles = this.resampler.beginSample();
+        for (let index = 0; index < cycles; index++) {
+            this.resampler.write(this.machine.clockCycle());
+        }
+        return this.analogOut.process(this.resampler.process());
+    }
+
+    dispose() {
+        if (this.machine && !this.machine.exited) this.machine.exit();
+    }
+}

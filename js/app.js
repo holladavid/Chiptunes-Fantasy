@@ -28,6 +28,10 @@ import {
 import { LivingSilicon } from './ui/living-silicon.js';
 import { MediaSessionController } from './audio/media-session.js';
 import { formatFrameTime, framesToSeconds, getPlayerRate, isStoredLoopTransition, secondsToFrames } from './audio/playback-timing.js';
+import {
+    compatibleAtariCoreEntries, createSndhTrackData, hasPlayableTrackData,
+    indefiniteDurationLabel, isSndhTrack, preferredAtariCoreIndex,
+} from './audio/sndh-track.js';
 
 let fsUI = null;
 let displaySetupDialog = null;
@@ -66,7 +70,8 @@ const livingSiliconCoreTitles = {
     'ym-exact-processor': 'YM2149F CYCLE-EXACT',
     'ym-processor': 'ATARI ST YM2149F',
     'ym-fantasy-processor': 'YM2149F FANTASY STUDIO',
-    'ym-bladerunner-processor': 'YM2149F · CS-80 BLADE RUNNER'
+    'ym-bladerunner-processor': 'YM2149F · CS-80 BLADE RUNNER',
+    'sndh-exact-processor': 'ATARI ST 68000 · SNDH'
 };
 let isEcoMode = false;
 let isUserDragging = false;
@@ -77,6 +82,8 @@ let playbackSessionId = 0; // Unidirectional State Sync für den Scene-DJ
 let loadedAmigaSamples = null;
 let lastSidTemperature = displaySettings.getEffectiveEmu().sidTemperature;
 let hasBooted = false;
+let activeAtariCoreIndex = 0;
+let selectedYmCoreIndex = 0;
 
 function applySidTemperature(temp) {
     const clamped = Math.min(75, Math.max(15, Math.round(Number(temp) || 55)));
@@ -303,8 +310,11 @@ function updateNowPlayingLive(force = false) {
     if (!force && !isVisualFullscreen()) return;
 
     const totalFrames = trackData.length || 0;
-    const currentTime = totalFrames > 0 ? formatTime(lastKnownFrame) : '00:00';
-    const totalTime = totalFrames > 0 ? formatTime(totalFrames) : '00:00';
+    const hasTrack = hasPlayableTrackData(trackData);
+    const currentTime = hasTrack ? formatTime(lastKnownFrame) : '00:00';
+    const totalTime = hasTrack
+        ? (indefiniteDurationLabel(trackData) || formatTime(totalFrames))
+        : '00:00';
     const progress = totalFrames > 0 ? lastKnownFrame / totalFrames : 0;
     const seekable = canSeekActiveTrack();
 
@@ -424,9 +434,9 @@ function setPlaybackState(nextState, detail = '') {
     if (siliconVisualizer) siliconVisualizer.setPlaybackState(nextState);
 
     if (fsUI) {
-        const isTrackLoaded = loadedTrackIndex === currentTrackIndex && trackData.length > 0;
+        const isTrackLoaded = loadedTrackIndex === currentTrackIndex && hasPlayableTrackData(trackData);
         const totalSongs = isTrackLoaded ? (Number(trackData?.metadata?.songs) || 0) : 0;
-        const hasSubsongs = totalSongs > 1 && ((activeSystem === 'c64' && trackData?.isSidFile) || isLoadedHipcTrack());
+        const hasSubsongs = totalSongs > 1 && ((activeSystem === 'c64' && trackData?.isSidFile) || isLoadedHipcTrack() || isLoadedSndhTrack());
         const fsTitle = currentTrackTitle
             ? (hasSubsongs ? `${currentTrackTitle} [SUB ${currentSubsongIndex}/${totalSongs}]` : currentTrackTitle)
             : '[ AWAITING INJECTION ]';
@@ -557,7 +567,7 @@ function initApp() {
 
         initScroller(() => currentScrollerText, () => isEcoMode, () => {
             const selectedSong = trackRegistry[activeSystem]?.[currentTrackIndex] || null;
-            const loaded = loadedTrackIndex === currentTrackIndex && trackData.length > 0;
+            const loaded = loadedTrackIndex === currentTrackIndex && hasPlayableTrackData(trackData);
             return {
                 system: activeSystem,
                 song: selectedSong,
@@ -719,15 +729,23 @@ function formatTime(frames) {
     return formatFrameTime(frames, trackData);
 }
 
+function formatTotalTime() {
+    return indefiniteDurationLabel(trackData) || formatTime(trackData.length);
+}
+
 function updateTimelineUI() {
     updateNowPlayingLive();
-    if (!isPlaying || trackData.length === 0) return;
+    if (!isPlaying || !hasPlayableTrackData(trackData)) return;
     if (!isUserDragging) {
         document.getElementById('time-current').innerText = formatTime(lastKnownFrame);
-        document.getElementById('time-total').innerText = formatTime(trackData.length);
-        document.getElementById('progress-slider').value = (lastKnownFrame / trackData.length) * 100;
+        document.getElementById('time-total').innerText = formatTotalTime();
+        document.getElementById('progress-slider').value = trackData.length > 0
+            ? (lastKnownFrame / trackData.length) * 100
+            : 0;
     }
-    mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData));
+    if (trackData.length > 0) {
+        mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData));
+    }
 }
 
 const progressSlider = document.getElementById('progress-slider');
@@ -753,7 +771,7 @@ progressSlider.addEventListener('change', (e) => {
 });
 
 function canSeekActiveTrack() {
-    return trackData.length > 0 && (activeSystem === 'amiga' || activeSystem === 'atari');
+    return trackData.length > 0 && !isSndhTrack(trackData) && (activeSystem === 'amiga' || activeSystem === 'atari');
 }
 
 function seekToFrame(targetFrame) {
@@ -897,11 +915,28 @@ function handleWorkletMessage(e) {
                             return;
                         }
                     }
+                    if (isLoadedSndhTrack()) {
+                        const totalSongs = trackData.metadata.songs || 1;
+                        if (currentSubsongIndex < totalSongs) {
+                            changeSndhSubsong(currentSubsongIndex + 1);
+                            return;
+                        }
+                    }
 
                     const nextIdx = (currentTrackIndex + 1) % trackRegistry[activeSystem].length;
                     selectAndPlayTrack(nextIdx, activeSystem);
                 }
             }
+        }
+        return;
+    }
+
+    if (e.data.type === 'PLAYBACK_ERROR') {
+        if (activeSystem === 'atari' && isSndhTrack(trackData)) {
+            isPlaying = false;
+            channelVolumes.fill(0);
+            mediaSession.setPlaybackState('paused');
+            setPlaybackState('error', `${e.data.code || 'SNDH_PLAYBACK_FAILED'} · ${e.data.message || 'SNDH-Wiedergabe angehalten'}`);
         }
         return;
     }
@@ -949,31 +984,37 @@ function isLoadedHipcTrack() {
     return activeSystem === 'amiga' && loadedTrackIndex === currentTrackIndex && isHipcTrack();
 }
 
+function isLoadedSndhTrack() {
+    return activeSystem === 'atari' && loadedTrackIndex === currentTrackIndex && isSndhTrack(trackData);
+}
+
 function syncSubsongDisplay() {
     const display = document.getElementById('subsong-display');
     if (!display) return;
     const totalSongs = Number(trackData?.metadata?.songs) || 0;
     const isSid = activeSystem === 'c64' && trackData?.isSidFile;
-    const visible = totalSongs > 0 && (isSid || (isLoadedHipcTrack() && totalSongs > 1));
+    const visible = totalSongs > 0 && (isSid || (isLoadedHipcTrack() && totalSongs > 1) || (isLoadedSndhTrack() && totalSongs > 1));
     display.classList.toggle('hidden', !visible);
     display.innerText = visible ? `[SUB ${currentSubsongIndex}/${totalSongs}]` : '';
 }
 
 function syncMediaSessionTrack(selectedSong) {
-    if (!selectedSong || trackData.length === 0) return;
+    if (!selectedSong || !hasPlayableTrackData(trackData)) return;
 
     const metadata = trackData.metadata;
     let title = metadata?.name || selectedSong.title;
     const artist = metadata?.author || '';
 
-    if ((activeSystem === 'c64' && trackData.isSidFile) || isLoadedHipcTrack()) {
+    if ((activeSystem === 'c64' && trackData.isSidFile) || isLoadedHipcTrack() || isLoadedSndhTrack()) {
         const totalSongs = metadata?.songs || 1;
         title += ` [SUB ${currentSubsongIndex}/${totalSongs}]`;
     }
 
     mediaSession.setMetadata(title, artist, mediaSessionAlbums[activeSystem], mediaSessionArtwork);
     mediaSession.setSeekable(canSeekActiveTrack());
-    mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData), true);
+    if (trackData.length > 0) {
+        mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData), true);
+    }
 }
 
 function changeC64Subsong(subsongId) {
@@ -1022,8 +1063,15 @@ function changeHipcSubsong(subsongId) {
     selectAndPlayTrack(currentTrackIndex, activeSystem, { song: subsongId - 1, preserveMuseumTab: true });
 }
 
+function changeSndhSubsong(subsongId) {
+    if (!isLoadedSndhTrack()) return;
+    const totalSongs = trackData.metadata?.songs || 1;
+    if (subsongId < 1 || subsongId > totalSongs || subsongId === currentSubsongIndex) return;
+    selectAndPlayTrack(currentTrackIndex, activeSystem, { song: subsongId - 1, preserveMuseumTab: true });
+}
+
 function startPlayback() {
-    if (isPlaying || trackData.length === 0) return;
+    if (isPlaying || !hasPlayableTrackData(trackData)) return;
     resumeAudioContext().catch(e => console.log(e));
 
     isPlaying = true;
@@ -1048,6 +1096,17 @@ function startPlayback() {
                 sidNode.port.postMessage({ type: 'PLAY_TRACK', track: trackData });
             }
         }
+    } else if (isSndhTrack(trackData)) {
+        if (ymNode) {
+            ymNode.port.postMessage({
+                type: 'PLAY_TRACK',
+                track: trackData.sndh,
+                subtune: currentSubsongIndex,
+                length: trackData.length,
+                playerRate: getPlayerRate(trackData),
+                format: 'SNDH'
+            });
+        }
     } else {
         if (ymNode) {
             ymNode.port.postMessage({
@@ -1069,7 +1128,7 @@ function startPlayback() {
 }
 
 function resumePlayback() {
-    if (isPlaying || trackData.length === 0) return;
+    if (isPlaying || !hasPlayableTrackData(trackData)) return;
     resumeAudioContext().catch(e => console.log(e));
     isPlaying = true;
 
@@ -1101,7 +1160,7 @@ function stopPlayback() {
     setPlaybackState('paused');
     channelVolumes.fill(0);
     sidRegisterWriteRate = 0;
-    mediaSession.setPlaybackState(trackData.length > 0 ? 'paused' : 'none');
+    mediaSession.setPlaybackState(hasPlayableTrackData(trackData) ? 'paused' : 'none');
     mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData), true);
 }
 
@@ -1253,7 +1312,10 @@ function renderCoreSelector(system) {
     select.innerHTML = '';
 
     const cores = workletRegistry[system];
-    cores.forEach((core, index) => {
+    const entries = system === 'atari'
+        ? compatibleAtariCoreEntries(cores, trackData)
+        : cores.map((core, index) => ({ core, index }));
+    for (const { core, index } of entries) {
         const opt = document.createElement('option');
         opt.value = index;
 
@@ -1265,7 +1327,22 @@ function renderCoreSelector(system) {
 
         opt.text = `${core.name} · CPU:[${meter}]`;
         select.appendChild(opt);
-    });
+    }
+    if (system === 'atari') {
+        select.value = String(preferredAtariCoreIndex(cores, trackData, selectedYmCoreIndex));
+    }
+}
+
+async function routeAtariCoreForTrack() {
+    const coreIndex = preferredAtariCoreIndex(workletRegistry.atari, trackData, selectedYmCoreIndex);
+    if (coreIndex < 0) throw new Error('Kein kompatibler Atari-Audio-Core verfügbar');
+    if (activeAtariCoreIndex !== coreIndex || !getYmNode()) {
+        await loadEmuCore('atari', workletRegistry.atari[coreIndex], handleWorkletMessage);
+        activeAtariCoreIndex = coreIndex;
+    }
+    renderCoreSelector('atari');
+    updateLivingSiliconTitle();
+    updateNowPlayingSystem();
 }
 
 function getTrackDisplayName(song) {
@@ -1440,7 +1517,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
     if (pwrLedOverride) pwrLedOverride.style.display = 'none';
 
     stopPlayback();
-    mediaSession.setSeekable(false);
+    mediaSession.clear();
     currentTrackIndex = index;
     loadedTrackIndex = -1;
     const selectedSong = songs[index];
@@ -1477,6 +1554,8 @@ async function selectAndPlayTrack(index, system, options = {}) {
                 return;
             }
 
+            const isSndhFile = !isC64System && !isAmigaSystem && parsedFile.format === 'SNDH';
+
             if (isC64System) {
                 loadedAmigaSamples = null;
                 trackData = parsedFile;
@@ -1490,7 +1569,9 @@ async function selectAndPlayTrack(index, system, options = {}) {
 
                 syncSubsongDisplay();
             } else {
-                if (parsedFile.isSequenced) {
+                if (isSndhFile) {
+                    trackData = createSndhTrackData(parsedFile, options);
+                } else if (parsedFile.isSequenced) {
                     trackData = parsedFile;
                 } else {
                     trackData = parsedFile.frames;
@@ -1508,16 +1589,21 @@ async function selectAndPlayTrack(index, system, options = {}) {
                         : 1;
                 } else {
                     loadedAmigaSamples = null;
-                    currentSubsongIndex = 1;
-                    trackData.isYmFile = true;
+                    currentSubsongIndex = isSndhFile ? trackData.selectedSubtune : 1;
+                    trackData.isYmFile = !isSndhFile;
                 }
             }
 
+            if (!isAmigaSystem && !isC64System) {
+                await routeAtariCoreForTrack();
+                if (myToken !== playRequestToken) return;
+            }
+
             loadedTrackIndex = index;
-            if (isLoadedHipcTrack()) trackData.metadata.currentSubsong = currentSubsongIndex;
+            if (isLoadedHipcTrack() || isLoadedSndhTrack()) trackData.metadata.currentSubsong = currentSubsongIndex;
             syncSubsongDisplay();
-            const meta = parsedFile.metadata;
-            currentTrackTitle = meta?.name || selectedSong.title;
+            const meta = trackData.metadata || parsedFile.metadata || {};
+            currentTrackTitle = meta?.name || parsedFile.title || selectedSong.title;
             document.getElementById('progress-slider').disabled = !canSeekActiveTrack();
             setPlaybackState('loading', 'DECODING COMPLETE · ROUTING AUDIO BUS');
             let gridHTML = "";
@@ -1540,6 +1626,16 @@ async function selectAndPlayTrack(index, system, options = {}) {
                     <span class="lbl">[PLAY]</span> <span class="val">${meta.playAddress}</span>
                     <span class="lbl">[FILT]</span> <span class="val">ANALOG</span>
                 `;
+            } else if (isSndhFile) {
+                const lengthText = indefiniteDurationLabel(trackData) || `${trackData.length} F`;
+                gridHTML = `
+                    <span class="lbl">[TYPE]</span> <span class="val">SNDH · 68000</span>
+                    <span class="lbl">[CHNL]</span> <span class="val">3+1 YM</span>
+                    <span class="lbl">[LENG]</span> <span class="val">${lengthText}</span>
+                    <span class="lbl">[SUB ]</span> <span class="val">${currentSubsongIndex}/${meta.songs}</span>
+                    <span class="lbl">[RATE]</span> <span class="val">${meta.timingSource} ${meta.playerRate} Hz</span>
+                    <span class="lbl">[MIX ]</span> <span class="val">LOG-5</span>
+                `;
             } else {
                 const pcmText = meta.digidrumCount > 0 ? `${meta.digidrumCount} SMP` : "NONE";
                 gridHTML = `
@@ -1556,7 +1652,9 @@ async function selectAndPlayTrack(index, system, options = {}) {
                 ? `+++ BOOM! SUCCESSFULLY DECODED AMIGA MODULE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ THIS IS PURE PROTRACKER MAGIC +++ `
                 : (isC64System
                     ? `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY PSID FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ CRANK UP THE VOLUME AND LET THE ANALOG SID FILTERS SHINE +++ `
-                    : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `);
+                    : (isSndhFile
+                        ? `+++ ORIGINAL 68000 REPLAY ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ SUBTUNE ${currentSubsongIndex}/${meta.songs} +++ ${meta.timingSource} ${meta.playerRate} HZ +++ `
+                        : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `));
 
             currentTrackMuseumData = {
                 title: selectedSong.title,
@@ -1771,7 +1869,7 @@ async function disableEcoMode() {
 function requestPlay() {
     if (isTransitioning || isPlaying || playbackState === 'loading' || !getAudioContext()) return;
     resumeAudioContext().catch(e => console.log(e));
-    if (trackData.length === 0) {
+    if (!hasPlayableTrackData(trackData)) {
         if (playbackState === 'error' && currentTrackIndex >= 0) {
             selectAndPlayTrack(currentTrackIndex, activeSystem);
             return;
@@ -1812,6 +1910,13 @@ function requestNextTrack() {
             return;
         }
     }
+    if (isLoadedSndhTrack()) {
+        const totalSongs = trackData.metadata.songs || 1;
+        if (currentSubsongIndex < totalSongs) {
+            changeSndhSubsong(currentSubsongIndex + 1);
+            return;
+        }
+    }
     const tracks = trackRegistry[activeSystem] || [];
     if (tracks.length === 0) return;
     const nextIndex = currentTrackIndex < 0 ? 0 : (currentTrackIndex + 1) % tracks.length;
@@ -1830,6 +1935,10 @@ function requestPreviousTrack() {
     }
     if (isLoadedHipcTrack() && currentSubsongIndex > 1) {
         changeHipcSubsong(currentSubsongIndex - 1);
+        return;
+    }
+    if (isLoadedSndhTrack() && currentSubsongIndex > 1) {
+        changeSndhSubsong(currentSubsongIndex - 1);
         return;
     }
     const tracks = trackRegistry[activeSystem] || [];
@@ -1967,18 +2076,29 @@ document.getElementById('core-selector').addEventListener('change', async (e) =>
     const coreIndex = e.target.value;
     const coreConfig = workletRegistry[targetSystem]?.[coreIndex];
     if (!coreConfig) return;
+    if (targetSystem === 'atari' && !compatibleAtariCoreEntries(workletRegistry.atari, trackData)
+        .some(entry => entry.index === Number(coreIndex))) {
+        renderCoreSelector('atari');
+        updateLivingSiliconTitle();
+        updateNowPlayingSystem();
+        return;
+    }
 
     const myToken = ++playRequestToken;
     stopPlayback();
     updateLivingSiliconTitle();
     updateNowPlayingSystem();
-    setPlaybackState(trackData.length > 0 ? 'loading' : 'idle', 'RE-WIRING DSP PIPELINE');
+    setPlaybackState(hasPlayableTrackData(trackData) ? 'loading' : 'idle', 'RE-WIRING DSP PIPELINE');
     const hudContent = document.getElementById('hud-content');
     if (hudContent) hudContent.innerText = "RE-WIRING DSP...";
 
     try {
         await loadEmuCore(targetSystem, coreConfig, handleWorkletMessage);
         if (myToken !== playRequestToken || targetSystem !== activeSystem) return;
+        if (targetSystem === 'atari') {
+            activeAtariCoreIndex = Number(coreIndex);
+            if (!isSndhTrack(trackData)) selectedYmCoreIndex = activeAtariCoreIndex;
+        }
 
         if (targetSystem === 'amiga' && loadedAmigaSamples) {
             uploadAmigaSamples(getPaulaNode(), loadedAmigaSamples);
@@ -1986,7 +2106,7 @@ document.getElementById('core-selector').addEventListener('change', async (e) =>
             applySidTemperature(displaySettings.getEffectiveEmu().sidTemperature);
         }
 
-        if (trackData.length > 0) {
+        if (hasPlayableTrackData(trackData)) {
             lastKnownFrame = 0;
             previousFrame = 0;
             playbackSessionId++;
