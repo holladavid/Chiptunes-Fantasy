@@ -19,6 +19,7 @@ export const SNDH_EXIT_INSTRUCTION_LIMIT = 2_000_000;
 export const SNDH_CPU_CLOCKS_PER_INSTRUCTION = 4;
 
 const HANDLER_ADDRESS = 0x800;
+const EMPTY_VBL_HANDLER_ADDRESS = 0x810;
 const IDLE_ADDRESS = 0x880;
 const SUPERVISOR_STACK = SNDH_RAM_SIZE - 0x1000;
 const USER_STACK = SUPERVISOR_STACK - 0x1000;
@@ -113,8 +114,15 @@ export class SndhMachine {
         this.finished = false;
         this.exited = false;
         this.timerProgramming = null;
+        this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + track.data.length + 3) & ~3;
+        this.gemdosHeapLimit = USER_STACK;
+        this.gemdosAllocatedBytes = 0;
+        this.gemdosAllocations = new Map();
 
-        this.cpu.onTrap = trapNumber => fail('UNSUPPORTED_TRAP', `SNDH ruft nicht unterstützten TRAP #${trapNumber} auf`);
+        this.cpu.onTrap = trapNumber => {
+            if (trapNumber === 1) return this.handleGemdosTrap();
+            fail('UNSUPPORTED_TRAP', `SNDH ruft nicht unterstützten TRAP #${trapNumber} auf`);
+        };
         this.bus.load(SNDH_LOAD_ADDRESS, track.data);
         this.installHostCode();
         this.resetCpuState();
@@ -122,6 +130,38 @@ export class SndhMachine {
         this.invoke(track.entryPoints.init + SNDH_LOAD_ADDRESS, this.initInstructionLimit, 'INIT');
         this.configureReplayInterrupt();
         this.resetForPlayback();
+    }
+
+    handleGemdosTrap() {
+        const stack = this.cpu.a[7] >>> 0;
+        const functionNumber = this.bus.read(stack, 1);
+        if (functionNumber === 0x49) {
+            const address = this.bus.read(stack + 2, 2);
+            if (!this.gemdosAllocations.has(address)) {
+                fail('INVALID_GEMDOS_FREE', `GEMDOS Mfree für unbekannten oder bereits freigegebenen Block $${address.toString(16)}`);
+            }
+            this.gemdosAllocations.delete(address);
+            this.cpu.d[0] = 0;
+            return true;
+        }
+        if (functionNumber !== 0x48) {
+            fail('UNSUPPORTED_GEMDOS', `SNDH ruft nicht unterstützte GEMDOS-Funktion $${functionNumber.toString(16)} auf`);
+        }
+        const size = this.bus.read(stack + 2, 2);
+        if (size === 0) fail('UNSUPPORTED_GEMDOS', 'GEMDOS Malloc(0) wird nicht unterstützt');
+        const address = this.gemdosHeapNext;
+        const end = address + size;
+        const alignedEnd = (end + 3) & ~3;
+        if (!Number.isSafeInteger(end) || alignedEnd > this.gemdosHeapLimit) {
+            fail('GEMDOS_MEMORY_LIMIT', `GEMDOS Malloc für ${size} Bytes überschreitet den geschützten SNDH-RAM-Bereich`);
+        }
+        this.gemdosHeapNext = alignedEnd;
+        this.gemdosAllocatedBytes += alignedEnd - address;
+        this.gemdosAllocations.set(address, alignedEnd - address);
+        this.cpu.d[0] = address;
+        // Like a TOS service return, leave arguments for the original caller's
+        // ADDQ/LEA cleanup. The invoke() stack-balance check still applies.
+        return true;
     }
 
     vblRegion() {
@@ -137,6 +177,7 @@ export class SndhMachine {
         this.bus.load(HANDLER_ADDRESS, Uint8Array.of(
             0x4E, 0xB9, playAddress >>> 24, playAddress >>> 16, playAddress >>> 8, playAddress, 0x4E, 0x73
         ));
+        this.bus.load(EMPTY_VBL_HANDLER_ADDRESS, Uint8Array.of(0x4E, 0x73));
         this.bus.load(IDLE_ADDRESS, Uint8Array.of(0x60, 0xFE)); // idle: BRA.S *; STOP and interrupts remain usable
     }
 
@@ -206,6 +247,13 @@ export class SndhMachine {
 
         // The host owns the declared replay timer. Other MFP channels stay quiet.
         this.bus.write(vector * 4, 2, HANDLER_ADDRESS);
+
+        // MFP-driven drivers still receive the machine's periodic VBL. Without
+        // TOS, a null autovector would send the CPU into the vector table. Keep
+        // any VBL routine installed by the original init code; otherwise RTE.
+        if (this.bus.read(28 * 4, 2) === 0) {
+            this.bus.write(28 * 4, 2, EMPTY_VBL_HANDLER_ADDRESS);
+        }
 
         const enablePort = channel >= 8 ? 0x07 : 0x09;
         const maskPort = channel >= 8 ? 0x13 : 0x15;

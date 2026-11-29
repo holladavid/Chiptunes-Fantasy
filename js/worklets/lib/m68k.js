@@ -315,6 +315,26 @@ export class M68000 {
 
     unimpl(op) { throw new Error('nicht implementierter Opcode $' + op.toString(16).padStart(4, '0') + ' @$' + this.opPc.toString(16)); }
 
+    movep(op) {
+        const dataReg = (op >> 9) & 7, addressReg = op & 7;
+        const displacement = (this.fetchW() << 16) >> 16;
+        const address = (this.a[addressReg] + displacement) & 0xFFFFFF;
+        const count = op & 0x40 ? 4 : 2;
+        if (!(op & 0x80)) {
+            let value = 0;
+            for (let index = 0; index < count; index++) value = ((value << 8) | this.read(address + index * 2, 0)) >>> 0;
+            if (count === 2) this.d[dataReg] = (this.d[dataReg] & 0xFFFF0000) | value;
+            else this.d[dataReg] = value | 0;
+            return;
+        }
+        let value = this.d[dataReg] >>> 0;
+        for (let index = count - 1; index >= 0; index--) {
+            this.write(address + index * 2, 0, value);
+            value >>>= 8;
+        }
+        // MOVEP leaves CCR and the address register unchanged.
+    }
+
     // ---- MOVE / MOVEA
     move(op, sizeSel) {
         const size = sizeSel;                                   // 0 = Byte (0x1), 2 = Long (0x2), 1 = Wort (0x3)
@@ -331,7 +351,7 @@ export class M68000 {
     group0(op) {
         if (op & 0x0100) {                                       // dynamische Bit-Ops oder MOVEP
             const mode = (op >> 3) & 7, reg = op & 7;
-            if (mode === 1) this.unimpl(op);                      // MOVEP
+            if (mode === 1) return this.movep(op);
             return this.bitOp(op, this.d[(op >> 9) & 7], (op >> 6) & 3);
         }
         const sel = (op >> 9) & 7, size = (op >> 6) & 3;

@@ -86,6 +86,39 @@ test('d8(PC,Xn): PC-Basis ist die Adresse des Erweiterungsworts', () => {
     assert.equal(c2.d[0] & 0xFFFF, 0xD00D);
 });
 
+test('MOVEP transfers words/longs across two-byte strides without changing flags or An', () => {
+    const setupRead = m => {
+        m.a[1] = 0x2004;
+        m.d[0] = 0xAAAA0000 | 0;
+        m.mem[0x2000] = 0x12; m.mem[0x2001] = 0x99;
+        m.mem[0x2002] = 0x34; m.mem[0x2003] = 0x88;
+        m.mem[0x2004] = 0x56; m.mem[0x2005] = 0x77;
+        m.mem[0x2006] = 0x78; m.mem[0x2007] = 0x66;
+        m.x = 1; m.n = 1; m.z = 0; m.v = 1; m.c = 0;
+    };
+    let c = run([0x0109, 0xFFFC, 0x4E75], setupRead); // MOVEP.W -4(A1),D0
+    assert.equal(u(c.d[0]), 0xAAAA1234);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+    c = run([0x0149, 0xFFFC, 0x4E75], setupRead);     // MOVEP.L -4(A1),D0
+    assert.equal(u(c.d[0]), 0x12345678);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+
+    const setupWrite = m => {
+        m.a[1] = 0x2004; m.d[0] = 0xA1B2C3D4 | 0;
+        m.x = 1; m.n = 1; m.z = 0; m.v = 1; m.c = 0;
+    };
+    c = run([0x0189, 0xFFFC, 0x4E75], setupWrite);    // MOVEP.W D0,-4(A1)
+    assert.deepEqual([...c.mem.slice(0x2000, 0x2004)], [0xC3, 0, 0xD4, 0]);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+    c = run([0x01C9, 0xFFFC, 0x4E75], setupWrite);    // MOVEP.L D0,-4(A1)
+    assert.deepEqual([...c.mem.slice(0x2000, 0x2008)], [0xA1, 0, 0xB2, 0, 0xC3, 0, 0xD4, 0]);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+});
+
 test('MOVEM: Rundlauf über den Stack, Predecrement-Reihenfolge, Wortgröße mit Vorzeichen', () => {
     let c = run([0x48E7, 0xC080, 0x4280, 0x4281, 0x91C8, 0x4CDF, 0x0103, 0x4E75], (m) => { m.d[0] = 1; m.d[1] = 2; m.a[0] = 3; });
     assert.deepEqual([c.d[0], c.d[1], c.a[0], c.a[7]], [1, 2, 3, 0x8000]);

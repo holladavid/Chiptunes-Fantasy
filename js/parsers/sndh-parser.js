@@ -23,7 +23,7 @@ const STRING_TAGS = Object.freeze({
 });
 const TIMER_SOURCES = new Set(['TA', 'TB', 'TC', 'TD', '!V']);
 const KNOWN_FOUR_BYTE_TAGS = new Set([
-    'TITL', 'COMM', 'RIPP', 'CONV', 'YEAR', 'TIME', 'FRMS', 'FLAG', '#!SN', 'HDNS'
+    'TITL', 'COMM', 'RIPP', 'CONV', 'YEAR', 'TIME', 'FRMS', 'FLAG', '#!SN', '!#SN', 'HDNS'
 ]);
 const DMA_RATES = Object.freeze({
     '0': { hz: 6258, label: '6.25 kHz DMA', ste: true, falcon: false },
@@ -240,22 +240,30 @@ export function parseSNDH(input) {
             continue;
         }
 
-        if (tag === '#!SN') {
-            markSeen(seen, tag, tagOffset);
-            if (position & 1) fail('UNALIGNED_SUBTUNE_NAMES', '#!SN muss auf einer geraden Adresse beginnen', tagOffset);
+        if (tag === '#!SN' || tag === '!#SN') {
+            markSeen(seen, '#!SN', tagOffset);
+            if (tag === '!#SN') warnings.push('Historisches !#SN-Tag als Subtune-Namenstabelle erkannt.');
+            if (position & 1) fail('UNALIGNED_SUBTUNE_NAMES', `${tag} muss auf einer geraden Adresse beginnen`, tagOffset);
             position += 4;
             const tableBase = position;
             const tableSize = subtuneCount * 2;
-            requireBytes(data, tableBase, tableSize, 'TRUNCATED_TABLE', 'abgeschnittene #!SN-Offsettabelle');
+            requireBytes(data, tableBase, tableSize, 'TRUNCATED_TABLE', `abgeschnittene ${tag}-Offsettabelle`);
 
             // The official example defines the first word as table-base -> name 1,
             // and every following word as previous name -> next name (deltas).
+            // The historical !#SN spelling instead stores absolute offsets from
+            // the beginning of that tag for every name.
             const names = [];
             let namePosition = -1;
             let previousNameEnd = -1;
             for (let index = 0; index < subtuneCount; index++) {
                 const delta = u16(data, tableBase + index * 2);
-                if (index === 0) {
+                if (tag === '!#SN') {
+                    if (index === 0 && delta < 4 + tableSize) {
+                        fail('BAD_NAME_TABLE', 'erster !#SN-Offset zeigt in Tag oder Offsettabelle', tableBase);
+                    }
+                    namePosition = tagOffset + delta;
+                } else if (index === 0) {
                     if (delta < tableSize) {
                         fail('BAD_NAME_TABLE', 'erster #!SN-Offset zeigt in die Offsettabelle', tableBase);
                     }
@@ -263,12 +271,12 @@ export function parseSNDH(input) {
                 } else {
                     if (delta === 0) fail('BAD_NAME_TABLE', '#!SN-Namensdistanzen müssen größer als null sein', tableBase + index * 2);
                     namePosition += delta;
-                    if (namePosition < previousNameEnd) {
-                        fail('BAD_NAME_TABLE', '#!SN-Namen überlappen sich', tableBase + index * 2);
-                    }
+                }
+                if (index > 0 && namePosition < previousNameEnd) {
+                    fail('BAD_NAME_TABLE', `${tag}-Namen überlappen sich`, tableBase + index * 2);
                 }
                 if (namePosition >= data.length) {
-                    fail('BAD_NAME_TABLE', '#!SN-Offset zeigt außerhalb der Datei', tableBase + index * 2);
+                    fail('BAD_NAME_TABLE', `${tag}-Offset zeigt außerhalb der Datei`, tableBase + index * 2);
                 }
                 const name = readCString(data, namePosition, `Subtune-Name ${index + 1}`);
                 names.push(name.value);
@@ -377,13 +385,35 @@ export function parseSNDH(input) {
                 fail('BAD_FLAG', 'FLAG muss mit "~" eingeleitet werden', position);
             }
             position++;
-            while (position + 1 < data.length && data[position + 1] === 0) {
-                const code = String.fromCharCode(data[position]);
-                applyFlag(flags, code, position);
-                position += 2;
+            if (position >= data.length || data[position] === 0 || isKnownTagAt(data, position)) {
+                fail('BAD_FLAG', 'FLAG enthält keine Zeichen', position);
             }
-            if (!isKnownTagAt(data, position) && position < data.length && FLAG_NAMES.has(String.fromCharCode(data[position]))) {
-                fail('BAD_FLAG', 'jedes FLAG-Zeichen muss einzeln NUL-terminiert sein', position);
+
+            if (position + 1 < data.length && data[position + 1] === 0) {
+                // SNDH v2.2: every flag is an individually terminated string.
+                while (position + 1 < data.length && data[position + 1] === 0) {
+                    const code = String.fromCharCode(data[position]);
+                    applyFlag(flags, code, position);
+                    position += 2;
+                }
+                if (!isKnownTagAt(data, position)
+                    && !((position & 1) && data[position] === 0 && isKnownTagAt(data, position + 1))) {
+                    fail('BAD_FLAG', 'FLAG-Zeichen müssen entweder einzeln oder kompakt NUL-terminiert sein', position);
+                }
+            } else {
+                // Converters in the wild also emit FLAG~ady\0. Accept that
+                // unambiguous compact form, but never scan into a following tag.
+                const compactStart = position;
+                while (position < data.length && data[position] !== 0) {
+                    if (isKnownTagAt(data, position) || position - compactStart >= 64) {
+                        fail('BAD_FLAG', 'kompaktes FLAG ohne abschließendes NUL-Byte', compactStart);
+                    }
+                    applyFlag(flags, String.fromCharCode(data[position]), position);
+                    position++;
+                }
+                if (position >= data.length) fail('BAD_FLAG', 'kompaktes FLAG ohne abschließendes NUL-Byte', compactStart);
+                position++;
+                warnings.push('Kompakte FLAG-Kodierung statt einzeln terminierter Zeichen erkannt.');
             }
             tagCount++;
             continue;

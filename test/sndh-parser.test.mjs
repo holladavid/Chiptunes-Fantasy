@@ -199,6 +199,15 @@ test('subtune names use the official initial offset plus subsequent deltas', () 
     assert.deepEqual(parsed.subtunes.map(subtune => subtune.name), ['One', 'Two', 'Three']);
 });
 
+test('real-world !#SN alias uses absolute offsets from the tag start', () => {
+    const parsed = parseSNDH(makeSndh(concatBytes('##02', '!#SN', words(8, 12), cstring('One'), cstring('Two'))));
+    assert.deepEqual(parsed.subtunes.map(subtune => subtune.name), ['One', 'Two']);
+    assert.match(parsed.warnings[0], /Historisches !#SN-Tag/);
+    assertFormatError('DUPLICATE_TAG', () => parseSNDH(makeSndh(concatBytes(
+        '#!SN', words(2), cstring('One'), '!#SN', words(6), cstring('Two')
+    ))));
+});
+
 test('TIME uses big-endian seconds, final timing and explicit endless zeroes', () => {
     const parsed = parseSNDH(makeSndh(concatBytes(
         '##03',
@@ -268,6 +277,20 @@ test('FLAG decodes every behavioural and hardware capability', () => {
     assert.equal(parsed.flags.dmaRate, null);
     // COMM starts with C, which is also a flag; a known following tag wins.
     assert.equal(parsed.composer, 'Composer');
+});
+
+test('compact real-world FLAG form preserves capabilities and following tags', () => {
+    const parsed = parseSNDH(makeSndh(concatBytes('FLAG~ady', 0, 'FRMS', longs(2500))));
+    assert.deepEqual(parsed.flags.values, ['a', 'd', 'y']);
+    assert.deepEqual(parsed.flags.timers, ['A', 'D']);
+    assert.equal(parsed.flags.ym2149, true);
+    assert.equal(parsed.subtunes[0].frames, 2500);
+    assert.match(parsed.warnings[0], /Kompakte FLAG-Kodierung/);
+
+    const ste = parseSNDH(makeSndh(concatBytes('FLAG~ey', 0)));
+    assert.deepEqual(ste.flags.values, ['e', 'y']);
+    assert.equal(ste.flags.ste, true);
+    assert.equal(ste.flags.ym2149, true);
 });
 
 test('FLAG decodes all STE/Falcon DMA rate codes', () => {
@@ -471,8 +494,20 @@ test('FLAG syntax errors and conflicting DMA requirements are rejected', async t
     await t.test('unknown flag', () => {
         assertFormatError('UNKNOWN_FLAG', () => parseSNDH(makeSndh(flagTag('z'))));
     });
+    await t.test('unknown compact flag', () => {
+        assertFormatError('UNKNOWN_FLAG', () => parseSNDH(makeSndh(concatBytes('FLAG~yz', 0))));
+    });
+    await t.test('empty flag', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeSndh(concatBytes('FLAG~', 0))));
+    });
     await t.test('unterminated flag character', () => {
         assertFormatError('BAD_FLAG', () => parseSNDH(makeSndh('FLAG~a')));
+    });
+    await t.test('unterminated compact flags', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeHeaderOnly('FLAG~ady')));
+    });
+    await t.test('mixed terminated and compact flags', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeSndh(concatBytes('FLAG~a', 0, 'dy', 0))));
     });
     await t.test('multiple DMA rates', () => {
         assertFormatError('DUPLICATE_DMA_RATE', () => parseSNDH(makeSndh(flagTag('0', '1'))));

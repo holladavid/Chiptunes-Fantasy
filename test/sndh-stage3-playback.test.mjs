@@ -27,7 +27,7 @@ function ymImmediate(register, value) {
 
 function initDriver({ infinite = false, trap = false, stop = false } = {}) {
     if (infinite) return words(0x60FE);
-    if (trap) return words(0x4E41, 0x4E75);
+    if (trap) return words(0x4E42, 0x4E75);
     if (stop) return words(0x4E72, 0x2700);
     return bytes(
         words(0x33C0, 0x0000, 0x0200),           // MOVE.W D0,$200: original subtune argument
@@ -36,6 +36,21 @@ function initDriver({ infinite = false, trap = false, stop = false } = {}) {
         ymImmediate(7, 0x3E),
         ymImmediate(8, 0x0F),
         words(0x4E75)
+    );
+}
+
+function gemdosMallocDriver(size) {
+    return bytes(
+        words(0x2F3C), longs(size),                   // MOVE.L #size,-(A7)
+        words(0x3F3C, 0x0048, 0x4E41, 0x5C8F),      // Malloc, TRAP #1, caller cleanup
+        words(0x23C0, 0x0000, 0x0210, 0x4E75)       // MOVE.L D0,$210; RTS
+    );
+}
+
+function gemdosFreeDriver() {
+    return bytes(
+        words(0x2F39, 0x0000, 0x0210),               // MOVE.L $210,-(A7)
+        words(0x3F3C, 0x0049, 0x4E41, 0x5C8F, 0x4E75)
     );
 }
 
@@ -65,11 +80,12 @@ function makeSndh({
 } = {}) {
     const tagBytes = bytes(...tags);
     const padding = (16 + tagBytes.length) & 1;
+    const driver = 16 + tagBytes.length + padding + 4;
+    if (typeof init === 'function') init = init({ address: SNDH_LOAD_ADDRESS + driver });
     const tail = bytes(tagBytes, new Array(padding).fill(0), 'HDNS', init, exit, play);
     const result = new Uint8Array(16 + tail.length);
     result.set(text('SNDH'), 12);
     result.set(tail, 16);
-    const driver = 16 + tagBytes.length + padding + 4;
     const targets = [driver, driver + init.length, driver + init.length + exit.length];
     for (let index = 0; index < 3; index++) {
         const displacement = targets[index] - index * 4 - 2;
@@ -109,6 +125,37 @@ test('MFP divider search chooses exact Timer C 200 Hz programming', () => {
     assert.equal(program.errorHz, 0);
 });
 
+test('GEMDOS Malloc uses bounded RAM after the driver and preserves caller stack cleanup', () => {
+    const track = makeSndh({ init: gemdosMallocDriver(0x101) });
+    const machine = new SndhMachine(track, { length: 0 });
+    const address = machine.bus.read(0x210, 2);
+    assert.equal(address & 3, 0);
+    assert.ok(address >= SNDH_LOAD_ADDRESS + track.data.length);
+    assert.equal(machine.gemdosAllocatedBytes, 0x104);
+    assert.ok(address + 0x101 <= machine.gemdosHeapLimit);
+    runFrames(machine, 1);
+    const second = new SndhMachine(track, { length: 0 });
+    assert.equal(second.bus.read(0x210, 2), address);
+});
+
+test('GEMDOS Mfree accepts owned blocks during original exit and rejects double frees', () => {
+    const machine = new SndhMachine(makeSndh({
+        init: gemdosMallocDriver(0x101), exit: gemdosFreeDriver()
+    }), { length: 0 });
+    assert.equal(machine.gemdosAllocations.size, 1);
+    machine.exit();
+    assert.equal(machine.gemdosAllocations.size, 0);
+    expectCode('INVALID_GEMDOS_FREE', () => new SndhMachine(makeSndh({ init: gemdosFreeDriver() })));
+});
+
+test('GEMDOS rejects unsupported calls, zero queries and allocations beyond protected stacks', () => {
+    expectCode('UNSUPPORTED_GEMDOS', () => new SndhMachine(makeSndh({
+        init: words(0x3F3C, 0x004A, 0x4E41)
+    })));
+    expectCode('UNSUPPORTED_GEMDOS', () => new SndhMachine(makeSndh({ init: gemdosMallocDriver(0) })));
+    expectCode('GEMDOS_MEMORY_LIMIT', () => new SndhMachine(makeSndh({ init: gemdosMallocDriver(0x400000) })));
+});
+
 test('VBL interrupt executes original init/play code with subtune in D0 and audible YM registers', () => {
     const track = makeSndh({ tags: [timerTag('!V', 50), bytes('##02', 'FRMS', longs(4, 0))] });
     const machine = new SndhMachine(track, { subtune: 2, length: 0 });
@@ -121,6 +168,7 @@ test('VBL interrupt executes original init/play code with subtune in D0 and audi
     assert.equal(machine.playCount, 3);
     assert.equal(machine.currentFrame, 3);
     assert.equal(machine.timerProgramming, null);
+    assert.equal(machine.bus.read(28 * 4, 2), 0x800);
 });
 
 test('MFP Timer C interrupt executes original play routine at exact 200 Hz', () => {
@@ -132,6 +180,40 @@ test('MFP Timer C interrupt executes original play routine at exact 200 Hz', () 
     assert.equal(machine.timerProgramming.vector, 0x45);
     assert.equal(machine.bus.mfp.read8(0x1D) >>> 4, 5);
     assert.equal(machine.bus.mfp.read8(0x23), 192);
+    assert.equal(machine.bus.read(0x204, 1), 4);
+});
+
+test('MFP replay gives a null VBL vector an RTE stub without an extra play call', () => {
+    const machine = new SndhMachine(makeSndh({ tags: [timerTag('TC', 200)] }), { length: 0 });
+    assert.equal(machine.bus.read(28 * 4, 2), 0x810);
+    assert.equal(machine.bus.read(0x810, 1), 0x4E73);
+    assert.equal(machine.bus.read(0x45 * 4, 2), 0x800);
+    runFrames(machine, 4);
+    assert.ok(machine.bus.vblCount >= 1);
+    for (let index = 0; index < 100 && machine.bus.verticalBlankPending; index++) machine.clockCycle();
+    assert.equal(machine.bus.verticalBlankPending, false);
+    assert.equal(machine.playCount, 4);
+    assert.equal(machine.bus.read(0x204, 1), 4);
+});
+
+test('MFP replay preserves and executes a VBL handler installed by original init code', () => {
+    let expectedVblAddress = 0;
+    const track = makeSndh({
+        tags: [timerTag('TC', 200)],
+        init: ({ address }) => {
+            const installerLength = 12; // MOVE.L #handler,$70 ; RTS
+            expectedVblAddress = address + installerLength;
+            return bytes(
+                words(0x23FC), longs(expectedVblAddress), longs(0x70), words(0x4E75),
+                words(0x5279), longs(0x206), words(0x4E73) // ADDQ.W #1,$206 ; RTE
+            );
+        },
+    });
+    const machine = new SndhMachine(track, { length: 0 });
+    assert.equal(machine.bus.read(28 * 4, 2), expectedVblAddress);
+    runFrames(machine, 4);
+    for (let index = 0; index < 100 && machine.bus.read(0x206, 1) === 0; index++) machine.clockCycle();
+    assert.equal(machine.bus.read(0x206, 1), 1);
     assert.equal(machine.bus.read(0x204, 1), 4);
 });
 
