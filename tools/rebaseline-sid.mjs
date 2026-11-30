@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// Regenerates the "cases" of tests/fixtures/sid-baseline.json after deliberate emulation changes.
+// Regenerates the "cases" of test/fixtures/sid-baseline.json after deliberate emulation changes.
 //   node tools/rebaseline-sid.mjs           dry run: lists which corpus cases change (raw / trace / wav)
 //   node tools/rebaseline-sid.mjs --write   writes the new hashes (other JSON fields are preserved)
-// Hashing and rendering mirror tests/<offline test> exactly (traceStride 64, vcfOffset 0, 55 degC).
+// Hashing and rendering mirror test/<offline test> exactly (traceStride 64, vcfOffset 0, 55 degC).
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { encodeSidWav, renderSidOffline } from '../js/worklets/lib/sid-offline.js';
-import { SID_SYNTHETIC_CORPUS } from '../tests/helpers/sid-corpus.mjs';
+import { SID_SYNTHETIC_CORPUS } from '../test/helpers/sid-corpus.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const baselinePath = join(root, 'tests/fixtures/sid-baseline.json');
+const baselinePath = join(root, 'test/fixtures/sid-baseline.json');
 const write = process.argv.includes('--write');
 
 function bytes(array) {
