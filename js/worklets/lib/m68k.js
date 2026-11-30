@@ -1,15 +1,16 @@
 // === js/worklets/lib/m68k.js ===
 // =========================================================
-// MOTOROLA 68000 INTERPRETER (Integer-Befehlssatz, ohne Zyklen/Exceptions)  —  v1.5.0
+// MOTOROLA 68000 INTERPRETER (Integer-Befehlssatz, Interrupts/Exceptions)  —  v1.6.0
 // ---------------------------------------------------------
-// Führt den ORIGINAL-Replay-Code einer Amiga-Musikdatei aus (unkomprimierte Hippel-Dateien mit 68k-Player vor den
-// Daten) und meldet jeden Zugriff auf die Custom-Chips ($DFF000..$DFFFFF) und die CIAs über Callbacks.
+// Führt ORIGINAL-Replay-Code aus und meldet Amiga-Custom-Chip-/CIA-Zugriffe über Callbacks.
+// Ein optionaler allgemeiner Bus Hook erlaubt denselben Kern für den Atari-ST-Bus.
 // Reiner ES-Modul-Code ohne Browser- oder Node-Abhängigkeit (läuft im AudioWorklet).
 //
 // ZERO-ALLOCATION: step()/call() erzeugen keine Objekte (Fehlerfälle ausgenommen).
 //
-// Bewusst NICHT implementiert (wirft einen Fehler mit PC/Opcode): Line-A/F, TRAP, RTE/STOP/RESET, BCD-Befehle,
-// Address-/Bus-Errors, Interrupts. Ungerade Wort-/Langwortzugriffe werden stillschweigend ausgeführt.
+// Bewusst NICHT implementiert (wirft einen Fehler mit PC/Opcode): Line-A/F, BCD-Befehle,
+// Address-/Bus-Errors und exakte Instruktionszyklen. Ungerade Wort-/Langwortzugriffe werden
+// weiterhin ausgeführt. Interrupts verwenden normale 68000-SR/PC-Stackframes.
 // =========================================================
 
 const MASK = [0xFF, 0xFFFF, 0xFFFFFFFF];
@@ -29,6 +30,17 @@ export class M68000 {
         this.onCustomWrite = null;                  // (addr, size, value)
         this.onCustomRead = null;                   // (addr, size) -> value
         this.onUnmappedRead = null;
+        this.onBusWrite = null;                     // optionaler vollständiger 24-Bit-Bus
+        this.onBusRead = null;
+        this.onInterruptAcknowledge = null;         // (level, proposedVector) -> vector | -1
+        this.onTrap = null;                         // (trapNumber) -> true, wenn extern behandelt
+        this.onReset = null;                        // RESET setzt Peripherie zurück, nicht die CPU
+        this.interruptVectors = new Int32Array(8);
+        this.interruptVectors.fill(-1);
+        this.pendingInterruptMask = 0;
+        this.pendingInterruptLevel = 0;
+        this.stopped = false;
+        this.usp = 0;
         this.vhpos = 0;
         this.watchAddr = -1;                        // optionaler Schreib-Watch: onWatch(size, value) bei Schreibzugriff auf diese Adresse
         this.onWatch = null;
@@ -37,6 +49,7 @@ export class M68000 {
     // ------------------------------------------------------------------ Speicher
     read(addr, size) {
         addr &= 0xFFFFFF;
+        if (this.onBusRead) return (this.onBusRead(addr, size) & MASK[size]) >>> 0;
         if (addr >= 0xDFF000 && addr < 0xE00000) return this.onCustomRead ? (this.onCustomRead(addr, size) & MASK[size]) >>> 0 : 0;
         if (addr >= 0xBF0000 && addr < 0xC00000) return this.onCustomRead ? (this.onCustomRead(addr, size) & MASK[size]) >>> 0 : 0;
         const m = this.mem, mm = this.memMask;
@@ -47,6 +60,7 @@ export class M68000 {
 
     write(addr, size, val) {
         addr &= 0xFFFFFF;
+        if (this.onBusWrite) { this.onBusWrite(addr, size, (val & MASK[size]) >>> 0); return; }
         if (addr >= 0xDFF000 && addr < 0xE00000) { if (this.onCustomWrite) this.onCustomWrite(addr, size, (val & MASK[size]) >>> 0); return; }
         if (addr >= 0xBF0000 && addr < 0xC00000) { if (this.onCustomWrite) this.onCustomWrite(addr, size, (val & MASK[size]) >>> 0); return; }
         if (addr === this.watchAddr && this.onWatch !== null) this.onWatch(size, val);
@@ -89,6 +103,49 @@ export class M68000 {
 
     push(size, val) { this.a[7] -= (1 << size); this.write(this.a[7], size, val); }
     pop(size) { const v = this.read(this.a[7], size); this.a[7] += (1 << size); return v; }
+
+    requestInterrupt(level, vector = -1) {
+        if (!Number.isInteger(level) || level < 1 || level > 7 || !Number.isInteger(vector) || vector < -1 || vector > 255) {
+            throw new RangeError('ungültiger 68000-Interrupt');
+        }
+        this.interruptVectors[level] = vector;
+        this.pendingInterruptMask |= 1 << level;
+        if (level > this.pendingInterruptLevel) this.pendingInterruptLevel = level;
+    }
+
+    clearInterrupt(level) {
+        if (level < 1 || level > 7) return;
+        this.interruptVectors[level] = -1;
+        this.pendingInterruptMask &= ~(1 << level);
+        if (this.pendingInterruptLevel !== level) return;
+        this.pendingInterruptLevel = 0;
+        for (let candidate = 7; candidate >= 1; candidate--) {
+            if (this.pendingInterruptMask & (1 << candidate)) { this.pendingInterruptLevel = candidate; break; }
+        }
+    }
+
+    serviceInterrupt() {
+        const level = this.pendingInterruptLevel;
+        let vector = this.interruptVectors[level];
+        this.clearInterrupt(level);
+        if (this.onInterruptAcknowledge) {
+            const acknowledged = this.onInterruptAcknowledge(level, vector);
+            if (Number.isInteger(acknowledged) && acknowledged >= 0 && acknowledged <= 255) vector = acknowledged;
+        }
+        if (vector < 0) vector = 24 + level;             // 68000-Autovektor
+        this.enterException(vector, level);
+    }
+
+    enterException(vector, interruptLevel = 0) {
+        if (!Number.isInteger(vector) || vector < 0 || vector > 255) throw new RangeError('ungültiger 68000-Exceptionvektor');
+        const oldSr = this.sr;
+        this.push(2, this.pc);                            // 68000: PC zuerst, dann SR; RTE liest umgekehrt
+        this.push(1, oldSr);
+        this.sr_sys = (this.sr_sys | 0x2000) & 0x7FFF;   // Supervisor, Trace aus
+        if (interruptLevel > 0) this.sr_sys = (this.sr_sys & ~0x0700) | (interruptLevel << 8);
+        this.pc = this.read(vector * 4, 2) & 0xFFFFFF;
+        this.stopped = false;
+    }
 
     setNZ(res, size) { this.n = (res & MSB[size]) ? 1 : 0; this.z = ((res & MASK[size]) >>> 0) === 0 ? 1 : 0; }
 
@@ -212,11 +269,13 @@ export class M68000 {
     // ------------------------------------------------------------------ Ausführung
     /** Führt Code ab `addr` aus, bis ein RTS den Stack auf den Ausgangswert zurückführt. */
     call(addr, maxInstr = 5_000_000) {
+        if (this.stopped) throw new Error('CPU ist gestoppt; call() kann keinen Interrupt abwarten');
         const sentinel = 0xFFFFF0, startSp = this.a[7];
         this.push(2, sentinel);
         this.pc = addr;
         const limit = this.instructions + maxInstr;
         while (this.pc !== sentinel) {
+            if (this.stopped) throw new Error('CPU ist gestoppt; call() kann keinen Interrupt abwarten');
             this.step();
             if (this.instructions > limit) throw new Error('Instruktionslimit überschritten bei PC=$' + this.pc.toString(16));
         }
@@ -224,6 +283,12 @@ export class M68000 {
     }
 
     step() {
+        const interruptMask = (this.sr_sys >> 8) & 7;
+        if (this.pendingInterruptLevel > 0 && (this.pendingInterruptLevel === 7 || this.pendingInterruptLevel > interruptMask)) {
+            this.serviceInterrupt();
+            return;                                      // Handler beginnt im nächsten Schritt
+        }
+        if (this.stopped) return;
         const startPc = this.pc;
         const op = this.fetchW();
         this.instructions++;
@@ -250,6 +315,27 @@ export class M68000 {
 
     unimpl(op) { throw new Error('nicht implementierter Opcode $' + op.toString(16).padStart(4, '0') + ' @$' + this.opPc.toString(16)); }
 
+    movep(op) {
+        const dataReg = (op >> 9) & 7, addressReg = op & 7;
+        const displacement = (this.fetchW() << 16) >> 16;
+        const address = (this.a[addressReg] + displacement) & 0xFFFFFF;
+        const count = op & 0x40 ? 4 : 2;
+        if (!(op & 0x80)) {
+            let value = 0;
+            for (let index = 0; index < count; index++) value = ((value << 8) | this.read(address + index * 2, 0)) >>> 0;
+            if (count === 2) this.d[dataReg] = (this.d[dataReg] & 0xFFFF0000) | value;
+            else this.d[dataReg] = value | 0;
+            return;
+        }
+        const value = this.d[dataReg] >>> 0;
+        for (let index = 0; index < count; index++) {
+            // Peripheral order is observable: the most-significant byte must
+            // select a YM register before the following byte writes its data.
+            this.write(address + index * 2, 0, value >>> ((count - 1 - index) * 8));
+        }
+        // MOVEP leaves CCR and the address register unchanged.
+    }
+
     // ---- MOVE / MOVEA
     move(op, sizeSel) {
         const size = sizeSel;                                   // 0 = Byte (0x1), 2 = Long (0x2), 1 = Wort (0x3)
@@ -266,7 +352,7 @@ export class M68000 {
     group0(op) {
         if (op & 0x0100) {                                       // dynamische Bit-Ops oder MOVEP
             const mode = (op >> 3) & 7, reg = op & 7;
-            if (mode === 1) this.unimpl(op);                      // MOVEP
+            if (mode === 1) return this.movep(op);
             return this.bitOp(op, this.d[(op >> 9) & 7], (op >> 6) & 3);
         }
         const sel = (op >> 9) & 7, size = (op >> 6) & 3;
@@ -414,10 +500,23 @@ export class M68000 {
     }
 
     group4E(op) {
-        if ((op & 0xFFF0) === 0x4E40) this.unimpl(op);              // TRAP
+        if ((op & 0xFFF0) === 0x4E40) {                             // TRAP #n
+            const trapNumber = op & 15;
+            if (this.onTrap && this.onTrap(trapNumber) === true) return;
+            this.enterException(32 + trapNumber); return;
+        }
+        if ((op & 0xFFF0) === 0x4E60) {                             // MOVE An,USP / MOVE USP,An
+            const r = op & 7;
+            if (op & 8) this.a[r] = this.usp | 0; else this.usp = this.a[r] | 0;
+            return;
+        }
         switch (op) {
+            case 0x4E70: if (this.onReset) this.onReset(); return;   // RESET: Peripherie, nicht CPU-Register
             case 0x4E71: return;                                     // NOP
+            case 0x4E72: this.sr = this.fetchW(); this.stopped = true; return; // STOP #imm
+            case 0x4E73: this.sr = this.pop(1); this.pc = this.pop(2) & 0xFFFFFF; return; // RTE
             case 0x4E75: this.pc = this.pop(2) & 0xFFFFFF; return;   // RTS
+            case 0x4E76: if (this.v) this.enterException(7); return; // TRAPV
             case 0x4E77: this.ccr = this.pop(1) & 0xFF; this.pc = this.pop(2) & 0xFFFFFF; return;   // RTR
         }
         if ((op & 0xFFF8) === 0x4E50) {                              // LINK

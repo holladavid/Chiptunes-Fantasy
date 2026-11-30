@@ -86,6 +86,70 @@ test('d8(PC,Xn): PC-Basis ist die Adresse des Erweiterungsworts', () => {
     assert.equal(c2.d[0] & 0xFFFF, 0xD00D);
 });
 
+test('MOVEP transfers words/longs across two-byte strides without changing flags or An', () => {
+    const setupRead = m => {
+        m.a[1] = 0x2004;
+        m.d[0] = 0xAAAA0000 | 0;
+        m.mem[0x2000] = 0x12; m.mem[0x2001] = 0x99;
+        m.mem[0x2002] = 0x34; m.mem[0x2003] = 0x88;
+        m.mem[0x2004] = 0x56; m.mem[0x2005] = 0x77;
+        m.mem[0x2006] = 0x78; m.mem[0x2007] = 0x66;
+        m.x = 1; m.n = 1; m.z = 0; m.v = 1; m.c = 0;
+    };
+    let c = run([0x0109, 0xFFFC, 0x4E75], setupRead); // MOVEP.W -4(A1),D0
+    assert.equal(u(c.d[0]), 0xAAAA1234);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+    c = run([0x0149, 0xFFFC, 0x4E75], setupRead);     // MOVEP.L -4(A1),D0
+    assert.equal(u(c.d[0]), 0x12345678);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+
+    const setupWrite = m => {
+        m.a[1] = 0x2004; m.d[0] = 0xA1B2C3D4 | 0;
+        m.x = 1; m.n = 1; m.z = 0; m.v = 1; m.c = 0;
+    };
+    c = run([0x0189, 0xFFFC, 0x4E75], setupWrite);    // MOVEP.W D0,-4(A1)
+    assert.deepEqual([...c.mem.slice(0x2000, 0x2004)], [0xC3, 0, 0xD4, 0]);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+    c = run([0x01C9, 0xFFFC, 0x4E75], setupWrite);    // MOVEP.L D0,-4(A1)
+    assert.deepEqual([...c.mem.slice(0x2000, 0x2008)], [0xA1, 0, 0xB2, 0, 0xC3, 0, 0xD4, 0]);
+    assert.equal(c.a[1], 0x2004);
+    assert.equal(flags(c), 'X1N1Z0V1C0');
+});
+
+test('MOVEP schreibt bei Peripherieports das höchstwertige Byte zuerst', () => {
+    const c = new M68000(0x10000);
+    const writes = [];
+    c.a[0] = 0xFF8800;
+    c.onBusWrite = (address, size, value) => writes.push([address, size, value]);
+    const movep = (op, value) => {
+        c.pc = BASE;
+        c.mem[BASE] = op >> 8;
+        c.mem[BASE + 1] = op & 0xFF;
+        c.mem[BASE + 2] = 0;
+        c.mem[BASE + 3] = 0;
+        c.d[0] = value;
+        c.step();
+    };
+
+    movep(0x0188, 0x07F8); // Spherical: MOVEP.W D0,0(A0)
+    assert.deepEqual(writes, [
+        [0xFF8800, 0, 0x07],
+        [0xFF8802, 0, 0xF8],
+    ]);
+
+    writes.length = 0;
+    movep(0x01C8, 0x12345678);
+    assert.deepEqual(writes, [
+        [0xFF8800, 0, 0x12],
+        [0xFF8802, 0, 0x34],
+        [0xFF8804, 0, 0x56],
+        [0xFF8806, 0, 0x78],
+    ]);
+});
+
 test('MOVEM: Rundlauf über den Stack, Predecrement-Reihenfolge, Wortgröße mit Vorzeichen', () => {
     let c = run([0x48E7, 0xC080, 0x4280, 0x4281, 0x91C8, 0x4CDF, 0x0103, 0x4E75], (m) => { m.d[0] = 1; m.d[1] = 2; m.a[0] = 3; });
     assert.deepEqual([c.d[0], c.d[1], c.a[0], c.a[7]], [1, 2, 3, 0x8000]);
@@ -193,7 +257,7 @@ test('A7 und Bytezugriff: (A7)+ zählt um 2; unbekannte Opcodes werfen mit PC', 
     const c = run([0x224F, 0x101F, 0x240F, 0x554F, 0x4E75]);
     assert.equal(c.d[2] - c.a[1], 2);
     assert.throws(() => run([0xA000]), /Line-A\/F/);
-    assert.throws(() => run([0x4E41]), /nicht implementiert/);
+    assert.throws(() => run([0x4E7A]), /nicht implementiert/);
 });
 
 test('Schreib-Watch: meldet Schreibzugriffe auf genau eine Adresse (für die Loop-Erkennung)', () => {

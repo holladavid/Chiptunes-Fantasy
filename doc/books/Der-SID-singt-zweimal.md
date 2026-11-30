@@ -1,31 +1,48 @@
 # Der SID singt zweimal
 
-## Von Bob Yannes’ Synthesizer-Chip zur Echtzeit-Emulation in Chiptunes Fantasy
+## Und mit ihm Paula und der Yamaha: Die drei Stimmen der Heimcomputer-Ära von der Hauptplatine bis zur Echtzeit-Emulation in Chiptunes Fantasy
 
-*Eine technische Biographie des MOS 6581 — über die Ingenieure und Komponisten, die einem unvollkommenen Stück Silizium das Singen beibrachten, über sterbende Halbleiter und moderne Ersatzschaltungen, und über die jahrzehntelange Suche danach, seine Seele in Mathematik zu fassen.*
+*Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.5.0 — „Von Nerds für Nerds“**  
-> Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung des Commodore-Soundchips SID samt den Programmierer-Komponisten, die ihn zur Kunstform erhoben, und die ingenieurwissenschaftliche Rekonstruktion dieses Systems im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
+> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.0 — Three Pillars Edition) · „Von Nerds für Nerds“**  
+> Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
 
-## Prolog: Eine Datei, die kein Klang ist
+## Prolog: Drei Dateien, die kein Klang sind
 
-Wer eine klassische SID-Datei auf seiner Festplatte betrachtet, sieht zunächst ein Rätsel der Sparsamkeit. Oft ist sie kaum vier oder fünf Kilobyte groß — kleiner als das Vorschaubild eines modernen Musikalben-Covers, tausendmal kleiner als eine gewöhnliche MP3-Aufnahme. Öffnet man sie in einem Hexadezimal-Editor, blickt man nicht auf die sanft geschwungenen Wellenberge einer abgetasteten Schallwelle. Stattdessen erscheinen vier schlichte Buchstaben — `PSID` oder `RSID` —, gefolgt von einem Titel, dem Namen eines Komponisten, einem Erscheinungsjahr und einer dichten Kolonne scheinbar stummer Zahlen.
+Wer klassische Heimcomputer-Musik auf seiner Festplatte betrachtet, sieht zunächst drei Rätsel der Sparsamkeit. Öffnet man eine Commodore-64-Datei wie Rob Hubbards `commando.sid` (`4,1 KB`), ein Amiga-Modul wie Jesters `elysium.mod` (`127 KB`) oder Jochen Hippels `level-1.hipc` (`18 KB`) und einen Atari-ST-Dump wie `level-1.ym` aus *Wings of Death* (`195 KB`) in einem Hexadezimal-Editor, blickt man nicht auf fertige MP3- oder WAV-Konserven. Stattdessen erscheinen kryptische Kopfzeilen und stille Kolonnen aus Zahlen:
 
-Doch genau in dieser Stummheit liegt der Zauber: **Eine SID-Datei enthält keine aufgezeichnete Musik. Sie enthält eine Partitur samt ihrem eigenen kleinen Orchester als ausführbares Computerprogramm.**
+```text
+C64 (.sid):     0000: 50 53 49 44  00 02 00 7C ...  "PSID" -> 6502/6510-Maschinencode ($D400)
+Amiga (.mod):   0438: 4D 2E 4B 2E ...               "M.K." -> 8-Bit-PCM-Samples + 4-Spur-Patterns
+Amiga (.hipc):  0000: 43 4F 53 4F  00 00 00 40 ...  "COSO" -> Komprimierter 68000-Treiber + PCM
+Atari ST (.ym): 0000: 59 4D 36 21  4C 65 4F 6E ...  "YM6!LeOnArD!" -> Interleaved 2-MHz-Registerstrom
+```
 
-Geschrieben wurde dieses Programm vor rund vier Jahrzehnten in der Maschinensprache des 6510-Prozessors für den Commodore 64. Es kennt Speicheradressen wie `$D400`, an denen im echten Rechner die Register des *Sound Interface Device* (SID) lagen. Es berechnet Tonhöhen, öffnet und schließt elektronische Schalter, verschiebt Pulsbreiten im Takt von Fünfzigstelsekunden, verbiegt Filterkurven und nutzt mitunter physikalische Nebenwirkungen des Halbleiters aus, an die bei seiner Konstruktion niemand gedacht hatte.
+Jedes dieser Formate verkörpert eine völlig eigene Antwort auf die Frage, **wie man Musik in winzige Speicher zwingt**:
 
-Wenn *Chiptunes Fantasy* eine solche Datei im Browser lädt, wird deshalb keine Konserve geöffnet. Im Arbeitsspeicher entsteht für die Dauer des Stücks eine präzise getaktete Mikrowelt: Ein emulierter Prozessor liest Befehl für Befehl den historischen Maschinencode, Zeitgeber-Bausteine lösen fünfzigmal pro Sekunde — oder noch viel häufiger — Unterbrechungen aus, Schreibzugriffe treffen im exakt vorgesehenen Prozessortakt auf virtuelle Register, und ein digitales Modell des Soundchips formt daraus Schwingung für Schwingung neuen Klang.
+| System & Chip | Typische Formate | Was tatsächlich in der Datei steckt | Wie daraus Klang entsteht |
+|---|---|---|---|
+| **Commodore 64** (`MOS 6581/8580 SID`) | `.sid` (`PSID`, `RSID`) | Ausführbarer 6510-Maschinencode plus Treiberdaten | Virtuelle CPU + CIA-Timer schreiben 50–400×/s in Hardware-Register `$D400–$D418` (plus PlaySID `$D41D+`) |
+| **Commodore Amiga** (`MOS 8364 Paula`) | `.mod`, `.xm`, `.hipc`, `.hip` | 8-Bit-PCM-Samplebank + Pattern-Tabellen oder 68000-Treiber | Agnus-DMA holt Sample-Wörter aus dem Chip-RAM und füttert Paulas 4 Stereo-Kanäle (`L-R-R-L`) |
+| **Atari ST** (`Yamaha YM2149F`) | `.ym` (`YM2!`–`YM6!`, `YMT1`/`YMT2`) | Bildweise aufgezeichnete 16-Byte-Registerströme + Digidrums | Register-Player + MFP-68901-Timer-Slots takten 3 Rechteckkanäle, Rausch-LFSR & 5-Bit-Hüllkurve |
+
+Wenn *Chiptunes Fantasy* eine dieser Dateien im Browser lädt, wird deshalb nirgends ein vorgerenderter Audiostream abgespielt. Im Arbeitsspeicher entsteht für die Dauer des Stücks eine präzise getaktete Mikrowelt: Beim C64 arbeitet ein emulierter 6510-Prozessor im 985.248-Hz-PAL-Lockstep mit CIA-Timern und VIC-II-Badlines; beim Amiga füttert eine Agnus-Paula-DMA-Zustandsmaschine vier 16-Bit-Wortkanäle über das physische L-R-R-L-Routing und schaltet auf Wunsch die A500-Power-LED als Tiefpassfilter; beim Atari ST marschieren alle drei Tongeneratoren und MFP-Effektslots durch den 2-MHz-Takt eines Yamaha-PSG.
 
 Die großen Durchbrüche der Computergeschichte ereignen sich fast immer dort, wo technische Strenge und künstlerische Vorstellungskraft aufeinanderprallen. Im Handbuch der schwedischen *Elektron SidStation* — eines Ende der neunziger Jahre gebauten MIDI-Synthesizers, in dessen Innerem ein echter alter C64-Soundchip arbeitete — fand sich dafür ein poetischer Satz: *„Der SID ist der klassische Synthesizer, um den herum niemals ein Gehäuse gebaut wurde.“* [[14]](#quellen) [[15]](#quellen)
 
-Dieses fehlende Gehäuse schufen erst die Musiker mit ihrem Programmcode — und später die Entwickler von Emulatoren mit ihrer Mathematik. Deshalb singt der SID in dieser Geschichte zweimal: das erste Mal auf den warm werdenden Platinen des Commodore 64, das zweite Mal als Echtzeit-Rekonstruktion im Browser.
+Dieses fehlende Gehäuse schufen erst die Musiker mit ihrem Programmcode — und später die Entwickler von Emulatoren mit ihrer Mathematik. Doch mit Amiga und Atari ST tritt zu dieser Längsachse zwischen den 1980er Jahren und dem heutigen Browser eine faszinierende **zweite Achse**: drei völlig gegensätzliche Klangphilosophien an der historischen Schwelle von 8 zu 16 Bit.
+
+* Der **C64 (SID)** ist ein echter **subtraktiver Analog-Hybrid-Synthesizer** auf Silizium.
+* Der **Amiga (Paula)** bricht radikal mit der Wellenform-Synthese und setzt auf **4-kanaliges PCM-Sample-DMA** im Duett mit dem Coprozessor-Bus.
+* Der **Atari ST (YM2149F)** wirkt auf dem Papier wie ein Anachronismus — ein klassischer **taktgetriebener 8-Bit-PSG** neben einer schnellen 68000-CPU —, den erst die Demoszene mit Timer-Interrupts zum Sprechen, Dröhnen und Flüstern brachte.
+
+Darum singen nicht nur der SID, sondern mit ihm auch Paula und der Yamaha **zweimal**: das erste Mal auf den warm werdenden Hauptplatinen der achtziger Jahre, das zweite Mal als Echtzeit-Rekonstruktion im Browser.
 
 ---
 
-# Erster Teil: Der Chip, der eigentlich ein Instrument werden wollte
+# Erster Teil: Drei Klang-Philosophien — Die Chips und ihre Väter
 
 ## 1. Fünf Monate in Norristown — Bob Yannes, Charles Winterble und das Wunder von 1981
 
@@ -86,11 +103,43 @@ Dabei arbeiteten die Musiker unter einem eisernen Zeitdiktat. In einem Computers
 
 Aus diesem extremen Spardruck entstanden die raffiniertesten Algorithmen der 8-Bit-Geschichte.
 
+## 4. Viermal acht Bit durch den Bus — Jay Miner, Glenn Keller und Paula 8364 (Amiga, 1982–1987)
+
+Während Bob Yannes in Pennsylvania einen kompletten Analog-Synthesizer in 6581-Silizium goss, reifte gut viertausend Kilometer weiter westlich, im kalifornischen Los Gatos, eine völlig andere Idee vom Computerklang.
+
+Ende 1982 hatte sich eine kleine, eingeschworene Firma namens *Hi-Toro* (bald umbenannt in **Amiga Corporation**) zusammengefunden, um eigentlich eine neuartige Spielekonsole zu entwickeln — getarnt unter dem unverfänglichen Projektnamen **„Lorraine“** [[26]](#quellen) [[27]](#quellen). Ihr geistiger Vater war **Jay Miner**, der bereits Ataris gefeierte Heimcomputer der 400/800-Familie mitentworfen hatte. Miners Grundprinzip war Arbeitsteilung: Statt eine teure CPU alles selbst schuften zu lassen, sollten maßgeschneiderte Coprozessoren (*Custom Chips*) Grafik, Speicherverkehr und Ton per **Direct Memory Access (DMA)** im Hintergrund erledigen. Und weil im Silicon Valley die Angst vor Industriespionage umging, erhielten die geplanten Bausteine unverdächtige Frauennamen: *Agnus* (Adress- und DMA-Zentrale), *Daphne* bzw. *Denise* (Videodarstellung) und *Portia* — die schließlich zur weltberühmten **Paula** wurde [[27]](#quellen).
+
+Offiziell stand **Paula** (*MOS 8364*) für **P**orts, **A**udio, **U**ART und **L**ogic (auch wenn die Legende nicht vergaß, dass die Freundin ihres Schöpfers ebenfalls Paula hieß). Entworfen wurde der Baustein von einem jungen Ingenieur namens **Glenn Keller** unter Jay Miners Mentorschaft — und das Verblüffende ist bis heute: **Paula war Glenn Kellers allererstes eigenes Chip-Design überhaupt.** [[27]](#quellen) Bevor auch nur eine Belichtungsmaske belichtet wurde, musste Keller die komplette Logik auf riesigen *Labdec*-Steckplatinen aus rund **250 einzelnen Standard-TTL-Bauteilen** aufbauen — ein rauschendes Drahtlabyrinth, das zusammen über **300 Watt** Abwärme in das Labor von Los Gatos blies. Als Commodore 1984 Amiga Corp. übernahm und die Maschine aus der Konsolen-Wiege zum 16/32-Bit-Personalcomputer umbaute (1985 als *Amiga 1000*, ab 1987 als Millionen-Bestseller *Amiga 500*), war Kellers Erstlingswerk bereits in 48-poliges Silizium gegossen.
+
+Technisch bedeutete Paula einen radikalen Bruch mit dem SID. Sie besaß **keinen einzigen Wellenform-Oszillator**, keinen Phasenakkumulator für Sägezahn oder Dreieck, keinen ADSR-Hüllkurven-Automatismus und kein resonantes Multimode-Filter. Stattdessen dachte Glenn Keller den Ton konsequent als **digitalen Speicherstrom**:
+
+* **Vier identische 8-Bit-PCM-DMA-Kanäle:** Jeder Kanal liest über die gemeinsame DMA-Leitung `DMAL` 16-Bit-Wörter (jeweils zwei vorzeichenbehaftete 8-Bit-Samples im Zweierkomplement) direkt aus dem gemeinsamen **Chip-RAM** — gesteuert von Partnerchip **Fat Agnus**, der im strengen Takt der horizontalen Video-Rasterzeilen arbeitet [[26]](#quellen).
+* **Physisches Hard-Panning (`L-R-R-L`):** Kanal `0` und `3` sind fest auf den linken Cinch-Ausgang verdrahtet, Kanal `1` und `2` auf den rechten — im echten Amiga getrennt durch kaum mehr als 3 bis 4 Prozent Platinen-Übersprechen. Jeder Kanal multipliziert sein 8-Bit-Sample mit einer eigenen **6-Bit-PWM-Lautstärkestufe (`0` bis `64`)**, was rechnerisch einer **14-Bit-Multiplying-DAC-Auflösung** entspricht [[26]](#quellen).
+* **Taktgrenze aus dem Fernsehbild:** Weil Agnus pro PAL-Rasterzeile (`15,625 kHz`) jedem der vier Kanäle genau einen 16-Bit-Wort-Slot zuteilt, liegt die kürzeste reguläre Periodenzeit bei rund `123–124` Farbtakten — entsprechend etwa **28,87 kHz** maximaler Sample-Rate im regulären TV-Modus (und erst in späteren ECS/AGA-VGA-Modi mit doppelter Horizontalfrequenz bei rund **57 kHz**).
+* **Die Power-LED als Klangregler:** Am Ausgang des Amiga 500 sitzt hinter jedem Kanal ein fester RC-Tiefpass (rund `4,42 kHz`), gefolgt von einem zweiten, schaltbaren `12-dB/Okt`-Butterworth-Tiefpass (rund `3,09 kHz`), um harsche Treppenstufen (*Zero-Order Hold*) zu glätten. Aus reiner Sparsamkeit legte Commodore dessen Schaltleitung auf denselben Pin (`CIA-A`, `$BFE001` Bit 1), der auch die Helligkeit der Gehäuse-**Power-LED** regelt! Wer in seiner Musikroutine die Höhen dämpfte, schaltete für jedermann sichtbar das rote oder grüne Lämpchen am Amiga hell — und umgekehrt [[27]](#quellen).
+
+Dass Glenn Kellers Entwurf auf Anhieb ein Geniestreich war, zeigt seine beispiellose Lebensdauer: Während Grafik- und DMA-Chips im Laufe eines Jahrzehnts mehrfach umgebaut wurden (von *OCS* über *ECS* bis *AGA* mit *Alice* und *Lisa*), blieb der `MOS 8364 Paula` vom *Amiga 1000* (1985) über den *Amiga 500* bis zum *Amiga 1200* und *Amiga 4000* funktional praktisch unverändert.
+
+## 5. Der vergessene PSG im 16-Bit-Korsett — Jack Tramiel, Shiraz Shivji und der Yamaha YM2149F (Atari ST, 1985)
+
+Die Entstehung des dritten großen Heimcomputer-Klangs beginnt mit einem dramatischen Machtkampf. Im Januar 1984 verließ Commodore-Gründer Jack Tramiel nach einem Zerwürfnis mit Großaktionär Irving Gould sein eigenes Unternehmen — und kaufte wenige Monate später Warner Communications die schwer angeschlagene Consumer-Sparte von **Atari** ab [[28]](#quellen).
+
+Mit nach Sunnyvale zog Tramiel ein kleines Team loyaler Commodore-Veteranen, allen voran den brillanten Chefentwickler **Shiraz Shivji**, der zuvor bereits am C64 mitgearbeitet hatte. Der Auftrag war ebenso brutal wie einfach: Unter dem sprechenden Codenamen **„RBP“ (*Rock Bottom Price*)** sollte Shivji binnen kaum fünf Monaten einen leistungsfähigen 16/32-Bit-Rechner mit Motorola-68000-Prozessor und grafischer Oberfläche bauen, der Apples teuren Macintosh leistungsmäßig herausforderte, aber nur einen Bruchteil kostete — weshalb die Fachpresse das Gerät bald spöttisch **„Jackintosh“** taufte [[28]](#quellen). Auf der Winter-CES im Januar 1985 feierte der Atari ST Premiere.
+
+Unter diesem eisernen Preisdiktat war an einen maßgeschneiderten Custom-Soundchip à la SID oder Paula nicht zu denken. Jeder Cent auf der Hauptplatine zählte. Während Shivji dem Atari ST als historischen Geniestreich **eingebaute MIDI-In/Out-Buchsen** spendierte — und den Rechner damit über Nacht zum unverzichtbaren Steuerpult unzähliger Tonstudios von Depeche Mode bis Jean-Michel Jarre machte —, griff er für die eigene interne Klangerzeugung des Computers in die Schublade bewährter Standardware: den **Yamaha YM2149F SSG** (*Software-Controlled Sound Generator*) [[28]](#quellen) [[29]](#quellen).
+
+Auf den ersten Blick wirkte diese Wahl wie ein Rückschritt ins Jahr 1978: Der YM2149F war Yamahas lizenzierte, pinkompatible Weiterentwicklung des alten **General Instrument AY-3-8910**, wie er schon in *MSX*-Rechnern, dem *Amstrad CPC* und dem *ZX Spectrum 128* steckte [[29]](#quellen). Drei einfache Rechteck-Oszillatoren, ein einzelner gemeinsamer Rauschgenerator, keine analogen Filter, keine Pulsweitenmodulation, keine DMA-Samples. Und doch gab es zwei entscheidende Gründe, warum exakt dieser Chip im Atari ST landete:
+
+1. **Der doppelte Nutzen als System-Steuerbaustein:** Der 40-polige YM2149F brachte zwei vollständige 8-Bit-Ein-/Ausgabeports (`IOA` und `IOB`) mit. Shivji sparte sich dadurch teure Zusatzbausteine und hängte zentrale PC-Schnittstellen einfach an den Soundchip: **Port A (`R14`)** steuerte fortan die Auswahl von Diskettenlaufwerk A/B und Diskettenseite, serielle RS-232-Signale (`RTS`/`DTR`) sowie den Drucker-`/STROBE`, während **Port B (`R15`)** direkt die acht Datenleitungen (`D0–D7`) des Centronics-Druckerports bediente!
+2. **Yamahas versteckte Aufwertung gegenüber GI:** Obwohl pinkompatibel zum AY-3-8910, hatte Yamaha dem YM2149F neben einem schaltbaren Eingangs-Taktteiler (Pin 26 `/SEL`) eine deutlich feinere **5-Bit-Hardware-Hüllkurve (32 Stufen statt 16 beim GI-Original)** bei doppelter Taktung spendiert [[29]](#quellen).
+
+Aus dieser scheinbaren Not wurde die stolzeste Ehrenaufgabe der europäischen Demoszene. Während Amiga-Komponisten einfach eine gesampelte Snare oder eine echte Gitarrenaufnahme ins Chip-RAM luden, standen Atari-ST-Musiker vor drei nackten, unipolaren Rechteckwellen. Genau dieser Gegensatz prägte den Ehrgeiz einer ganzen Generation: Mit dem schnellen `8-MHz`-Motorola-68000 und dem programmierbaren Timer-Baustein **MFP MC68901** im Rücken brachten Programmierer und Komponisten dem alten PSG Dinge bei, die nie im Yamaha-Datenblatt gestanden hatten — von schreienden *SID-Voice*-Pulsen über knarzende *Sync-Buzzer*-Bässe bis hin zu 4-Bit-*Digidrums* mitten durch das Lautstärkeregister, lange bevor Atari 1989 dem **Atari STE** schließlich echte 8-Bit-Stereo-DMA-Hardware schenkte.
+
 ---
 
 # Zweiter Teil: Die Virtuosen des Maschinencodes
 
-## 4. Was drei Stimmen aus Komponisten machen — Wavetables, der ADSR-Bug und der „Hard Restart“
+## 6. Was drei Stimmen aus Komponisten machen — Wavetables, der ADSR-Bug und der „Hard Restart“
 
 Wie gelingt es, auf nur drei Stimmen gleichzeitig Schlagzeug, Bass, Akkorde und eine Solomelodie erklingen zu lassen? Wer moderne C64-Editoren wie *SID Factory II*, *GoatTracker* oder die klassischen Treiber von Jens-Christian Huus (*JCH / Chordian*) und Thomas E. Petersen (*Laxity*) untersucht, stößt auf zwei fundamentale Werkzeuge der SID-Kunst: **Tabellen-Multiplexing** und den **Hard Restart**. [[17]](#quellen)
 
@@ -113,12 +162,12 @@ Weil der Wechsel zwischen Geräusch-Attack und harmonischem Ton schneller erfolg
 
 Doch wer versuchte, auf dem SID schnelle Sechzehntelnoten abzufeuern, stieß bald auf eine tückische Eigenheit der Hardware, die unter Musikern als **ADSR Delay Bug** berüchtigt wurde. [[17]](#quellen)
 
-Wie in Kapitel 10 näher beschrieben wird, steuert der SID die Geschwindigkeit seiner Hüllkurven über einen internen 15-Bit-Zähler, der fortlaufend hochzählt und bei Erreichen eines Zielwerts zurückgesetzt wird. Spielt eine Stimme bereits eine Note und wird für die nächste Note neu angeschlagen, während die alte Hüllkurve noch nicht ganz auf null abgeklungen ist oder gerade die Ratenregister gewechselt werden, kann der interne Zähler über seinen neuen, kleineren Zielwert hinausschießen. Er muss dann erst alle **32.768 Takte** bis zum Überlauf durchzählen — was eine unvorhersehbare Verzögerung von bis zu **33 Millisekunden** verursacht! Die neue Note kommt zu spät, klingt verschluckt oder verliert ihren knackigen Anschlag.
+Wie im Dritten Teil bei der digitalen SID-Hüllkurve näher beschrieben wird, steuert der SID die Geschwindigkeit seiner Hüllkurven über einen internen 15-Bit-Zähler, der fortlaufend hochzählt und bei Erreichen eines Zielwerts zurückgesetzt wird. Spielt eine Stimme bereits eine Note und wird für die nächste Note neu angeschlagen, während die alte Hüllkurve noch nicht ganz auf null abgeklungen ist oder gerade die Ratenregister gewechselt werden, kann der interne Zähler über seinen neuen, kleineren Zielwert hinausschießen. Er muss dann erst alle **32.768 Takte** bis zum Überlauf durchzählen — was eine unvorhersehbare Verzögerung von bis zu **33 Millisekunden** verursacht! Die neue Note kommt zu spät, klingt verschluckt oder verliert ihren knackigen Anschlag.
 
 Um diesen Hardware-Fehler zu überlisten, entwickelten Programmierer wie JCH und Laxity die Technik des **Hard Restart (`HR`)** [[17]](#quellen):
 Exakt ein bis zwei Frames (20 bis 40 Millisekunden) *bevor* eine neue Note angeschlagen wird, schaltet der Musiktreiber das Gate-Bit der laufenden Note auf `0` und zwingt die ADSR-Register kurzzeitig auf Werte wie `$0000` oder `$0F00`. Dadurch wird die Hüllkurve rechtzeitig vor dem neuen Notenstart kontrolliert auf exakt null entladen. Wenn zwei Frames später die neue Note mit Gate `1` beginnt, startet ihr Anschlag jedes einzelne Mal mit mikrosekundengenauer Präzision. Erst dieser Kniff gab den späten C64-Stücken ab 1987 ihren unerbittlichen, maschinenhaft präzisen Groove.
 
-## 5. Rob Hubbard — Der Jazz-Musiker, der in Hexadezimal dachte
+## 7. Rob Hubbard — Der Jazz-Musiker, der in Hexadezimal dachte
 
 Als **Rob Hubbard** Anfang der achtziger Jahre zum ersten Mal einem Commodore 64 begegnete, war er kein Teenager mehr, sondern Ende zwanzig — ein ausgebildeter Berufsmusiker aus dem nordenglischen Hull und später Newcastle, der in Tanzkapellen, Jazz-Combos und Tonstudios gespielt hatte. Er kannte Harmonielehre, Kontrapunkt und Studiotechnik, doch als Studiomusiker war das Geld knapp. Also brachte er sich selbst bei, den 6502-Prozessor in Maschinensprache zu programmieren. [[6]](#quellen) [[7]](#quellen)
 
@@ -133,7 +182,7 @@ Seine Werke zwischen 1985 und 1987 lesen sich wie ein Kanon der elektronischen C
 
 Hubbard bewies, dass drei Stimmen auf einem Mikrochip ausreichten, um die Energie einer kompletten Rockband oder die Weite eines elektronischen Konzeptalbums zu entfesseln.
 
-## 6. Martin Galway — Der Klangmaler und der Puls im Lautstärkeregister
+## 8. Martin Galway — Der Klangmaler und der Puls im Lautstärkeregister
 
 Wenn Rob Hubbard der virtuose Jazz- und Prog-Rock-Solist des C64 war, dann war **Martin Galway** sein großer Klangmaler und Studio-Alchemist. Aufgewachsen in Nordirland und später im Umfeld von Ocean Software in Manchester tätig, betrachtete Galway den SID weniger als Notenabspielgerät denn als akustisches Labor. [[4]](#quellen) [[5]](#quellen)
 
@@ -143,7 +192,7 @@ Galway hörte sich Hubbards Treiber genau an — beide verband eine Mischung aus
 * ***Wizball* (1987):** Ein Meilenstein atmosphärischer Klangkunst. Im Titelstück ließ Galway das analoge Filter des 6581 mit hoher Resonanz über Minuten hinweg wie einen langsamen Atemzug über die Obertöne streichen. Zudem nutzte er eine Eigenheit des Chips aus: Wenn man im Steuerregister alle Wellenform-Bits auf null setzte (`$00`), fiel die Spannung am D/A-Wandler wegen der winzigen Kapazität der Datenleitungen nicht sofort ab, sondern hielt ihren Pegel bzw. „blutete“ weich aus — was seinen Melodien ein seltsam organisches Nachschwingen verlieh. Im Highscore-Thema (*Subsong 7*) wiederum trieb er schnelle 50-Hz-Arpeggios so dicht aneinander, dass jeder Emulator, dessen ADSR-Ratenzähler beim Gate-Wechsel falsch reagiert, ins Stolpern gerät.
 * ***Arkanoid* (1987) und die Geburt des `$D418`-Digidrums in der Spielmusik:** In den Credits von *Arkanoid* schrieb Galway den berühmten Satz: *„Wait a minute… There’s a drumkit inside my C64!“* Später stellte Galway in Interviews bescheiden klar, dass er die Sample-Wiedergabe über das Lautstärkeregister `$D418` nicht im Alleingang erfunden hatte — er hatte bestehende Sprach- und Sample-Routinen (unter anderem aus dem Umfeld früher *Digidrum*-Experimente) studiert und in seinen Musiktreiber integriert. [[4]](#quellen) Doch in *Arkanoid* ging er noch einen Schritt weiter: Statt bloß fertige Sample-Tabellen aus dem Speicher abzuspielen, ließ er den 6510-Prozessor die Trommelklänge zur Laufzeit über kleine mathematische Schleifen (`ADC #$65 / AND #$0F / STA $D418`) berechnen, während im Hintergrund die dreistimmige Musik weiterlief. Über das klangliche Resultat spottete er später selbstironisch als „farts and burps“ [[4]](#quellen) — technisch gesehen war es jedoch ein Bravourstück nebenläufiger Programmierung.
 
-## 7. Chris Hülsbeck — Der siebzehnjährige Rebell, „Shades“, der *Soundmonitor* und *Turrican*
+## 9. Chris Hülsbeck — Von „Shades“ und dem *Soundmonitor* zu *TFMX* und *Turrican*
 
 Während in England Hubbard und Galway den Ton angaben, reifte in Deutschland ein siebzehnjähriger Schüler heran, der nicht nur unsterbliche Melodien schreiben, sondern nebenbei das Werkzeug erfinden sollte, das die gesamte europäische Demoszene veränderte: **Chris Hülsbeck**.
 
@@ -155,9 +204,9 @@ Auf dem C64 und kurz darauf auf dem Amiga (bei Rainbow Arts und Factor 5) schuf 
 
 * ***The Great Giana Sisters* (1987):** Das Titelstück begrüßt den Hörer mit glockigen Ringmodulations-Klängen und einem erdigen 4-Bit-Digidrum-Beat, während ein schmatzender, resonanter Filter-Bass das Fundament legt. Im zweiten Stück — der unvergesslichen In-Game- und Highscore-Melodie — nutzt Hülsbeck für die Hauptstimme ab Takt 3 eine „illegale“ Wellenformkombination: **`$50` (Dreieck und Puls gleichzeitig)**. Auf dem 6581-Silizium führt diese gleichzeitige Anwahl zu einem Zusammenspiel der offenen Transistor-Ausgänge (*Wired-AND*), woraus jene gläsern-perlende, leicht gehauchte „Engelsstimme“ entsteht, die zum Markenzeichen von *Giana Sisters* wurde.
 * ***To Be On Top* (1987) & *Katakis* (1988):** In *To Be On Top* machte Hülsbeck das Komponieren von Computermusik selbst zum Spielinhalt und feuerte ein Feuerwerk aus Sample-Drums, Filterfahrten und treibenden CIA-Timer-Routinen ab; in *Katakis* lieferte er eine brachiale elektronische Kampfmusik ab.
-* ***Turrican* (1990) & *Turrican II: The Final Fight* (1991):** Mit der *Turrican*-Reihe schlug Hülsbeck die Brücke zwischen der 8-Bit-Welt des C64 (wo Ramiro Vaca die SID-Adaptionen betreute) und seiner neuen 7-Stimmen-TFMX-Architektur auf dem Amiga, deren hymnisches *Turrican-II*-Titelthema später sogar von großen Symphonieorchestern aufgeführt wurde. [[18]](#quellen)
+* ***TFMX*, *Turrican* (1990) & *Turrican II: The Final Fight* (1991):** Auf dem Amiga begnügte sich Hülsbeck nicht mit dem starren Vier-Spur-Raster früher Tracker. Gemeinsam mit Programmierer **Peter Thierolf** schuf er **TFMX (*The Final Musicsystem eXtended*)** [[31]](#quellen): Musikdaten (`.mdat`) und Samplebank (`.smpl`) wurden sauber getrennt, während mächtige Makros und Sequenzen Instrumente ähnlich flexibel formten wie einst die Wavetables auf dem C64. Den Gipfel erreichte diese Technik im legendären **TFMX-7-Voice-Modus** von *Turrican II*: Inspiriert vom Software-Mischer seines Freundes Jochen Hippel berechnete der 68000-Prozessor bis zu vier virtuelle Stimmen (mit rund `11–14 kHz`) in Echtzeit auf einen einzigen Paula-DMA-Kanal, sodass die übrigen drei Hardware-Kanäle frei für wuchtige Drums, Bässe und Melodie-Leads blieben (`3 + 4 = 7` Stimmen!). So entstand jenes monumentale *Turrican-II*-Titelthema, das später sogar von großen Symphonieorchestern aufgeführt wurde — während auf dem C64 Ramiro Vaca die SID-Fassung von *Turrican* und Jochen Hippel die Atari-ST-Umsetzung stemmten [[18]](#quellen) [[31]](#quellen).
 
-## 8. Die zweite Welle der Hexenmeister — Ben Daglish, Jeroen Tel, Tim Follin und Matt Gray
+## 10. Die zweite Welle der Hexenmeister — Ben Daglish, Jeroen Tel, Tim Follin und Matt Gray
 
 In der zweiten Hälfte der achtziger Jahre verwandelte sich die C64-Musik in ein hochspezialisiertes Feld, in dem eine neue Generation von Komponisten und Gruppen die Grenzen des Chips immer weiter hinausschob:
 
@@ -166,76 +215,790 @@ In der zweiten Hälfte der achtziger Jahre verwandelte sich die C64-Musik in ein
 * **Jeroen Tel & Maniacs of Noise (*Cybernoid II*, *Supremacy*, *Myth*, *Turbo Outrun*, 1988–1989):** Der Niederländer Jeroen Tel und seine Gruppe *Maniacs of Noise* definierten den „schweren“, hochmodernen C64-Sound der späten achtziger Jahre. Tel nutzte kombinierte Wellenformen (`$60` Sägezahn+Puls, `$70` Dreieck+Sägezahn+Puls) für wuchtige Bässe und metallisch knallende Snares. In *Turbo Outrun* (1989) setzte er zudem eine Zero-Page-NMI-Routine ein, die mit minimaler Prozessorlast kristallklare 4-Bit-Drums und Sprachsamples mitten ins laufende Rennen feuerte.
 * **Tim Follin (*Bionic Commando*, *Ghouls ’n Ghosts*, 1988–1989):** Der vielleicht radikalste Klang-Exzentriker der 8-Bit-Ära. Follin schrieb progressive, rhythmisch vertrackte Rock- und Fusion-Kompositionen direkt im Assembler-Code und trieb Phasenverschiebungen, schnelle Filter-Umschaltungen und kombinierte Wellenformen in eine Komplexität, bei der man kaum glauben konnte, dass im Inneren des Rechners immer noch derselbe kleine Chip aus dem Jahr 1981 arbeitete.
 
+## 11. Tracker, Samples und 4-Spur-Ekstase — Die Amiga-Pioniere
+
+Mit dem Commodore Amiga änderte sich 1987 das Handwerk des Computermusikers von Grund auf. Wer bislang in Hexadezimalwerten für Phasenakkumulatoren und Filterresonanzen dachte, bekam plötzlich **vier digitale Tonbandspuren aus Chip-RAM**. Doch erst ein deutsches Werkzeug machte aus der Sample-Hardware eine globale Volksbewegung.
+
+### Karsten Obarski, *Ultimate Soundtracker* und die Geburt des `.mod`-Standards
+
+1987 programmierte der deutsche Entwickler und Musiker **Karsten Obarski** für seine eigenen Spiele (*Amegas*, *Crystal Hammer*) das Programm ***The Ultimate Soundtracker*** (veröffentlicht über Reline Software) [[30]](#quellen). Angelehnt an Hülsbecks vertikale Notendarstellung im C64-*Soundmonitor* ordnete Obarski die vier Hardware-Kanäle von Paula nebeneinander in 64-zeiligen **Patterns** an: Jede Zeile enthielt Note, Sample-Nummer und einen zweistelligen Effektbefehl — darunter etwa `0xy` für blitzschnelle C64-artige Arpeggios oder `3xx` für gleitendes Portamento.
+
+Obwohl Obarskis Urprogramm anfangs nur 15 Instrumente kannte und recht eigenwillig mit Disketten und Effekt-Timings umging, gaben ihm Hacker und Demoscener den letzten Schliff: Über *NoiseTracker* (Pex „Mahoney“ Tufvesson & Anders „Kaktus“ Berkeman) entstand Anfang der neunziger Jahre **ProTracker** (`M.K.`-Kennung an Byte-Offset `$0438`) mit 31 Sample-Slots, exakteren Effektbefehlen wie `9xx` (*Sample Offset*) und dem schaltbaren `E00`/`E01`-LED-Filter [[26]](#quellen) [[30]](#quellen). Das `.mod`-Format wurde zur universellen *Lingua franca* einer ganzen Generation.
+
+### Chip-RAM-Ökonomie: Zwischen 383 KB Studio-Samples und einem einzigen 24-KB-Sample
+
+Weil sich Paula den knappen **Chip-RAM** (`512 KB` auf einem Standard-Amiga-500!) mit Grafiken, Bitplanes und Sprites teilen musste, spaltete sich die Amiga-Musikszene in zwei ebenso faszinierende Schulen:
+
+* **Die Studio-Sample-Maximalisten:** Bei großen Titelbildschirmen durfte ein Modul auch einmal mehrere hundert Kilobyte fressen. **Richard Joseph** presste für The Bitmap Brothers zusammen mit dem Projekt **Nation 12** (*John Foxx* & *Tim Simenon*) in *Speedball 2: Brutal Deluxe* (1990, `201 KB`, 30 von 31 Slots belegt) und *Gods* (1991, `320 KB`) ganze Club-Produktionen in vier Paula-Kanäle; für Sensible Softwares *Cannon Fodder* (1993) schnitt er mit **Jon Hare** über `228 KB` digitalisierte Gesangs- und Band-Samples zusammen.
+* **Die Minimalisten der Wellenform- und Offset-Akrobatik:** Im laufenden Spiel oder in knappen Cracktros zählte jedes Byte. **Thomas Lopatic** programmierte 1988 für die Amiga-Umsetzung von *The Great Giana Sisters* seinen diskettensparenden *Beathoven Synthesizer* aus winzigen synthetischen Klängen; **Jogeir Liljedahl** rekonstruierte **David Whittakers** *Shadow of the Beast* (1989, berühmt für seine atmosphärischen Korg-M1-Klänge) in nur **3 Samples** (`56,8 KB`); der Franzose **Moby** (*Frédéric Motte / Sanity*) zauberte 1992 in *Sanctuary* aus gerade einmal **6 Samples** (`34,9 KB` Rohdaten) und elf Patterns einen dichten Studio-Sound; und 1996 trieb der Finne **Dizzy** (*Carillon & Cyberiad*) das Prinzip in *Carillon* auf die Spitze — mit genau **einem einzigen Sample**, in das er per Effektbefehl `9xx` (*Sample Offset*) mitten hineinsprang, um Bass, Glocken, Akkorde und Echo gleichzeitig zu formen!
+
+### Die prägenden Stimmen der Amiga-Ära
+
+Zwischen Großbritannien, Deutschland und Skandinavien wuchs eine Garde von Komponisten heran, die Paula zur unvergleichlichen Klangbühne machte:
+
+* **David Whittaker & Ray Norrish:** Bevor `.mod`-Tracker dominierten, baute David Whittaker eigene kompakte 68000-Treiber (`.dw`) und bewies mit *Shadow of the Beast* (1989), wie filmisch Korg-M1-Samples auf dem Amiga schweben konnten — flankiert von frühen Psygnosis-Wuchtbrummen wie Ray Norrishs *Blood Money* (1989).
+* **Allister Brimble:** Als Hauskomponist von Team17 (*Project-X*, *Alien Breed*, *Superfrog*, 1992–1993) verschmolz Brimble britische Rave-Pianos, schneidende Synth-Stabs und knackige Breakbeats zu hochgradig eingängigen Arcade-Hymnen.
+* **Olof Gustafsson (*Blaizer / The Silents*):** Aus der schwedischen Elite-Demogruppe *The Silents* (die kurz darauf *Digital Illusions* / **DICE** gründete) stammte Gustafssons bahnbrechender Soundtrack zu *Pinball Dreams* (*Beat Box*, 1992) und *Pinball Fantasies* (*Party Land*, 1992). Statt endlose Schleifen zu recyceln, komponierte er `49` bis `64` einzigartige Patterns am Stück — echter Club- und Flipper-Druck auf vier Spuren.
+* **Jesper Kyd (*The Silents*):** Der Däne **Jesper Kyd** begann wie so viele am C64, bevor er auf dem Amiga mit *Sound of Silents* (1990) und vor allem dem epochalen Megademo ***Hardwired*** (1991, *The Silents & Crionics*, 1. Platz auf *The Party ’91*) Maßstäbe für düstere, filmreife Elektronik setzte — das direkte Sprungbrett zu seiner späteren Hollywood- und AAA-Karriere (*Hitman*, *Assassin’s Creed*) [[34]](#quellen).
+* **Die Demo-Superstars der ProTracker-Generation:** Der Brite **4-Mat** (*Matthew Simmonds / Anarchy*) kreuzte im *Red Sector Theme* (1990) rasende C64-`0xy`-Arpeggios mit satten Amiga-Drums; der Deutsche **Jester** (*Volker Tripp / Sanity*) zeigte in *Elysium* (1991) gleich im ersten Pattern, wie `E01` das 3,09-kHz-LED-Filter löst und Akkorde kristallklar öffnet; der Norweger **Jogeir Liljedahl** brachte 1993 mit *Guitar Slinger* (31 exakt geschnittene Gitarren-Artikulationen) auf der Party *Rendezvous* die Szene zum Staunen; der Schwede **Lizardking** (*Gustaf Grefberg / Alcatraz*) definierte mit *Trans Atlantic* (1993) den glasklaren Synth-Trackmo-Stil; und **Markus „Captain“ Kaarlonen** schuf 1991 mit *Space Debris* (geschichtete Akkord-Samples, Crossfade-Loops, später als Keyboarder von *Poets of the Fall* bekannt) einen der meistgehörten Tracker-Klassiker aller Zeiten — bis Stücke wie **Elwoods** 24-spuriges *Dead Lock* (1995) im PC-*FastTracker 2* (`.xm`) die Vier-Kanal-Grenze endgültig verabschiedeten.
+
+## 12. Mad Max und die Timer-Akrobaten — Der Atari-ST-Sound und der Brückenschlag zum Amiga
+
+Während auf dem Amiga Samples und Tracker florierten, kämpften die Musiker auf dem Atari ST gegen eine ganz andere Herausforderung: Wie zwingt man den nackten Yamaha YM2149F dazu, gegen Paula nicht wie ein Spielzeug zu klingen? Die Antwort kam aus Deutschland, Großbritannien und Frankreich — und verbindet beide 16-Bit-Welten untrennbar miteinander.
+
+### Jochen Hippel (*Mad Max*) — Der Brückenbauer zwischen Atari ST und Amiga
+
+Kein Name steht so sinnbildlich für die Geschichte des Atari-ST-Sounds wie **Jochen Hippel** alias **Mad Max** [[32]](#quellen). Als Mitglied der deutschen ST-Pioniergruppe **The Exceptions (`TEX`)** und späterer Mitgründer des Gütersloher Kultstudios **Thalion** (gemeinsam mit Erik Simon, Holger Flöttmann und Marc Rosocha) beherrschte Hippel sowohl das bare Metall des Yamaha-PSG als auch die Paula-DMA-Kanäle des Amiga wie kaum ein zweiter.
+
+Schon im Januar 1988 sorgte Hippel in der *B.I.G. Demo* (`TEX`) mit *Ace II Digital* für Aufsehen, indem er Rob Hubbards C64-Klassiker per mehrstimmigem Software-Sample-Mixing auf dem Standard-ST abfeuerte (`YMT2`). Und als am **7. Januar 1989** das bahnbrechende Gemeinschaftswerk ***The Union Demo*** unter dem Kampfmotto *„…needs no customchips!!“* den Amiga herausforderte, stammte fast der gesamte Soundtrack von Mad Max — kongeniale YM2149-Adaptionen von Rob Hubbard, Martin Galway, Fred Gray und Jeroen Tel neben extrem CPU-schonenden Eigenkompositionen wie dem *L16 Fullscreen*, bei dem der 68000er fast alle Takte für das randlose Vollbild-Overscan benötigte!
+
+Kurz darauf zündete Hippel gemeinsam mit Programmierer **Tim Moss (*Manikin / The Lost Boys*)**, dessen *Digisynth*-Engine über **MFP-68901-Timer** 4-Bit-Trommeln mitten in das YM2149-Lautstärkeregister hämmerte, eine beispiellose Serie kommerzieller ST-Meisterwerke: *Chambers of Shaolin* (1989, achteinhalb Minuten Titelmusik mit ersten Digidrums), *Wings of Death* (1990), die ST-Portierungen von Chris Hülsbecks *Turrican* und *Turrican II* (bis zu zehn eingebettete Digidrum-Blöcke in *The Desert Rocks*, 1991), *Lethal Xcess* (1991) und die zwanzigteilige Suite zu *Amberstar* (1992).
+
+Gleichzeitig übertrug Hippel Hülsbecks TFMX-Idee auf den Amiga und schuf sein eigenes Format **COSO (*Compressed Song*, `.hipc`)** sowie native 68000-Maschinencode-Module (**`HIP68K`**, `.hip`) [[32]](#quellen). Während *Wings of Death* auf dem Amiga ein über 200 KB großes Titelstück abfeuerte und die sieben Level-Module sich schlanke `13,3 KB` PCM teilten, komprimierte Hippel in *Dragonflight* (1990) alle vier *Town*-Melodien auf sagenhafte **724 Bytes** reine Wellenformdaten — und im 19-teiligen Amiga-Score zu *Amberstar* (1992) teilten sich alle Stücke eine gemeinsame `57,5-KB`-Samplebank (`hipc.samp`). Chip-Denken aus der Atari-ST-Schule machte auf dem Amiga plötzlich gewaltige Rollenspiele möglich!
+
+### Die britische Avantgarde auf dem ST: Hubbard, Whittaker, Daglish und Follin
+
+Auch aus Großbritannien kamen frühe Glanzpunkte für den ST-Yamaha:
+* **Rob Hubbard** hasste den schlichten YM2149 zunächst im Vergleich zum C64-SID, ließ sich 1987 aber von Programmierer Steve Bak überreden, auf Basis von David Whittakers Treiber den treibenden Soundtrack zu *Goldrunner* zu schreiben.
+* **David Whittaker** lieferte 1988 mit *Xenon* (über vier Minuten Ingame-Chipmusik ohne jedes Sample!) und *Speedball* für The Bitmap Brothers sowie 1989 mit seiner YM2149-Fassung von Bomb the Bass’ *Xenon 2: Megablast* das kantig-trockene Rückgrat der frühen ST-Spiele. **Dave Lowe (*Uncle Art*)** setzte 1988 *IK+* für den ST um, und **Ben Daglish** schrieb 1990 für *Lotus Esprit Turbo Challenge* eine eigenständige ST-Chip-Fassung.
+* **Tim Follin** übertrug ab 1988 gemeinsam mit seinem Bruder **Mike Follin** als 68000-Treiberprogrammierer seine kompromisslosen Rock- und Fusionsstrukturen auf den Yamaha (*Bionic Commando*, *Ghouls ’n Ghosts*, *LED Storm*) und täuschte durch feine Schwebungen zwischen zwei minimal gegeneinander verstimmten Kanälen einen breiten Chorus auf drei nackten Rechteckwellen vor.
+
+### Die MFP-Zauberer: Count Zero, Big Alec, Scavenger, Tao und die Geburt von `.ym`
+
+In den neunziger Jahren schob eine zweite Welle europäischer Demoscene-Komponisten die Grenzen des YM2149F noch weiter hinaus — mit Techniken, die tief in die Timer-Register des **MFP MC68901** griffen:
+
+* **Count Zero (*Nic Alderton / Electronic Images*):** Schuf mit eigenem Assembler-Synthesizer und handkodierten Hex-Tabellen (*Decade Demo: Reset*, *Awesome*, 1991) ein kühles, hochpräzises britisches Gegengewicht zur deutschen Hippel-Schule.
+* **Big Alec (*Gunnar Gaubatz / Delta Force*):** Feierte seinen Durchbruch am 13. November 1991 im legendären *Punish Your Machine*-Megademo (*The Best Part of the Creation* — parallel zum allerersten `800×262`-Medium-Resolution-Fullscreen auf jedem ST!) mit groovigen Basslines und knackigen 4-Bit-Timer-Drums und bearbeitete 1992 auch Matthias Steinwachs’ Musik für Thalions *No Second Prize*.
+* **Scavenger (*Joris de Man / Synergy*):** Programmierte für das holländische *Synergy Megademo* (1993) nicht nur seinen eigenen Tracker **ChipMon II**, sondern zündete darauf ausgefeilte **SID-PWM-Effekte** per MFP-Timer für fließende, C64-ähnliche Schwebungen — bevor er Jahre später mit den Orchester-Soundtracks zu *Killzone* und *Horizon Zero Dawn* zwei Ivor-Novello-Preise gewann [[33]](#quellen).
+* **Tao (*Frank Seemann / Cream*), Jess (*The Overlanders*), AN Cool (*TCB*), Lap (*NeXT*) & 505 (*Checkpoint*):** Perfektionierten die vier großen MFP-Künste: **Digidrums** (4-Bit-PCM ins Lautstärkeregister), **SID-Voice** & **Sinus-SID** (hochfrequentes Ein-/Ausschalten eines Kanals für echte Pulsweitenmodulation, wie in Jess’ *A Sixties Slow* mit bis zu 13 aktiven MFP-Frequenzen belegt) und **Sync-Buzzer** (periodisches Neustarten der 5-Bit-Hardware-Hüllkurve in `R13` als brummender vierter Oszillator).
+
+Dass wir diese flüchtigen Timer-Kunstwerke heute noch in voller Pracht hören können, verdankt die Welt dem französischen Coder **Arnaud Carré (*Leonard / Oxygene*)** [[35]](#quellen). Weil bloße 50-Hz-Registerdumps wie `YM3!` alle hochfrequenten MFP-Tricks verloren hätten, entwarf Carré ab 1995 für seinen Player **ST-Sound** die erweiterten Formate **`YM5!`** und **`YM6!`**: Sie speichern neben dem 16-Byte-Registerstrom auch eingebettete Digidrum-Blöcke sowie zwei dedizierte MFP-Effektslots — und sicherten so dem unterschätzten Atari-ST-Chip sein zweites Leben im Internet-Zeitalter.
+
 ---
 
-# Dritter Teil: Wie der SID einen Klang baut
+# Dritter Teil: Die drei Soundchips — Komponenten, Schnittstellen & Programmierung
 
-## 9. Ein Oszillator, der durch die Zeit zählt
+In den ersten beiden Teilen haben wir gehört, **warum** C64, Amiga und Atari ST so unterschiedlich entstanden und **wer** sie zum Singen brachte. Jetzt öffnen wir das Gehäuse und legen alle drei Soundchips unter dasselbe Mikroskop. Um den direkten Vergleich zu erleichtern, folgen die Porträts von **SID**, **Paula** und **YM2149F** exakt demselben Bauplan: interne Komponenten und Signalfluss, vollständiges Chip-Pinout samt Systemverbund, Registerkarte — und schließlich der Einstieg in die echte Maschinensprache-Programmierung auf `6502/6510` und `68000`.
 
-Um zu begreifen, wie dieser Reichtum an Klängen technisch entsteht, lohnt ein Blick unter das Mikroskop — in die digitale Logik einer einzelnen SID-Stimme.
+## 13. MOS 6581 / CSG 8580 SID — Architektur, DIP-28-Schnittstellen & Register
 
-Der Ausgangspunkt jeder Stimme ist kein analoger Schwingkreis, sondern ein **24-Bit-Phasenakkumulator**. Man kann ihn sich wie den Kilometerzähler eines Autos vorstellen, der von `0` bis `16.777.215` ($2^{24} - 1$) zählt und danach wieder bei `0` beginnt. Mit jedem einzelnen Takt des Systemprozessors — beim europäischen PAL-C64 genau **985.248-mal pro Sekunde** — wird auf diesen Zähler die Zahl addiert, die der Programmierer in die beiden Frequenzregister der Stimme geschrieben hat.
+### Interne Komponenten und Signalfluss
 
-Das Datenblatt fasst diesen Vorgang in einer eleganten Gleichung zusammen [[2]](#quellen):
+Der SID ist kein simpler Tongenerator, sondern ein kompletter dreistimmiger Analog-Hybrid-Synthesizer auf einem Stück Silizium [[2]](#quellen) [[10]](#quellen):
+
+```text
+          +-------------------------------------------------------------------+
+          |                    MOS 6581 / CSG 8580 (SID)                      |
+          |                                                                   |
+ Ring-    |  Stimme 1..3 (jeweils eigenständig):                              |
+ Bus      |  +------------+   +--------------+   +-----------+   +---------+  |
+(V3->V1   |  | 24-Bit     |   | 4 Wellen-    |   | 12-Bit    |   | 8-Bit   |  |
+ V1->V2   |->| Phasen-    |-->| formen +     |-->| Wave-DAC  |-->| VCA     |  |
+ V2->V3)  |  | akkumulator|   | 23-Bit LFSR  |   | (R-2R /   |   | (x ADSR)|  |
+          |  +------------+   | Wired-AND    |   | Interpol.)|   +----+----+  |
+          |         ^         +--------------+   +-----------+        |       |
+          |         |                            +-----------+        |       |
+          |         +-- 15-Bit ADSR + Exp-Teiler | Env-Gen   |--------+       |
+          |                                      +-----------+        |       |
+          |                                                           v       |
+          |  +-------------------------------------------------------------+  |
+          |  | Filter-Routing-Matrix ($D417) + 3OFF-Schalter ($D418 Bit 7) |  |
+          |  +---------------+------------------------------+--------------+  |
+          |                  | (gefiltert)                  | (Bypass)        |
+          |                  v                              |                 |
+          |  Pin 26  +---------------+                      |                 |
+          |  EXT IN->| Analoges 12dB | (Pins 1-4:           |                 |
+          |          | State-Var VCF |  CAP1A/B, CAP2A/B)   |                 |
+          |          | LP / BP / HP  |                      |                 |
+          |          +-------+-------+                      |                 |
+          |                  |                              |                 |
+          |                  +--------------+---------------+                 |
+          |                                 v                                 |
+          |                       +-------------------+                       |
+          |                       | 4-Bit Master VCA  |----► Pin 27 AUDIO OUT |
+          |                       | ($D418 Bits 0..3) |      (-> C13 10 uF)   |
+          |                       +-------------------+                       |
+          +-------------------------------------------------------------------+
+```
+
+#### 1. Oszillatoren, 24-Bit-Phasenakkumulator & die vier Wellenformen
+
+Der Ausgangspunkt jeder Stimme ist kein analoger Schwingkreis, sondern ein **24-Bit-Phasenakkumulator** (`0` bis `16.777.215`, also $2^{24} - 1$). Mit jedem Systemtakt — beim europäischen PAL-C64 genau **985.248-mal pro Sekunde** (`NTSC: 1.022.727 Hz`) — addiert der Chip den 16-Bit-Wert `Fn` aus den beiden Frequenzregistern auf diesen Zähler. Das Datenblatt fasst diesen Vorgang in einer Gleichung zusammen [[2]](#quellen):
 
 ```text
 Fout = Fn × Fclk / 16777216
 ```
 
-Wenn `Fn` klein ist, wächst der Zähler langsam und braucht viele Tausend Takte für eine volle Runde — es entsteht ein tiefer Basston. Ist `Fn` groß, rast der Zähler mehrere tausend Mal pro Sekunde durch seinen Wertebereich — es entsteht ein hoher Diskantton. Weil der Zähler 24 Bit breit ist, lassen sich Tonhöhen in Schritten von weniger als einem sechzehntel Hertz abstufen.
+Weil der Akkumulator 24 Bit breit ist, lassen sich Tonhöhen in Schritten von rund `0,059 Hz` abstufen (`Fn = 1` entspricht `~0,0587 Hz` bei PAL; maximal bei `Fn = $FFFF` sind knapp `3.848 Hz`). Aus den oberen zwölf Bits formt jede Stimme vier Grundwellenformen:
 
-Aus den obersten zwölf Bits dieses Zählers formt der SID nun in jedem Takt seine vier Grundwellenformen:
+* **Sägezahn (`$20`, Sawtooth):** Verwendet die oberen zwölf Bits (`Bits 23..12`) direkt als aufsteigende Rampe mit schlagartigem Überlauf. Obertonreich, ideal für Bässe und Brass.
+* **Dreieck (`$10`, Triangle):** Sobald Bit `23` (das *Most Significant Bit*) eins wird, invertiert eine XOR-Stufe die elf Bits `22..12`. Aus der Rampe wird ein symmetrischer Berg — weich, grundtonstark und flötenartig.
+* **Puls (`$40`, Variable Pulse):** Ein digitaler 12-Bit-Komparator vergleicht die oberen zwölf Phasenbits mit dem 12-Bit-Pulsbreitenregister (`PW`, `$000–$FFF`). Steht `PW = $800` (`2048`), ergibt sich eine symmetrische 50-%-Rechteckwelle; kleinere oder größere Werte formen dünne, näselnde Klangfarben, und kontinuierliches Verschieben erzeugt **PWM (Pulsweitenmodulation)**. Das `TEST`-Bit (Bit 3) hält den Oszillator an und zwingt alle zwölf Puls-Bits auf `1` (`$FFF`).
+* **Rauschen (`$80`, Noise):** Ein eigenes **23-Bit-Schieberegister mit linearer Rückkopplung (LFSR)** rückt immer dann um einen Schritt vor, wenn Bit `19` (`$080000`) des Phasenakkumulators eine steigende Flanke zeigt. Acht abgegriffene LFSR-Bits (`20, 18, 14, 11, 9, 5, 2, 0`) speisen die oberen acht DAC-Bits (`11..4`). Dadurch lässt sich das Rauschen vom tiefen Grollen bis zur feinen Hi-Hat stimmen. Vorsicht auf echter Hardware vor der *Noise-Lockup*-Macke: Mischt man Noise per Bitmaske mit anderen Wellenformen, ziehen Pull-Downs das LFSR oft auf lauter Nullen fest, bis man es mit dem `TEST`-Bit kurz wieder anstößt.
 
-* **Sägezahn (Sawtooth):** Die einfachste und zugleich obertonreichste Form. Der Chip nimmt einfach die obersten zwölf Bits des Zählers direkt als Zahlenwert. Während der Zähler ansteigt, wächst die Welle wie eine schiefe Rampe nach oben und fällt beim Überlauf schlagartig auf null zurück.
-* **Dreieck (Triangle):** Sobald das höchste Bit (Bit 23, das *Most Significant Bit*) eins wird — also genau auf halbem Weg durch die Schwingung —, klappt eine logische Exklusiv-Oder-Schaltung (XOR) die darunterliegenden elf Bits um. Aus der steilen Rampe wird ein symmetrischer Berg, der aufwärts und wieder abwärts läuft und viel weicher, fast flötenartig klingt.
-* **Puls (Rechteck mit variabler Breite):** Ein digitaler Komparator vergleicht die oberen zwölf Bits des Phasenakkumulators mit dem 12-Bit-Wert im Pulsbreitenregister (`PW`). Solange die Phase auf der einen Seite der Schwelle liegt, stehen alle zwölf Ausgangsbits auf `1` (`$FFF`), auf der anderen Seite auf `0` (`$000`). Bei einem Wert von `2048` (`$800`) entsteht eine symmetrische Rechteckwelle (50 % Tastverhältnis), die hohl und klarinettenartig klingt; verschiebt man den Wert in Richtung der Ränder, wird der Ton immer dünner, näselnder und schneidender.
-* **Rauschen (Noise):** Ein eigenes **23-Bit-Schieberegister mit linearer Rückkopplung (LFSR)** erzeugt eine deterministische Folge von Pseudozufallsbits, sobald Bit 19 des Phasenakkumulators umschaltet. Dadurch lässt sich selbst das Rauschen in seiner „Tonhöhe“ — vom tiefen Donnerrollen bis zum feinen Zischen einer Hi-Hat — präzise stimmen.
+Wird im Steuerregister **keine** Wellenform gewählt (`$00`), hält der Wellenform-DAC auf dem 6581 seinen letzten 12-Bit-Eingangswert über die interne Bus-Kapazität fest (worauf weiche Fades wie bei Martin Galway beruhen). Wählt man **mehrere** Wellenformen gleichzeitig (`$30`, `$50`, `$60`, `$70`), entsteht auf dem Bus eine logische **Wired-AND-Verknüpfung**, überlagert von den Pull-Down-Widerständen des jeweiligen Siliziums — genau daraus entsteht Hülsbecks perlende `$50`-„Engelsstimme“ aus *The Great Giana Sisters*. In der Exact-Implementierung von *Chiptunes Fantasy* bleiben alle Wellenformen bis zur D/A-Wandlung **12 Bit breit**, während nur das Prozessor-Ausleseregister `OSC3` (`$D41B`) wie auf dem echten Chip auf die oberen acht Bits gespiegelt wird.
 
-In der Exact-Implementierung von *Chiptunes Fantasy* bleiben diese Wellenformpfade mit ihrer vollen **12-Bit-Auflösung** bis zur D/A-Wandlung erhalten, während die 8-Bit-Spiegelung des Ausleseregisters `OSC3` (`$D41B`) sauber davon getrennt bleibt.
+#### 2. Der 15-Bit-ADSR-Hüllkurvengenerator
 
-## 10. Die Hüllkurve: Wie aus einem Ton eine Note wird
+Jede der drei Stimmen besitzt einen eigenen 8-Bit-Hüllkurvenzähler (`0..255`), gesteuert über das **Gate-Bit** (Bit 0 des Steuerregisters):
 
-Ein nackter Oszillator kennt weder Anfang noch Ende; er tönt unaufhörlich weiter, solange er eine Frequenz hat. Erst der **Hüllkurvengenerator (Envelope Generator)** formt aus diesem endlosen Signal eine musikalische Note mit Anschlag, Körper und Ausklang.
+1. **Attack:** Bei steigendem `Gate = 1` zählt die Hüllkurve linear bis `255` hoch (`2 ms` bis `8 s` je nach 4-Bit-Attack-Wert).
+2. **Decay:** Ab `255` fällt der Zähler auf den programmierten 4-Bit-**Sustain-Pegel** (`$0..$F`, abgebildet auf `0..255`).
+3. **Sustain:** Solange `Gate = 1` bleibt, hält der Chip diesen Pegel.
+4. **Release:** Bei fallendem `Gate = 0` sinkt der Zähler vom aktuellen Stand zurück auf `0` (`6 ms` bis `24 s`).
 
-Jede der drei SID-Stimmen besitzt dafür einen eigenen 8-Bit-Zähler (`envelope_counter`), der Werte zwischen `0` (stumm) und `255` (volle Lautstärke) annehmen kann und über das **Gate-Bit** (Bit 0 im Steuerregister der Stimme) gesteuert wird:
+Weil unser Gehör Lautstärke logarithmisch empfindet, baute Bob Yannes für Decay und Release einen zweistufigen Mechanismus ohne teure Multiplizierer [[10]](#quellen): Ein **15-Bit-Ratenzähler** (`0..$7FFF`) taktet mit `985.248 Hz` und löst exakt bei Periodengleichheit einen Takt aus; dahinter drosselt ein **exponentieller Teiler** das Tempo bei den Schwellenwerten **`93`, `54`, `26`, `14` und `6`** schrittweise auf die Teilerperioden **`1, 2, 4, 8, 16` und `30`**. Da der frei laufende 15-Bit-Zähler beim Verkürzen einer Rate nicht zurückgesetzt wird, überschießt er mitunter die neue Schwelle und muss erst bis `32.767` durchzählen — die Ursache des berüchtigten **ADSR Delay Bugs** (Kap. 6).
 
-1. **Attack (Anschlag):** Sobald das Programm das Gate-Bit von `0` auf `1` setzt, zählt der Hüllkurvenzähler Schritt für Schritt linear von seinem aktuellen Wert bis auf `255` hinauf.
-2. **Decay (Abschwellen):** Hat der Zähler die Spitze `255` erreicht, schaltet die interne Zustandsmaschine automatisch in die Decay-Phase um und senkt den Wert wieder ab, bis der programmierte **Sustain-Pegel** (Haltepegel) erreicht ist.
-3. **Sustain (Halten):** Solange das Gate-Bit auf `1` bleibt, verharrt die Lautstärke auf diesem Niveau.
-4. **Release (Ausklingen):** Setzt das Programm das Gate-Bit wieder auf `0`, fällt der Zähler von seinem momentanen Stand bis auf `0` zurück.
+#### 3. Kreuzmodulation, Multimode-Filter & R-2R-DACs (6581 vs. 8580)
 
-Die eigentliche Raffinesse steckt in der Art, **wie** dieser Zähler gebremst wird. Das menschliche Gehör empfindet Lautstärke logarithmisch. Um ohne teure Multiplizierer eine natürlich klingende, exponentiell abfallende Kurve auf dem Chip zu erzeugen, baute Bob Yannes einen zweistufigen Mechanismus ein [[10]](#quellen):
+Über eine ringförmige Verschaltung (**Stimme 3 -> 1**, **Stimme 1 -> 2**, **Stimme 2 -> 3**) lassen sich zwei Effekte aktivieren:
 
-* Ein **15-Bit-Ratenzähler** taktet mit den 985.248 Hz des Systemtakts und bestimmt das Grundtempo der gewählten Attack-, Decay- oder Release-Stufe.
-* In der Decay- und Release-Phase schaltet sich zusätzlich ein **exponentieller Teiler** dazwischen, der bei bestimmten Schwellenwerten des 8-Bit-Hüllkurvenzählers (`255`, `93`, `54`, `26`, `14` und `6`) das Tempo stufenweise verlangsamt — erst wird bei jedem Ratentakt gezählt, dann nur noch bei jedem zweiten, vierten, achten, sechzehnten und schließlich dreißigsten!
+* **Hard Sync (Bit 1):** Vollendet die modulierende Nachbarstimme ihren Phasenzyklus (steigende Flanke von MSB Bit 23), wird der eigene 24-Bit-Phasenakkumulator sofort auf `0` zurückgesetzt — das Rezept für Rob Hubbards schreiende *Commando*-Leads.
+* **Ringmodulation (Bit 2):** Bei gewählter Dreieckswelle ersetzt das XOR aus eigenem MSB und Nachbar-MSB die Faltungsrichtung — Summen- und Differenzfrequenzen erzeugen metallische Glocken und Gongs.
 
-Der Exact-Pfad bildet genau diese zustandsbehaftete Logik mit 15-Bit-Wraparound, Zwei-Takt-Gate-Pipeline und den exakten Schwellenwerten nach.
+Hinter den Stimmen wartet die **Filter-Matrix (`$D417`)** samt einem **analogen `12-dB/Okt`-State-Variable-Multimode-Filter** (`LP`, `BP`, `HP`, sowie beliebige additive Kombinationen wie `LP+HP` als *Notch*-Kerbfilter). Ein 11-Bit-Cutoff-Wert und 4-Bit-Resonanz (`0..15`) steuern die internen Transkonduktanz-Integratoren, deren Integrationskondensatoren extern zwischen Pins `1–4` liegen (`470 pF` beim 6581, `22 nF` beim 8580). Am Ende multipliziert der **4-Bit-Master-VCA (`$D418` Bits 0–3)** das Summensignal. Bit 7 von `$D418` (**`3OFF`**) trennt Stimme 3 nur vom *ungefilterten* Direktpfad — routet man sie über `$D417` ins Filter, bleibt sie hörbar (ideal für reine LFO-Modulation oder versteckte Filter-Bässe!). Beim älteren NMOS-**6581** prägen zudem nichtlineare R-2R-Leiterkinks, frühe Sättigung, thermischer Drift und deutlicher Gleichspannungsversatz (`$D418`-Digis) den Klang, während der spätere HMOS-II-**8580** mit `+9V`, linearen DACs und stabilen kombinierten Wellenformen arbeitet.
 
-## 11. Synchronisation, Ringmodulation und das analoge Filter
+#### 4. Die vier Generationen der SID-Samples
 
-Über die einzelnen Stimmen hinaus bietet der SID zwei kreuzweise Verschaltungen, bei denen die drei Oszillatoren im Ring miteinander sprechen (Stimme 1 blickt auf Stimme 3, Stimme 2 auf Stimme 1, Stimme 3 auf Stimme 2):
+Obwohl der SID keinen echten Sample-Kanal besitzt, schufen C64-Programmierer vier Techniken, ihn zum PCM-Spieler umzufunktionieren [[19]](#quellen):
 
-* **Hard Sync:** Immer wenn der steuernde Nachbar-Oszillator seinen Phasenzyklus vollendet, zwingt er den synchronisierten Oszillator augenblicklich auf Phase `0` zurück. Verändert man nun die Frequenz des synchronisierten Oszillators, verschieben sich die Obertonspitzen innerhalb der Grundperiode des Nachbarn — es entsteht jener schneidende, kehlige *Sync-Sweep*, den Rob Hubbard in *Commando* unsterblich machte.
-* **Ringmodulation:** Bei ausgewählter Dreieckswelle ersetzt das höchste Bit des Nachbar-Oszillators das eigene Richtungsbit der Dreiecksfaltung. Mathematisch entsteht dadurch eine Frequenzmultiplikation: Statt der ursprünglichen Töne hört man Summen- und Differenzfrequenzen — das Rezept für metallische Glocken, Gongs und E-Piano-artige Klänge.
+1. **4-Bit-`$D418`-Lautstärke-Modulation:** Schnelles Umschalten der Master-Lautstärke (`0..15`) moduliert den internen 6581-DC-Offset im Rhythmus eines Samples (*Arkanoid*, *Impossible Mission*). Auf dem 8580 fehlt dieser DC-Sprung fast völlig, sofern man keine Stimme als DC-Träger aufsteuert (oder Hardware-seitig einen *DigiBoost*-Widerstand an `EXT IN` lötet).
+2. **ADSR-Sustain-Digis:** Konstante DC-Spannung einer einzelnen Stimme, deren Pegel über schnelle Sustain-/Gate-Folgen kanalgebunden moduliert wird.
+3. **Ultraschall-PWM (8-Bit-Digis):** Eine Stimme läuft auf maximaler Frequenz mit Rechteck/Test-Bit (`$41`/`$49`) und erhält alle wenigen Zyklen einen neuen 8-Bit-Wert im Pulsbreitenregister (`$D402/$D403`); das analoge Filter glättet die Impulse zu sauberem 8-Bit-PCM (*Cubase64*) [[19]](#quellen).
+4. **Phasen- & Frequenzmodulation:** Direktes Nachführen der 24-Bit-Oszillator-Inkremente per hochfrequentem CIA-Timer.
 
-Hinter den drei Stimmen-Mischern wartet schließlich das **analoge Multimode-Filter**. Über eine Schaltmatrix (`$D417`) lässt sich für jede Stimme einzeln festlegen, ob sie durch dieses Filter läuft oder ungefiltert daran vorbeigeführt wird. Im Projekt wird dieses Filter als **Zwei-Integrator-Schleife mit Zero-Delay Feedback (ZDF)** modelliert, die gleichzeitig den Tiefpass- (LP), Bandpass- (BP) und Hochpass-Ausgang (HP) sowie deren additive Kombinationen (etwa `LP + HP` als Kerbfilter/*Notch*) bestimmt.
+---
 
-## 12. Vom `$D418`-Trick bis zum 8-Bit-PWM-Wunder — Die vier Generationen der SID-Samples
+### Schnittstellen, DIP-28-Pinout & Systemverbund
 
-Obwohl Bob Yannes beim Entwurf des SID keinerlei digitalen Sample-Kanal vorgesehen hatte, verwandelten Programmierer den Chip im Laufe der Jahre durch immer kühnere Schaltungstricks in einen echten PCM-Sample-Spieler. In der technischen Referenzsammlung `sid-digi` lassen sich vier historische Entwicklungsstufen unterscheiden [[19]](#quellen):
+Der SID sitzt als 28-poliges Dual-In-Line-Gehäuse (DIP-28) direkt am Bus des Commodore 64 [[2]](#quellen):
 
-1. **Generation 1 — Der klassische 4-Bit-`$D418`-Lautstärke-Trick:** Durch schnelles Umschalten der unteren vier Bits des Hauptlautstärkeregisters `$D418` (Werte `0` bis `15`) wird der interne Gleichspannungsversatz des 6581 im Rhythmus einer 4-Bit-Wellenform moduliert (beim neueren 8580 wird dafür oft eine Stimme über das Test-Bit oder Pulsbreite `$000` als Gleichspannungsträger aufgesteuert). Das Verfahren ermöglichte erstmals echte Drums (*Arkanoid*, *Skate or Die*) und Sprache (*Impossible Mission*: *„Stay a while — stay forever!“*), veränderte jedoch gleichzeitig die Gesamtlautstärke der laufenden Musikstimmen.
-2. **Generation 2 — Kanalgebundene Hüllkurven-Modulation (ADSR-Sustain-Digis):** Um ein Sample nur auf einer einzelnen Stimme abzuspielen, ohne die beiden anderen Musikstimmen in ihrer Lautstärke zu beeinflussen, wird auf einer Stimme eine konstante Gleichspannung erzeugt und im Sample-Takt das Sustain-Register (`$D406`) verändert, während das Gate-Bit kurz umgeschaltet wird.
-3. **Generation 3 — Ultraschall-Pulsbreitenmodulation (8-Bit-PWM-Digis):** Einer der verblüffendsten Hacks der Demoszene (bekannt durch Programmierer wie Laxity, HCL und Pex „Mahoney“ Tufvesson mit *Cubase64*). [[19]](#quellen) Dabei wird auf einer Stimme die Pulswelle (`$41`) mit extrem hoher Frequenz gewählt oder über das **Test-Bit (`$49`)** und schnelle NMI-Interrupts fortlaufend mit dem aktuellen Sample-Wert im **Pulsbreitenregister (`$D402/$D403`)** gefüttert. Das nachgeschaltete analoge Tiefpassfilter glättet die hochfrequenten Rechteckimpulse zu einer kontinuierlichen Spannung — und verwandelt den SID in einen **8-Bit-Audio-D/A-Wandler**, während die beiden übrigen Stimmen völlig ungestört weiter Musik spielen!
-4. **Generation 4 — Frequenz- und Phasenakkumulator-Modulation:** Durch gezieltes Beschreiben der Frequenzregister im Takt eines CIA-Timers wird der 24-Bit-Phasenakkumulator selbst als Funktionsgenerator für komplexe Wellenformen zweckentfremdet.
+```text
+                      +-----\/-----+
+  CAP1A (470pF/22nF)  | 1       28 |  VDD (+12V 6581 / +9V 8580)
+  CAP1B (Filter C1)   | 2       27 |  AUDIO OUT (zu C13 10uF)
+  CAP2A (470pF/22nF)  | 3       26 |  EXT IN (Audio-Eingang)
+  CAP2B (Filter C2)   | 4       25 |  VCC (+5V Logik)
+  /RES  (Reset)       | 5       24 |  POTX (Paddle / 1351 Maus X)
+  PHI2  (985.248 Hz)  | 6       23 |  POTY (Paddle / 1351 Maus Y)
+  R/W   (Read/Write)  | 7  MOS  22 |  D7 (Datenbus)
+  /CS   ($D400-$D7FF) | 8  6581 21 |  D6
+  A0    (Reg-Select)  | 9  8580 20 |  D5
+  A1    (Reg-Select)  |10       19 |  D4
+  A2    (Reg-Select)  |11       18 |  D3
+  A3    (Reg-Select)  |12       17 |  D2
+  A4    (Reg-Select)  |13       16 |  D1
+  GND   (VSS)         |14       15 |  D0
+                      +------------+
+```
 
-Gerade diese Sample-Techniken zeigen, warum ein SID-Emulator auf den einzelnen Prozessortakt genau arbeiten muss: Wenn das Zusammenspiel zwischen 6510-Befehl, CIA-Timer und Register-Latch auch nur um wenige Mikrosekunden wackelt, bricht die Illusion zusammen.
+* **CPU-Busschnittstelle (`D0–D7`, `A0–A4`, `/CS`, `R/W`, `PHI2`, `/RES`):** Mit nur fünf Adressleitungen (`A0–A4`) spricht die CPU 32 Speicherplätze (`$00–$1F`) an; der C64-PLA-Chip aktiviert `/CS` im gesamten I/O-Bereich `$D400–$D7FF`, sodass sich die 32 SID-Register alle 32 Bytes bis `$D7FF` spiegeln. Alle Buszugriffe laufen streng synchron zur Systemtaktphase `PHI2` (`985.248 Hz` PAL).
+* **Analogschnittstellen (`CAP1–2`, `EXT IN`, `AUDIO OUT`, `POTX/Y`):** Die Pins `1–4` verbinden die internen Filter-Integratoren mit den externen Polystyrol-Kondensatoren auf dem Board (`470 pF` beim 6581; `22 nF` beim 8580). `AUDIO OUT` (Pin 27) gelangt über einen Pull-Down-Widerstand (typisch `1 kΩ` beim 6581) und den `10-µF`-Koppelkondensator `C13` (≈ `16 Hz` Hochpass) zum AV-Ausgang bzw. HF-Modulator. Über `POTX/POTY` lesen zwei integrierte 8-Bit-ADCs Drehregler und die Commodore-1351-Maus aus.
+* **Die unverzichtbaren Partner im C64:**
+  1. **MOS 6510 CPU:** Führt den Musiktreiber aus; Schreibbefehle wie `STA $D418` legen das Byte erst im letzten Takt auf `D0–D7`, Read-Modify-Write-Befehle (`ASL $D019`) senden zuvor einen Dummy-Write.
+  2. **VIC-II (6569 PAL):** Liefert einerseits über `$D012`/`$D019` den stabilen **50-Hz-Raster-IRQ**, hält den 6510 aber andererseits in jeder achten sichtbaren Rasterzeile (`$30–$F7`, **Badline**) per `RDY`-Leitung für rund `40` Takte an — was Sample-Routinen zeitlich einkalkulieren müssen!
+  3. **Dual CIA 6526 (`$DC00` & `$DD00`):** Stellen zwei Paare präziser 16-Bit-Hardware-Timer für variable Abspielraten (`100 Hz`, `200 Hz`, `400 Hz`) oder hochfrequente Sample-NMI-Interrupts (`CIA-2`).
+
+---
+
+### Vollständige Registerkarte (`$D400–$D41C` & PlaySID)
+
+Alle Schreibregister (`$D400–$D418`) sind im Chip *Write-Only*; ein Leseversuch liefert nur den zuletzt auf dem Datenbus verbliebenen Restwert (Kapazitäts-Latch). Erst `$D419–$D41C` sind echte *Read-Only*-Register [[2]](#quellen) [[36]](#quellen):
+
+| Adresse | Hex (V1 / V2 / V3) | Kürzel | Zugriff | Funktion & Bitbelegung |
+|---|---|---|---|---|
+| **Stimmen 1–3** | `$D400` / `$D407` / `$D40E` | `FREQ LO` | W | Oszillator-Frequenz Low-Byte (Bits `0–7` von `Fn`) |
+| | `$D401` / `$D408` / `$D40F` | `FREQ HI` | W | Oszillator-Frequenz High-Byte (Bits `8–15` von `Fn`) |
+| | `$D402` / `$D409` / `$D410` | `PW LO` | W | Pulsbreite Low-Byte (`Bits 0–7`) |
+| | `$D403` / `$D40A` / `$D411` | `PW HI` | W | Pulsbreite High-Nibble (`Bits 0–3` = Bits `8–11` der 12-Bit-PW) |
+| | `$D404` / `$D40B` / `$D412` | `CTRL` | W | **7:** Noise · **6:** Pulse · **5:** Saw · **4:** Tri · **3:** Test · **2:** Ring · **1:** Sync · **0:** Gate |
+| | `$D405` / `$D40C` / `$D413` | `AD` | W | **7–4:** Attack-Rate (`0..15`) · **3–0:** Decay-Rate (`0..15`) |
+| | `$D406` / `$D40D` / `$D414` | `SR` | W | **7–4:** Sustain-Pegel (`0..15`) · **3–0:** Release-Rate (`0..15`) |
+| **Filter & VCA** | `$D415` | `FC LO` | W | **2–0:** Filter-Cutoff Low-Bits (`0–2` der 11-Bit-Grenzfrequenz) |
+| | `$D416` | `FC HI` | W | **7–0:** Filter-Cutoff High-Bits (`3–10` der 11-Bit-Grenzfrequenz) |
+| | `$D417` | `RES/FILT` | W | **7–4:** Resonanz (`0..15`) · **3:** EXT IN · **2:** Filt V3 · **1:** Filt V2 · **0:** Filt V1 |
+| | `$D418` | `MODE/VOL` | W | **7:** `3OFF` (V3 Direkt aus) · **6:** HP · **5:** BP · **4:** LP · **3–0:** Master-Vol (`0..15`) |
+| **Auslesen** | `$D419` / `$D41A` | `POTX / Y` | R | 8-Bit A/D-Wandlerwerte für Paddles / 1351-Maus |
+| | `$D41B` | `OSC3` | R | Obere 8 Bit von Oszillator 3 (oft als Zufallszahl genutzt!) |
+| | `$D41C` | `ENV3` | R | Aktueller 8-Bit-Hüllkurvenpegel von Stimme 3 |
+| **PlaySID** | `$D41D–$D47F` | *(Virtuell)* | W | Historische Amiga-PlaySID-Erweiterung für ausgelagerte 4-Bit-DMA-Digidrums (u. a. `$D45D/$D45E` Sample-Periode, `$D47D` Nibble-Order) |
+
+---
+
+## 14. SID-Programmierung in der Praxis (6502/6510-Assembler)
+
+Theorie wird erst dann zu Musik, wenn der erste `STA`-Befehl im Speicher sitzt. Der folgende kompakte Kurs führt vom nackten ersten Ton über einen sauberen 50-Hz-Raster-IRQ bis zu den vier wichtigsten Tricks der C64-Demoszene.
+
+### Schritt 1: Der erste saubere Ton (`Fn`, ADSR & Master-Volume)
+
+Zunächst rechnen wir eine Zielnote für den **PAL-C64** (`985.248 Hz`) um:
+$$F_n = \operatorname{round}\!\left(\frac{f_{\text{out}} \cdot 16.777.216}{985.248}\right)$$
+Für ein sauberes `A-4` (`440 Hz`) ergibt sich $F_n = 7493 = \texttt{\$1D45}$ (Lo = `$45`, Hi = `$1D`); für ein tieferes `C-3` (`130,81 Hz`) folgt $F_n = \texttt{\$08B4}$, für `C-4` (`261,63 Hz`) $\texttt{\$1167}$, `E-4` $\texttt{\$15ED}$ und `G-4` $\texttt{\$1A13}$.
+
+```asm
+; === SCHRITT 1: Erster Ton auf Stimme 1 (PAL C64) ===
+        LDX #$18
+        LDA #$00
+clear:  STA $D400,X     ; Alle 25 Schreibregister $D400..$D418 nullen
+        DEX
+        BPL clear
+
+        LDA #$0F        ; Master-Volume = 15, kein Filtermodus aktiv
+        STA $D418
+
+        LDA #$45        ; Stimme 1 Frequenz Low-Byte  ($1D45 -> ~440,0 Hz A-4)
+        STA $D400
+        LDA #$1D        ; Stimme 1 Frequenz High-Byte
+        STA $D401
+
+        LDA #$00        ; Pulsbreite = $0800 (50 % symmetrisches Rechteck)
+        STA $D402
+        LDA #$08
+        STA $D403
+
+        LDA #$09        ; Attack = 0 (2 ms), Decay = 9 (750 ms)
+        STA $D405
+        LDA #$86        ; Sustain = 8 (~53 %), Release = 6 (300 ms)
+        STA $D406
+
+        LDA #$41        ; Wellenform: Puls ($40) + Gate AN ($01) = $41
+        STA $D404
+        RTS
+```
+
+Wichtig: Erst wenn Frequenz, Pulsbreite und ADSR komplett geladen sind, darf `Gate = 1` (`$41`) gesetzt werden — sonst startet die Hüllkurve mit den alten Restwerten im Register!
+
+### Schritt 2: Der saubere 50-Hz-Raster-IRQ (ohne BASIC-Jitter)
+
+Damit Arpeggios, Vibrato und Hüllkurven exakt im **50-Hz-PAL-Takt** (`20 ms`) laufen, koppeln wir die CPU vom ungenauen CIA-Standard-Timer-IRQ des Betriebssystems ab und binden unseren Treiber an eine feste Rasterzeile des VIC-II (und messen die verbrauchte Zeit klassisch per Rahmenfarbe `$D020`):
+
+```asm
+; === SCHRITT 2: Stabiler 50-Hz-VIC-II-Raster-IRQ ===
+init_irq:
+        SEI             ; Interrupts sperren
+        LDA #$7F
+        STA $DC0D       ; CIA-1-IRQs abschalten
+        STA $DD0D       ; CIA-2-NMIs abschalten
+        LDA $DC0D       ; Evtl. anstehende CIA-Flags sauber quittieren
+        LDA $DD0D
+
+        LDA #$35        ; BASIC & KERNAL ausblenden, I/O ($D000-$DFFF) aktiv lassen
+        STA $01
+
+        LDA #$32        ; Rasterzeile 50 ($32) als Taktgeber wählen
+        STA $D012
+        LDA $D011
+        AND #$7F        ; Bit 8 des Rastervergleichs löschen (< 256)
+        STA $D011
+
+        LDA #$01
+        STA $D01A       ; VIC-II Raster-Interrupt aktivieren
+        ASL $D019       ; Evtl. anstehenden VIC-IRQ quittieren (RMW Dummy-Write!)
+
+        LDA #<irq_play  ; Hardware-IRQ-Vektor ($FFFE/$FFFF) setzen
+        STA $FFFE
+        LDA #>irq_play
+        STA $FFFF
+        CLI             ; Interrupts freigeben
+        RTS
+
+irq_play:
+        PHA             ; CPU-Register A, X, Y retten
+        TXA
+        PHA
+        TYA
+        PHA
+
+        INC $D020       ; [Messbalken START] Rahmenfarbe umschalten
+        JSR sid_player  ; Musiktreiber aufrufen (Ziel: <= 10-15 Rasterzeilen!)
+        DEC $D020       ; [Messbalken ENDE]
+
+        ASL $D019       ; VIC-II Raster-IRQ quittieren
+        PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        RTI
+```
+
+### Schritt 3: Vier klassische Demoscene-Muster im Treiber
+
+In der Praxis arbeitet `sid_player` vier bewährte Muster ab, die den unverwechselbaren C64-Sound formen:
+
+1. **ADSR Hard Restart (`HR` — Gegen den 33-ms-ADSR-Bug):**
+   Ein bis zwei Frames *vor* dem Notenanschlag nimmt der Treiber das Gate weg und erzwingt schnellste Entladung, damit der 15-Bit-Zähler beim nächsten Anschlag sauber auf Null steht:
+   ```asm
+   ; Frame T-2 vor neuer Note: Hard Restart auf Stimme 1
+        LDA #$40        ; Gate = 0 (Wellenform bleibt stehen, kein Gate-Bit!)
+        STA $D404
+        LDA #$00        ; Attack=0, Decay=0
+        STA $D405
+        LDA #$00        ; Sustain=0, Release=0 (sofortige Entladung)
+        STA $D406
+   ; Frame T: Danach reguläre ADSR-Werte laden und Gate = 1 setzen!
+   ```
+2. **Wavetable-Multiplexing (Kick/Snare + Bass auf derselben Spur):**
+   Eine kleine Pro-Voice-Zustandsmaschine schaltet Frame 0 auf Rauschen (`$81`, feste hohe Note `$D8` für den Klick), Frame 1 auf Puls (`$41`, gespielte Bassnote) und bewegt ab Frame 2 die Pulsbreite.
+3. **12-Bit-Pulsbreiten-Modulation (PWM) & Filter-Sweep:**
+   ```asm
+   ; Langsamer PWM-LFO + Cutoff-Sweep (pro 50-Hz-Frame)
+        CLC
+        LDA pw_lo
+        ADC #$30        ; Pulsbreite pro Frame um +$030 verschieben
+        STA pw_lo
+        STA $D402
+        LDA pw_hi
+        ADC #$00
+        AND #$0F        ; Auf 12 Bit ($000..$FFF) begrenzen
+        STA pw_hi
+        STA $D403
+
+        LDA filt_hi     ; Filter-Cutoff langsam nach oben ziehen
+        CLC
+        ADC #$02
+        STA filt_hi
+        STA $D416
+   ```
+4. **`$D418`-Digidrum-Prinzip (4-Bit-PCM über Timer/NMI):**
+   Wenn ein schneller CIA-Timer (`~4–8 kHz`) ein gepacktes Sample-Byte liest, schiebt er zuerst das obere Nibble viermal nach rechts (`LSR A` × 4) bzw. maskiert das untere (`AND #$0F`), kombiniert es per `ORA filt_mode` mit den oberen Filter-Bits (`$D418` Bits `4..7`, damit die Filter-Auswahl der anderen Stimmen erhalten bleibt!) und schreibt es in `$D418` — erst auf dem vierten und letzten Takt des `STA $D418`-Befehls zuckt der Gleichspannungsversatz im 6581 hörbar durch!
+
+---
+
+## 15. MOS 8364 Paula — Architektur, DIP-48-Schnittstellen & Agnus-Verbund
+
+### Interne Komponenten und Signalfluss
+
+Im Gegensatz zum SID besitzt Paula keinerlei digitale Tongeneratoren oder Hüllkurven-Logik. Ihre Kernaufgabe ist die hochgradig effiziente, vom Prozessor entkoppelte Auslieferung von **vier PCM-Sample-Kanälen per Direct Memory Access (DMA)** [[26]](#quellen) [[37]](#quellen):
+
+```text
+          +-----------------------------------------------------------------------+
+          |                         MOS 8364 PAULA                                |
+          |                                                                       |
+ Chip-RAM |  4x DMA-Kanäle (L-R-R-L):                                             |
+ (via     |  +-------------+   +----------------+   +--------------------------+  |
+  Fat     |  | AUD0..3 DAT |   | 16-Bit Period  |   | 8-Bit Signed x 6-Bit PWM |  |
+  Agnus   |->| 16-Bit Word |-->| Down-Counter   |-->| Volume (0..64) MDAC      |  |
+  DMAL)   |  | Hi/Lo Demux |   | (CCK 3.55 MHz) |   | [14-Bit Math / ADKCON]   |  |
+          |  +-------------+   +----------------+   +------------+-------------+  |
+          |         ^                                            |                |
+          |         | (AM/FM: Ch n -> Ch n+1 via ADKCON)         |                |
+          |         +--------------------------------------------+                |
+          |                                                      |                |
+          |    Kanal 0 + Kanal 3 (Links)  -----------------------+---> Pin 31 AUDA|
+          |    Kanal 1 + Kanal 2 (Rechts) -----------------------+---> Pin 30 AUDB|
+          +------------------------------------------------------+----------------+
+                                                                 |
+                                                                 v
+                     [A500 Board: ~4,42 kHz RC + ~3,09 kHz CIA-A LED-Butterworth]
+```
+
+#### 1. Vier 16-Bit-Wort-Kanäle & L-R-R-L-Stereotrennung
+
+Jeder der vier Audiokanäle (`AUD0` bis `AUD3`) arbeitet nach demselben Muster [[26]](#quellen) [[37]](#quellen):
+* Die Samples liegen im **Chip-RAM** als vorzeichenbehaftete 8-Bit-Zahlen im Zweierkomplement (**`-128` bis `+127`**).
+* Über den gemeinsamen **Agnus-DMA-Bus** holt Paula immer **16-Bit-Wörter (2 Samples auf einmal)** in den internen Datenpuffer `AUDxDAT`: Zuerst geht das höherwertige **High-Byte** (gerade Adresse) an den Wandler, nach Ablauf der Periodenzeit folgt das **Low-Byte** (ungerade Adresse), während Agnus im Hintergrund bereits das nächste Wort nachliefert.
+* Eine klassische Stereo-Mischstufe existiert nicht: **Kanal `0` und `3`** sind physisch auf **`AUDA` (Links, Pin 31)** verdrahtet, **Kanal `1` und `2`** auf **`AUDB` (Rechts, Pin 30)** — auf echten Amiga-Platinen nur durch ein geringes Übersprechen (~3–4 %) leicht miteinander verbunden.
+
+#### 2. Periodenzähler, 6-Bit-PWM-Lautstärke & der 14-Bit-Trick
+
+Jeder Kanal zählt seinen 16-Bit-Periodenwert (`AUDxPER`) mit dem System-Farbtakt **`CCK`** herunter (**`3.546.895 Hz`** bei PAL, `3.579.545 Hz` bei NTSC). Fällt der Zähler auf null, gibt der DAC das nächste Byte aus — per **Zero-Order Hold (ZOH)** bleibt diese Spannung treppenförmig stehen, bis die nächste Periodendauer verstrichen ist. Da Agnus pro horizontaler PAL-Videorasterzeile (`15,625 kHz`) pro Audiokanal genau einen `16-Bit`-Wortzugriff (2 Samples) zulässt, liegt die kleinste sichere Periode im PAL-TV-Modus bei **`123–124`** (maximal **`~28,87 kHz`** Abtastrate; erst ECS/AGA-VGA-Modi verdoppeln die Zeilenfrequenz auf rund `57 kHz`). Auf echter Hardware führt `AUDxPER = 0` zu einer maximalen Pause von `65.536` Takten [[26]](#quellen).
+
+Die Kanallautstärke (`AUDxVOL`, `0` bis `64`) steuert keinen variablen analogen Widerstand, sondern eine **6-Bit-Pulsweitenmodulation (`PWM`)**: Bei Wert `64` ist das 8-Bit-Sample über alle `64` Teilzyklen hinweg zu 100 % durchgeschaltet; bei Wert `32` nur für die Hälfte jedes Fensters. Weil diese `8-Bit`-Sampleamplitude mit einer `6-Bit`-Lautstärke multipliziert wird, entsteht mathematisch ein **14-Bit-Multiplying-DAC**. In den neunziger Jahren nutzten Software-Mixer wie *Symphonie* oder *AHI* genau diesen Aufbau für den legendären **14-Bit-Audio-Trick**: Man paarte zwei Kanäle derselben Stereoseite (`Ch 0` mit Lautstärke `64` für die oberen 8 Bit, `Ch 3` mit Lautstärke `1` für die unteren 6 Bit = `1/64` Pegel) und erhielt so ohne Zusatzhardware echte 14-Bit-CD-ähnliche Dynamik!
+
+#### 3. Vergessene Hardware-Synthese (`ADKCON` `$DFF09E`)
+
+Im Audio/Disk-Steuerregister `ADKCON` schlummert eine fast vergessene Fähigkeit von Paula [[37]](#quellen): Über die Bits `0–7` lässt sich jeder Kanal so schalten, dass seine gelesenen `AUDxDAT`-Wörter gar nicht als Ton ausgegeben werden, sondern direkt **Lautstärke (`USEnVn+1`, AM)** oder **Periode (`USEnPn+1`, FM)** des Nachbarkanals (`0 -> 1 -> 2 -> 3`) in Echtzeit modulieren! Kommerzielle Tracker verzichteten meist darauf, weil dabei ein Audiokanal als Modulator verloren ging — für Spezialeffekte und FM-Experimente ist diese Hardware-Kette jedoch direkt im Silizium verdrahtet.
+
+---
+
+### Schnittstellen, DIP-48-Pinout & Systemverbund
+
+Anders als der SID kann Paula **nicht allein am CPU-Bus existieren**. Sie besitzt weder einen `/CS`-Chip-Select-Pin noch eine eigene `R/W`-Leitung! Stattdessen bildet sie mit **Fat Agnus** (DMA-Controller, Blitter, Copper) und **Denise** (Videodaten) ein eng verzahntes Custom-Chip-Trio im `DIP-48`-Gehäuse [[26]](#quellen):
+
+```text
+                      +------\/------+
+       D8  (Datenbus) |  1        48 |  D9  (Datenbus)
+       D7             |  2        47 |  D10
+       D6             |  3        46 |  D11
+       D5             |  4        45 |  D12
+       D4             |  5        44 |  D13
+       D3             |  6        43 |  D14
+       D2             |  7        42 |  D15
+      VSS  (GND)      |  8        41 |  RXD  (Serial UART In)
+       D1             |  9        40 |  TXD  (Serial UART Out)
+       D0             | 10        39 |  DKWE (Floppy Write Enable)
+     /RES  (Reset)    | 11   MOS  38 |  /DKWD (Floppy Write Data)
+     DMAL  (-> Agnus) | 12  8364  37 |  /DKRD (Floppy Read Data)
+    /IPL0  (IRQ CPU)  | 13  PAULA 36 |  POT1Y (Port 2 Poti Y)
+    /IPL1  (IRQ CPU)  | 14        35 |  POT1X (Port 2 Poti X)
+    /IPL2  (IRQ CPU)  | 15        34 |  VSSANA (Analog-Masse)
+    /INT2  (IRQ In)   | 16        33 |  POT0Y (Port 1 Poti Y)
+    /INT3  (IRQ In)   | 17        32 |  POT0X (Port 1 Poti X)
+    /INT6  (IRQ In)   | 18        31 |  AUDA  (Audio LINKS)
+     RGA8  (Reg-Bus)  | 19        30 |  AUDB  (Audio RECHTS)
+     RGA7             | 20        29 |  CCKQ  (Color Clock Quadrature)
+     RGA6             | 21        28 |  CCK   (3,546895 MHz PAL)
+     RGA5             | 22        27 |  VCC   (+5V Versorgung)
+     RGA4             | 23        26 |  RGA1  (Reg-Bus)
+     RGA3             | 24        25 |  RGA2  (Reg-Bus)
+                      +--------------+
+```
+
+* **`RGA8–RGA1` (Pins 19–26) & `D0–D15`:** Die 68000-CPU oder der Copper legen Zieladressen im Bereich `$DFF000–$DFF1FE` an; **Agnus** decodiert diese Zugriffe und gibt sie über den 8-Bit-Registeradressbus `RGA[8:1]` an Paula und Denise weiter. Wenn Paula als Bus-Empfänger dran ist, liest oder beschreibt sie den 16-Bit-Datenbus `D0–D15`.
+* **`DMAL` (Pin 12) & `CCK`/`CCKQ` (Pins 28–29):** Sobald einer der vier Audiokanäle sein aktuelles 16-Bit-Wort abgespielt hat (oder das Diskettenlaufwerk Daten braucht), meldet Paula dies über ein zeitgemultiplextes serielles Signal auf **`DMAL`** direkt an **Fat Agnus**. Agnus reserviert daraufhin die nächsten Chip-RAM-Slots am Bus, liest die Sample-Wörter und schiebt sie über `D0–D15` unter `RGA`-Adresse `AUDxDAT` zurück in Paulas Puffer!
+* **Interrupt-Zentrale & Nebenjobs:** Paula bündelt sämtliche System-Interrupts (`INT2/3/6`, eigene Audio-Block-Ende-IRQs Level 4) und legt das 3-Bit-Prioritätssignal **`IPL0*–IPL2*`** (Pins `13–15`) an den Motorola `68000`. Außerdem steuert sie im selben Silizium die komplette **Floppy-Disk-Logik (`DKRD/DKWD/DKWE`)**, die serielle Schnittstelle (**UART `TXD/RXD`**) und vier analoge Potentiometer-Eingänge (`POT0X/Y, POT1X/Y`).
+* **Externe Filterstufe (`AUDA`/`AUDB` & `CIA-A` `$BFE001`):** Hinter `AUDA` (Links, Pin 31) und `AUDB` (Rechts, Pin 30) liegt auf dem A500-Mainboard ein fest verdrahteter **`6-dB/Okt`-RC-Tiefpass (~`4,421 kHz`)**, gefolgt von einem schaltbaren **`12-dB/Okt`-Butterworth-Tiefpass (~`3,09 kHz`)**. Gesteuert wird letzterer über Bit 1 von `CIA-A` Port A (**`$BFE001`**, `/LED`, aktiv-low: `0` = Power-LED hell / Filter **AN**, `1` = Power-LED gedimmt / Filter **AUS**) [[27]](#quellen).
+
+---
+
+### Registerkarte (`$DFF096–$DFF0DF` & Bit-15 `SET/CLR`)
+
+Alle Steuerregister im Amiga-Chipsatz nutzen den genialen **Bit-15-`SET/CLR`-Mechanismus** [[26]](#quellen) [[37]](#quellen):
+* Schreibt man ein 16-Bit-Wort mit **Bit 15 = `1`** (`$8000 | mask`), werden **ausschließlich** jene Bits auf `1` gesetzt, die in `mask` gesetzt sind — alle anderen Bits bleiben unberührt!
+* Schreibt man mit **Bit 15 = `0`** (`mask`), werden **ausschließlich** jene Bits auf `0` gelöscht, die in `mask` auf `1` stehen.
+Damit vermeidet man jede *Read-Modify-Write*-Wettlaufsituation zwischen Hauptprogramm und Interrupts!
+
+| Adresse (Write) | Kürzel | Bits / Aufbau | Funktion |
+|---|---|---|---|
+| **`$DFF096`** | `DMACON` | **15:** `SET/CLR` · **9:** `DMAEN` (Master) · **3–0:** `AUD3EN..AUD0EN` | Aktiviert/Deaktiviert Master-DMA und Audio-DMA-Kanäle `0–3` (Read: `$DFF002`) |
+| **`$DFF09A`** | `INTENA` | **15:** `SET/CLR` · **14:** `INTEN` · **10–7:** `AUD3..AUD0` | Erlaubt/Sperrt Interrupts; Bits `7–10` = Audio-Kanal-Block-Ende (Read: `$DFF01C`) |
+| **`$DFF09C`** | `INTREQ` | **15:** `SET/CLR` · **10–7:** `AUD3..AUD0` (Level 4 IRQ) | Interrupt-Anfrage/Quittung; Audio-IRQ feuert bei DMA-Start / Nachladen (Read: `$DFF01E`) |
+| **`$DFF09E`** | `ADKCON` | **15:** `SET/CLR` · **7–4:** `USE3P–0P` (FM) · **3–0:** `USE3V–0V` (AM) | Audio-Modulation (`Ch n -> n+1`), Disk-Precomp & UART-Break (Read: `$DFF010`) |
+| **`$DFF0A0`** (`+0x10` je Ch) | `AUDxLCH` | Bits `2–0` (OCS 18-Bit) / `4–0` (ECS/AGA 20/21-Bit) | High-Word der Chip-RAM-Startadresse (`x = 0..3`: `$A0, $B0, $C0, $D0`) |
+| **`$DFF0A2`** (`+0x10` je Ch) | `AUDxLCL` | Bits `15–1` (Bit `0` ignoriert -> **gerade Wortadresse!**) | Low-Word der Chip-RAM-Startadresse |
+| **`$DFF0A4`** (`+0x10` je Ch) | `AUDxLEN` | 16-Bit Anzahl **Wörter** (`Bytes / 2`; `0` = `65.536` Words) | Länge des Sample-Puffers in 16-Bit-Wörtern |
+| **`$DFF0A6`** (`+0x10` je Ch) | `AUDxPER` | 16-Bit Periodenzähler (PAL: `3.546.895 / Hz`, min. `~123`) | Dauer pro einzelnem 8-Bit-Sample in `CCK`-Takten |
+| **`$DFF0A8`** (`+0x10` je Ch) | `AUDxVOL` | Bits `6–0`: Wert **`0` bis `64`** (`$40` = 100 %) | 6-Bit-PWM-Kanallautstärke |
+| **`$DFF0AA`** (`+0x10` je Ch) | `AUDxDAT` | 16-Bit Audio-Datenwort (2 × 8-Bit Signed Samples) | DMA-Wortpuffer; im CPU-Polling-Modus auch direkt beschreibbar |
+| **`$BFE001`** *(CIA-A)* | `CIAA PRA` | Bit 1 (`/LED`, aktiv-low: `0` = hell / Filter AN) | Schaltet Power-LED & das `3,09-kHz`-Butterworth-Filter um |
+
+---
+
+## 16. Paula-Programmierung in der Praxis (68000-Assembler)
+
+Auf dem Amiga verschiebt sich die Perspektive vom Register-Steuern einer Stimme zum **Speicher-Management für DMA**. Wer diese vier Regeln verletzt, erntet Stille, Knackser oder Guru-Meditationen.
+
+### Schritt 1: Das Gesetz des Chip-RAMs & die Wort-Längenfalle
+
+1. **Chip-RAM-Pflicht:** Paula (über Fat Agnus) sieht *ausschließlich* das **Chip-RAM** (die ersten `512 KB` bis `2 MB`). Liegen Samples versehentlich im *Fast-RAM*, liest Agnus fremde Speicherinhalte oder Stille. Im Assembler erzwingt man das über `SECTION audio,DATA_C`.
+2. **Gerade Adressen & Wort-Längen:** `AUDxLC` ignoriert Bit 0 (muss gerade sein), und **`AUDxLEN` zählt 16-Bit-Wörter — nicht Bytes!** Ein `32`-Byte-Sample bekommt also `LEN = 16`.
+3. **Vorzeichenbehaftete Samples (`-128..+127`):** Ein Amiga-Sample schwingt um `0` (`dc.b 0, 49, 90, ... -49`), nicht um `128`.
+4. **Abtastrate berechnen (PAL):**
+   $$\text{AUDxPER} = \operatorname{round}\!\left(\frac{3.546.895}{\text{Sample-Rate (Hz)}}\right)$$
+   Für eine `32`-Byte-Sinusschwingung, die bei `440 Hz` erklingen soll, brauchen wir `32 × 440 = 14.080 Samples/s` — das ergibt `AUDxPER = round(3546895 / 14080) = 252` (`439,8 Hz`).
+
+### Schritt 2: Eine Wellenform oder einen Sample-Loop abspielen
+
+Im Amiga-Assembler lädt man die Basisadresse `$DFF000` traditionell in Adressregister `a6`, um alle Custom-Register mit schnellen 16-Bit-Offsets (`$A0(a6)` usw.) zu beschreiben:
+
+```asm
+; === SCHRITT 2: Endlos-Wellenform auf Kanal 0 (Links) starten ===
+        lea     $dff000,a6          ; Custom-Chip-Basisadresse
+
+        move.w  #$0001,$96(a6)      ; DMACON: Audio-Kanal 0 DMA AUS (Bit 15 = 0)
+        bsr.s   wait_dma_lines      ; Sicherheits-Wartezeit (~7 Rasterzeilen)
+
+        move.l  #sine_wave,$a0(a6)  ; AUD0LC  ($DFF0A0): 32-Bit Chip-RAM-Zeiger
+        move.w  #16,$a4(a6)         ; AUD0LEN ($DFF0A4): 32 Bytes = 16 Words!
+        move.w  #252,$a6(a6)        ; AUD0PER ($DFF0A6): ~14.075 Hz / ~440 Hz Ton
+        move.w  #64,$a8(a6)         ; AUD0VOL ($DFF0A8): Maximale Lautstärke (64)
+
+        move.w  #$8201,$96(a6)      ; DMACON: Bit 15 SET + Bit 9 DMAEN + Bit 0 AUD0EN
+        rts
+
+        SECTION audio,DATA_C        ; Zwingend Chip-RAM!
+        EVEN                        ; Auf gerade Wortadresse ausrichten
+sine_wave:                          ; 32 Bytes 8-Bit Signed Sinus
+        dc.b    0,25,49,71,90,106,118,125,127,125,118,106,90,71,49,25
+        dc.b    0,-25,-49,-71,-90,-106,-118,-125,-127,-125,-118,-106,-90,-71,-49,-25
+```
+
+### Schritt 3: Die goldenen DMA-Timing-Fallen & der One-Shot-Silent-Loop-Trick
+
+Warum braucht `start_loop` oben die Warteschleife `wait_dma_lines`? Weil Agnus/Paula **Registeränderungen nicht sofort in derselben Mikrosekunde übernehmen**:
+
+1. **Abschalt- und Reload-Verzögerung (~2 Sample-Perioden / ~7 PAL-Rasterzeilen):** Wenn ein Kanal zuvor lief, reagiert Paula auf `DMACON`-Off erst beim nächsten fälligen Perioden-Ende bzw. Raster-Slot. Überschreibt man `AUDxLC` zu früh und reaktiviert sofort DMA, liest Paula noch alte Pointer oder verschluckt das erste Wort. Eine kurze Wartezeit über das vertikale Rasterposition-Register `VHPOSR` (`$DFF006` High-Byte) von rund `7–8` Rasterzeilen (eine PAL-Zeile dauert `227` Paula-Takte ≈ `64 µs`) lässt der DMA-Maschine sicher Zeit zum Einrasten.
+2. **Der berühmte One-Shot-Silent-Loop-Trick (Trommelschlag ohne Interrupt!):**
+   Da Paula nach Ablauf von `AUDxLEN` **immer** automatisch von `AUDxLC`/`AUDxLEN` neu lädt und endlos weiterläuft, würde ein einzelner Trommelschlag sich endlos wiederholen. Die elegante Hardware-Lösung nutzt die **Latch-Semantik** von `AUDxLC` / `AUDxLEN` aus: Sobald Agnus den Start des Samples in die internen Arbeitszähler geladen hat, schreibt die CPU sofort ein **`1`-Word-Nullsample (`silent_word`)** in `AUD0LC`/`AUD0LEN`. Wenn die Trommel am Ende angekommen ist (`curLen == 0`), springt Agnus automatisch auf die endlose Stille!
+
+```asm
+; === SCHRITT 3: One-Shot-Drum auf Kanal 0 + Raster-Wait ===
+play_oneshot_drum:
+        lea     $dff000,a6
+        move.w  #$0001,$96(a6)      ; Kanal-0-DMA stoppen
+        bsr.s   wait_dma_lines      ; Warten bis alter DMA-Slot sicher ruht
+
+        move.l  #kick_sample,$a0(a6); AUD0LC  = Drum-Sample im Chip-RAM
+        move.w  #1024,$a4(a6)       ; AUD0LEN = 2048 Bytes = 1024 Words
+        move.w  #300,$a6(a6)        ; AUD0PER = 300 (~11,8 kHz)
+        move.w  #64,$a8(a6)         ; AUD0VOL = 64
+
+        move.w  #$8201,$96(a6)      ; Kanal-0-DMA einschalten!
+        bsr.s   wait_dma_lines      ; Warten bis Agnus LC/LEN gelatcht & Word 0 geholt hat
+
+        move.l  #silent_word,$a0(a6); Latch für das ENDE vorbereiten:
+        move.w  #1,$a4(a6)          ; Danach 1 Wort Stille ($0000) endlos loopen!
+        rts
+
+; Wartet 7 PAL-Rasterzeilen (~448 us) über $DFF006 (VHPOSR High-Byte)
+wait_dma_lines:
+        moveq   #6,d0               ; 7 Zeilenwechsel abwarten
+.wait_line:
+        move.b  6(a6),d1            ; Aktuelle vertikale Zeilennummer (VHPOSR)
+.same_line:
+        cmp.b   6(a6),d1
+        beq.s   .same_line          ; Warten bis nächste Rasterzeile beginnt
+        dbf     d0,.wait_line
+        rts
+
+        SECTION audio,DATA_C
+        EVEN
+silent_word:
+        dc.w    0                   ; 2 Null-Bytes für lautlosen Loop-Anker
+```
+
+### Schritt 4: Das A500-LED-Filter umschalten (`CIA-A $BFE001`)
+
+Schließlich besitzt jeder Amiga-Programmierer den berüchtigten „Höhen-Schalter“ direkt an der Gehäusefront:
+
+```asm
+; === SCHRITT 4: A500 3,09-kHz-LED-Filter steuern (ProTracker E00 / E01) ===
+        bset    #1,$bfe001          ; LED GEDIMMT -> 3,09-kHz-Filter AUS (E01: kristallklar!)
+        bclr    #1,$bfe001          ; LED HELL    -> 3,09-kHz-Filter AN  (E00: warm/weich)
+```
+
+---
+
+## 17. Yamaha YM2149F — Architektur, DIP-40-Schnittstellen & die Atari-ST-Peripherie
+
+### Interne Komponenten und Signalfluss
+
+Auf dem Papier wirkt der Yamaha YM2149F SSG (*Software-Controlled Sound Generator*) wesentlich schlichter als SID oder Paula: kein analoges Filter, kein DMA-Samplebus. Seine Stärke liegt in einer glasklaren, vollständig digitalen Taktkette — plus zwei unerwarteten Eigenheiten, die im Atari ST alles verändern [[29]](#quellen) [[38]](#quellen):
+
+```text
+          +-----------------------------------------------------------------------+
+          |                    YAMAHA YM2149F SSG (2,0 MHz)                       |
+          |                                                                       |
+ Pin 22   |  +------------+     +----------------------------------------------+  |
+ CLOCK -->|->| :1 / :2    |---->| 3x 12-Bit Rechteck-Tongeneratoren (R0..R5)   |  |
+ (2 MHz)  |  | (Pin26/SEL)|--+  +-----------------------+----------------------+  |
+          |  +------------+  |                          |                         |
+          |                  |  +-----------------------v----------------------+  |
+          |                  +->| 17-Bit Rausch-LFSR (R6) -> Aktiv-Low-Mischer |  |
+          |                  |  | gate = (tDis | tone) & (nDis | noise) [R7]   |  |
+          |                  |  +-----------------------+----------------------+  |
+          |                  |                          |                         |
+          |                  |  +-------------------+   v                         |
+          |                  +->| 5-Bit Hardware-   |-->+---> 3x 5-Bit Log-DAC    |
+          |                     | Hüllkurve (HEG)   |         (~1,5 dB/Stufe)     |
+          |                     | 32 Stufen R11-R13 |            |    |    |      |
+          |                     +-------------------+            v    v    v      |
+          |                                                    Pin4 Pin3 Pin38    |
+          |  [IOA0..7 (R14) & IOB0..7 (R15) -> Floppy/RS232/Centronics]  A   B   C |
+          +--------------------------------------------------------------+----+---+
+                                                                         |    |   |
+                 Atari-ST-Platine: 3x 1 kOhm Summierung (R43-R45) -------+----+---+
+                                   -> 15,9 kHz LP + 25 Hz HP -> Mono-Ausgang
+```
+
+#### 1. Drei Rechteck-Tongeneratoren (`R0–R5`) & 17-Bit-Rausch-LFSR (`R6`)
+
+* **12-Bit-Tongeneratoren (`A, B, C`):** Jeder Kanal besitzt einen 12-Bit-Periodenteiler (`1` bis `4095`; `0` wird wie `1` behandelt). Ein interner Vorteiler zählt bei jedem zweiten Halbtakt `8 × TP` Mastertakte herunter und kippt den Ausgang — ein voller Rechteckzyklus dauert somit **`16 × TP`** Zyklen (bei einem `2,0-MHz`-Eingangstakt im Atari ST ergibt sich $f_{\text{Ton}} = \frac{2.000.000}{16 \cdot \max(\text{TP}, 1)}$, also rund `30,5 Hz` bis `125 kHz`). Anders als bipolare `±1`-Synthesizer erzeugt der YM2149F **unipolare Rechteckwellen** zwischen `0` und der positiven DAC-Stufe!
+* **17-Bit-Rausch-LFSR (`R6`):** Alle drei Stimmen teilen sich einen einzigen Pseudozufallsgenerator mit 5-Bit-Periode (`1..31`, alle `16 × Period_N` Takte). Bei jedem Schritt schiebt sich das 17-Bit-Register mit Rückkopplung `Bit 0 XOR Bit 3 -> Bit 16` weiter.
+
+#### 2. Der Aktiv-Low-Mischer (`R7`) & die Geburtsstunde der Digidrums
+
+Register `R7` birgt für Einsteiger eine klassische Stolperfalle: Die sechs Mischer-Bits (`0–2` für Ton A/B/C, `3–5` für Rauschen A/B/C) sind **aktiv-low** (`0 = AN`, `1 = AUS`). In boolescher Logik gilt pro Stimme:
+
+$$\text{gate} = (\text{toneDisable} \lor \text{toneOut}) \land (\text{noiseDisable} \lor \text{noiseOut})$$
+
+Aus genau dieser Formel folgt eine verblüffende Konsequenz: Schaltet man in `R7` für einen Kanal **sowohl Ton als auch Rauschen auf `1` (AUS)**, bleibt $\text{gate}$ dauerhaft auf **`1` (HIGH)** geklemmt! Statt zu verstummen, legt der Kanal die jeweils in `R8–R10` eingestellte Lautstärkestufe direkt als **konstante Gleichspannung** an den Ausgang. Genau diesen Zustand nutzen Atari-ST-Programmierer bei **Digidrums**: Sie deaktivieren Ton und Rauschen des Kanals und feuern über MFP-Timer tausende Male pro Sekunde 4-Bit-PCM-Werte ins Lautstärkeregister!
+
+#### 3. 32-Stufen-Hardware-Hüllkurve (`R11–R13`) & 5-Bit-Log-DACs
+
+Hier steckt Yamahas größtes stilles Upgrade gegenüber dem älteren GI AY-3-8910 [[29]](#quellen):
+* Ein gemeinsamer **16-Bit-Periodenzähler (`R11/R12`)** taktet die **Hardware-Hüllkurve (`HEG`)** mit **`8 × EP`** Takten je Schritt (`256 × EP` für eine komplette `32`-Stufen-Rampe) — mit **32 feinen Stufen (`5 Bit`)** bei doppelter Schrittfrequenz statt der groben 16 Stufen beim GI-Chip!
+* **Register `R13` (untere 4 Bits `0..15`)** wählt **10 eindeutige Hüllkurvenformen**:
+
+| `R13` | Symbol | Hüllkurvenverlauf (32 Stufen pro Rampe) |
+|---:|:---:|---|
+| `0–3`, `9` | `\___` | Einmal fallend (`31 → 0`), dann dauerhaft auf `0` |
+| `4–7`, `15` | `/___` | Einmal steigend (`0 → 31`), dann schlagartig auf `0` |
+| `8` | `\\\\` | Endlos wiederholter fallender Sägezahn |
+| `10` | `\/\/` | Endloses Dreieck (fallend, steigend, fallend …) |
+| `11` | `\‾‾‾` | Einmal fallend (`31 → 0`), dann Sprung auf Maximum `31` |
+| `12` | `////` | Endlos wiederholter steigender Sägezahn |
+| `13` | `/‾‾‾` | Einmal steigend (`0 → 31`), dann dauerhaft auf `31` |
+| `14` | `/\/\` | Endloses Dreieck (steigend, fallend, steigend …) |
+
+* **Drei 5-Bit-Logarithmus-DACs:** Steuert ein Kanal feste Lautstärke (`R8–R10` Bit 4 = `0`), werden seine 4 Bits `0..15` auf jede zweite Stufe der 5-Bit-Kurve abgebildet (`0` ist stumm; sonst `2 × V4 + 1` in `YM2149Core`). Erst wenn Bit 4 (`$10`) gesetzt ist, fahren die Stufen mit voller **32-Stufen-Auflösung** durch die logarithmische Kennlinie (rund `-1,5 dB` pro 5-Bit-Stufe bzw. `-3 dB` pro 4-Bit-Stufe).
+
+---
+
+### Schnittstellen, DIP-40-Pinout & die Atari-ST-Peripherie
+
+Im 40-poligen DIP-Gehäuse zeigt der YM2149F seine Wurzeln aus General Instruments CP1610-Prozessorwelt — kombiniert mit zwei im Atari ST hochkritischen I/O-Ports [[38]](#quellen) [[39]](#quellen):
+
+```text
+                      +------\/------+
+       VSS  (GND)     |  1        40 |  VCC  (+5V Versorgung)
+       N.C.           |  2        39 |  TEST1 (nicht beschalten)
+  ANALOG B  (Kanal B) |  3        38 |  ANALOG C (Kanal C)
+  ANALOG A  (Kanal A) |  4        37 |  DA0  (Multiplexed Bus)
+       N.C.           |  5        36 |  DA1
+      IOB7  (Centr.7) |  6        35 |  DA2
+      IOB6  (Centr.6) |  7        34 |  DA3
+      IOB5  (Centr.5) |  8        33 |  DA4
+      IOB4  (Centr.4) |  9   YM   32 |  DA5
+      IOB3  (Centr.3) | 10  2149F 31 |  DA6
+      IOB2  (Centr.2) | 11   SSG  30 |  DA7
+      IOB1  (Centr.1) | 12        29 |  BC1  (Bus Control 1)
+      IOB0  (Centr.0) | 13        28 |  BC2  (Bus Control 2 = +5V)
+      IOA7  (Reserv.) | 14        27 |  BDIR (Bus Direction)
+      IOA6  (GPO/Mon) | 15        26 |  /SEL (Clock :1 / :2)
+      IOA5  (/STROBE) | 16        25 |  A8   (Chip-Select Hi)
+      IOA4  (RS232DTR)| 17        24 |  /A9  (Chip-Select Lo)
+      IOA3  (RS232RTS)| 18        23 |  /RESET
+      IOA2  (Floppy1) | 19        22 |  CLOCK (2,0 MHz im ST)
+      IOA1  (Floppy0) | 20        21 |  IOA0  (Floppy Side 0/1)
+                      +--------------+
+```
+
+* **Das 3-Leitungs-Busprotokoll (`DA0–7`, `BDIR`, `BC1`, `BC2`):** Weil Daten und Registeradressen über dieselben acht Pins `DA0–DA7` laufen, steuert der Atari ST über die Logik `BDIR`, `BC1` und `BC2` (im ST fest auf `+5V` gelegt) vier Buszustände [[38]](#quellen):
+
+| `BDIR` | `BC2` | `BC1` | Modus | Funktion |
+|:---:|:---:|:---:|---|---|
+| `0` | `1` | `0` | **Inactive** | Bus hochohmig (Ruhezustand) |
+| `0` | `1` | `1` | **Read from PSG** | Liest Daten aus aktuell gewähltem Register auf `DA0–DA7` |
+| `1` | `1` | `0` | **Write to PSG** | Schreibt `DA0–DA7` in aktuell gewähltes Register |
+| `1` | `1` | `1` | **Latch Address** | Übernimmt `DA0–DA7` (`0..15`) als neue Register-Adresse |
+
+* **Taktung (`CLOCK` Pin 22 & `/SEL` Pin 26) & Analog-Summierung:** Im Atari ST liegt an Pin `22` ein **`2,0-MHz`**-Takt, während `/SEL` (Pin `26`) auf High (`+5V`) liegt (bei Low-Pegel halbiert `/SEL` den Eingangstakt intern auf 1 MHz für 4-MHz-Boards). Die drei getrennten Analog-Ausgänge (`ANALOG A` Pin 4, `ANALOG B` Pin 3, `ANALOG C` Pin 38) werden auf der ST-Platine über drei **`1-kΩ`-Widerstände (`R43–R45`)** passiv zu einem Mono-Signal summiert und tiefpassgefiltert.
+* **Die versteckte Atari-ST-Schnittstelle (`IOA0–7` / `IOB0–7`) — Die Floppy-Falle!**
+  Während **Port B (`R15`, `IOB0–7`)** die acht parallelen Centronics-Druckerdatenleitungen (`D0–D7`) treibt, hängen an **Port A (`R14`, `IOA0–7`)** lebenswichtige Systemsignale [[39]](#quellen):
+
+  | Bit in `R14` | Signal | Aufgabe im Atari ST |
+  |:---:|---|---|
+  | `0` | `SIDE0` | Diskettenseite (`0` = Seite 0, `1` = Seite 1) |
+  | `1` | `DRV0` | Floppy-Laufwerk A aktivieren (`aktiv-low`) |
+  | `2` | `DRV1` | Floppy-Laufwerk B aktivieren (`aktiv-low`) |
+  | `3` | `RTS` | Serielle RS-232-Flusskontrolle (`Request To Send`) |
+  | `4` | `DTR` | Serielle RS-232-Bereitschaft (`Data Terminal Ready`) |
+  | `5` | `/STROBE` | Centronics-Drucker-Strobe-Impuls |
+  | `6` | `GPO` | Freier Ausgang / Monitor-Steuerleitung |
+  | `7` | *(Reserviert)* | Systemintern (z. B. DSP-/Erweiterungsleitung je nach Modell) |
+
+  **Warum das lebenswichtig ist:** Damit Port A und Port B auf den Bus schreiben können, müssen **Bits `6` und `7` im Mixer-Register `R7` auf `1` (Output!) stehen**. Überschreibt ein Musiktreiber `R7` blind mit `move.b #$3E,d0` (Bits `6–7` = `0` = Input!), fallen die Ausgangstreiber ab — sofort bricht der Floppy-Zugriff ab oder die Laufwerks-LEDs spielen verrückt!
+* **Der unverzichtbare Partner: MFP MC68901 (`$FFFA00`):** Der Multifunktionsbaustein des Atari ST besitzt vier mit `2.457.600 Hz` gespeiste Timer (`A, B, C, D`) samt sieben Vorteiler-Stufen (`/4, /10, /16, /50, /64, /100, /200`). Darüber laufen nicht nur schnelle `200-Hz`-Musiktreiber (*Future Wars*), sondern auch **Digidrums**, **SID-Voice**, **Sinus-SID** und **Sync-Buzzer**.
+
+---
+
+### Registerkarte (`R0–R15`, `$FFFF8800/$FFFF8802` & YM5/YM6)
+
+Im Speicher des Atari ST liegt der YM2149F auf geraden Byte-Adressen (`D8–D15`):
+* **`$FFFF8800`** (`R/W`): **Register-Auswahl** beim Schreiben (`0..15`), bzw. **Register-Auslesen** beim Lesen.
+* **`$FFFF8802`** (`W`): **Daten-Schreiben** in das zuvor gewählte Register (gespiegelt alle 4 Bytes auf `$FFFF8804/$FFFF8806` usw.; saubere 32-Bit-Adressen `$FFFF88xx` vermeiden Bus-Errors auf 68030-Atari-TT/Falcon!).
+
+| Reg | Kürzel | Bits | Funktion |
+|:---:|---|---|---|
+| `R0 / R1` | `TONE A LO/HI` | `R0[7:0]`, `R1[3:0]` | 12-Bit-Tonperiode Kanal A *(YM5/YM6: `R1[7:4]` = Effekt-Slot 0 Typ & Stimme)* |
+| `R2 / R3` | `TONE B LO/HI` | `R2[7:0]`, `R3[3:0]` | 12-Bit-Tonperiode Kanal B *(YM5/YM6: `R3[7:4]` = Effekt-Slot 1 Typ & Stimme)* |
+| `R4 / R5` | `TONE C LO/HI` | `R4[7:0]`, `R5[3:0]` | 12-Bit-Tonperiode Kanal C |
+| `R6` | `NOISE PER` | `Bits 4..0` (`1..31`) | 5-Bit-Rauschperiode *(YM5/YM6: `R6[7:5]` = MFP-Vorteiler Slot 0)* |
+| `R7` | `MIXER` | `7:IOB` `6:IOA` `5..3:NC..NA` `2..0:TC..TA` | **Bits 0–5 aktiv-low (`0=AN`)!** · **Bits 6–7 immer `1` (Output!) halten** |
+| `R8` | `VOL A` | `Bit 4: HEG`, `Bits 3..0: Pegel` | Kanal-A-Pegel (`0–15` oder `16`=HEG) *(YM5/YM6: `R8[7:5]` = Vorteiler Slot 1)* |
+| `R9 / R10` | `VOL B / C` | `Bit 4: HEG`, `Bits 3..0: Pegel` | Kanal-B/C-Pegel (`0–15` oder `16`=HEG) |
+| `R11 / R12` | `ENV LO/HI` | 16-Bit `EP` | 16-Bit-Periode der 5-Bit-Hardware-Hüllkurve (`256 × EP` Takte/Rampe) |
+| `R13` | `ENV SHAPE` | `Bits 3..0` | Kurvenform `0..15` **& sofortiger Reset!** *(YM-Container: `$FF` = nicht schreiben)* |
+| `R14` | `IO PORT A` | `Bits 0..7` | Floppy-Steuerung, RS-232, Strobe *(YM5/YM6: Timer-Count Slot 0)* |
+| `R15` | `IO PORT B` | `Bits 0..7` | Centronics-Daten `D0–D7` *(YM5/YM6: Timer-Count Slot 1)* |
+
+---
+
+## 18. YM2149-Programmierung in der Praxis (68000-Assembler & MFP-Tricks)
+
+### Schritt 1: Supervisor-Modus & der legendäre `movep`-Trick
+
+Auf dem Atari ST liegen alle Hardware-Register im geschützten Bereich — ohne Supervisor-Modus löst jeder Zugriff auf `$FFFF8800` sofort zwei oder drei Bomben (*Bus Error*) aus. Danach folgt das legendäre ST-Idiom **`movep`** (*Move Peripheral Data*): Weil die Select- (`$FFFF8800`) und Data-Adresse (`$FFFF8802`) genau `2` Bytes auseinanderliegen und der Bus alle `4` Bytes spiegelt, überträgt **`movep.w`** ein komplettes `(Reg, Wert)`-Paar — und **`movep.l`** sogar **zwei komplette Register auf einen Schlag**!
+
+```asm
+; === SCHRITT 1: Supervisor-Modus betreten & Register schnell beschreiben ===
+        clr.l   -(sp)               ; GEMDOS Super(0): Supervisor-Modus anfordern
+        move.w  #$20,-(sp)
+        trap    #1
+        addq.l  #6,sp
+        move.l  d0,old_ssp          ; Alten User-Stack sichern
+
+        lea     $ffff8800.w,a0      ; YM2149-Basis (32-Bit-sicher für ST/STE/TT)
+        move.l  #$001c0101,d0       ; R0 = $1C, R1 = $01 -> TP = $011C (284 = 440,1 Hz A-4!)
+        movep.l d0,(a0)             ; Schreibt R0->$FF8800/02 UND R1->$FF8804/06 in 1 Befehl!
+```
+
+### Schritt 2: Die goldene Regel für Register 7 (`MIXER`) & erster Ton
+
+Bevor wir Kanal A auf den Ausgang schalten, retten wir zwingend die oberen beiden I/O-Bits (`6` und `7`) von `R7`, damit Floppy- und Drucker-Steuerung intakt bleiben:
+
+```asm
+; === SCHRITT 2: R7-Floppy-Bits schützen & ersten A-4-Ton ausgeben ===
+        lea     $ffff8800.w,a0
+        move.b  #7,(a0)             ; Register R7 auswählen
+        move.b  (a0),d0             ; Aktuellen R7-Wert auslesen
+        andi.b  #$c0,d0             ; NUR Bits 6 & 7 (Port A/B Out!) behalten
+        ori.b   #$3e,d0             ; %00_111_110 -> Noise A/B/C AUS, Ton B/C AUS, Ton A AN!
+        move.b  #$07,(a0)
+        move.b  d0,2(a0)            ; Sicher in R7 ($FFFF8802) schreiben
+
+        move.w  #$080f,d0           ; R8 = $0F -> Kanal A maximale feste Lautstärke (15)
+        movep.w d0,(a0)             ; Select R8 + Write $0F in einem Rutsch!
+```
+
+### Schritt 3: Hardware-Hüllkurven ohne die `R13`-Falle
+
+Soll statt konstanter Lautstärke die 32-stufige Hardware-Hüllkurve übernehmen, setzt man Bit 4 von `R8` (`$10`) und lädt die 16-Bit-Periode in `R11/R12`. Dabei gilt eine eiserne Regel: **Schreibe `R13` ausschließlich dann, wenn die Hüllkurve wirklich neu gestartet werden soll!** Jeder Schreibzugriff auf `R13` setzt den internen `32`-Schritt-Zähler hart an den Anfang zurück — würde ein 50-Hz-Treiber `R13` in jedem Frame erneut beschreiben, bliebe die Hüllkurve in einer endlosen Neustart-Schleife hängen und würde nie ausklingen. Genau deshalb speichern `.ym`-Container im Frame den Sonderwert `$FF` als Signal: *„`R13` in diesem Tick nicht anfassen!“*
+
+### Schritt 4: Prinzipskizze eines MFP-Timer-A-Interrupts (`$134`) für Digidrums & Sync-Buzzer
+
+Um auf dem Atari ST echte 4-Bit-**Digidrums** (~`8 kHz`) oder einen knarzenden **Sync-Buzzer** abzuspielen, übernimmt **MFP Timer A** (Vektor **`$134`**, Vorteiler `/4` auf `2.457.600 Hz`, Zähler `77` ≈ `7.979 Hz`):
+
+```asm
+; === SCHRITT 4: MFP Timer A ($134) für Digidrum / Sync-Buzzer einrichten ===
+setup_timer_a:
+        move.w  #$2700,sr           ; Alle CPU-Interrupts sperren
+        clr.b   $fffffa19.w         ; TACR: Timer A zunächst anhalten
+        move.l  #timer_a_isr,$134.w ; Interrupt-Vektor für MFP Timer A ($134) setzen
+        bset    #5,$fffffa07.w      ; IERA Bit 5: Timer A aktivieren
+        bset    #5,$fffffa13.w      ; IMRA Bit 5: Timer A demaskieren
+        move.b  #77,$fffffa1f.w     ; TADR: 2.457.600 / (4 * 77) = ~7.979 Hz
+        move.b  #1,$fffffa19.w      ; TACR: Delay-Mode, Vorteiler /4 -> START!
+        move.w  #$2300,sr           ; Interrupts wieder freigeben
+        rts
+
+; Schnelle Timer-A-Interrupt-Routine (Variante A: Digidrum auf Kanal A)
+; Vorab muss in R7 Ton A & Noise A AUS sein (Bit 0=1, Bit 3=1 -> Gate dauerhaft HIGH!)
+timer_a_isr:
+        movem.l d0/a0-a1,-(sp)
+        movea.l digi_ptr(pc),a0     ; Aktuelle Sample-Position (0..15 vorab über Log-DAC-LUT)
+        move.b  (a0)+,d0            ; 4-Bit-Lautstärkewert (0..15) holen
+        move.l  a0,digi_ptr
+        lea     $ffff8800.w,a1
+        move.b  #8,(a1)             ; R8 (Vol A) wählen -> direkte DC-Modulation im Log-DAC!
+        move.b  d0,2(a1)            ; (Variante Sync-Buzzer: stattdessen #13 & Shape -> R13!)
+        subq.l  #1,digi_len
+        bne.s   .done
+        clr.b   $fffffa19.w         ; Sample zu Ende -> Timer A stoppen
+.done:  bclr    #5,$fffffa0f.w      ; ISRA Bit 5: Software-EOI im MFP quittieren
+        movem.l (sp)+,d0/a0-a1
+        rte
+```
+
+Ein entscheidendes Detail aus der Praxis: Da der YM2149-DAC logarithmisch gestuft ist, klingt ein lineares 4-Bit-PCM-Sample ohne Korrektur stark verzerrt. Darum rechnet der Treiber (oder Konverter) die linearen `8`-Bit-Samples vorab über eine nichtlineare **Log-DAC-Lookup-Tabelle** auf die `0..15`-Stufen von `R8–R10` um — genau so klingen *Wings of Death*, *Turrican II* und *Punish Your Machine* auf dem Atari ST druckvoll und präzise.
 
 ---
 
 # Vierter Teil: Sterbendes Silizium und die lange Jagd nach der Emulation
 
-## 13. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
+## 19. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
 
 Während die Musik des Commodore 64 zeitlos blieb, erwies sich das physische Silizium aus den achtziger Jahren als verwundbar. In Werkstätten und Foren der Retro-Szene — treffend zusammengefasst unter dem Schlagwort *„When the SID hits the fan“* — gehört der Ausfall des Soundchips zu den häufigsten Todesursachen alter C64-Platinen. [[20]](#quellen) [[21]](#quellen)
 
@@ -252,7 +1015,7 @@ Aus dieser Not entstand ab Ende der neunziger Jahre eine faszinierende Parallelw
 * **Präzision in Logikgattern und ARM-Kernen (*FPGASID*, *ARMSID*, *BackSID*, *UltiSID*):** In den folgenden Jahren erreichte die Hardware-Nachbildung ein völlig neues Niveau. Projekte wie der **FPGASID** (der die digitale und analoge Schaltung in einem programmierbaren FPGA nachbildet) sowie schnelle ARM-basierte Drop-in-Ersatzchips wie **ARMSID** und **BackSID** passten exakt in den 28-poligen Sockel des C64, unterstützen sogar die analogen Maus-/Paddle-Eingänge und lassen sich per Software zwischen 6581- und 8580-Charakteristik umschalten. [[22]](#quellen) [[23]](#quellen)
 * **Die Open-Source-Revolution mit dem Raspberry Pi RP2040 (*SIDKick Pico* & *USBSID-Pico*):** Ab 2023/2024 zeigte der Entwickler **Frenetic** mit dem **SIDKick Pico** (und der kompakten Einzelplatinen-Variante *SKPico2040DAC*), was moderne Mikrocontroller leisten können: Auf einer winzigen Platine von der Größe des alten DIP-28-Chips taktet ein zweikerniger RP2040-Prozessor, der den Datenbus des C64 in Echtzeit belauscht und eine hochpräzise `reSID`/`reSIDfp`-Emulation — auf Wunsch sogar als **Dual-Stereo-SID** samt zusätzlicher FM-Klangerzeugung — direkt im echten C64 ausführt. [[23]](#quellen) [[24]](#quellen) Und Projekte wie **USBSID-Pico** schlagen heute den Bogen zurück zum PC und Browser, indem sie echte oder emulierte SID-Chips über WebUSB direkt aus Webanwendungen wie *DeepSID* ansprechbar machen.
 
-## 14. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
+## 20. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
 
 Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wissenschaftliche Pionierarbeit, ohne die eine präzise Browser-Emulation undenkbar wäre:
 
@@ -260,7 +1023,7 @@ Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wisse
 2. **Die wissenschaftliche Wende — Dag Lems *reSID* (1998–2004):** 1998 veröffentlichte der Norweger **Dag Lem** die Bibliothek **reSID**. [[8]](#quellen) Lem verließ die ungenaue Methode, den Chip nur im 44,1-kHz-Raster der Soundkarte zu berechnen: Er ließ Phasenakkumulatoren, LFSR-Schieberegister und den 15-Bit-ADSR-Zähler exakt im **1-Megahertz-Takt** des C64 laufen und untersuchte geöffnete 6581- und 8580-Chips unter dem Mikroskop (*Die-Shots*).
 3. **Die Entschlüsselung der analogen Nichtlinearität — *reSIDfp*:** Ab Mitte der 2000er Jahre modellierten **Antti S. Lankila** und später **Leandro Nini** (*libsidplayfp* / *reSIDfp*) die nichtlinearen Kennlinien der FET-Schalter im 6581-Filter und die Verzerrungen der analogen Stufen mit Fließkomma-Präzision. [[9]](#quellen)
 
-## 15. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
+## 21. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
 
 Als *Chiptunes Fantasy* antrat, diese Tradition in den modernen Webbrowser zu holen, galt ein kompromissloses Gesetz: **Kein einziger Ton darf vorgerendert sein, und kein externes Framework darf zwischen dem Code und der Maschine stehen.**
 
@@ -315,13 +1078,13 @@ Statt historische Genauigkeit und modernen Studio-Genuss in einem faulen Komprom
 
 Wie bringt man einer solchen Architektur Schritt für Schritt bei, verlässlich und überprüfbar zu arbeiten? Statt blind nach Gehör an Dutzenden Schrauben gleichzeitig zu drehen, durchlief die SID-Engine von *Chiptunes Fantasy* sechs streng voneinander abgegrenzte Entwicklungsphasen.
 
-## 16. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
+## 22. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
 
 Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur eine einzige Filterformel verändert wurde, entstand ein **Offline-Mess-Harness** (`tools/sid-render.mjs`). Zehn synthetische Register-Testfälle und reproduzierbare Referenz-Renderings legten das Verhalten des Ausgangszustands als unverrückbare Baseline fest.
 
 Der Grundsatz dahinter ist einfach, wird aber in vielen Emulationsprojekten vernachlässigt: Wer keine Messuhr besitzt, kann eine Verbesserung nicht von einem bloßen Zufall unterscheiden.
 
-## 17. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
+## 23. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
 
 Die erste bauliche Erneuerung galt der Brücke zwischen der 985.248-Hz-Welt des Chips und der 48-kHz-Welt der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen**.
 
@@ -333,7 +1096,7 @@ Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen nahezu spiegelgla
 
 Gleichzeitig konnte im Exact-Pfad eine alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden: Sie hatte lediglich den Höhenabfall des früheren, kürzeren Filters ausgeglichen und hätte beim neuen, bis 20 kHz linearen Resampler eine unnatürliche Höhenanhebung verursacht.
 
-## 18. Phase 2 — Die digitale Seele des 6581
+## 24. Phase 2 — Die digitale Seele des 6581
 
 In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behelfslösungen befreit:
 
@@ -343,7 +1106,7 @@ In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von a
 
 Dabei wurde strikt auf **saubere Urheberschaft (Clean-Room-Prinzip)** geachtet: Externe Projekte wie `reSIDfp` oder `VICE` dienten als Vergleichs- und Beobachtungsobjekte, doch kein fremder GPL-Code und keine internen Tabellen wurden in unsere Engine kopiert.
 
-## 19. Phase 3 — Das Filter wird vermessen, nicht verklärt
+## 25. Phase 3 — Das Filter wird vermessen, nicht verklärt
 
 Das analoge Filter des 6581 ist das Gebiet, auf dem in Foren und Dokumentationen am meisten Mythen kursieren. Um für den Exact-Pfad eine nachvollziehbare, ehrliche Grundlage zu schaffen, wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen.
 
@@ -361,7 +1124,7 @@ Diese Tabelle ist ein Bekenntnis zu wissenschaftlicher Redlichkeit: Ein Medianfe
 
 Auch der Temperaturregler im *Hardware-Lab* der Benutzeroberfläche wurde sauber eingeordnet: Er moduliert ausschließlich die ausdrücklich als explorativ gekennzeichneten Drift-Parameter, ohne die kalibrierte 6581-R3-Grundkurve zu verfälschen.
 
-## 20. Phase 4 — Der Prozessor tritt in den Vordergrund
+## 26. Phase 4 — Der Prozessor tritt in den Vordergrund
 
 Warum klangen manche Stücke mit schnellen Timern oder Digidrums trotz gutem Filter noch immer unruhig? Weil in der Musik des C64 **die Zeit selbst Teil des Klangs ist**.
 
@@ -376,7 +1139,7 @@ Phase 4 verankerte diese zeitliche Präzision tief im CPU- und CIA-Kern (`test/s
 * **VIC-II RDY-Stalls (Badlines):** Wenn der Grafikchip den Prozessor für 40 Takte anhält, pausieren Lesezugriffe sofort, während bereits angestoßene Schreibzyklen wie auf echter Hardware zu Ende geführt werden;
 * **Der wiedereintrittsfähige Play-IRQ-Wrapper (`$FFD0`) für *Arkanoid*:** Wenn Martin Galways prozedurale `$D418`-Trommelschleife über mehrere Bildschirmframes hinweg im Vordergrund rechnet und dabei Interrupts per `CLI` zulässt, unterbricht unser 14-Byte-KERNAL-Wrapper die Trommelschleife alle 20 Millisekunden, rettet die Register `A`, `X` und `Y` auf den Stack, führt das 50-Hz-Update der drei Melodiestimmen aus und kehrt per `RTI` nahtlos in den nächsten Takt der Trommelberechnung zurück.
 
-## 21. Phase 5 — Zwei Klassiker auf dem Prüfstand
+## 27. Phase 5 — Zwei Klassiker auf dem Prüfstand
 
 Zum Abschluss mussten sich die **unveränderten Produktions-Worklets** (`sid-exact.js` und `sid-fantasy.js`) an echter Musik beweisen. Gerendert wurden jeweils zwanzig Sekunden aus Rob Hubbards ***Commando*** und Martin Galways ***Arkanoid*** — zwei Stücke, die mit Hard Sync, schnellen Arpeggios und mehrframigen Vordergrund-Digidrums fast jede Baugruppe der Emulation gleichzeitig fordern.
 
@@ -395,7 +1158,7 @@ Das Ergebnis im Fantasy-Pfad war exakt so lokal begrenzt wie berechnet: Im Subba
 
 # Sechster Teil: Was wir heute wissen — und was nicht
 
-## 22. Drei Arten von Wahrheit
+## 28. Drei Arten von Wahrheit
 
 Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen von „Richtigkeit“ sauber auseinanderzuhalten:
 
@@ -405,7 +1168,7 @@ Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen vo
 
 Die sechs Phasen in *Chiptunes Fantasy* liefern starke, nachprüfbare Belege auf den ersten beiden Ebenen — und benennen offen, wo die dritte Ebene beginnt.
 
-## 23. Die offenen Kapitel der Forschung
+## 29. Die offenen Kapitel der Forschung
 
 Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forscher warten:
 
@@ -414,7 +1177,7 @@ Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forsche
 * **Ein eigenständiger Exact-8580-Pfad:** Der spätere HMOS-II-Chip CSG 8580 (und sein Bruder 6582) verdient eines Tages ein eigenes, ebenso streng vermessenes Exact-Modell (mit linearen DACs, geänderter Kombinationslogik und 8580-Filterkennlinie) — getrennt vom künstlerischen Fantasy-Studio-Pfad.
 * **Vollständige Bus-Simulation aller Grenz-Opcodes:** So weitreichend die CPU- und CIA-Präzisierung in Phase 4 für die Musikwiedergabe war, bleibt ein lückenloser Zyklus-für-Zyklus-Simulator sämtlicher undokumentierter 6510-Grenzverhalten eine eigene Disziplin.
 
-## 24. Das Fundament steht
+## 30. Das Fundament steht
 
 Was heute vor uns liegt, ist eine SID-Architektur, die in **50 automatisierten Tests ohne einen einzigen SID-Fehler** besteht, deren Resampler bis auf Bruchteile eines Dezibels vermessen ist, deren Filter gegen 639 externe Antworten geprüft wurde und deren zwei Seelen — **Exact** und **Fantasy** — sauber voneinander getrennt im Browser arbeiten.
 
@@ -641,6 +1404,52 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [sidspieler.de/player-c64.html](http://www.sidspieler.de/player-c64.html)  
     [pouet.net/prodlist.php?type%5B0%5D=demotool&order=added&page=46](https://www.pouet.net/prodlist.php?type%5B0%5D=demotool&order=added&page=46)
 
+26. **Commodore-Amiga, Inc.: *Amiga Hardware Reference Manual* (Chapter 5: *Audio Hardware* & *The Audio State Machine*).**  
+    [amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0182.html](https://amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0182.html)  
+    [archive.org/details/amiga-hardware-reference-manual-3rd-edition](https://archive.org/details/amiga-hardware-reference-manual-3rd-edition)
+
+27. **Wikipedia: *Amiga Original Chip Set (Paula / MOS 8364)* — Historie von Lorraine, Jay Miner, Glenn Keller und dem schaltbaren LED-Filter.**  
+    [en.wikipedia.org/wiki/Amiga_Original_Chip_Set#Paula](https://en.wikipedia.org/wiki/Amiga_Original_Chip_Set#Paula)
+
+28. **Wikipedia: *Atari ST* & *Shiraz Shivji* — Projekt „RBP“ (Rock Bottom Price), MIDI-Integration und I/O-Kopplung.**  
+    [en.wikipedia.org/wiki/Atari_ST](https://en.wikipedia.org/wiki/Atari_ST)  
+    [en.wikipedia.org/wiki/Shiraz_Shivji](https://en.wikipedia.org/wiki/Shiraz_Shivji)
+
+29. **Yamaha / MSX Wiki: *YM2149F Software-Controlled Sound Generator (SSG)* — Datenblatt und Vergleich zum GI AY-3-8910.**  
+    [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)  
+    [alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html](https://www.alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html)
+
+30. **Wikipedia: *Music tracker* — Karsten Obarski, *The Ultimate Soundtracker* (1987), *NoiseTracker* und *ProTracker*.**  
+    [en.wikipedia.org/wiki/Music_tracker](https://en.wikipedia.org/wiki/Music_tracker)
+
+31. **Wikipedia & ExoticA: *TFMX (The Final Musicsystem eXtended)* — Chris Hülsbeck, Peter Thierolf und die 7-Voice-Routine.**  
+    [en.wikipedia.org/wiki/TFMX](https://en.wikipedia.org/wiki/TFMX)  
+    [exotica.org.uk/wiki/TFMX](https://www.exotica.org.uk/wiki/TFMX)
+
+32. **ExoticA & Projekt-Spezifikation: *Jochen Hippel (Mad Max)*, *COSO / HIPC* und *HIP68K*.**  
+    [exotica.org.uk/wiki/Jochen_Hippel](https://www.exotica.org.uk/wiki/Jochen_Hippel)
+
+33. **Wikipedia: *Joris de Man (Scavenger)* — Von *ChipMon II* und dem *Synergy Megademo* zu *Killzone* und *Horizon Zero Dawn*.**  
+    [en.wikipedia.org/wiki/Joris_de_Man](https://en.wikipedia.org/wiki/Joris_de_Man)
+
+34. **Wikipedia: *Jesper Kyd* — Von *The Silents* (*Hardwired*) in der Amiga-Demoszene zu moderner Filmmusik und Spielesoundtracks.**  
+    [en.wikipedia.org/wiki/Jesper_Kyd](https://en.wikipedia.org/wiki/Jesper_Kyd)
+
+35. **Arnaud Carré (Leonard / Oxygene): *ST-Sound* & das `.ym`-Dateiformat.**  
+    [github.com/arnaud-carre/StSound](https://github.com/arnaud-carre/StSound)
+
+36. **Oxyron: *MOS 6581 Register Map & Noise/Combined Waveform Reference*.**  
+    [oxyron.de/html/registers_sid.html](https://www.oxyron.de/html/registers_sid.html)
+
+37. **Commodore-Amiga, Inc.: *Amiga Hardware Reference Manual* — *The Audio State Machine*, `ADKCON` & Paula DIP-48 Pin-Belegung.**  
+    [amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html](https://amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html)
+
+38. **Yamaha Corporation: *YM2149F Software-Controlled Sound Generator (SSG)* — DIP-40 Pinout, `BDIR/BC1/BC2`-Busprotokoll & Hüllkurvenformen.**  
+    [uni-stuttgart.de / Yamaha YM2149 Reference](https://ftp.informatik.uni-stuttgart.de/) · [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)
+
+39. **Atari ST Hardware Internals: *YM2149F I/O Port A/B Belegung & MC68901 MFP Timer-Register*.**  
+    [info-coach.fr/atari/hardware/interfaces.php](https://info-coach.fr/atari/hardware/interfaces.php)
+
 ---
 
-*Stand dieses Buches: Chiptunes Fantasy v1.5.0 nach Abschluss der SID-Phasen 0 bis 5. Spätere Erweiterungen an Modellen, Messreihen oder unterstützten Chip-Revisionen gehören in eine künftige Auflage.*
+*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 5 abgeschlossen (Dritter Teil vollständig: SID, Paula und YM2149F inkl. Pinouts, Registerkarten und Assembler-Praxis). Es folgen Teile 4–5 (Hardware-Retter, Browser-Engines & Blade-Runner-DSP, Schritt 6).*

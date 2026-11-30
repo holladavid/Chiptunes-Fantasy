@@ -24,6 +24,23 @@ export function mfpTimerFrequency(timerPredivisor, timerCount) {
     return MFP_CLOCK / predivisor / timerCount;
 }
 
+export function decodeYM5Effect(frame, slotIndex, target = {}) {
+    const descriptorRegister = slotIndex === 0 ? 1 : 3;
+    const timerRegister = slotIndex === 0 ? 6 : 8;
+    const countRegister = slotIndex === 0 ? 14 : 15;
+    const voice = (frame[descriptorRegister] >> 4) & 3;
+
+    target.type = slotIndex === 0 ? YM6_EFFECT.SID_VOICE : YM6_EFFECT.DIGIDRUM;
+    target.voice = voice;
+    target.timerPredivisor = (frame[timerRegister] >> 5) & 7;
+    target.timerCount = frame[countRegister];
+    target.parameter = voice
+        ? frame[7 + voice] & (target.type === YM6_EFFECT.DIGIDRUM ? 0x1F : 0x0F)
+        : 0;
+    target.active = voice !== 0 && target.timerPredivisor !== 0 && target.timerCount !== 0;
+    return target;
+}
+
 export function decodeYM6Effect(frame, slotIndex, target = {}) {
     const descriptorRegister = slotIndex === 0 ? 1 : 3;
     const timerRegister = slotIndex === 0 ? 6 : 8;
@@ -90,11 +107,12 @@ export class YM6Effects {
         this.digidrumStartMask = 0;
     }
 
-    applyFrame(frame, digidrums) {
+    applyFrame(frame, digidrums, format = 'YM6!') {
         this.digidrumStartMask = 0;
+        const decode = format === 'YM5!' ? decodeYM5Effect : decodeYM6Effect;
         for (let i = 0; i < 2; i++) {
             const slot = this.slots[i];
-            const command = decodeYM6Effect(frame, i, slot.command);
+            const command = decode(frame, i, slot.command);
             if (!command.active) {
                 if (slot.active && slot.type !== YM6_EFFECT.DIGIDRUM) slot.active = false;
                 continue;

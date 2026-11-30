@@ -43,6 +43,11 @@ function setIrqVector(cpu, address) {
     cpu.kernalRom[0x1FFF] = address >> 8;
 }
 
+function setNmiVector(cpu, address) {
+    cpu.kernalRom[0x1FFA] = address & 0xFF;
+    cpu.kernalRom[0x1FFB] = address >> 8;
+}
+
 function clockScheduler(cpu, state, instructions) {
     if (state.remaining === 2) cpu.pollInterrupts();
 
@@ -141,6 +146,9 @@ test('CIA2 NMI line is latched until ICR read and can be retriggered afterwards'
     cpu.cia2Icr = 0x01;
     cpu.writeHardware(0xDD0D, 0x81);
     cpu.clockHardware(1);
+    assert.equal(cpu.nmiPending, false, '6526 NMI output spans the complete following Phi2 cycle');
+    assert.equal(cpu.nmiLineState, false);
+    cpu.clockHardware(1);
     assert.equal(cpu.nmiPending, true);
     assert.equal(cpu.nmiLineState, true);
 
@@ -153,7 +161,7 @@ test('CIA2 NMI line is latched until ICR read and can be retriggered afterwards'
     cpu.nmiPending = false;
     cpu.cia2Icr = 0x01;
     cpu.writeHardware(0xDD0D, 0x81);
-    cpu.clockHardware(1);
+    cpu.clockHardware(2);
     assert.equal(cpu.nmiPending, true);
 });
 
@@ -162,7 +170,7 @@ test('RTI dummy read at $DD0D acknowledges and rearms CIA2 NMIs', () => {
     cpu.ram[0xDD0C] = 0x40; // RTI in RAM underneath the CIA2 registers
     cpu.cia2Icr = 0x01;
     cpu.writeHardware(0xDD0D, 0x81);
-    cpu.clockHardware(1);
+    cpu.clockHardware(2);
     assert.equal(cpu.nmiLineState, true);
     cpu.nmiPending = false;
 
@@ -287,6 +295,79 @@ test('LDA $DC0D samples and acknowledges the final read-cycle value', () => {
     assert.equal(cpu.a, 0x01);
     assert.equal(cpu.cia1Icr, 0);
     assert.equal(cpu.hasPendingIcrRead, false);
+});
+
+test('BRK without a pending NMI retains the IRQ/BRK vector', () => {
+    const { cpu } = createCpu([0x00, 0xEA]);
+    const state = { remaining: 0 };
+    setIrqVector(cpu, 0x2000);
+    setNmiVector(cpu, 0x3000);
+
+    clockScheduler(cpu, state);
+    assert.equal(state.remaining, 6);
+    assert.equal(cpu.pc, 0x2000);
+    assert.equal(cpu.sp, 0xFC);
+    assert.equal(cpu.ram[0x01FF], 0x10);
+    assert.equal(cpu.ram[0x01FE], 0x02);
+    assert.equal((cpu.ram[0x01FD] & 0x10) !== 0, true);
+
+    while (state.remaining > 0) clockScheduler(cpu, state);
+    assert.equal(cpu.pc, 0x2000);
+    assert.equal(cpu.brkVectorPending, false);
+});
+
+test('NMI hijacks BRK at the PCL-push cycle and is consumed exactly once', () => {
+    const { cpu } = createCpu([0x00, 0xEA]);
+    const state = { remaining: 0 };
+    setIrqVector(cpu, 0x2000);
+    setNmiVector(cpu, 0x3000);
+    cpu.ram[0x3000] = 0xEA;
+
+    clockScheduler(cpu, state); // BRK opcode
+    cpu.nmiPending = true;
+    clockScheduler(cpu, state); // padding byte
+    clockScheduler(cpu, state); // PCH push
+    assert.equal(state.remaining, 4);
+    assert.equal(cpu.pc, 0x2000, 'vector must not be fixed at opcode fetch');
+
+    clockScheduler(cpu, state); // PCL push: vector decision
+    assert.equal(state.remaining, 3);
+    assert.equal(cpu.pc, 0x3000);
+    assert.equal(cpu.nmiPending, false);
+    assert.equal(cpu.brkVectorPending, false);
+
+    while (state.remaining > 0) clockScheduler(cpu, state);
+    clockScheduler(cpu, state); // first instruction at the NMI target
+    assert.equal(cpu.pc, 0x3001, 'hijacked NMI must not be delivered twice');
+    assert.equal(state.remaining, 1);
+});
+
+test('illegal LAX immediate loads A and X for the A Mind Is Born bass-off path', () => {
+    const { cpu } = createCpu([0xAB, 0x55, 0xAB, 0x00]);
+    const state = { remaining: 0 };
+    clockScheduler(cpu, state);
+    assert.equal(cpu.a, 0x55);
+    assert.equal(cpu.x, 0x55);
+    while (state.remaining > 0) clockScheduler(cpu, state);
+    clockScheduler(cpu, state);
+    assert.equal(cpu.a, 0);
+    assert.equal(cpu.x, 0);
+    assert.equal((cpu.p & 0x02) !== 0, true);
+    assert.equal(state.remaining, 1);
+});
+
+test('RSID reset exposes the PAL KERNAL CIA timer and enabled timer IRQ', () => {
+    const cpu = new CPU6502(null);
+    cpu.reset(0x1000, Uint8Array.from([0xEA]), 0x1000, 0, true);
+    assert.equal(cpu.cia1TimerA, 0x4025);
+    assert.equal(cpu.cia1TimerALatch, 0x4025);
+    assert.equal(cpu.cia1CtrlA & 0x01, 0x01);
+    assert.equal(cpu.cia1IrqMask, 0x01);
+    assert.equal(cpu.read(0xFFFC) | (cpu.read(0xFFFD) << 8), 0xFCE2);
+
+    cpu.reset(0x1000, Uint8Array.from([0xEA]), 0x1000, 0, false);
+    assert.equal(cpu.cia1TimerALatch, 19705);
+    assert.equal(cpu.cia1IrqMask, 0x00, 'PSID host-play environment stays unchanged');
 });
 
 function runCiaIrqProgram(latch) {

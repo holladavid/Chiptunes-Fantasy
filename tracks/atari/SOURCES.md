@@ -1,6 +1,6 @@
 # Atari-ST-Musik: Quellen und Aufnahme
 
-## Datenquelle der 13 neuen YM-Dateien
+## Datenquelle der 13 YM-Dateien aus Wave 1
 
 Die neuen Registerdumps stammen aus dem öffentlichen Referenzarchiv **YM Jukebox**:
 
@@ -37,3 +37,93 @@ Bei **Xenon 2 – Megablast** fehlen im YM3!-Container Titel- und Autorenmetadat
 - <https://vgmrips.net/packs/pack/xenon-2-megablast-atari-st>
 
 Die physischen Pfade aller bereits vorhandenen YM-Dateien blieben unverändert. Die neue Browsing-Hierarchie verwendet `path` als logischen Anzeigepfad und `sourcePath` als Ladeort; dadurch bleiben insbesondere die vorhandenen Produktions-Baseline-Pfade stabil.
+
+
+## Datenquelle der 14 YM-Dateien aus Wave 2
+
+Zwölf Dateien stammen aus dem oben fixierten **YM-Jukebox**-Stand und wurden aus ihrem LH5-Container entpackt. Die entpackten inneren Datenströme wurden unverändert übernommen. *RoboCop* und *Future Wars* stammen dagegen aus offiziellen ST-SNDH-Dateien; die Gründe und die Konvertierung sind weiter unten dokumentiert.
+
+Alle 14 Aufnahmen verwenden den Atari-ST-Masterclock von **2.000.000 Hz**. Bei YM2!, YM3! und YMT2 ist dieser Wert formatbedingt implizit; bei den YM5!-Dateien steht er im Header. Ein zunächst geprüfter CPC-RoboCop-Dump mit 1.000.000 Hz wurde verworfen. Ebenso wurden keine ZX-Spectrum-Dateien mit 1.773.400 Hz übernommen.
+
+| Projektdatei | Quelle im YM-Jukebox | Innerer Dateiname | Format · Frames · Rate | SHA-256 |
+|---|---|---|---|---|
+| `games/ik-plus.ym` | `data/Uncle Art (Dave Lowe)/Ik+.ym` | `IKP.BIN` | YM5! · 22.943 · 50 Hz | `a13a8b2161bb1c4195b195845dbff3d1e0f279d643b28824426e70331577fcab` |
+| `games/out-run-magical-sound-shower.ym` | `data/Brooke Jason/Outrun 1.ym` | `OUTRUN.YM` | YM5! · 9.599 · 50 Hz | `07eb91e8cfdbae3807fd49c7c15531b0164cddfc21a378a440e97d793246505a` |
+| `games/lotus-esprit-turbo-challenge.ym` | `data/Daglish Ben/Lotus Esprit 1.ym` | `YM_001.BIN` | YM3! · 5.372 · 50 Hz | `6381e0b6edb88cb178ad9ce821f416bc0e6d751678023d47ba4d5b5d8e7c08a9` |
+| `games/awesome.ym` | `data/Count Zero (Nic Alderton)/Awesome 6.ym` | `COUNT_04.YMA` | YM5! · 6.063 · 50 Hz | `9842f074cba953d8e443aecc29be54c130d449c44264e290df1f870b8e792275` |
+| `games/no-second-prize.ym` | `data/Big Alec (Gunnar Gaubatz)/No Second Prize 1 - intro.ym` | `NOSECO~1.YM` | YM5! · 6.754 · 50 Hz | `1293b59028061dfb1f66fc649f48910051055e9462b3ba61ce7a0548eccded33` |
+| `demoscene/big-demo/ace-2-digital.ym` | `data/Hippel.Jochen (Mad Max)/Big Demo/Ace 2 Digital.ym` | `BIGTUNE1` | YMT2 · 24.000 · 50 Hz | `bce937666d9bea2594b17d3d3959e645f42cf2bf4ed3f4a816cdaf6c20ea1765` |
+| `demoscene/sowatt/techtron.ym` | `data/AN Cool/ancool2.ym` | `ANCOOL2` | YM2! · 8.450 · 50 Hz | `66eae632df7bf62697ab939693e8cb23704fd784288e83e1c7cec4bdc678c04d` |
+| `demoscene/decade-demo/reset.ym` | `data/Count Zero (Nic Alderton)/Decade Reset.ym` | `COUNT02` | YM3! · 8.450 · 50 Hz | `85b3737831d112ab25b38512e91cb46e2384e07f84ed92a62e559e3fc043bc2f` |
+| `demoscene/phaleon/intro.ym` | `data/Lap (Emmanuel Lary)/Phaleon Intro.ym` | `PHALINT.YM` | YM5! · 5.118 · 50 Hz | `00ab5ef155ce8b3233e25a300948cf49e16a874b25dbc165884f34c30eb4fb56` |
+| `demoscene/overlanders/a-sixties-slow.ym` | `data/Jess (Jean-Sebastien Gerard)/A Sixties Slow.ym` | `ASLOWS~1.YM` | YM5! · 12.544 · 50 Hz | `38ca9b644661b9ef4ea7beb5103bccda4cdf7ede4700c759d94566e954a44f1b` |
+| `demoscene/cream/ace-2.ym` | `data/Tao (Frank Seemann)/Songs That Makes You Go Hmm 1/Ace 2.ym` | `ACE2.Y5` | YM5! · 17.763 · 50 Hz | `8cd271d5ebad7858af39fbe353fe1ab4d43a746ab63a52d53a774a4b89829733` |
+| `demoscene/checkpoint/sure-trip-1.ym` | `data/505 (Nils Feske)/Sure Trip 1.ym` | `SONG_088.YM` | YM5! · 9.024 · 50 Hz | `f8527c5f2f4c58a6c9b94ba2e647ab1224f9c485623ee2214d5fa19172aac114` |
+| `games/robocop-title.ym` | Offizielle SNDH ID 1730, Subtune 2 | ST-SNDH mit zehn Subtunes | YM5! · 1.776 · 50 Hz | `7b3fdb6cda501a94a151a02126bc1cabceed4a49392422b8bb04bb072bb50dab` |
+| `games/future-wars.ym` | SNDH ID 3534, Subtune 1 | `Baudlot_Jean/Future_Wars.sndh` | YM5! · 18.152 · 200 Hz | `2b86119b7c9d19b2263e18b7e7b3c10ab5d58632592f3512195eabd4ace4447c` |
+
+### SNDH- und SC68-Provenienz
+
+- **RoboCop:** <https://sndh.atari.org/dl.php?ID=1730&t=l>, Subtune 2. Die SNDH-Datei enthält zehn Subtunes und das Timing-Kennzeichen `TC50`; `FRMS=1776` ergibt 35,52 Sekunden. Das Archiv führt Peter Johnson, während die Komposition des bekannten Titels Jonathan Dunn zugeordnet wird. Beide Ebenen werden im Museumstext unterschieden. Der zuvor im Implementierungsplan genannte Jukebox-Pfad `data/Jonathan Dunn/robocop.ym` enthielt dagegen einen CPC-Dump mit 1 MHz und wurde nicht verwendet.
+- **Future Wars:** <https://sndh.atari.org/dl.php?ID=3534&t=l>, Subtune 1. Die Datei `Baudlot_Jean/Future_Wars.sndh` enthält zehn Subtunes, `TC200` und für Subtune 1 `FRMS=18152`; das ergibt 90,76 Sekunden bei 200 Hz. Im fixierten Jukebox-Archiv lag kein verwendbarer Future-Wars-Dump vor.
+- **Aufzeichnung:** SC68 3.0.0.20261128 wurde mit `--ym-engine=dump --ym-clean-dump` verwendet. Die gemessenen konstanten Dump-Abstände betrugen 40.064 YM-Cycles bei RoboCop und 10.016 YM-Cycles bei Future Wars. Diese Werte wurden als Konsistenzprüfung akzeptiert und nicht auf angenommene Idealwerte geändert.
+- **YM5-Erzeugung:** Die Dumps wurden in interleavete 16-Register-YM5!-Streams mit 2 MHz, 50 beziehungsweise 200 Hz und Loop-Frame 0 überführt. Nicht geschriebene Register behalten ihren Zustand; `R13` wird ohne expliziten Schreibzugriff pro Frame auf `0xFF` gesetzt. Es wurden keine Digidrums ergänzt. Ein regulärer `End!`-Marker schließt beide erzeugten Container ab.
+
+### Formatspezifische Prüfung und Abweichungen vom ursprünglichen Plan
+
+- `demoscene/big-demo/ace-2-digital.ym` ist **YMT2**, nicht YM5/YM6. Der Container besitzt drei Stimmen, sieben Samples, Frequenzverschiebung 3 und plane-weise Interleaving. Die Patternlänge beträgt strukturell 24.000 Frames beziehungsweise 288.000 Bytes.
+- `demoscene/sowatt/techtron.ym` ist **YM2!**. Ein vollständiger Scan fand kein `R10 & 0x80`; die nicht eingebettete Mad-Max-Digidrumbank wird daher nicht benötigt.
+- `demoscene/overlanders/a-sixties-slow.ym` ist der nachgewiesene **YM5-SID-Voice-Stresstest**: 11.648 Frames mit Voicecode 3 und 13 reale MFP-Frequenzen aus gültigen Predivisor-/Count-Kombinationen.
+- Bei `demoscene/cream/ace-2.ym` kommen Effekt-Bitmuster vor, aber Predivisor × Count ist jeweils null. Bei `demoscene/checkpoint/sure-trip-1.ym` wurden keine YM5-SID-/Digidrum-Kommandos gefunden. Beide Titel werden deshalb nicht als aktive YM6-/Timer-Effekt-Benchmarks bezeichnet.
+- Für 505 wurde konkret **Sure Trip 1** ausgewählt. Für SoWatt stammt der gewählte Track aus `AN Cool/ancool2.ym`; die Archivdatei trägt keinen eigenen Titel „TechTron“ im YM2-Header, weil YM2 keine Metadaten speichert.
+
+Die redaktionelle Zuordnung trennt bei **IK+** (Dave Lowe nach Rob Hubbard), **Out Run** (Jason C. Brooke nach Hiroshi Kawaguchi), **No Second Prize** (Big Alec nach Matthias Steinwachs) und beiden **Ace-II**-Stücken (Mad Max beziehungsweise Tao nach Rob Hubbard) Originalkomposition und ST-Arrangement.
+
+
+## Datenquelle der zehn nativen SNDH-Dateien
+
+Die Dateien stammen aus dem offiziellen Gesamtarchiv <https://sndh.atari.org/files/sndh2026_lf.zip> (ZIP-SHA-256 `98dd26e672ab9ccfe47eb9779b2c292276c798ef89be943ea92552f9a4691127`). Alle zehn sind bereits ungepackt, besitzen das SNDH-Magic an Offset 12 und wurden byteweise unverändert übernommen. Es wurde weder ein ICE-Depacker hinzugefügt noch die Parsergrammatik gelockert. Die numerischen IDs wurden zusätzlich über die jeweiligen Original-Downloads des SNDH-Archivs geprüft.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | ID | Subtunes · Timing | SHA-256 |
+|---|---|---:|---|---|
+| `games/jupiter-probe.sndh` | `Hubbard_Rob/Jupiter_Probe.sndh` | [1506](https://sndh.atari.org/dl.php?ID=1506&t=l) | 1 · TC50 | `617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e` |
+| `games/killing-game-show.sndh` | `Count_Zero/Killing_Game_Show.sndh` | [774](https://sndh.atari.org/dl.php?ID=774&t=l) | 24 · TC50 | `4e3aef537f45ae91cb031767660e04babcf057eb98396925b33652d4c382e289` |
+| `games/a-prehistoric-tale.sndh` | `Mad_Max/Games/SID/A_Prehistoric_Tale.sndh` | [5180](https://sndh.atari.org/dl.php?ID=5180&t=l) | 14 · TC50 + A/B/D | `3119b15244d0c663f576e392eb6863166ac1359ddb0d7ed81f936eca7b8d49e5` |
+| `games/frontier-elite-2.sndh` | `Lowe_Dave/Elite_2-Frontier.sndh` | [1881](https://sndh.atari.org/dl.php?ID=1881&t=l) | 4 · TC50 | `434b55e2ed9ecf320ae572bd9d0607b139055aed4cdcab98a9a3e2880c7b95a4` |
+| `demoscene/ooh-crikey/outer-mongolia.sndh` | `Mad_Max/Demos/Ooh_Crikey/There_Are_No_Sheep.sndh` | [2153](https://sndh.atari.org/dl.php?ID=2153&t=l) | 1 · TC50 | `4aed8bd9bc4b28d5769af1a8b34c0b86f1774a64e252310b37d6469ac47de19b` |
+| `demoscene/overlanders/singing-green-frog.sndh` | `Jess/The_Singing_Green_Frog.sndh` | [1687](https://sndh.atari.org/dl.php?ID=1687&t=l) | 1 · TC50 | `8fcba3f41ba1d04fbc102af39456bc97f3b54d6a61725dc8b659f66158045ec7` |
+| `demoscene/cream/150-mph-sid.sndh` | `Tao/Songs_That_Make_U_Go_Mmh2/150_mph.sndh` | [4114](https://sndh.atari.org/dl.php?ID=4114&t=l) | 1 · TC50 + A | `109bb08cc3a9088717f109eb50bd122f8e60c67a7bf0322dda8687e21d8599bc` |
+| `demoscene/ym-rockerz/spacedisko.sndh` | `505/Spacedisko.sndh` | [4755](https://sndh.atari.org/dl.php?ID=4755&t=l) | 1 · TC200 + A/B/D | `ddd56bb58637a9abc4d645aef8395a8548cb9ff115731bffd6d0fb942d54a7e3` |
+| `demoscene/stniccc-2015/flash-of-the-rom.sndh` | `gwEm/Flash_of_the_Rom.sndh` | [4877](https://sndh.atari.org/dl.php?ID=4877&t=l) | 1 · TC59 + A/B/D | `14dcc7f4f5a98ae5b17c1e07f8512c0636c800973db2f3efd274e4961c9cceea` |
+| `demoscene/effect/zoomed.sndh` | `Xrwwr/Zoomed.sndh` | [5431](https://sndh.atari.org/dl.php?ID=5431&t=l) | 1 · TC200 | `da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8` |
+
+### Prüfumfang und redaktionelle Korrekturen
+
+- Alle **49 Subtunes** der Auswahl bestanden Init, 200 Play-Aufrufe und Exit; alle 49 erzeugten nicht stille, endliche und in zwei Läufen bitidentische PCM-Ausgaben. Der bisherige Update-Korpus erreichte anschließend erneut 220 vollständig ausgeführte Subtunes. Das ist keine Kompatibilitätszusage für das gesamte SNDH-Archiv.
+- Die ursprünglich geplanten 15 Subtunes von *A Prehistoric Tale* wurden auf die tatsächlich enthaltenen **14**, *The Killing Game Show* auf **24** und *Frontier: Elite II* auf **4** korrigiert.
+- *150 MPH* ist exakt die **STMYGM2-Fassung, ID 4114**. ID 2248 und die Magic-Synth-3.0-Fassung ID 4160 sind andere Dateien und wurden nicht übernommen.
+- SNDH-`YEAR` ist nicht automatisch das Produktionsjahr. Auffällige Werte wie 2017 bei der Prehistoric-SID-Fassung, 1991 bei *Spacedisko* und 1991 bei *The Singing Green Frog* werden im Museum ausdrücklich vom belegten historischen Kontext getrennt.
+- Für *The Singing Green Frog* ist der 29. September 1993 über [Demozoo](https://demozoo.org/music/104691/) belegt; die im Plan vorgeschlagene konkrete Zuordnung zu *Froggies Over the Fence* wurde mangels ausreichender Belege nicht übernommen.
+
+Weitere redaktionelle Referenzen: [Rob-tari / C64 Audio](https://c64audio.com/blogs/news/rob-tari-rob-hubbard-on-the-atari-8-bit-and-st-platforms), [Count-Zero-Interview / RockABIT](http://rockabit.weebly.com/count-zero.html), [Ooh Crikey / Demozoo](https://demozoo.org/productions/63521/), [Spacedisko / Demozoo](https://demozoo.org/music/138082/), [STNICCC-2015-Ergebnisse](https://files.scene.org/get:se2-http/parties/2015/stniccc15/results.txt), [Zoomed-Produktion / Demozoo](https://demozoo.org/productions/271656/).
+
+## Datenquelle der fünf weiteren nativen SNDH-Dateien
+
+Auch diese fünf Dateien stammen unverändert aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. Ihre Bytes, Metadaten, Subtune-Reihenfolge und deklarierten Timer wurden nicht verändert. Die Zielpfade benennen lediglich die Projektdateien; insbesondere bleibt der interne Titel *Bouncing Banana* singular, obwohl die Archivdatei *Bouncing_Bananas.sndh* heißt.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | ID | Bytes | Subtunes · Timing | SHA-256 |
+|---|---|---:|---:|---|---|
+| `games/dragonflight-suite.sndh` | `Mad_Max/Games/Dragon_Flight.sndh` | [2189](https://sndh.atari.org/dl.php?ID=2189&t=l) | 31.742 | 23 · TC50 | `0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a` |
+| `games/spherical.sndh` | `Jerowski_Stefan/Spherical.sndh` | [1669](https://sndh.atari.org/dl.php?ID=1669&t=l) | 33.146 | 6 · TC50 | `8d04d66d7878ba1702b6ae21391bf44b4a8ff5882bcce85f0f51d9d4248561d7` |
+| `games/seven-gates-of-jambala.sndh` | `Mad_Max/Games/SID/The_Seven_Gates_Of_Jambala.sndh` | [5179](https://sndh.atari.org/dl.php?ID=5179&t=l) | 19.850 | 12 · TC50 + A/B/D | `9ab2bd9cbaa25325c2f8dbb5ede9c4f0f863dca24f5d4a757fc5c4743aad305f` |
+| `demoscene/cuddly-demos/reset.sndh` | `Mad_Max/Demos/Cuddly_Demos/Reset.sndh` | [2125](https://sndh.atari.org/dl.php?ID=2125&t=l) | 4.806 | 1 · TC50 | `8f66bbaf2b6147d679b139fba3d0c15b9eab2a1890f838c54480f51ba3e8265c` |
+| `demoscene/ultrasyd/bouncing-banana.sndh` | `Ultrasyd/Bouncing_Bananas.sndh` | [3392](https://sndh.atari.org/dl.php?ID=3392&t=l) | 34.000 | 1 · TC50 + A/B/D | `6a3cf96354bb2ca1e19b182c6d0c9ce1113b18ef451f2e220cdb529c5ded6343` |
+
+### Prüfumfang und kontrollierte Nichtübernahme
+
+- Alle **43 Subtunes** der fünf Dateien bestanden Init, 200 Play-Aufrufe und Exit. Jeder Subtune erzeugte in zwei unabhängigen, jeweils zwei Sekunden langen Renders bei 24.000 Hz nicht stille, finite und per SHA-256 bitidentische PCM-Ausgaben; alle 43 zeigten YM-Aktivität. In der echten Produktionsoberfläche mit AudioWorklets bestanden außerdem **43/43 Subtunes auf Desktop und 43/43 auf Mobile**, jeweils mit nicht stiller Masterbusausgabe, YM-Telemetrie und ohne Wiedergabe- oder Browserfehler. Das begrenzte Audit und die Browserabnahme ersetzen weder Hörtests noch eine pauschale Kompatibilitätszusage für das SNDH-Archiv.
+- *Dragonflight* enthält tatsächlich **23 Subtunes** von Mad Max. *Spherical* enthält **sechs Subtunes**; das Composer-Feld dieser nativen ST-Datei nennt **Stefan Jerowski**, nicht die Credits des separaten Intro-YM-Dumps.
+- Bei *The Seven Gates of Jambala* wurde die **SID-Konversion von 2017 mit zwölf Subtunes** (ID 5179) ausgewählt. Die normale 15-teilige Originaldatei (ID 2201) wird wegen `BAD_FLAG` nicht durch eine gelockerte FLAG-Grammatik aufgenommen.
+- *Cuddly Demos – Reset* ist die normale Datei ID 2125; die separate SID-Datei ID 5199 wurde nicht mit ihr vermischt. *Bouncing Banana* verwendet die aktuelle unkomprimierte **34.000-Byte**-Datei von 2009 mit maxYMiser-Konverter. Eine gezielt geprüfte 2025er Alternative war dagegen ICE-gepackt und wurde nicht verwendet.
+- **Goldrunner-Digi/Speech** (ID 1505) bleibt wegen `BAD_FLAG` außen vor. **Captain Blood** (ID 6102) wird kontrolliert mit `UNSUPPORTED_HARDWARE` abgelehnt, weil die Datei STE-Hardware deklariert; das Flag wurde nicht entfernt. Für den gewünschten **Wings-of-Death-Digititel** wurde keine kompatible reguläre System-SNDH-Datei nachgewiesen; die vorhandenen STFM-/STE-Suiten sind kein Ersatz und wurden nicht als `title.sndh` ausgegeben.
+- Die gezielt geprüften 2025er Alternativen der betroffenen Kandidaten waren ICE-gepackt und wurden in dieser Auswahlphase nicht übernommen. Der Parser unterstützt inzwischen begrenztes ICE! 2.4 mit maximal 3 MiB Zielgröße und strikten Rückverweisprüfungen; das allein macht historische Header oder nicht unterstützte Hardware nicht kompatibel. Weder die FLAG-Grammatik noch 68000-, MFP-, Bus- oder Worklet-Grenzen wurden zur Aufnahme dieser Dateien gelockert.

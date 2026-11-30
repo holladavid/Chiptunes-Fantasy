@@ -1,4 +1,4 @@
-// Separate acceptance for the curated 55-track C64 library.
+// Separate acceptance for the curated 67-track C64 library.
 //   node tools/c64-library-acceptance.mjs --seconds 3 \
 //     --report doc/verification/c64/curation-library-corpus.json
 // Production-worklet regression measurements; no hardware-reference or browser-dropout claim.
@@ -51,7 +51,7 @@ function parseSid(relative, filename) {
     const key = filename.split('/').pop().toLowerCase().replace('.sid', '').replace(/[\s_-]/g, '');
     // The documented 2024 rip has no HVSC #85 length yet; mirror the parser's fallback.
     const lengths = SID_SLDB[key]?.lengths ||
-        (filename === 'assembly/transcend-the-game.sid' ? [180] : undefined);
+        (filename === 'demoscene/transcend-the-game.sid' ? [180] : undefined);
     if (!lengths || lengths.length !== songs) throw new Error(`${relative}: invalid curated song lengths`);
     const selectedLength = lengths[startSong > 0 ? startSong - 1 : 0];
     return {
@@ -59,6 +59,7 @@ function parseSid(relative, filename) {
         format: `${magic} v${view.getUint16(4, false)}`,
         track: {
             isSidFile: true,
+            isRsid: magic === 'RSID',
             c64Code: bytes.subarray(start),
             loadAddress,
             initAddress,
@@ -92,9 +93,9 @@ function createProcessor(track) {
     return processor;
 }
 
-function render(processor, duration, blockPattern = [128]) {
+function render(processor, duration, blockPattern = [128], discard = discardSeconds) {
     const outputFrames = Math.ceil(duration * sampleRate);
-    const discardFrames = Math.ceil(discardSeconds * sampleRate);
+    const discardFrames = Math.ceil(discard * sampleRate);
     const totalFrames = outputFrames + discardFrames;
     const pcm = new Float32Array(outputFrames * 2);
     let processedFrames = 0;
@@ -116,7 +117,7 @@ function render(processor, duration, blockPattern = [128]) {
     return { pcm, elapsedMs: performance.now() - started };
 }
 
-function metrics(run, duration) {
+function metrics(run, duration, discard = discardSeconds) {
     const { pcm } = run;
     const frames = pcm.length / 2;
     let sumL = 0, sumR = 0, sumSquareL = 0, sumSquareR = 0;
@@ -146,30 +147,34 @@ function metrics(run, duration) {
         stereoCorrelation: sumLR / Math.max(1e-20, Math.sqrt(sumSquareL * sumSquareR)),
         sideRms: Math.sqrt(sumSide / frames),
         nonFinite,
-        offlineRealTimeRatio: run.elapsedMs / ((duration + discardSeconds) * 1000)
+        offlineRealTimeRatio: run.elapsedMs / ((duration + discard) * 1000)
     };
 }
 
 const tracks = [];
 for (const [index, entry] of c64Playlist.entries()) {
     const loaded = parseSid(`tracks/c64/${entry.path}`, entry.path);
-    const firstRun = render(createProcessor(loaded.track), seconds);
-    const repeatedRun = render(createProcessor(loaded.track), seconds);
-    const irregularRun = render(createProcessor(loaded.track), seconds, irregularBlockPattern);
+    // Shades has a brief initial impulse followed by about 4.5 seconds of near-silence.
+    // Measure its sustained musical window rather than accepting the startup transient.
+    const trackDiscardSeconds = entry.path === 'musicdisks/shades.sid' ? 5 : discardSeconds;
+    const firstRun = render(createProcessor(loaded.track), seconds, [128], trackDiscardSeconds);
+    const repeatedRun = render(createProcessor(loaded.track), seconds, [128], trackDiscardSeconds);
+    const irregularRun = render(createProcessor(loaded.track), seconds, irregularBlockPattern, trackDiscardSeconds);
     const restarted = createProcessor(loaded.track);
     render(restarted, 0.25);
     restarted.port.onmessage({ data: loaded.track });
-    const restartedRun = render(restarted, seconds);
-    const first = metrics(firstRun, seconds);
-    const repeated = metrics(repeatedRun, seconds);
-    const irregular = metrics(irregularRun, seconds);
-    const restart = metrics(restartedRun, seconds);
+    const restartedRun = render(restarted, seconds, [128], trackDiscardSeconds);
+    const first = metrics(firstRun, seconds, trackDiscardSeconds);
+    const repeated = metrics(repeatedRun, seconds, trackDiscardSeconds);
+    const irregular = metrics(irregularRun, seconds, trackDiscardSeconds);
+    const restart = metrics(restartedRun, seconds, trackDiscardSeconds);
     const record = {
         path: entry.path,
         tuneSha256: sha256(loaded.bytes),
         format: loaded.format,
         songs: loaded.track.metadata.songs,
         startSong: loaded.track.startSong,
+        discardSeconds: trackDiscardSeconds,
         deterministic: first.pcmSha256 === repeated.pcmSha256,
         blockIndependent: first.pcmSha256 === irregular.pcmSha256,
         restartIdentical: first.pcmSha256 === restart.pcmSha256,
@@ -199,12 +204,12 @@ const report = {
     workletSha256: sourceHash('js/worklets/c64/sid-exact.js'),
     playlistSha256: sourceHash('tracks/c64/playlist.js'),
     museumSha256: sourceHash('tracks/c64/museum.js'),
-    provenanceSha256: sourceHash('tracks/c64/classics/provenance.json'),
-    assemblyProvenanceSha256: sourceHash('tracks/c64/assembly/provenance.json'),
+    sourceDocumentationSha256: sourceHash('doc/museum/c64-track-sources.md'),
     songlengthsSha256: sourceHash('js/content/songlengths.js'),
     corpus: {
         seconds,
         discardSeconds,
+        trackDiscardSeconds: { 'musicdisks/shades.sid': 5 },
         sampleRate,
         blockSize: 128,
         irregularBlockPattern,

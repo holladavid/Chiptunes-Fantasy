@@ -9,6 +9,10 @@ function put32(bytes, value) {
     return [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
 }
 
+function put16(bytes, value) {
+    return [(value >>> 8) & 255, value & 255];
+}
+
 function asciiBytes(value) {
     return value.split('').map(character => character.charCodeAt(0));
 }
@@ -39,6 +43,30 @@ function makeExtended({
         }
     }
     bytes.push(...asciiBytes('End!'));
+    return new Uint8Array(bytes);
+}
+
+function makeYMT({
+    signature = 'YMT2', voices = 1, playerRate = 50, loopFrame = 0, frequencyShift = 3,
+    interleaved = true, rows = [[0, 63, 1, 0]], samples = [{ data: [128, 255, 0, 128], repeat: 2 }]
+} = {}) {
+    const flags = (signature === 'YMT2' ? frequencyShift << 28 : 0) | (interleaved ? 1 : 0);
+    const bytes = [...asciiBytes(signature), ...asciiBytes('LeOnArD!'), ...put16([], voices), ...put16([], playerRate),
+        ...put32([], rows.length), ...put32([], loopFrame), ...put16([], samples.length), ...put32([], flags)];
+    for (const value of ['Tracker title', 'Tracker author', 'Tracker comment']) bytes.push(...asciiBytes(value), 0);
+    for (const sample of samples) {
+        bytes.push(...put16([], sample.data.length));
+        if (signature === 'YMT2') bytes.push(...put16([], sample.repeat), 0, 0);
+        bytes.push(...sample.data);
+    }
+    const stride = voices * 4;
+    if (interleaved) {
+        for (let byteIndex = 0; byteIndex < stride; byteIndex++) {
+            for (const row of rows) bytes.push(row[byteIndex] || 0);
+        }
+    } else {
+        for (const row of rows) bytes.push(...row);
+    }
     return new Uint8Array(bytes);
 }
 
@@ -76,25 +104,56 @@ test('YM5 and YM6 expose timing, loop and interleaving metadata', () => {
     assert.deepEqual([...sequential.frames[1].slice(0, 2)], [20, 21]);
 });
 
-test('only YM5 normalizes the R3 Digidrum-start bits for the shared effect decoder', () => {
+test('YM5 and YM6 preserve every original register bit for the runtime decoders', () => {
     const source = new Array(16).fill(0);
-    source[1] = 0x31; // YM5 Timer-Synth field: must not become a Digidrum.
-    source[3] = 0x31; // YM5 Digidrum start on voice C.
+    source[1] = 0xF1;
+    source[3] = 0xB1;
     source[8] = 1 << 5;
     source[15] = 40;
 
-    const ym5 = parseYM(makeExtended({ signature: 'YM5!', frames: [source] }));
-    assert.equal(ym5.frames[0][1], 0x31);
-    assert.equal(ym5.frames[0][3], 0x71);
+    for (const signature of ['YM5!', 'YM6!']) {
+        const track = parseYM(makeExtended({ signature, frames: [source] }));
+        assert.equal(track.frames[0][1], 0xF1);
+        assert.equal(track.frames[0][3], 0xB1);
+    }
+});
 
-    const ym6 = parseYM(makeExtended({ signature: 'YM6!', frames: [source] }));
-    assert.equal(ym6.frames[0][1], 0x31);
-    assert.equal(ym6.frames[0][3], 0x31, 'YM6 SID-Voice descriptors remain untouched');
+test('YM2 applies the documented envelope write and rejects external drum banks', () => {
+    const bytes = makeYM3('YM2!');
+    const track = parseYM(bytes);
+    assert.equal(track.metadata.type, 'YM2!');
+    assert.equal(track.frames[0][12], 0);
+    assert.equal(track.frames[0][13], 10);
 
-    const withoutDigidrum = parseYM(makeExtended({
-        signature: 'YM5!', frames: [{ ...source, 3: 0x01 }]
-    }));
-    assert.equal(withoutDigidrum.frames[0][3], 0x01);
+    const withoutEnvelope = makeYM3('YM2!');
+    withoutEnvelope[4 + 13 * 2] = 0xFF;
+    withoutEnvelope[4 + 13 * 2 + 1] = 0xFF;
+    assert.equal(parseYM(withoutEnvelope).frames[0][13], 0xFF);
+
+    const externalDrum = makeYM3('YM2!');
+    externalDrum[4 + 10 * 2] = 0x80;
+    assert.throws(() => parseYM(externalDrum), /Mad-Max-Digidrumbank/);
+});
+
+test('YMT2 deinterleaves tracker rows and preserves sample loops and frequency shift', () => {
+    const rows = [[0, 0x40 | 63, 1, 0], [0xFF, 31, 2, 0]];
+    const track = parseYM(makeYMT({ rows }));
+    assert.equal(track.metadata.type, 'YMT2');
+    assert.equal(track.metadata.masterClock, 2000000);
+    assert.equal(track.metadata.voices, 1);
+    assert.equal(track.metadata.sampleCount, 1);
+    assert.deepEqual([...track.frames[0]], rows[0]);
+    assert.deepEqual([...track.frames[1]], rows[1]);
+    assert.equal(track.tracker.frequencyShift, 3);
+    assert.equal(track.tracker.samples[0].repeatLength, 2);
+    assert.deepEqual([...track.tracker.samples[0].data], [0, 127 / 128, -1, 0]);
+});
+
+test('YMT1 uses whole-sample loops and sequential pattern rows', () => {
+    const track = parseYM(makeYMT({ signature: 'YMT1', interleaved: false, frequencyShift: 0 }));
+    assert.equal(track.tracker.frequencyShift, 0);
+    assert.equal(track.tracker.samples[0].repeatLength, 4);
+    assert.equal(track.metadata.interleaved, false);
 });
 
 test('unsigned, signed and already-4-bit Digidrum attributes control sample decoding', () => {
@@ -146,18 +205,29 @@ test('invalid signatures, headers, ranges and truncated sections are rejected', 
     assert.throws(() => parseYM(badSample), /Sampledaten/);
     const badNibble = makeExtended({ attributes: 5, samples: [[16]] });
     assert.throws(() => parseYM(badNibble), /4-Bit-Digidrumwert/);
+
+    const badYMTSignature = makeYMT();
+    badYMTSignature[4] = 0;
+    assert.throws(() => parseYM(badYMTSignature), /LeOnArD!/);
+    const badYMTLoop = makeYMT();
+    badYMTLoop[23] = 1;
+    assert.throws(() => parseYM(badYMTLoop), /Loop-Frame/);
+    const badYMTIndex = makeYMT();
+    badYMTIndex[badYMTIndex.length - 4] = 1;
+    assert.throws(() => parseYM(badYMTIndex), /Sampleindex/);
+    assert.throws(() => parseYM(makeYMT().slice(0, -1)), /Patterndaten/);
 });
 
-test('all 86 corpus files parse with their documented clock, rate and loop points', () => {
+test('all 100 corpus files parse with their documented clock, rate and loop points', () => {
     const root = new URL('../tracks/atari/', import.meta.url).pathname;
     const files = readdirSync(root, { recursive: true }).filter(name => /\.ym$/i.test(name));
-    assert.equal(files.length, 86);
+    assert.equal(files.length, 100);
     let nonzeroLoops = 0;
     for (const name of files) {
         const track = parseYM(readFileSync(join(root, name)));
         assert.ok(track.frames.length > 0, name);
         assert.equal(track.metadata.masterClock, 2000000, name);
-        assert.equal(track.metadata.playerRate, 50, name);
+        assert.equal(track.metadata.playerRate, name === 'games/future-wars.ym' ? 200 : 50, name);
         assert.ok(track.metadata.loopFrame < track.frames.length, name);
         nonzeroLoops += track.metadata.loopFrame !== 0;
     }

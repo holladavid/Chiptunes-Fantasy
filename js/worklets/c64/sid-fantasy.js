@@ -404,6 +404,7 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
                 this.initAddress = msg.initAddress;
                 this.playAddress = msg.playAddress;
                 this.songSpeedFlags = msg.speed;
+                this.isRsid = !!msg.isRsid;
 
                 this.sid = new SIDFantasyChip();
                 this.cpu = new CPU6502(this.sid);
@@ -431,7 +432,7 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
 
     runSubsongInit(songIndex, maxFrames) {
         songIndex &= 0xFF;
-        this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress);
+        this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress, this.isRsid);
 
         this.cpu.a = songIndex;
         this.cpu.x = songIndex;

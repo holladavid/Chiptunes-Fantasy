@@ -14,6 +14,16 @@ export class CPU6502 {
         this.ram = new Uint8Array(65536);
         this.kernalRom = new Uint8Array(8192); 
         this.sid = sid;
+
+        // STEP2(video): PAL/NTSC timing parameters (see setVideoStandard); defaults are PAL
+        this.videoStandard = 'PAL';
+        this.clockHz = 985248;
+        this.rasterLines = 312;
+        this.frameWrapped = false;
+        this.todPulse50 = 19705;
+        this.todPulse60 = 16421;
+        this.defaultCiaPeriod = 19705;
+        this.foreignSidBases = new Set();
         
         this.a = 0; this.x = 0; this.y = 0;
         this.sp = 0xFF; this.pc = 0;
@@ -24,8 +34,8 @@ export class CPU6502 {
         this.rasterCycles = 0;
         this.rasterIrqTarget = 0;
         
-        this.cia1TimerA = 19705; 
-        this.cia1TimerALatch = 19705;
+        this.cia1TimerA = this.defaultCiaPeriod; 
+        this.cia1TimerALatch = this.defaultCiaPeriod;
         this.cia1CtrlA = 0x01;
         this.cia1Icr = 0;
         this.cia1IrqMask = 0x00;
@@ -73,7 +83,7 @@ export class CPU6502 {
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1; 
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
-        this.todLatched = false; this.todHalted = false; this.todCycleCounter = 19705;
+        this.todLatched = false; this.todHalted = false; this.todCycleCounter = this.todPulse50; this.todPulses = 0;
 
         this.defaultIrqLo = 0x31; 
         this.defaultIrqHi = 0xEA; 
@@ -102,9 +112,37 @@ export class CPU6502 {
         this.hasPendingIcrRead = false;
         this.pendingIcrReadAddr = 0;
         this.pendingIcrReadTarget = 0;
+
+        // BRK chooses its vector while pushing PCL, not at opcode fetch.
+        this.brkVectorPending = false;
     }
 
-    reset(loadAddr, prgCode, initAddr = 0, playAddr = 0) {
+    // STEP2(video): PAL = 985248 Hz, 63 cycles x 312 lines (19656 per frame); NTSC (6567R8) = 1022727 Hz,
+    // 65 cycles x 263 lines (17095 per frame). KERNAL CIA timer defaults: $4CF9 (19705) PAL, $4295 (17045) NTSC.
+    setVideoStandard(system) {
+        const ntsc = system === 'NTSC';
+        this.videoStandard = ntsc ? 'NTSC' : 'PAL';
+        this.clockHz = ntsc ? 1022727 : 985248;
+        this.cyclesPerLine = ntsc ? 65 : 63;
+        this.rasterLines = ntsc ? 263 : 312;
+        this.todPulse50 = Math.round(this.clockHz / 50);
+        this.todPulse60 = Math.round(this.clockHz / 60);
+        this.defaultCiaPeriod = ntsc ? 17045 : 19705;
+        this.cia1TimerA = this.defaultCiaPeriod;
+        this.cia1TimerALatch = this.defaultCiaPeriod;
+        this.todCycleCounter = this.todPulse50;
+        this.rasterCounter = 0;
+        this.rasterCycles = 0;
+        this.frameWrapped = false;
+    }
+
+    // STEP2(multisid): 32-byte windows of a 2nd/3rd SID. Until real extra chips exist, accesses to them must not
+    // fold into chip 1 through the $D400-$D7FF mirror.
+    setExtraSidAddresses(addresses = []) {
+        this.foreignSidBases = new Set(addresses.map(address => address & 0xFFE0));
+    }
+
+    reset(loadAddr, prgCode, initAddr = 0, playAddr = 0, rsid = false) {
         this.ram.fill(0);
         this.kernalRom.fill(0);
         
@@ -136,6 +174,7 @@ export class CPU6502 {
         this.hasPendingIcrRead = false;
         this.pendingIcrReadAddr = 0;
         this.pendingIcrReadTarget = 0;
+        this.brkVectorPending = false;
 
         for (let i = 0; i < prgCode.length; i++) {
             this.ram[loadAddr + i] = prgCode[i];
@@ -207,7 +246,8 @@ export class CPU6502 {
         this.ram[0x0318] = defaultNmi & 0xFF; this.ram[0x0319] = (defaultNmi >> 8) & 0xFF; 
 
         this.kernalRom[0x1FFE] = 0x48; this.kernalRom[0x1FFF] = 0xFF; 
-        this.kernalRom[0x1FFA] = 0x60; this.kernalRom[0x1FFB] = 0xFF; 
+        this.kernalRom[0x1FFA] = 0x60; this.kernalRom[0x1FFB] = 0xFF;
+        this.kernalRom[0x1FFC] = 0xE2; this.kernalRom[0x1FFD] = 0xFC;
 
         const irqEntry = [0x48, 0x8A, 0x48, 0x98, 0x48, 0xBA, 0xBD, 0x04, 0x01, 0x29, 0x10, 0xF0, 0x03, 0x6C, 0x16, 0x03, 0x6C, 0x14, 0x03];
         for (let i = 0; i < irqEntry.length; i++) {
@@ -227,9 +267,10 @@ export class CPU6502 {
         this.rasterCycles = 0;
         this.rasterIrqTarget = 0;
         
-        this.cia1TimerA = 19705; this.cia1TimerALatch = 19705;
+        const cia1ResetLatch = rsid ? this.todPulse60 : this.defaultCiaPeriod;
+        this.cia1TimerA = cia1ResetLatch; this.cia1TimerALatch = cia1ResetLatch;
         this.cia1CtrlA = 0x01;
-        this.cia1Icr = 0; this.cia1IrqMask = 0x00;
+        this.cia1Icr = 0; this.cia1IrqMask = rsid ? 0x01 : 0x00;
         this.cia1InterruptActive = false;
         this.cia1InterruptDelay = 0;
         this.cia1TimerAUnderflowed = false;
@@ -271,7 +312,7 @@ export class CPU6502 {
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1;
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
-        this.todLatched = false; this.todHalted = false; this.todCycleCounter = 19705;
+        this.todLatched = false; this.todHalted = false; this.todCycleCounter = this.todPulse50; this.todPulses = 0;
     }
 
     push(val) {
@@ -377,6 +418,7 @@ export class CPU6502 {
         }
         
         if (addr >= 0xD400 && addr <= 0xD7FF) {
+            if (this.foreignSidBases.size > 0 && this.foreignSidBases.has(addr & 0xFFE0)) return this.ram[addr]; // STEP2(multisid): read
             let reg = addr & 0x1F;
             if (reg === 27) return Math.floor(this.sid.voices[2].waveOut8Bit) || 0; 
             if (reg === 28) return Math.floor(this.sid.voices[2].env8Bit) || 0;     
@@ -510,6 +552,7 @@ export class CPU6502 {
         if (!ioEnabled) return;
         
         if (addr >= 0xD400 && addr <= 0xD7FF) {
+            if (this.foreignSidBases.size > 0 && this.foreignSidBases.has(addr & 0xFFE0)) return; // STEP2(multisid): write
             let reg = addr & 0x1F; 
             if (reg < 29) {
                 if (reg === 24) {
@@ -608,7 +651,9 @@ export class CPU6502 {
             this.cia1InterruptDelay = 0;
         }
         if (cia2Condition && !this.cia2InterruptActive && this.cia2InterruptDelay === 0) {
-            this.cia2InterruptDelay = 1;
+            // Event scheduling observes the 6526 NMI after the complete
+            // following Phi2 cycle; the CPU samples it on the next boundary.
+            this.cia2InterruptDelay = 2;
         } else if (!cia2Condition && !this.cia2InterruptActive) {
             this.cia2InterruptDelay = 0;
         }
@@ -663,6 +708,7 @@ export class CPU6502 {
     }
 
     beginInstruction() {
+        this.brkVectorPending = false;
         this.pollInterrupts();
         const cyclesRemaining = this.step() - 1;
         this.commitWritesForCycle(cyclesRemaining);
@@ -670,6 +716,19 @@ export class CPU6502 {
     }
 
     advanceCycle(cyclesRemaining) {
+        // On a real NMOS 6510, BRK's fourth cycle (PCL push) is the
+        // interrupt-vector decision point. A latched NMI hijacks BRK here;
+        // consuming it also prevents a second NMI after the sequence.
+        if (this.brkVectorPending && cyclesRemaining === 4) {
+            const vector = this.nmiPending ? 0xFFFA : 0xFFFE;
+            if (this.nmiPending) {
+                this.nmiPending = false;
+                this.nmiAccepted = false;
+            }
+            this.pc = this.read(vector) | (this.read(vector + 1) << 8);
+            this.brkVectorPending = false;
+        }
+
         const nextRemaining = cyclesRemaining - 1;
         this.commitWritesForCycle(nextRemaining);
         return nextRemaining;
@@ -815,15 +874,19 @@ export class CPU6502 {
             this.todCycleCounter--;
             if (this.todCycleCounter <= 0) {
                 let is50Hz = (this.cia1CtrlA & 0x80) !== 0;
-                this.todCycleCounter += is50Hz ? 19705 : 16421;
-                this.incrementTod();
+                this.todCycleCounter += is50Hz ? this.todPulse50 : this.todPulse60;
+                // STEP1(tod): the TOD input is a 50/60 Hz pulse; the tenths register advances on every 5th/6th pulse.
+                if (++this.todPulses >= (is50Hz ? 5 : 6)) {
+                    this.todPulses = 0;
+                    this.incrementTod();
+                }
             }
 
             this.rasterCycles++;
             if (this.rasterCycles >= this.cyclesPerLine) {
                 this.rasterCycles = 0;
                 this.rasterCounter++;
-                if (this.rasterCounter >= 312) this.rasterCounter = 0; 
+                if (this.rasterCounter >= this.rasterLines) { this.rasterCounter = 0; this.frameWrapped = true; } // STEP2(video) 
 
                 if (this.rasterCounter > 255) this.ram[0xD011] |= 0x80;
                 else this.ram[0xD011] &= 0x7F;
@@ -935,16 +998,20 @@ export class CPU6502 {
                 this.push(this.pc >> 8);
                 this.push(this.pc & 0xFF);
                 this.push(this.p | 0x10); 
-                this.p |= 0x04; 
+                this.p |= 0x04;
+                this.brkVectorPending = true;
                 this.pc = this.read(0xFFFE) | (this.read(0xFFFF) << 8);
                 cycles = 7;
             } break;
 
             case 0xEA: cycles = 2; break; 
             case 0x1A: case 0x3A: case 0x5A: case 0x7A: case 0xDA: case 0xFA: cycles = 2; break; 
-            case 0x04: case 0x14: case 0x34: case 0x44: case 0x54: case 0x64: case 0x74:
-            case 0x80: case 0x82: case 0x89: case 0xC2: case 0xE2:
-                this.pc++; cycles = 3; break; 
+            case 0x04: case 0x44: case 0x64: // STEP1(nop): NOP zp = 3 cycles
+                this.pc++; cycles = 3; break;
+            case 0x14: case 0x34: case 0x54: case 0x74: case 0xD4: case 0xF4: // NOP zp,X = 4 cycles (incl. $D4/$F4)
+                this.pc++; cycles = 4; break;
+            case 0x80: case 0x82: case 0x89: case 0xC2: case 0xE2: // NOP #imm = 2 cycles
+                this.pc++; cycles = 2; break; 
             case 0x0C:
                 this.pc += 2; cycles = 4; break; 
             case 0x1C: case 0x3C: case 0x5C: case 0x7C: case 0xDC: case 0xFC: {
@@ -1055,6 +1122,7 @@ export class CPU6502 {
             case 0xDE: { let a = this.absX(); let oldV = this.read(a); let v = (oldV - 1) & 0xFF; this.setNZ(v); this.stageRmwWrite(a, oldV, v); cycles = 7; } break;
 
             case 0xA7: { let val = this.read(this.zp()); this.a = val; this.x = val; this.setNZ(val); cycles = 3; } break;
+            case 0xAB: { let val = this.read(this.pc++); this.a = val; this.x = val; this.setNZ(val); cycles = 2; } break;
             case 0xB7: { let val = this.read(this.zpY()); this.a = val; this.x = val; this.setNZ(val); cycles = 4; } break;
             case 0xAF: { let val = this.read(this.abs()); this.a = val; this.x = val; this.setNZ(val); cycles = 4; } break;
             case 0xBF: { 

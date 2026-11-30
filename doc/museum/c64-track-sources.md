@@ -2,7 +2,7 @@
 
 ## Umfang und Primärquellen
 
-Die recherchierte C64-Sammlung umfasst 26 unveränderte Bestandspfade und 24 Neuzugänge aus der **High Voltage SID Collection #85**, veröffentlicht am 28. Juni 2026. Die Neuzugänge gliedern sich in 20 Spielmusiken und vier Demoscene-Arbeiten. Vier Assembly-Sieger und eine eigens erzeugte SID-Emulationstestdatei ergänzen die kuratierte Wiedergabeliste; die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
+Die recherchierte C64-Sammlung umfasst nach der Shades-Erweiterung **67 Einträge**: 66 Musikstücke und eine eigens erzeugte SID-Emulationstestdatei. Die neun Wave-2-Neuzugänge aus der **High Voltage SID Collection #85** gliedern sich in fünf Spielmusiken und vier Demoscene-Arbeiten; der spätere Neuzugang *Shades* ist ein eigenständiger Wettbewerbstitel. Die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
 
 Als Primärquellen dienten:
 
@@ -12,9 +12,41 @@ Als Primärquellen dienten:
 - das offizielle HVSC-Versions-API unter <https://www.hvsc.c64.org/api/v1/version/7z>,
 - die nachfolgend genannten externen Interviews und Demoscene-Datenbanken.
 
-Die Integritätsdaten, Originalpfade und Parserbefunde der 24 Neuzugänge stehen in `tracks/c64/classics/provenance.json`. Die Museumstexte verlinken ihre Quellen direkt im Eintrag.
+Die Integritätsdaten, Originalpfade und Songlängen der neun Wave-2-Neuzugänge stehen in der folgenden Tabelle. Die Museumstexte verlinken ihre Quellen direkt im Eintrag.
 
 **Rechtehinweis:** Die öffentliche Verfügbarkeit einer SID-Datei in HVSC bedeutet weder Public Domain noch eine allgemeine Nutzungs-, Weitergabe- oder kommerzielle Lizenz. Die Rechte verbleiben bei den jeweiligen Inhabern. Die Sammlung wird hier als Provenienz- und Recherchequelle dokumentiert, nicht als pauschale Lizenzfreigabe.
+
+## Wave 2: neun zusätzliche HVSC-Dateien
+
+Alle Längen stammen direkt aus `C64Music/DOCUMENTS/Songlengths.md5` der HVSC #85. Die Schlüssel in `js/content/songlengths.js` folgen der Basename-Normalisierung des SID-Parsers. Bei *International Karate* beträgt die Hauptlänge damit exakt 645 Sekunden (10:45). *Fanta in Space* wurde anhand des lokalen SID-Headers und des tatsächlichen HVSC-Pfads Alexander Rotzsch (Fanta) zugeordnet, nicht Mahoney.
+
+| Lokaler Pfad unter `tracks/c64/` | HVSC-#85-Pfad | Bytes | SHA-256 | Songlänge(n) |
+|---|---|---:|---|---|
+| `games/international-karate.sid` | [`/MUSICIANS/H/Hubbard_Rob/International_Karate.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/H/Hubbard_Rob/International_Karate.sid) | 4.734 | `4f0aabdc89fa6317b080f1ed5e7af9eae1f06d3a07bd8b768a3210b5404bd456` | 10:45 |
+| `games/mutants.sid` | [`/MUSICIANS/G/Gray_Fred/Mutants.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/G/Gray_Fred/Mutants.sid) | 3.892 | `0e06eff3e65b52c5c936bc0a58c6f3eef73d4c50af5578e7493928ef7479791b` | 4:10 · 2:20 |
+| `games/deflektor.sid` | [`/MUSICIANS/D/Daglish_Ben/Deflektor.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/D/Daglish_Ben/Deflektor.sid) | 4.081 | `606ad4cb19e29c060bb77a9b44253dee62d3d972724acb6cddf625fc2466d44d` | 2:51 |
+| `games/cybernoid.sid` | [`/MUSICIANS/T/Tel_Jeroen/Cybernoid.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/T/Tel_Jeroen/Cybernoid.sid) | 4.734 | `5f96c242e7c9c7d61d4c4c7b8c58af4bb4cfe7dedce0c37ab10f869cda2b42a1` | 6:40 · 0:12 |
+| `games/r-type.sid` | [`/MUSICIANS/H/Huelsbeck_Chris/R-Type.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/H/Huelsbeck_Chris/R-Type.sid) | 40.666 | `a03665c42e2aeb1a09bfd99b0f32089f8dc48169afd8c8ecfe26e75f70132a92` | 14 Subsongs |
+| `demoscene/the-alibi.sid` | [`/MUSICIANS/L/Laxity/Alibi.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/L/Laxity/Alibi.sid) | 3.603 | `cce2ec4711fcd64de862e71e7d5004e427cdecadbce36f5395909768fa8a221d` | 3:16 |
+| `demoscene/second-reality-part-1.sid` | [`/MUSICIANS/K/KB/2nd_Reality_part_1.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/K/KB/2nd_Reality_part_1.sid) | 3.545 | `542f3c15db6965ce658b4628f7bb7891591f1d00614b8d6d62e7a914201211d6` | 1:37 |
+| `demoscene/fanta-in-space.sid` | [`/MUSICIANS/F/Fanta/Fanta_in_Space.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/F/Fanta/Fanta_in_Space.sid) | 51.325 | `7ce529688dfee0fdac9bd8cd22161d740706a80aaba1d8a6b4f252c07c04698b` | 2:56 |
+| `demoscene/a-mind-is-born.sid` | [`/MUSICIANS/L/Lft/A_Mind_Is_Born.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/L/Lft/A_Mind_Is_Born.sid) | 380 | `6d411c5f011d9a0578b8da03d6754eb13a0f1211a42c7b6d0984e2b9dd05ced4` | 2:16.527 |
+
+Bei *R-Type* lautet die vollständige HVSC-Längenliste in Sekunden: `131, 36, 26, 54, 36, 62, 31, 20, 41, 31, 36, 19, 6, 8`. *A Mind Is Born* verwendet den exakten Datenbankeintrag `136,527` Sekunden; die 256 Bytes des ursprünglichen Intros und die 380 Bytes des HVSC-SID-Containers werden im Museumstext bewusst unterschieden.
+
+## Shades: Wettbewerbssieg und dokumentierte Filterkorrektur
+
+*Shades* ist ein eigenständiger C64-Wettbewerbstitel, weder Spiel-Soundtrack noch Demo. Er liegt zusammen mit den beiden Compilation-Alben im Musikbereich `musicdisks/`.
+
+| Lokaler Pfad unter `tracks/c64/` | HVSC-#85-Pfad | Bytes | SHA-256 | MD5 | Songlänge |
+|---|---|---:|---|---|---|
+| `musicdisks/shades.sid` | [`/MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid`](https://deepsid.chordian.net/?file=/MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid) | 11.070 | `ac7c91d0c4fef41bbc9d9e50840492269151075727efa7182a68dc1a26f1d708` | `c0420cd35bcef4cef55bb8cb80ef1add` | 4:58,5 (298,5 s) |
+
+Der Header der ausgelieferten Datei lautet **PSID v2**, Titel **Shades (filter corrected)**, Autor **Chris Hülsbeck**, Released **1986 Markt & Technik**. Es gibt einen Subsong mit Start-Subsong 1; die Daten laden nach `$4E40`, Init ist `$7000`, Play `$742E`. `speed = 0x00000001` kennzeichnet CIA-Timing für Subsong 1; `flags = 0x14` steht für PAL und MOS 6581. Die Länge stammt aus `C64Music/DOCUMENTS/Songlengths.md5` und ist über den MD5 der tatsächlich ausgelieferten Datei zugeordnet.
+
+`STIL.txt` dokumentiert den Ausgangspunkt: Der 16-jährige Hülsbeck reichte *Shades* beim Musikwettbewerb der 64’er ein und belegte Platz 1. Im [CSDb-Release-Eintrag](https://csdb.dk/release/?id=20462) sind Erscheinungsjahr 1986, 64’er Music Competition und der erste Platz ebenfalls verzeichnet. In seinem [Elektron-Interview](https://www.elektron.se/kulture/chris-hulsbeck) beschreibt Hülsbeck die Eingabe als kryptische Hexadezimalwerte in einem Maschinensprachemonitor und erklärt, wie der Wunsch nach lesbaren Notennamen zum Soundmonitor führte.
+
+Für die Playlist wurde bewusst die von Hülsbeck kommentierte filterkorrigierte Fassung gewählt. Sein STIL-Kommentar erklärt, dass der Filter seines C64 beim Komponieren leicht verstellt war, das Stück dadurch stärker bedämpft klang als beabsichtigt und er schon in der nächsten Zeitschriftenausgabe nach dem Wettbewerb ein kleines Korrekturprogramm veröffentlichte. Die korrigierte SID ist deshalb **kein Remix und keine spätere Neuaufnahme**, sondern die dokumentierte Annäherung an seine ursprüngliche Klangabsicht. Das unkorrigierte `Shades.sid` aus HVSC #85 (10.942 Bytes, SHA-256 `75f37752bdc968f8700fe3f791a9c59cae398cdc7846cfea0478460ac6567986`, MD5 `f85c3d1cbd940c06609f2e9ab19c9c2d`) wurde als Vergleichsquelle geprüft, aber nicht zusätzlich in die Playlist aufgenommen; auch seine Datenbanklänge beträgt 4:58,5.
 
 ## Auswahl der 24 Neuzugänge
 

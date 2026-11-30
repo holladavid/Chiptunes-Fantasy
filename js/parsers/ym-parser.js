@@ -1,5 +1,5 @@
 // ==========================================
-// YM BINARY FILE PARSER (YM3! / YM3b / YM5! / YM6!)
+// YM BINARY FILE PARSER (YM2! / YM3! / YM3b / YM5! / YM6! / YMT1 / YMT2)
 // ==========================================
 
 const YM3_CLOCK = 2000000;
@@ -57,12 +57,13 @@ function decodeSample(data, offset, size, signed, already4Bit) {
     return sample;
 }
 
-function parseYM3(data, signature) {
+function parseYM2OrYM3(data, signature) {
+    const isYM2 = signature === 'YM2!';
     const isYM3b = signature === 'YM3b';
     const trailerSize = isYM3b ? 4 : 0;
     const registerBytes = data.length - 4 - trailerSize;
     if (registerBytes < 14 || registerBytes % 14 !== 0) {
-        throw new Error('Ungültige oder abgeschnittene YM-Datei: YM3-Registerdaten müssen aus 14-Byte-Frames bestehen');
+        throw new Error(`Ungültige oder abgeschnittene YM-Datei: ${signature}-Registerdaten müssen aus 14-Byte-Frames bestehen`);
     }
 
     const frameCount = registerBytes / 14;
@@ -72,6 +73,18 @@ function parseYM3(data, signature) {
     for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
         const frame = new Uint8Array(YM_FRAME_REGISTERS);
         for (let register = 0; register < 14; register++) frame[register] = data[4 + register * frameCount + frameIndex];
+        if (isYM2) {
+            // Leonard's YM2 replay uses a fixed envelope shape and a zero fine period.
+            if (frame[13] !== 0xFF) {
+                frame[12] = 0;
+                frame[13] = 10;
+            }
+            // YM2 optionally addresses ST-Sound's built-in Mad Max drum bank. That
+            // bank is not embedded in the file and is deliberately not guessed here.
+            if ((frame[10] & 0x80) !== 0) {
+                throw new Error('YM2-Datei verwendet die nicht eingebettete Mad-Max-Digidrumbank');
+            }
+        }
         frames[frameIndex] = frame;
     }
 
@@ -85,16 +98,6 @@ function parseYM3(data, signature) {
             sampleAttributes: { signed: false, already4Bit: false }
         }
     };
-}
-
-function normalizeYM5Frame(frame) {
-    // YM5 uses R3 bits 4-5 exclusively for a Digidrum start on voice A/B/C.
-    // The shared runtime decoder expects the YM6 Digidrum type in bits 6-7.
-    // R1 is deliberately untouched: in YM5 it belongs to Timer-Synth, not DD.
-    if ((frame[3] & 0x30) !== 0) {
-        frame[3] = (frame[3] & 0x3F) | 0x40;
-    }
-    return frame;
 }
 
 function parseYM5OrYM6(data, signature) {
@@ -149,7 +152,7 @@ function parseYM5OrYM6(data, signature) {
                 : registerStart + frameIndex * YM_FRAME_REGISTERS + register;
             frame[register] = data[offset];
         }
-        frames[frameIndex] = signature === 'YM5!' ? normalizeYM5Frame(frame) : frame;
+        frames[frameIndex] = frame;
     }
 
     return {
@@ -159,6 +162,85 @@ function parseYM5OrYM6(data, signature) {
             name, author, comment, type: signature, masterClock, playerRate, loopFrame,
             interleaved, digidrumCount, digidrumSizes,
             sampleAttributes: { signed, already4Bit }
+        }
+    };
+}
+
+function parseYMT(data, signature) {
+    requireBytes(data, 0, 30, 'YMT-Header');
+    if (ascii(data, 4, 8) !== 'LeOnArD!') throw new Error('Ungültige YM-Datei: LeOnArD!-Signatur fehlt');
+
+    const voices = u16(data, 12);
+    const playerRate = u16(data, 14);
+    const frameCount = u32(data, 16);
+    const loopFrame = u32(data, 20);
+    const sampleCount = u16(data, 24);
+    const attributes = u32(data, 26);
+    if (voices < 1 || voices > 4) throw new Error('Ungültige YM-Datei: YMT unterstützt ein bis vier Stimmen');
+    if (playerRate === 0) throw new Error('Ungültige YM-Datei: Playerrate ist null');
+    if (frameCount === 0) throw new Error('Ungültige YM-Datei: keine Frames');
+    requireRange(loopFrame, frameCount, 'Loop-Frame außerhalb des Songs');
+
+    const state = { position: 30 };
+    const name = readMetadataString(data, state, 'Songname ist nicht terminiert') || 'Unknown';
+    const author = readMetadataString(data, state, 'Autor ist nicht terminiert') || 'Unknown';
+    const comment = readMetadataString(data, state, 'Kommentar ist nicht terminiert');
+    const samples = new Array(sampleCount);
+
+    for (let index = 0; index < sampleCount; index++) {
+        requireBytes(data, state.position, signature === 'YMT2' ? 6 : 2, `YMT-Sampleheader ${index}`);
+        const size = u16(data, state.position);
+        state.position += 2;
+        let repeatLength = size;
+        if (signature === 'YMT2') {
+            repeatLength = Math.min(u16(data, state.position), size);
+            state.position += 4; // Repeat length plus the reserved word.
+        }
+        requireBytes(data, state.position, size, `YMT-Sampledaten ${index}`);
+        samples[index] = {
+            data: decodeSample(data, state.position, size, false, false),
+            repeatLength
+        };
+        state.position += size;
+    }
+
+    const frameStride = voices * 4;
+    const patternBytes = frameCount * frameStride;
+    requireBytes(data, state.position, patternBytes, 'YMT-Patterndaten');
+    const patternStart = state.position;
+    const interleaved = (attributes & 1) !== 0;
+    const frames = new Array(frameCount);
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+        const frame = new Uint8Array(frameStride);
+        for (let byteIndex = 0; byteIndex < frameStride; byteIndex++) {
+            frame[byteIndex] = data[patternStart + (interleaved
+                ? byteIndex * frameCount + frameIndex
+                : frameIndex * frameStride + byteIndex)];
+        }
+        for (let voice = 0; voice < voices; voice++) {
+            const offset = voice * 4;
+            const frequency = (frame[offset + 2] << 8) | frame[offset + 3];
+            const sampleIndex = frame[offset];
+            if (frequency !== 0 && sampleIndex !== 0xFF && sampleIndex >= sampleCount) {
+                throw new Error(`Ungültige YM-Datei: Sampleindex ${sampleIndex} außerhalb der YMT-Samplebank`);
+            }
+        }
+        frames[frameIndex] = frame;
+    }
+
+    return {
+        frames,
+        digidrums: [],
+        tracker: {
+            voices,
+            frequencyShift: signature === 'YMT2' ? attributes >>> 28 : 0,
+            samples
+        },
+        metadata: {
+            name, author, comment, type: signature,
+            masterClock: YM3_CLOCK, playerRate, loopFrame, interleaved,
+            voices, sampleCount, digidrumCount: 0, digidrumSizes: [],
+            sampleAttributes: { signed: false, already4Bit: false }
         }
     };
 }
@@ -178,8 +260,9 @@ export function parseYM(input) {
     }
 
     const signature = ascii(data, 0, 4);
-    if (signature === 'YM3!' || signature === 'YM3b') return parseYM3(data, signature);
+    if (signature === 'YM2!' || signature === 'YM3!' || signature === 'YM3b') return parseYM2OrYM3(data, signature);
     if (signature === 'YM5!' || signature === 'YM6!') return parseYM5OrYM6(data, signature);
+    if (signature === 'YMT1' || signature === 'YMT2') return parseYMT(data, signature);
     throw new Error(`Nicht unterstützte YM-Signatur: ${signature}`);
 }
 

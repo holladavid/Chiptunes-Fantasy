@@ -59,7 +59,9 @@ function createProcessor() {
             digidrums: track.digidrums,
             masterClock: track.metadata?.masterClock,
             playerRate: track.metadata?.playerRate,
-            loopFrame: track.metadata?.loopFrame
+            loopFrame: track.metadata?.loopFrame,
+            format: track.metadata?.type,
+            tracker: track.tracker || null
         }
     });
     // Match the reviewed production regression harness: isolate DSP/transport

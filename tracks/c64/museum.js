@@ -320,8 +320,16 @@ export const c64MuseumMetadata = {
     ),
 
     // =========================================================================
-    // MUSICDISKS (1988–1989)
+    // MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989)
     // =========================================================================
+    "musicdisks/shades.sid": museum(
+        'CHRIS HÜLSBECK — SHADES (1986)',
+        `Was 1986 als Beitrag eines 16-Jährigen zum Musikwettbewerb der <strong>64’er</strong> begann, wurde <strong>Chris Hülsbecks</strong> erster großer Erfolg: <strong>Shades</strong> belegte <strong>Platz 1</strong>. Noch bemerkenswerter ist die Arbeitsweise dahinter. Hülsbeck tippte das Stück nicht in einen komfortablen Tracker, sondern als kryptische Hexadezimalwerte in einen <strong>Maschinensprachemonitor</strong>. Nach dem Wettbewerb ersetzte er diese Zahlen durch lesbare Notennamen und entwickelte daraus seinen <strong>Soundmonitor</strong>. Shades markiert deshalb doppelt einen Anfang: als eigenständige C64-Komposition und als Auslöser des Musikwerkzeugs, mit dem Hülsbecks Arbeitsweise für den SID entscheidend einfacher wurde.`,
+        `<strong>PSID v2 · 1 Subsong · PAL · MOS 6581 · CIA-Timing · 4:58,5 min</strong>. Init <code>$7000</code>, Play <code>$742E</code>. Diese Playlist nutzt <em>Shades_filter_corrected.sid</em>. Hülsbeck erklärte später, dass der Filter seines C64 während der Komposition leicht danebenlag und ihm ein Vergleich mit anderen Geräten fehlte; Shades klang dadurch stärker bedämpft als beabsichtigt. Schon in der nächsten 64’er-Ausgabe nach dem Wettbewerb lieferte er ein kleines Korrekturprogramm nach. Die korrigierte HVSC-Fassung folgt seiner ursprünglichen Klangabsicht enger – <strong>kein Remix und keine spätere Neuaufnahme</strong>, sondern eine historisch dokumentierte Filterkorrektur desselben Stücks.`,
+        deepsid('/MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid'),
+        csdb(20462, 'Shades / 64’er Music Competition'),
+        { label: 'Elektron: Chris-Hülsbeck-Interview', url: 'https://www.elektron.se/kulture/chris-hulsbeck' }
+    ),
     "musicdisks/compilation-i.sid": museum(
         'CHRIS HÜLSBECK — COMPILATION I (1988/89)',
         `Ende der 80er begann die Ära der kommerziellen und halb-offiziellen C64-Musicdisks – Alben direkt für den Heimcomputer. In <strong>Compilation I</strong> versammelte <strong>Chris Hülsbeck</strong> vier eigenständige Kompositionen ohne Spielzwang: <em>Elladita</em>, <em>Time</em>, <em>Old Imagines</em> und <em>Trioly</em> (eine Anspielung auf die markanten Triolen-Läufe). Obwohl im Header 1989 steht, entstanden die Stücke laut Hülsbeck bereits im September und Oktober 1988.`,
@@ -400,6 +408,71 @@ export const c64MuseumMetadata = {
         demozoo(354251, 'Transcend the Game'),
         csdb(244634, 'Transcend the Game'),
         { label: 'Pouët: Transcend the Game', url: 'https://www.pouet.net/prod.php?which=97441' }
+    ),
+
+    // =========================================================================
+    // WAVE 2 — GAMES
+    // =========================================================================
+    "games/international-karate.sid": museum(
+        'ROB HUBBARD — INTERNATIONAL KARATE (1986)',
+        `Bevor System 3 mit <em>The Last Ninja</em> und <em>IK+</em> Weltgeschichte schrieb, landete Programmierer Archer Maclean 1986 mit <strong>International Karate</strong> den großen Durchbruch – auch dank <strong>Rob Hubbard</strong>. Statt kurzer Kampf-Jingles legte Hubbard ein fast elfminütiges, meditatives Fernost-Epos vor, das sich immer wieder neu aufbaut. Im Zentrum zitiert er berührend Ryuichi Sakamotos berühmtes Klaviermotiv aus <em>Merry Christmas, Mr. Lawrence</em>, verwebt es aber nahtlos mit eigenen, geheimnisvollen Synth-Passagen.`,
+        `<strong>1 Subsong · 10:45 Minuten · MOS 6581</strong>. Ein Meisterstück der Dynamik auf drei Kanälen: Statt permanent Vollgas zu geben, lässt Hubbard bewusst Luft zwischen den Tönen. Weiche Dreieck- und Puls-Koto-Klänge wechseln sich mit trockenen Noise-Perkussion-Einwürfen und schneidenden 6581-Filterbögen ab – ein Track, der beweist, wie filmisch ein 8-Bit-Chip ohne Samples klingen kann.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/International_Karate.sid')
+    ),
+    "games/mutants.sid": museum(
+        'FRED GRAY — MUTANTS (1987)',
+        `Neben Rob Hubbard und Martin Galway gehört <strong>Fred Gray</strong> zu den prägendsten britischen SID-Pionieren der 80er – berühmt für seine Arbeit bei Imagine und Denton Designs. Bei Oceans abstraktem Sci-Fi-Shooter <strong>Mutants</strong> verhalf Gray einem eher minimalistischen Pixel-Spiel zu einer gigantischen akustischen Bühne: Das Hauptstück beginnt mit einem lässigen, fast schwerelosen Groove, bevor es nach rund einer Minute plötzlich in eine breite, elegische Weltraum-Hymne explodiert – nicht umsonst Platz 13 in der großen HVSC-Top-100.`,
+        `<strong>2 Subsongs · MOS 6581</strong>. Fred Gray selbst bezeichnete <strong>Mutants</strong> rückblickend augenzwinkernd als Teil seiner <em>„Ringmodulatorphase“</em>: Durch gezielte <strong>Ringmodulation</strong> und fein modulierte Pulsweiten erschafft er schimmernde, leicht metallische Sternennebel-Flächen, die sich markant vom typischen Arpeggio-Brei vieler Zeitgenossen abheben.`,
+        deepsid('/MUSICIANS/G/Gray_Fred/Mutants.sid')
+    ),
+    "games/deflektor.sid": museum(
+        'BEN DAGLISH — DEFLEKTOR (1987)',
+        `Vortex Softwares Laser-Spiegel-Knobelei <strong>Deflektor</strong> (veröffentlicht über Gremlin Graphics) bekam von <strong>Ben Daglish</strong> einen der eingängigsten Ohrwürmer seiner gesamten Karriere – und die Entstehungsgeschichte ist pure Nerd-Folklore: Daglish verriet in einem Interview, dass der komplette Track eigentlich nur aus einem einzigen Grund existiert: <em>„Weil ich endlich herausgefunden hatte, wie man auf dem SID einen richtig guten Cowbell-Sound programmiert – also habe ich das ganze Stück rund um diese Cowbell herumgeschrieben!“</em>`,
+        `<strong>MOS 6581</strong>. Bemerkenswert ist auch Daglishs Arbeitsweise: Selbst als längst komfortable Tracker aufkamen, nutzte er am liebsten einen schlichten <strong>Texteditor</strong>, um Notendaten direkt für seinen Maschinensprache-Driver einzutippen – für maximale Kontrolle über jede einzelne Frame-Veränderung, Hüllkurve und eben jene unvergleichliche 6581-Kuhglocke.`,
+        deepsid('/MUSICIANS/D/Daglish_Ben/Deflektor.sid')
+    ),
+    "games/cybernoid.sid": museum(
+        'JEROEN TEL — CYBERNOID (1988)',
+        `Bevor <em>Cybernoid II</em> erschien, setzte Hewson Consultants mit <strong>Cybernoid: The Fighting Machine</strong> (programmiert von Raffaele Cecco) Anfang 1988 einen visuellen und musikalischen Meilenstein. Der damals 16-jährige <strong>Jeroen Tel</strong> lieferte einen fast siebenminütigen Soundtrack ab, der die perfekte Balance aus heroischer Arcade-Action und niederländischer Elektronik-Kühle traf – Platz 9 der großen HVSC-Allzeit-Charts und später sogar in Orchester-Fassungen wie <em>RUN 10</em> (Ricciotti Ensemble) verewigt.`,
+        `<strong>MOS 6581</strong>. Im frühen <strong>Maniacs-of-Noise-Player</strong> demonstriert Tel sein Gespür für druckvolle Synth-Bässe, präzise abgestimmte Noise-Snares und langgezogene, singende Lead-Linien mit punktgenauem Portamento und Vibrato.`,
+        deepsid('/MUSICIANS/T/Tel_Jeroen/Cybernoid.sid')
+    ),
+    "games/r-type.sid": museum(
+        'CHRIS HÜLSBECK & RAMIRO VACA — R-TYPE (1988)',
+        `Nachdem Manfred Trenz und Andreas Escher mit <em>Katakis</em> bewiesen hatten, dass sie Irem’s Arcade-Überhit <em>R-Type</em> technisch auf den C64 stemmen können, engagierte Publisher Activision das deutsche Duo kurzerhand für die offizielle Portierung. Auch musikalisch entstand ein deutsches Dream-Team: <strong>Chris Hülsbeck</strong> steuerte ein komplett eigenes, hymnisches Titelthema bei, während <strong>Ramiro Vaca</strong> und Hülsbeck Masato Ishizakis düstere Arcade-Stage-Themes (darunter <em>Battle Theme</em> und <em>Monster Beat</em>) meisterhaft auf den SID übertrugen.`,
+        `<strong>14 Subsongs · MOS 6581</strong>. Vom treibenden Titelthema über die atmosphärischen Stage-1- bis Stage-7-Loops bis hin zum Siegesstück <em>Like a Hero</em> zeigt der 14-Subsong-Score das ganze Repertoire des späten 80er-Rainbow-Arts-Sounds – straffe Arpeggio-Akkorde, schneidende Leads und wuchtige Filter-Bässe.`,
+        deepsid('/MUSICIANS/H/Huelsbeck_Chris/R-Type.sid')
+    ),
+
+    // =========================================================================
+    // WAVE 2 — DEMOSCENE
+    // =========================================================================
+    "demoscene/the-alibi.sid": museum(
+        'LAXITY — THE ALIBI (1989/90)',
+        `Kaum ein Name steht so sehr für die dänische Demoscene-Goldära rund um <em>Vibrants</em> und die <em>Maniacs of Noise</em> wie <strong>Thomas Egeskov Petersen (Laxity)</strong>. <strong>The Alibi</strong> gehört zu den legendärsten Demo-SIDs der Jahrhundertwende 1989/90 – berühmt für seinen unwiderstehlichen Funk-Groove und einen herrlich schrägen Zufall der Musikgeschichte: Fast zeitgleich komponierte der Niederländer Ronny (<em>Audial Arts</em>) sein Stück <em>Wave Goodbye</em> mit verblüffend ähnlichem Klang und identischem Melodie-Einstieg, obwohl keiner der beiden den Track des anderen kannte. Später schuf JCH (Jens-Christian Huus) davon sogar eine Kult-Umsetzung für AdLib/SoundBlaster.`,
+        `<strong>MOS 6581</strong>. Ein Lehrstück in dänischer <strong>6581-Klangästhetik</strong>: knackigste Slap-Synth-Bässe, extrem geschmeidige Pulsweiten-Leads und genau das richtige Maß an schwingenden Arpeggios, das bis heute in „Best-of-SID“-Listen ganz oben steht.`,
+        deepsid('/MUSICIANS/L/Laxity/Alibi.sid')
+    ),
+    "demoscene/second-reality-part-1.sid": museum(
+        'KB / SMASH DESIGNS — SECOND REALITY 64 / PART 1 (1997)',
+        `1993 erschütterte Future Crews MS-DOS-Demo <em>Second Reality</em> die PC-Welt – vier Jahre später wagten die deutschen Gruppen <strong>Smash Designs</strong> und <strong>The Obsessed Maniacs</strong> das scheinbar Unmögliche: eine liebevolle, technisch irrwitzige <strong>C64-Portierung auf zwei Diskettenseiten</strong>! Auf <strong>The Party 1997</strong> räumte das Werk von AEG, DCP, Idefix und Musiker <strong>Tammo Hinrichs (kb)</strong> souverän Platz 1 im C64-Demo-Wettbewerb ab. kb – später Mitbegründer der PC-Demo-Legende <em>Farbrausch</em> – fängt die Seele von Purple Motions und Skavens PC-Soundtrack erstaunlich präzise auf drei Stimmen ein.`,
+        `<strong>Teil 1 von 4</strong>. Während HVSC den gesamten Soundtrack in vier separate Parts aufteilt (die Teile 2 und 3 existieren dort wegen komplexer Demo-Timing-Tricks zusätzlich als spezielle <code>_PSID</code>-Anpassungen), liefert Part 1 den ikonischen Einstieg zwischen treibendem Techno-Drive und kühler Demo-Atmosphäre.`,
+        deepsid('/MUSICIANS/K/KB/2nd_Reality_part_1.sid'),
+        csdb(908, 'Second Reality 64')
+    ),
+    "demoscene/fanta-in-space.sid": museum(
+        'FANTA — FANTA IN SPACE (2008)',
+        `2008 sorgte <strong>Alexander Rotzsch (Fanta)</strong> mit <strong>Fanta in Space</strong> für ein besonders extremes C64-Klangexperiment. Das Stück nutzt <strong>SounDemoNs</strong> revolutionäre 8-Bit-Digi-Routine aus <em>Vicious SID</em>. Dieselbe Technik bildete auch eine wichtige Grundlage für spätere Arbeiten wie Mahoneys <em>c64mp3</em> und das Echtzeit-Effekt-Monster <strong>Cubase64</strong> (X’2010).`,
+        `<strong>RSID v2 · Hardcore-Emulations-Stresstest!</strong> Statt des klassischen verrauschten 4-Bit-<code>$D418</code>-Tricks kombiniert diese Technik präzise getimte <strong>Frequenzmodulations- und Pulsweiten-Tricks</strong>: Gleichzeitig laufen <strong>vier 8-Bit-Sample-Kanäle plus zwei reguläre SID-Synth-Kanäle</strong> – und sowohl Samples als auch Synth-Stimmen lassen sich durch den analogen SID-Filter schicken.`,
+        deepsid('/MUSICIANS/F/Fanta/Fanta_in_Space.sid'),
+        { label: 'Mahoney: Cubase64 White Paper', url: 'https://www.livet.se/mahoney/cubase64' }
+    ),
+    "demoscene/a-mind-is-born.sid": museum(
+        'LINUS ÅKESSON (LFT) — A MIND IS BORN (2017)',
+        `Das vielleicht faszinierendste Exponat dieses Museums: Auf der <strong>Revision 2017</strong> trat der schwedische Hardware-Künstler und Demoscener <strong>Linus Åkesson (lft)</strong> mangels eigener 256-Byte-Kategorie einfach im <em>Oldskool-4K-Intro</em>-Wettbewerb an – und schlug mit einem ausführbaren C64-Programm von exakt <strong>256 Bytes</strong> die gesamte Konkurrenz auf Platz 1! Aus weniger Maschinencode, als dieser Absatz Buchstaben hat, generiert der C64 in Echtzeit Grafik <em>und</em> einen kompletten 64-taktigen Techno-/Ambient-Track.`,
+        `<strong>380 Bytes (HVSC-SID) · 112,5 BPM · 60-Hz-Timer-Interrupt</strong>. Die 3 SID-Stimmen sind genial verteilt: <strong>Stimme 1</strong> übernimmt Kick und Bass, <strong>Stimme 2</strong> erzeugt die sich entwickelnde Melodie per <strong>Linear-Feedback-Shift-Register (LFSR)</strong>, und <strong>Stimme 3</strong> spielt eine Fläche, die auf jedem Viertelschlag abgesenkt wird und so echte <strong>Side-Chain-Kompression</strong> imitiert! Nach Takt <code>$40</code> schaltet der Code Bildschirm und SID-Lautstärke ab und verharrt anschließend absichtlich in der Endlosschleife <code>JMP $0048</code>; die HVSC-Länge umfasst noch den kurzen analogen Ausklang.`,
+        deepsid('/MUSICIANS/L/Lft/A_Mind_Is_Born.sid'),
+        { label: 'Linus Åkesson: A Mind Is Born', url: 'https://www.linusakesson.net/scene/a-mind-is-born/' }
     ),
 
     // =========================================================================

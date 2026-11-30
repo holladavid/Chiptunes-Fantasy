@@ -1,13 +1,25 @@
-# TECHNICAL DEEP-DIVE: THE ATARI ST YAMAHA YM2149F EMULATION ENGINE
-> **"Von Nerds für Nerds" — 2 MHz Register-Dump Playback, YM6 Effect Timing & Two-Stage Polyphase DSP**
+# TECHNICAL DEEP-DIVE: THE ATARI ST YM2149F & NATIVE SNDH ENGINES
+> **"Von Nerds für Nerds" — Register-Dump Playback, Bounded 68000 Replay, MFP Timing & Two-Stage Polyphase DSP**
 
-This document describes the Atari ST sound path implemented in **Chiptunes Fantasy**, with the same engineering focus as the C64 deep dive. It follows the actual parser, `ym-exact` AudioWorklet, digital YM2149 core, YM6 effect engine, resampler and output filter.
+This document describes both Atari ST sound paths implemented in **Chiptunes Fantasy**. YM3!/YM3b/YM5!/YM6! files use the `ym-exact` register-dump worklet. Native SNDH files instead execute their original MC68000 init, play, exit and declared interrupt routines in the bounded `sndh-exact` environment. Both paths reuse the same digital `YM2149Core`, polyphase resampler and output filter, but they do not share a parser or transport model.
 
-The scope is deliberately precise: this is a **cycle-stepped YM register-dump player**, not a complete Atari ST emulator. It does not execute MC68000 music programs, emulate the complete MFP 68901, or replay SNDH files. The registry name `ym-exact` identifies the hardware-oriented profile; it is not, by itself, proof of physical-chip or mainboard equivalence. Implemented digital behavior, measured software properties and open hardware calibration are kept separate below.
+The scope is deliberately precise: neither processor is a complete Atari ST emulator. `ym-exact` remains a cycle-stepped YM register-dump player and never executes SNDH machine code. `sndh-exact` supplies only the RAM, MC68000 subset, MFP 68901 channels, VBL and video/bus state required by the supported replay files. Its deterministic instruction-slot scheduler is **not cycle-accurate MC68000 timing**. The registry names identify hardware-oriented software profiles; they are not proof of physical-chip or mainboard equivalence.
 
 ## 1. High-Level Signal & Execution Pipeline
 
-The production path starts with a YM3!, YM3b, YM5! or YM6! file. Parsing produces register frames, optional Digidrum samples and timing metadata. During playback, register frames are applied at the file's player rate while the digital chip and YM6 effects advance on a fixed 2 MHz timeline.
+The two production entry paths are selected from the parsed track type. They converge at the shared YM2149 and downstream DSP, not at the CPU or frame scheduler:
+
+```text
+YM3! / YM3b / YM5! / YM6! ─► parseYM() ───► ym-exact ───► register frames
+SNDH ───────────────────────► parseSNDH() ─► sndh-exact ─► bounded 68000 + ST bus/MFP
+                                                           │
+                         both paths ───────────────────────┴─► YM2149Core
+                                                               ► polyphase resampler
+                                                               ► AtariAnalogFilter
+                                                               ► mono host output
+```
+
+For the YM branch, parsing produces register frames, optional Digidrum samples and timing metadata. During playback, register frames are applied at the file's player rate while the digital chip and YM6 effects advance on a fixed 2 MHz timeline. The register-dump branch expands as follows:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -62,10 +74,32 @@ The production path starts with a YM3!, YM3b, YM5! or YM6! file. Parsing produce
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Two different time grids matter:
+For native SNDH, the execution branch is deliberately different:
+
+```text
+SNDH bytes ─► header/branch/flag validation ─► load at $010000 in 4 MiB bounded RAM
+                                                  │
+                                                  ▼
+                                      original 68000 INIT (bounded)
+                                                  │
+                                                  ▼
+                           declared VBL or MFP replay route + original handlers
+                                                  │
+                       every scheduler slot: one 68000 instruction,
+                       four 8 MHz CPU clocks and one 2 MHz YM clock
+                                                  │
+                           YM2149 writes at $FF8800/$FF8802 and mirrors
+                                                  │
+                                                  ▼
+                           shared YM2149Core → resampler → output filter
+```
+
+For the YM branch, two different time grids matter:
 
 1. **Player-frame time:** complete register dumps arrive at `playerRate`, normally 50 Hz in the curated corpus.
 2. **Chip-cycle time:** tone, noise, envelope and YM6 effects advance once per 2 MHz YM cycle between those dumps.
+
+The SNDH branch adds an instruction-driven machine timeline; it does not timestamp YM register writes from a prerecorded dump.
 
 The offline measurement harness additionally accepts arbitrary cycle-stamped register events. That is a test interface; it does not mean the production YM format contains per-cycle write timestamps.
 
@@ -91,7 +125,7 @@ YM5/YM6 parsing exposes `masterClock`, `playerRate`, `loopFrame`, Digidrum count
 
 The current production `ym-exact` processor nevertheless constructs its core and effect engine at a **fixed 2,000,000 Hz**. The forwarded `masterClock` value does not reconfigure that processor. The parser can therefore describe other clock values, but this document does not claim production support for arbitrary YM master clocks. The curated Atari playlist is tested as 2 MHz material.
 
-SNDH is a different problem: it requires executing replay code and emulating the relevant Atari hardware. It is outside this register-dump path.
+SNDH is deliberately outside this register-dump path. `createSndhTrackData()` retains the parsed SNDH structure and selected subtune, while `compatibleAtariCoreEntries()` exposes only `sndh-exact` for native SNDH and excludes that processor for ordinary YM tracks. `preferredAtariCoreIndex()` restores the last compatible YM choice when the user returns to a YM file. Thus native replay does not silently turn `ym-exact` into a 68000 player, and ordinary YM files do not inherit the SNDH engine.
 
 ### 2.3. Frame advance and loops
 
@@ -110,6 +144,40 @@ The UI, seek slider and Media Session convert frames to seconds with the same pl
 - **`PLAY_TRACK`** resets the digital core, effects, resampler, output filter, frame counter, fade and displayed channel levels. Restarting a track is therefore bit-identical to starting it in a fresh processor.
 - **`STOP_TRACK` / `RESUME_TRACK`** change only the playing state. Digital, effect and transport state remain intact while the output fade runs.
 - **`SEEK_TRACK`** changes the frame index and resets YM6 effect progress. It does not reset or fast-forward the YM core, resampler or output filter. Seeking is consequently a frame jump, not a reconstruction of every hardware state that arbitrary historical playback might have produced.
+
+### 2.5. Native SNDH parsing, execution and transport
+
+`parseSNDH()` owns an independent copy of the input bytes, validates the signature at offset 12 and resolves the three big-endian 68000 `BRA` entry points for init, exit and play. The SNDH v2.2 parser handles title/composer/ripper/converter strings, year, subtune count/default/names, `TIME`/`FRMS` durations, VBL/TA/TB/TC/TD timing, `FLAG` hardware declarations and the aligned `HDNS` header terminator. Parsing describes and validates a file; it does not imply that its hardware requirements or instruction stream are supported.
+
+Pack-Ice 2.4 (`ICE!`) input is depacked backwards before exactly the same SNDH validation. The declared output size is checked against the production **3 MiB** ceiling before allocation. Bitstream reads and literal copies cannot cross into the ICE header, every outer iteration emits at least one byte, and an out-of-range backreference fails as `PACKED_SNDH_CORRUPT` instead of manufacturing zero bytes. Nested `ICE!` is rejected as `PACKED_SNDH_NESTED`; the older `Ice!` variant remains a controlled `PACKED_SNDH` rejection. Trailing archive padding beyond the header's packed size is permitted. Successful depacking does not relax the later header, hardware or execution checks.
+
+The `FLAG` grammar remains strict, including its required leading `~`; malformed files fail instead of receiving a compatibility exception. Hardware declarations for STE, digital/DMA playback, HBL, LMC1992, AGA, Falcon DSP/filtering, Blitter, 68020 and DMA stereo are rejected by `sndh-exact` as `UNSUPPORTED_HARDWARE` rather than masked out.
+
+The machine and scheduling limits are part of the security boundary because replay machine code is not trusted:
+
+| Limit or address | Production value |
+|---|---:|
+| File load address | `$010000` |
+| RAM | 4 MiB |
+| Maximum file size | 3 MiB, and it must fit below the protected stacks |
+| Init instructions | 2,000,000 |
+| Play/interrupt instructions per active run | 250,000 |
+| Exit instructions | 2,000,000 |
+| Supervisor stack | `SNDH_RAM_SIZE - $1000` |
+| User stack | supervisor stack minus `$1000` |
+| Scheduler quantum | one instruction = four CPU clocks = one 2 MHz YM clock |
+
+Init, play and exit run to a return sentinel with instruction and stack-balance checks. Interrupt handlers are bounded by the playback budget as well; there is no unbounded init, play, exit or interrupt loop and no blocking audio-worklet fast-forward. The limited GEMDOS `Malloc`/`Mfree` shim allocates only inside the same protected RAM region. Unsupported instructions, traps or invalid machine state produce controlled playback errors.
+
+`AtariStBus` exposes a 24-bit big-endian bus with bounded RAM, the YM2149, MFP and the small amount of video/VBL state used by the supported drivers. `$FF8800` selects a YM register and `$FF8802` writes its data; mirrors such as `$FF8880`/`$FF8882` follow the same address decode. Multi-byte writes transfer the most-significant byte first in increasing address order, so a YM long write selects its register before writing data.
+
+The MFP model supplies timers A/B/C/D at the 2.4576 MHz peripheral clock. Their interrupt channels are 13, 8, 5 and 4, producing vectors `$4D`, `$48`, `$45` and `$44` at vector base `$40`. The host owns the file's declared main replay timer. Only declared, actually routed auxiliary timers are preserved. Running handlers are validated immediately; a routed but stopped timer is checked before its first actual interrupt, because some drivers install the vector during play. Every auxiliary handler must be even and lie between the load address and the protected user stack. This includes legitimate driver-generated stubs in BSS beyond the file bytes without opening execution to arbitrary host memory.
+
+For `!V` files, VBL replay is limited to PAL 50 Hz or NTSC 60 Hz. MFP-timed files still receive the machine's periodic VBL; a driver-installed VBL routine is preserved, otherwise a host `RTE` prevents a null autovector call. The scheduler is deterministic at instruction granularity, but it does not model individual 68000 bus cycles and must not be described as cycle accurate.
+
+SNDH transport also differs from YM frames. Known finite `TIME`/`FRMS` durations drive the subtune length and automatic loop. Unknown or endless durations remain transport length zero and are displayed as `--:--` or `∞`; no exact duration is invented. `SEEK_TRACK` reports `SEEK_UNSUPPORTED` instead of attempting an unbounded historical fast-forward. Pause/resume retains the current machine state, while loading or looping a subtune constructs a fresh bounded run and executes the original exit/init sequence as required.
+
+Finally, `SndhRenderer` sends the resulting writes through the existing `YM2149Core`, `TwoStagePolyphaseResampler` and `AtariAnalogFilter`. There is no second YM emulation. The worklet reports real register/core telemetry and presents the same mono output on both channels.
 
 ## 3. The Digital YM2149 Core (`ym2149-core.js`)
 
@@ -340,27 +408,39 @@ The synthetic raw/trace/WAV hashes and production-worklet hashes are **self-gene
 
 Baselines may only be re-pinned after the relevant behavior change has been reviewed and its digital, streaming and transport tests have passed.
 
+### 8.5. Curated native-SNDH evidence
+
+The Atari playlist now contains **115 entries**: 81 games and 34 demoscene entries, backed by 100 physical YM files and 15 physical native SNDH files. The complete library contains 265 entries. Across the two native curation waves, all **92 selected SNDH subtunes** completed init, 200 play calls and exit with observed YM activity and finite, non-silent, deterministic PCM output. The newest five files account for 43 of these subtunes; each was independently rendered twice for two seconds at 24 kHz and compared by SHA-256.
+
+The newest 43 subtunes additionally passed the real production UI in headless Chromium at both desktop (1440 × 1000) and mobile-emulation (390 × 844) viewports: **86/86 captures** had finite audible master-bus output, real YM telemetry and no playback, console, network or horizontal-overflow errors. Pause/resume, subtune stepping, previous/next track transport, restoration of the last selected compatible YM core and strict `ym-exact`/`sndh-exact` separation also passed.
+
+The ICE parser suite covers literal and match streams, trailing padding, truncation, zero sentinels, invalid backreferences, zero/oversized outputs, nested containers and transparent SNDH parsing. Nineteen locally audited ICE corpus files (18 unique payloads) retained their depacked hashes after backreference hardening. A parser-conformant ICE copy of *The Seven Gates of Jambala Remix* also completed two seconds through the existing renderer with 99 play calls and finite, non-silent output. Other historical ICE files in that sample still fail their own legacy-header validation; depacking alone is not a compatibility waiver.
+
+These are bounded software regression results for the selected files, audit windows and browser runs. They do not establish universal SNDH support, physical-hardware equivalence or underrun-free playback on every device. Exact source paths, IDs, byte sizes and hashes are recorded in `tracks/atari/SOURCES.md`.
+
 ## 9. Exact Versus the Artistic Atari Cores
 
-The Atari registry contains four separate processors:
+The Atari registry contains five separate processors:
 
 | Registry ID | Role in this architecture |
 |---|---|
-| `ym-exact` | The cycle-stepped register-dump path documented here. |
-| `ym-standard` | A lighter host-rate digital approximation with a separate Digidrum path. |
+| `ym-exact` | The cycle-stepped YM register-dump path documented here; never an SNDH machine-code player. |
 | `ym-fantasy` | An artistic synthesis/staging engine with additional waveforms, filters and effects. |
 | `ym-bladerunner` | An artistic cinematic stereo interpretation with modulation, filters and effects. |
+| `ym-standard` | A lighter host-rate digital approximation with a separate Digidrum path. |
+| `sndh-exact` | Bounded original 68000 SNDH replay through the minimal ST bus/MFP and the shared YM2149 core. |
 
-Features of the artistic processors—additional oscillators, stereo detuning, random-noise processing, synthesizer filters, delays or sidechain behavior—must not be attributed to `ym-exact` or to a physical YM2149F. Keeping these engines separate allows creative DSP to evolve without silently changing the hardware-oriented baseline.
+Features of the artistic processors—additional oscillators, stereo detuning, random-noise processing, synthesizer filters, delays or sidechain behavior—must not be attributed to `ym-exact`, `sndh-exact` or a physical YM2149F. Keeping these engines separate allows creative DSP to evolve without silently changing either hardware-oriented baseline.
 
 ## 10. Evidence Boundary & Implementation Map
 
-The current evidence supports deterministic execution of the documented parser, digital state machines, YM6 timing rules, linear mixing, resampling and output filters. It does **not** complete:
+The current evidence supports deterministic execution of the documented parsers, digital state machines, YM6 timing rules, bounded 68000 replay for the curated SNDH set, linear mixing, resampling and output filters. It does **not** complete:
 
 - real-chip DAC linearity and level calibration;
 - physical Atari ST mainboard/output-stage identification;
 - controlled listening tests on reference hardware;
-- MC68000/MFP/SNDH replay;
+- cycle-accurate 68000 execution, a complete MFP or a complete Atari ST chipset;
+- universal SNDH compatibility, every historical header variant, legacy `Ice!` unpacking or unsupported STE/DMA/Falcon/other hardware declarations;
 - production playback at arbitrary non-2-MHz YM master clocks;
 - universal claims for every YM encoder, malformed dump or undocumented effect convention.
 
@@ -369,9 +449,16 @@ The current evidence supports deterministic execution of the documented parser, 
 | Area | Source |
 |---|---|
 | YM container parsing | `js/parsers/ym-parser.js` |
+| SNDH v2.2 header parsing, bounded ICE! 2.4 depacking and controlled format rejection | `js/parsers/sndh-parser.js` |
+| SNDH transport metadata and YM/SNDH core selection | `js/audio/sndh-track.js` |
 | Browser transport messages | `js/app.js` |
-| Production Exact worklet | `js/worklets/atari/ym-exact.js` |
-| Digital YM state machines | `js/worklets/lib/ym2149-core.js` |
+| Production YM Exact worklet | `js/worklets/atari/ym-exact.js` |
+| Production native SNDH worklet | `js/worklets/atari/sndh-exact.js` |
+| Instruction-level 68000 implementation | `js/worklets/lib/m68k.js` |
+| Bounded 24-bit ST bus and YM/video/VBL routing | `js/worklets/lib/atari-st-bus.js` |
+| MFP 68901 timer and interrupt model | `js/worklets/lib/mfp68901.js` |
+| SNDH machine limits, replay routing and renderer | `js/worklets/lib/sndh-replay.js` |
+| Digital YM state machines shared by both exact paths | `js/worklets/lib/ym2149-core.js` |
 | YM6 effects and timer phase | `js/worklets/lib/ym6-effects.js` |
 | DAC table and output filter | `js/worklets/lib/dsp-utils.js` |
 | Two-stage resampling | `js/worklets/lib/polyphase-resampler.js` |
@@ -387,12 +474,23 @@ node --test \
   test/ym-core.test.mjs \
   test/ym6-effects.test.mjs \
   test/ym-resampler.test.mjs \
-  test/ym-exact.test.mjs
+  test/ym-exact.test.mjs \
+  test/m68k.test.mjs \
+  test/sndh-parser.test.mjs \
+  test/sndh-stage0-baseline.test.mjs \
+  test/sndh-stage2-machine.test.mjs \
+  test/sndh-stage3-playback.test.mjs \
+  test/sndh-corpus-audit.test.mjs \
+  test/atari-playlist.test.mjs
 
 node tools/ym-worklet-render.mjs \
-  --input tracks/atari/Giana_Title.YM \
+  --input tracks/atari/games/giana-sisters/title.ym \
   --seconds 10 --sample-rate 48000 --repeat 2 \
   --report /tmp/giana-report.json
+
+node tools/sndh-corpus-audit.mjs \
+  --corpus tracks/atari --all-subtunes 1 \
+  --max-subtune-runs 100 --max-total-cycles 500000000
 ```
 
-The result is an Atari path whose abstractions are intentionally narrower than a full machine emulator—and therefore clearer to test: register dumps in, deterministic 2 MHz digital state evolution in the middle, measured band-limited host-rate audio out.
+The result is two intentionally bounded Atari paths rather than a purported full-machine emulator: register dumps remain register dumps, selected native SNDH drivers execute under explicit memory/instruction/hardware limits, and both feed the same deterministic 2 MHz YM state evolution and measured band-limited host-rate audio chain.

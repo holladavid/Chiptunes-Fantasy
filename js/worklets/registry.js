@@ -8,7 +8,8 @@ export const workletRegistry = {
         { id: 'ym-exact', name: 'YM2149F (2MHz True Lockstep)', cpu: 4, file: 'js/worklets/atari/ym-exact.js', processor: 'ym-exact-processor' },
         { id: 'ym-fantasy', name: 'YM2149F (Chiptunes Fantasy)', cpu: 3, file: 'js/worklets/atari/ym-fantasy.js', processor: 'ym-fantasy-processor' },
         { id: 'ym-bladerunner', name: 'YM2149F (Blade Runner Cinematic)', cpu: 3, file: 'js/worklets/atari/ym-bladerunner.js', processor: 'ym-bladerunner-processor' },
-        { id: 'ym-standard', name: 'YM2149F (Digital Fast)', cpu: 1, file: 'js/worklets/atari/ym-standard.js', processor: 'ym-processor' }
+        { id: 'ym-standard', name: 'YM2149F (Digital Fast)', cpu: 1, file: 'js/worklets/atari/ym-standard.js', processor: 'ym-processor' },
+        { id: 'sndh-exact', name: 'SNDH 68000 + YM2149F', cpu: 4, file: 'js/worklets/atari/sndh-exact.js', processor: 'sndh-exact-processor' }
     ],
     c64: [
         { id: 'sid-exact', name: 'MOS 6581 (1MHz True Analog)', cpu: 4, file: 'js/worklets/c64/sid-exact.js', processor: 'sid-exact-processor' },
