@@ -119,6 +119,37 @@ test('MOVEP transfers words/longs across two-byte strides without changing flags
     assert.equal(flags(c), 'X1N1Z0V1C0');
 });
 
+test('MOVEP schreibt bei Peripherieports das höchstwertige Byte zuerst', () => {
+    const c = new M68000(0x10000);
+    const writes = [];
+    c.a[0] = 0xFF8800;
+    c.onBusWrite = (address, size, value) => writes.push([address, size, value]);
+    const movep = (op, value) => {
+        c.pc = BASE;
+        c.mem[BASE] = op >> 8;
+        c.mem[BASE + 1] = op & 0xFF;
+        c.mem[BASE + 2] = 0;
+        c.mem[BASE + 3] = 0;
+        c.d[0] = value;
+        c.step();
+    };
+
+    movep(0x0188, 0x07F8); // Spherical: MOVEP.W D0,0(A0)
+    assert.deepEqual(writes, [
+        [0xFF8800, 0, 0x07],
+        [0xFF8802, 0, 0xF8],
+    ]);
+
+    writes.length = 0;
+    movep(0x01C8, 0x12345678);
+    assert.deepEqual(writes, [
+        [0xFF8800, 0, 0x12],
+        [0xFF8802, 0, 0x34],
+        [0xFF8804, 0, 0x56],
+        [0xFF8806, 0, 0x78],
+    ]);
+});
+
 test('MOVEM: Rundlauf über den Stack, Predecrement-Reihenfolge, Wortgröße mit Vorzeichen', () => {
     let c = run([0x48E7, 0xC080, 0x4280, 0x4281, 0x91C8, 0x4CDF, 0x0103, 0x4E75], (m) => { m.d[0] = 1; m.d[1] = 2; m.a[0] = 3; });
     assert.deepEqual([c.d[0], c.d[1], c.a[0], c.a[7]], [1, 2, 3, 0x8000]);

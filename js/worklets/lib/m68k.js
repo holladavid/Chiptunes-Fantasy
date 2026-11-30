@@ -327,10 +327,11 @@ export class M68000 {
             else this.d[dataReg] = value | 0;
             return;
         }
-        let value = this.d[dataReg] >>> 0;
-        for (let index = count - 1; index >= 0; index--) {
-            this.write(address + index * 2, 0, value);
-            value >>>= 8;
+        const value = this.d[dataReg] >>> 0;
+        for (let index = 0; index < count; index++) {
+            // Peripheral order is observable: the most-significant byte must
+            // select a YM register before the following byte writes its data.
+            this.write(address + index * 2, 0, value >>> ((count - 1 - index) * 8));
         }
         // MOVEP leaves CCR and the address register unchanged.
     }
