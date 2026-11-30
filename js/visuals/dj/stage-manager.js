@@ -22,22 +22,37 @@ export class StageManager {
         // erzeugt dadurch auch im Kompatibilitaetsfall keine neuen Arrays.
         this.legacyBeatImpulse = new Float32Array(1);
         // Einmalige Puffer fuer Beats, die auf einem gecachten PAL-Tick lagen
-        // (z.B. 60/120/144 Hz) und am naechsten PAL-Tick nachgeliefert werden.
+        // (z.B. 60/120/144 Hz oder DSE-Divisor > 1) und am naechsten PAL-Tick nachgeliefert werden.
         this.latchedBeatEnvelope = new Float32Array(1);
         this.latchedBeatImpulse = new Float32Array(1);
         this.latchedPulse = new Float32Array(1);
+        // Einmalige Per-Channel-Latching-Puffer (Zero-GC)
+        this.latchedChannelEnvelope = new Float32Array(4);
+        this.latchedChannelImpulse = new Float32Array(4);
+        this.latchedChannelStrength = new Float32Array(4);
+        this.latchedChannelLevel = new Uint8Array(4);
+        this.latchedChannelStarted = new Uint8Array(4);
+        this.zeroChannelFloat = new Float32Array(4);
     }
 
     clearPendingBeat(dse) {
         const cache = this.frameCaches.get(dse);
-        if (cache) cache.hasPendingBeat = false;
+        if (cache) {
+            cache.hasPendingBeat = false;
+            cache.hasPendingChannelBeat = false;
+            if (cache.pendingChannelBeatStarted) cache.pendingChannelBeatStarted.fill(0);
+            if (cache.pendingChannelBeatStrength) cache.pendingChannelBeatStrength.fill(0);
+            if (cache.pendingChannelBeatLevel) cache.pendingChannelBeatLevel.fill(0);
+            if (cache.pendingChannelBeatEnvelope) cache.pendingChannelBeatEnvelope.fill(0);
+            if (cache.pendingChannelBeatImpulse) cache.pendingChannelBeatImpulse.fill(0);
+        }
     }
 
     invalidateCache(dse) {
         const cache = this.frameCaches.get(dse);
         if (cache) {
             cache.tick = null;
-            cache.hasPendingBeat = false;
+            this.clearPendingBeat(dse);
         }
     }
 
@@ -205,6 +220,21 @@ export class StageManager {
             ? Math.max(0.0, Math.min(1.0, dynamics.transientPulse[0]))
             : 0.0;
 
+        // Per-Channel-Beats nur weiterreichen, wenn dynamics diese explizit liefert
+        // (bei Legacy-Mocks bleiben die Felder null, sodass DSE-Fallbacks greifen).
+        const hasChannelBeatArrays = Boolean(dynamics.channelBeatLevel && dynamics.channelBeatStarted);
+        const liveChEnv = hasChannelBeatArrays ? (dynamics.channelBeatEnvelope || this.zeroChannelFloat) : null;
+        const liveChImp = hasChannelBeatArrays ? (dynamics.channelBeatImpulse || this.zeroChannelFloat) : null;
+        const liveChStr = hasChannelBeatArrays ? (dynamics.channelBeatStrength || this.zeroChannelFloat) : null;
+        const liveChLvl = hasChannelBeatArrays ? dynamics.channelBeatLevel : null;
+        const liveChStart = hasChannelBeatArrays ? dynamics.channelBeatStarted : null;
+
+        metricsWrapper.channelBeat = liveChEnv;
+        metricsWrapper.channelBeatImpulse = liveChImp;
+        metricsWrapper.channelBeatStrength = liveChStr;
+        metricsWrapper.channelBeatLevel = liveChLvl;
+        metricsWrapper.channelBeatStarted = liveChStart;
+
         metricsWrapper.smooth = dynamics.channelSmooth;
         metricsWrapper.rawEnergyState = dynamics.rawEnergyState;
         metricsWrapper.system = system;
@@ -216,7 +246,7 @@ export class StageManager {
             if (dse.state === 'idle') {
                 const existingCache = this.frameCaches.get(dse);
                 if (existingCache) {
-                    existingCache.hasPendingBeat = false;
+                    this.clearPendingBeat(dse);
                     existingCache.state = 'idle';
                 }
                 continue;
@@ -230,7 +260,14 @@ export class StageManager {
                     ctx: canvas.getContext('2d'),
                     tick: null,
                     state: null,
-                    system: null
+                    system: null,
+                    hasPendingBeat: false,
+                    hasPendingChannelBeat: false,
+                    pendingChannelBeatStarted: new Uint8Array(4),
+                    pendingChannelBeatStrength: new Float32Array(4),
+                    pendingChannelBeatLevel: new Uint8Array(4),
+                    pendingChannelBeatEnvelope: new Float32Array(4),
+                    pendingChannelBeatImpulse: new Float32Array(4)
                 };
                 this.frameCaches.set(dse, cache);
             }
@@ -267,7 +304,46 @@ export class StageManager {
                     metricsWrapper.pulse = this.latchedPulse;
                 }
 
-                cache.hasPendingBeat = false;
+                const useLatchedChannelBeat = hasChannelBeatArrays && Boolean(cache.hasPendingChannelBeat);
+                if (useLatchedChannelBeat) {
+                    for (let c = 0; c < 4; c++) {
+                        if (liveChStart[c] === 1) {
+                            const cStr = Number.isFinite(liveChStr[c]) ? Math.max(0.0, Math.min(1.0, liveChStr[c])) : 0.0;
+                            this.latchedChannelStarted[c] = 1;
+                            this.latchedChannelStrength[c] = cStr;
+                            this.latchedChannelLevel[c] = Number.isInteger(liveChLvl[c]) && liveChLvl[c] >= 0 && liveChLvl[c] <= 3
+                                ? liveChLvl[c]
+                                : getBeatLevel(cStr);
+                            this.latchedChannelEnvelope[c] = Number.isFinite(liveChEnv[c]) ? Math.max(0.0, Math.min(1.0, liveChEnv[c])) : 0.0;
+                            this.latchedChannelImpulse[c] = Number.isFinite(liveChImp[c]) ? Math.max(0.0, Math.min(1.0, liveChImp[c])) : 0.0;
+                        } else if (cache.pendingChannelBeatStarted[c] === 1) {
+                            const curEnv = Number.isFinite(liveChEnv[c]) ? Math.max(0.0, Math.min(1.0, liveChEnv[c])) : 0.0;
+                            const curImp = Number.isFinite(liveChImp[c]) ? Math.max(0.0, Math.min(1.0, liveChImp[c])) : 0.0;
+                            this.latchedChannelStarted[c] = 1;
+                            this.latchedChannelStrength[c] = cache.pendingChannelBeatStrength[c];
+                            this.latchedChannelLevel[c] = cache.pendingChannelBeatLevel[c];
+                            this.latchedChannelEnvelope[c] = Math.max(curEnv, cache.pendingChannelBeatEnvelope[c]);
+                            this.latchedChannelImpulse[c] = Math.max(curImp, cache.pendingChannelBeatImpulse[c]);
+                        } else {
+                            const cStr = Number.isFinite(liveChStr[c]) ? Math.max(0.0, Math.min(1.0, liveChStr[c])) : 0.0;
+                            this.latchedChannelStarted[c] = 0;
+                            this.latchedChannelStrength[c] = cStr;
+                            this.latchedChannelLevel[c] = Number.isInteger(liveChLvl[c]) && liveChLvl[c] >= 0 && liveChLvl[c] <= 3
+                                ? liveChLvl[c]
+                                : getBeatLevel(cStr);
+                            this.latchedChannelEnvelope[c] = Number.isFinite(liveChEnv[c]) ? Math.max(0.0, Math.min(1.0, liveChEnv[c])) : 0.0;
+                            this.latchedChannelImpulse[c] = Number.isFinite(liveChImp[c]) ? Math.max(0.0, Math.min(1.0, liveChImp[c])) : 0.0;
+                        }
+                    }
+
+                    metricsWrapper.channelBeat = this.latchedChannelEnvelope;
+                    metricsWrapper.channelBeatImpulse = this.latchedChannelImpulse;
+                    metricsWrapper.channelBeatStrength = this.latchedChannelStrength;
+                    metricsWrapper.channelBeatLevel = this.latchedChannelLevel;
+                    metricsWrapper.channelBeatStarted = this.latchedChannelStarted;
+                }
+
+                this.clearPendingBeat(dse);
 
                 cache.ctx.clearRect(0, 0, width, height);
                 cache.ctx.globalAlpha = 1.0;
@@ -283,19 +359,46 @@ export class StageManager {
                     metricsWrapper.beatImpulse = liveBeatImpulse;
                     metricsWrapper.pulse = dynamics.transientPulse;
                 }
+                if (useLatchedChannelBeat) {
+                    metricsWrapper.channelBeat = liveChEnv;
+                    metricsWrapper.channelBeatImpulse = liveChImp;
+                    metricsWrapper.channelBeatStrength = liveChStr;
+                    metricsWrapper.channelBeatLevel = liveChLvl;
+                    metricsWrapper.channelBeatStarted = liveChStart;
+                }
 
                 cache.tick = palTick;
                 cache.state = dse.state;
                 cache.system = system;
                 cache.lastStateTime = dse.stateTime;
-            } else if (liveBeatStarted) {
-                cache.hasPendingBeat = true;
-                cache.pendingBeatCount = Number.isFinite(liveBeatCount) ? liveBeatCount : 0;
-                cache.pendingBeatStrength = strength;
-                cache.pendingBeatLevel = beatLevel;
-                cache.pendingBeatEnvelope = envelope;
-                cache.pendingBeatImpulse = liveImpulseValue;
-                cache.pendingPulse = livePulseValue;
+            } else {
+                if (liveBeatStarted) {
+                    cache.hasPendingBeat = true;
+                    cache.pendingBeatCount = Number.isFinite(liveBeatCount) ? liveBeatCount : 0;
+                    cache.pendingBeatStrength = strength;
+                    cache.pendingBeatLevel = beatLevel;
+                    cache.pendingBeatEnvelope = envelope;
+                    cache.pendingBeatImpulse = liveImpulseValue;
+                    cache.pendingPulse = livePulseValue;
+                }
+                if (hasChannelBeatArrays) {
+                    for (let c = 0; c < 4; c++) {
+                        if (liveChStart[c] !== 1) continue;
+                        const cStr = Number.isFinite(liveChStr[c]) ? Math.max(0.0, Math.min(1.0, liveChStr[c])) : 1.0;
+                        const cLvl = Number.isInteger(liveChLvl[c]) && liveChLvl[c] >= 0 && liveChLvl[c] <= 3
+                            ? liveChLvl[c]
+                            : getBeatLevel(cStr);
+                        const cEnv = Number.isFinite(liveChEnv[c]) ? Math.max(0.0, Math.min(1.0, liveChEnv[c])) : 0.0;
+                        const cImp = Number.isFinite(liveChImp[c]) ? Math.max(0.0, Math.min(1.0, liveChImp[c])) : 0.0;
+
+                        cache.hasPendingChannelBeat = true;
+                        cache.pendingChannelBeatStarted[c] = 1;
+                        cache.pendingChannelBeatStrength[c] = Math.max(cache.pendingChannelBeatStrength[c], cStr);
+                        cache.pendingChannelBeatLevel[c] = Math.max(cache.pendingChannelBeatLevel[c], cLvl);
+                        cache.pendingChannelBeatEnvelope[c] = Math.max(cache.pendingChannelBeatEnvelope[c], cEnv);
+                        cache.pendingChannelBeatImpulse[c] = Math.max(cache.pendingChannelBeatImpulse[c], cImp);
+                    }
+                }
             }
 
             ctx.imageSmoothingEnabled = false;

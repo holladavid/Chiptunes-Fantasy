@@ -6,6 +6,8 @@
 // - Backface-Culling (n.z > 0 & Perspektiv-Sichtstrahl), Painter-Z-Sort (Zero-GC)
 // - Front-Hemisphere Wrap-Lambert + 1px Specular-Rim & INK-Kanten (<= 16 Farben)
 // - Solides Kristall-Splitting (dunkler Kern statt Hohlraum), Climax-Ghost-Trails & 3D-Weave
+// - Individuelle Reaktion jedes Kristalls auf den Beat-Level seines YM2149-Kanals (A/B/C)
+//   (Fallback auf globales Beat-Verhalten bei Legacy-Metriken ohne channelBeatLevel)
 // - 4. Beat: reiner Geometrie-Meshwechsel; 8. Beat: Spin-Umkehr + Timer-B-Raster-Wipe
 // =========================================================
 
@@ -233,12 +235,17 @@ export class AtariFlatShadedTrio {
             0.6, 0.6, 0.6
         ]);
 
-        // Beat- & Meshwechsel-Zustand
+        // Beat- & Meshwechsel-Zustand (inkl. individueller Per-Channel-Reaktionen)
         this.lastBeatCount = -1;
         this.hardCooldown = 0;
         this.hardFlashTimer = 0;
         this.hardBody = 0;
         this.boom = new Float32Array(NUM_BODIES);
+        this.chLightAngle = new Float32Array(NUM_BODIES);
+        this.chHardCooldown = new Float32Array(NUM_BODIES);
+        this.chFlashTimer = new Float32Array(NUM_BODIES);
+        this.chBounce = new Float32Array(NUM_BODIES);
+        this.chImpulse = new Float32Array(NUM_BODIES);
 
         this.meshSet = 0;
         this.nextMeshSet = 0;
@@ -342,11 +349,6 @@ export class AtariFlatShadedTrio {
         ];
     }
 
-    _rampColor(bodyIdx, stage, y, wipeY) {
-        const rampSet = y < wipeY ? this.wipeTo : this.wipeFrom;
-        return rampSet[bodyIdx][stage];
-    }
-
     _drawPolygonSplit(ctx, pts, bodyIdx, stage, w, h, wipeY) {
         if (wipeY > 0 && wipeY < h) {
             let minY = pts[0].y;
@@ -439,7 +441,12 @@ export class AtariFlatShadedTrio {
         this.wipeAge = Math.min(WIPE_DURATION, this.wipeAge + dt);
 
         const kBoom = Math.exp(-dt / 0.12);
+        const kBounce = Math.exp(-dt / 0.14);
         for (let i = 0; i < NUM_BODIES; i++) {
+            this.chHardCooldown[i] = Math.max(0, this.chHardCooldown[i] - dt);
+            this.chFlashTimer[i] = Math.max(0, this.chFlashTimer[i] - dt);
+            this.chBounce[i] *= kBounce;
+            if (this.chBounce[i] < 1e-4) this.chBounce[i] = 0;
             this.boom[i] *= kBoom;
             if (this.boom[i] < 1e-4) this.boom[i] = 0;
         }
@@ -470,7 +477,24 @@ export class AtariFlatShadedTrio {
         const ch2 = smooth && Number.isFinite(smooth[2]) ? clamp01(smooth[2]) : 0;
         const chVals = [ch0, ch1, ch2];
 
-        // Diskretes Beat-Event
+        const chImpArr = (Array.isArray(safeMetrics.channelBeatImpulse) || ArrayBuffer.isView(safeMetrics.channelBeatImpulse))
+            ? safeMetrics.channelBeatImpulse
+            : null;
+        const chLvlArr = (Array.isArray(safeMetrics.channelBeatLevel) || ArrayBuffer.isView(safeMetrics.channelBeatLevel))
+            ? safeMetrics.channelBeatLevel
+            : null;
+        const chStartArr = (Array.isArray(safeMetrics.channelBeatStarted) || ArrayBuffer.isView(safeMetrics.channelBeatStarted))
+            ? safeMetrics.channelBeatStarted
+            : null;
+        const hasChannelBeats = Boolean(chLvlArr && chStartArr);
+
+        for (let i = 0; i < NUM_BODIES; i++) {
+            this.chImpulse[i] = chImpArr && Number.isFinite(chImpArr[i])
+                ? clamp01(chImpArr[i])
+                : (hasChannelBeats ? 0 : impulse);
+        }
+
+        // Diskretes globales Beat-Event
         let onBeat = false;
         if (safeMetrics.beatStarted === true) {
             const nextCount = Number.isFinite(safeMetrics.beatCount)
@@ -499,7 +523,32 @@ export class AtariFlatShadedTrio {
             this._startWipe(SETS[this.setIdx]);
         }
 
-        if (onBeat) {
+        // Individuelle Kanal-Beat-Reaktion (wenn Per-Channel-Metriken vorliegen)
+        if (hasChannelBeats) {
+            for (let i = 0; i < NUM_BODIES; i++) {
+                if (chStartArr[i] !== 1) continue;
+                const chLvl = chLvlArr[i] | 0;
+                if (chLvl === 1) {
+                    this.chLightAngle[i] += Math.PI / 6;
+                    if (!isAfterglow) this.chBounce[i] = Math.max(this.chBounce[i], 0.25);
+                } else if (chLvl === 2) {
+                    if (!isAfterglow) {
+                        this.boom[i] = Math.max(this.boom[i], 0.25);
+                        this.chBounce[i] = Math.max(this.chBounce[i], 0.55);
+                    }
+                } else if (chLvl === 3) {
+                    if (!isAfterglow) {
+                        this.boom[i] = Math.max(this.boom[i], 0.34);
+                        this.chBounce[i] = 1.0;
+                        if (this.chHardCooldown[i] <= 0) {
+                            this.chHardCooldown[i] = 0.25;
+                            this.chFlashTimer[i] = 0.12;
+                        }
+                    }
+                }
+            }
+        } else if (onBeat) {
+            // Abwaertskompatibler Fallback fuer Tests/Mocks ohne Per-Channel-Beats
             let bestC = 0;
             if (ch1 > chVals[bestC]) bestC = 1;
             if (ch2 > chVals[bestC]) bestC = 2;
@@ -518,7 +567,10 @@ export class AtariFlatShadedTrio {
                     }
                 }
             }
+        }
 
+        // Globale Formationstakte bleiben am Master-Beat ausgerichtet
+        if (onBeat) {
             if (!isAfterglow && count > 0 && count % 4 === 0) {
                 this.nextMeshSet = (this.meshSet + 1) & 3;
                 this.meshPhase = 'shrinking';
@@ -547,17 +599,8 @@ export class AtariFlatShadedTrio {
         }
 
         // =========================================================
-        // FRONT-HEMISPHERE KEY LIGHT, LAYOUT & RASTER-WIPE
+        // LAYOUT, RASTER-WIPE & MAKROZUSTANDS-CHOREOGRAFIE
         // =========================================================
-        const lam = this.lightAngle + this.lightPhase;
-        const lxRaw = 0.72 * Math.cos(lam);
-        const lyRaw = -0.58 + 0.18 * Math.sin(lam * 0.7);
-        const lzRaw = 0.85 + 0.23 * Math.sin(lam); // bleibt immer vor der Kamera!
-        const lInv = 1 / (Math.hypot(lxRaw, lyRaw, lzRaw) || 1);
-        const Lx = lxRaw * lInv;
-        const Ly = lyRaw * lInv;
-        const Lz = lzRaw * lInv;
-
         const isLandscape = w >= h;
         const longDim = Math.max(w, h);
         const minDim = Math.min(w, h);
@@ -571,7 +614,6 @@ export class AtariFlatShadedTrio {
             : h;
         const clipFull = { x: 0, y: 0, w, h };
 
-        // Makrozustandsspezifische Choreografie
         const isClimax = state === 'climax';
         const isBuildup = state === 'buildup';
         const waveAmp = isAfterglow
@@ -605,14 +647,26 @@ export class AtariFlatShadedTrio {
             const i = this.bodyOrder[bi];
             const visI = clamp01((vis - 0.2 * i) / (1 - 0.2 * i));
             const depthScale = isClimax ? (4 / (4 - this.bodyDepth[i])) : 1.0;
+            const chImp = this.chImpulse[i];
+
+            // Front-Hemisphere Key Light pro Koerper (isoliert fuer Ch A/B/C)
+            const lam = this.lightAngle + this.chLightAngle[i] + this.lightPhase;
+            const lxRaw = 0.72 * Math.cos(lam);
+            const lyRaw = -0.58 + 0.18 * Math.sin(lam * 0.7);
+            const lzRaw = 0.85 + 0.23 * Math.sin(lam); // bleibt immer vor der Kamera!
+            const lInv = 1 / (Math.hypot(lxRaw, lyRaw, lzRaw) || 1);
+            const Lx = lxRaw * lInv;
+            const Ly = lyRaw * lInv;
+            const Lz = lzRaw * lInv;
 
             // Saubere Maximal-Radius-Kalibrierung gegen Clipping & Ueberlappung
-            const R = 0.21 * minDim * scaleState * depthScale * (0.78 + 0.34 * chVals[i]) * (1 + 0.18 * impulse) * visI * this.shrink;
+            const R = 0.21 * minDim * scaleState * depthScale * (0.78 + 0.34 * chVals[i]) * (1 + 0.18 * chImp) * visI * this.shrink;
             if (R < 0.8) continue;
 
+            const bounceShift = isAfterglow ? 0 : 0.045 * minDim * this.chBounce[i] * visI;
             const phasePos = this.simT * (isClimax ? 1.5 : 0.95) + i * 2.094;
             const posLong = lcenter + (i - 1) * spacing + Math.cos(phasePos) * orbitAmp;
-            const posShort = 0.5 * minDim + waveAmp * Math.sin(phasePos * (isBuildup ? 1.35 : 1.0));
+            const posShort = 0.5 * minDim + waveAmp * Math.sin(phasePos * (isBuildup ? 1.35 : 1.0)) - bounceShift;
             const cx = isLandscape ? posLong : posShort;
             const cy = isLandscape ? posShort : posLong;
 
@@ -686,7 +740,9 @@ export class AtariFlatShadedTrio {
 
             const explode = isAfterglow ? 0 : (baseExplode + this.boom[i]);
             const explodedMode = explode > 0.001;
-            const isHardFlashing = !isAfterglow && this.hardFlashTimer > 0 && i === this.hardBody;
+            const isHardFlashing = !isAfterglow && (
+                this.chFlashTimer[i] > 0 || (this.hardFlashTimer > 0 && i === this.hardBody)
+            );
 
             // Dunkler innerer Kristallkern im Explode-Zustand (verhindert Hohlraum-Luecken!)
             if (explodedMode && R >= 4) {
@@ -745,7 +801,7 @@ export class AtariFlatShadedTrio {
                     + 0.46 * wrap
                     + 0.22 * key * key
                     + 0.16 * chVals[i]
-                    + (isAfterglow ? 0.04 : 0.14) * impulse
+                    + (isAfterglow ? 0.04 : 0.16) * chImp
                 );
 
                 // Stage 4 bewusst als Glanzlicht-Spitze reservieren; Hard-Flash behaelt 3D-Kontrast!

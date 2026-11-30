@@ -1,7 +1,8 @@
-// SNDH v2.2 header parser with legacy TIME support.
-// This module only validates and describes the file. It neither executes the
-// embedded 68000 driver nor claims that its hardware requirements are supported.
-// Grammar: https://sndh.atari.org/fileformat.php
+// SNDH v2.2 header parser with transparent Pack-Ice 2.4 ('ICE!') unpacking
+// and legacy TIME support.
+// This module validates, unpacks if needed, and describes the file. It neither
+// executes the embedded 68000 driver nor claims that its hardware requirements
+// are supported. Grammar: https://sndh.atari.org/fileformat.php
 
 export class SndhFormatError extends Error {
     constructor(code, message, offset = null) {
@@ -15,6 +16,18 @@ export class SndhFormatError extends Error {
 const MAGIC_OFFSET = 12;
 const FIRST_TAG_OFFSET = 16;
 const MAX_UINT32 = 0xFFFFFFFF;
+const ICE_MAGIC = 'ICE!';
+const ICE_LEGACY_MAGIC = 'Ice!';
+const ICE_HEADER_SIZE = 12;
+const MAX_ICE_ORIG_SIZE = 16 * 1024 * 1024;
+const ICE_LITERAL_LEN_BITS = [1, 2, 2, 3, 8, 15];
+const ICE_LITERAL_MAX_LEN = [1, 3, 3, 7, 255, 32768];
+const ICE_LITERAL_OFFSET = [1, 2, 5, 8, 15, 270];
+const ICE_SLD_LEN_BITS = [0, 0, 1, 2, 10];
+const ICE_SLD_LEN_OFFSET = [0, 1, 2, 4, 8];
+const ICE_SLD_POS_BITS = [8, 5, 12];
+const ICE_SLD_POS_OFFSET = [32, 0, 288];
+
 const STRING_TAGS = Object.freeze({
     TITL: 'title',
     COMM: 'composer',
@@ -64,6 +77,133 @@ function signed16(data, offset) {
 
 function u32(data, offset) {
     return data[offset] * 0x1000000 + (data[offset + 1] << 16) + (data[offset + 2] << 8) + data[offset + 3];
+}
+
+function toUint8Array(input) {
+    if (input instanceof Uint8Array) return input;
+    if (input instanceof ArrayBuffer) return new Uint8Array(input);
+    fail('INVALID_INPUT', 'erwartet werden ein ArrayBuffer oder Uint8Array');
+}
+
+export function isIcePacked(input) {
+    let bytes;
+    if (input instanceof Uint8Array) bytes = input;
+    else if (input instanceof ArrayBuffer) bytes = new Uint8Array(input);
+    else return false;
+    return bytes.length >= ICE_HEADER_SIZE && ascii(bytes, 0, 4) === ICE_MAGIC;
+}
+
+export function depackIce24(input) {
+    const src = toUint8Array(input);
+    if (src.length < ICE_HEADER_SIZE || ascii(src, 0, 4) !== ICE_MAGIC) {
+        fail('PACKED_SNDH_INVALID', 'fehlender ICE!-Header', 0);
+    }
+
+    const packedSize = u32(src, 4);
+    const origSize = u32(src, 8);
+    if (packedSize < ICE_HEADER_SIZE + 1 || packedSize > src.length) {
+        fail(
+            'PACKED_SNDH_TRUNCATED',
+            `ICE!-Archiv unvollständig oder beschädigt (packedSize=${packedSize}, length=${src.length})`,
+            4
+        );
+    }
+    if (origSize === 0 || origSize > MAX_ICE_ORIG_SIZE) {
+        fail('PACKED_SNDH_INVALID', `ungültige ICE!-Zielgröße (${origSize} Bytes)`, 8);
+    }
+
+    const dst = new Uint8Array(origSize);
+    let srcPos = packedSize;
+    let dstPos = origSize;
+    let cmd = 0;
+    let mask = 0;
+
+    function getBits(bitCount) {
+        let value = 0;
+        for (let i = 0; i < bitCount; i++) {
+            value <<= 1;
+            mask >>>= 1;
+            if (mask === 0) {
+                if (srcPos <= ICE_HEADER_SIZE) {
+                    fail('PACKED_SNDH_CORRUPT', 'unerwartetes Ende des ICE!-Bitstroms', srcPos);
+                }
+                srcPos--;
+                cmd = src[srcPos];
+                mask = 0x80;
+            }
+            if ((cmd & mask) !== 0) {
+                value |= 1;
+            }
+        }
+        return value;
+    }
+
+    // Erstes Bitstream-Byte laden und das End-Sentinel-Bit (rechteste 1) überspringen
+    getBits(1);
+    if (cmd === 0) {
+        fail('PACKED_SNDH_CORRUPT', 'ungültiges ICE!-Endbyte ohne Sentinel-Bit', srcPos);
+    }
+    mask = 0x80;
+    while ((cmd & 1) === 0) {
+        cmd >>>= 1;
+        mask >>>= 1;
+    }
+    cmd >>>= 1;
+
+    while (dstPos > 0) {
+        if (getBits(1) !== 0) {
+            let tablePos = 0;
+            let literalLen = 0;
+            while (true) {
+                literalLen = getBits(ICE_LITERAL_LEN_BITS[tablePos]);
+                if (literalLen !== ICE_LITERAL_MAX_LEN[tablePos]) break;
+                tablePos++;
+                if (tablePos >= ICE_LITERAL_LEN_BITS.length) break;
+            }
+            const count = Math.min(literalLen + ICE_LITERAL_OFFSET[tablePos], dstPos);
+            if (srcPos - count < ICE_HEADER_SIZE) {
+                fail('PACKED_SNDH_CORRUPT', 'ICE!-Literalblock überschreitet Quelldaten', srcPos);
+            }
+            for (let i = 0; i < count; i++) {
+                srcPos--;
+                dstPos--;
+                dst[dstPos] = src[srcPos];
+            }
+            if (dstPos === 0) break;
+        }
+
+        let lenIndex = 0;
+        while (getBits(1) !== 0) {
+            lenIndex++;
+            if (lenIndex === 4) break;
+        }
+        const rawLen = ICE_SLD_LEN_OFFSET[lenIndex] + getBits(ICE_SLD_LEN_BITS[lenIndex]);
+
+        let pos = 0;
+        if (rawLen !== 0) {
+            let posIndex = 0;
+            while (getBits(1) !== 0) {
+                posIndex++;
+                if (posIndex === 2) break;
+            }
+            pos = ICE_SLD_POS_OFFSET[posIndex] + getBits(ICE_SLD_POS_BITS[posIndex]);
+            if (pos !== 0) pos += rawLen;
+        } else if (getBits(1) !== 0) {
+            pos = 64 + getBits(9);
+        } else {
+            pos = getBits(6);
+        }
+
+        const copyLen = Math.min(rawLen + 2, dstPos);
+        let readPos = dstPos + pos + 1;
+        for (let i = 0; i < copyLen; i++) {
+            readPos--;
+            dstPos--;
+            dst[dstPos] = readPos < origSize ? dst[readPos] : 0;
+        }
+    }
+
+    return dst;
 }
 
 function requireBytes(data, offset, length, code, description) {
@@ -172,17 +312,26 @@ function markSeen(seen, tag, offset) {
 }
 
 export function parseSNDH(input) {
-    let source;
-    if (input instanceof Uint8Array) source = input;
-    else if (input instanceof ArrayBuffer) source = new Uint8Array(input);
-    else fail('INVALID_INPUT', 'erwartet werden ein ArrayBuffer oder Uint8Array');
+    let source = toUint8Array(input);
+    let icePacked = false;
+    let packedFileSize = null;
+
+    if (source.length >= 4 && ascii(source, 0, 4) === ICE_LEGACY_MAGIC) {
+        fail('PACKED_SNDH', 'ältere Pack-Ice-Variante "Ice!" wird in diesem Parser nicht entpackt', 0);
+    }
+
+    if (isIcePacked(source)) {
+        icePacked = true;
+        packedFileSize = source.length;
+        source = depackIce24(source);
+        if (isIcePacked(source)) {
+            fail('PACKED_SNDH_NESTED', 'verschachtelte ICE!-Kompression wird nicht unterstützt', 0);
+        }
+    }
 
     // Own the bytes: later driver execution must not observe caller mutations.
-    const data = new Uint8Array(source);
+    const data = icePacked ? source : new Uint8Array(source);
     if (data.length < FIRST_TAG_OFFSET) fail('TOO_SHORT', 'der 16-Byte-Grundheader ist abgeschnitten', data.length);
-    if (ascii(data, 0, 4) === 'ICE!') {
-        fail('PACKED_SNDH', 'ICE-gepackte Dateien werden in diesem Parser-Schritt noch nicht entpackt', 0);
-    }
     if (ascii(data, MAGIC_OFFSET, 4) !== 'SNDH') fail('BAD_MAGIC', 'SNDH-Signatur an Offset 12 fehlt', MAGIC_OFFSET);
 
     const entryPoints = {
@@ -194,6 +343,9 @@ export function parseSNDH(input) {
     const durationTables = [];
     const flags = emptyFlags();
     const warnings = [];
+    if (icePacked) {
+        warnings.push(`ICE!-2.4-komprimierte SNDH-Datei automatisch entpackt (${packedFileSize} -> ${data.length} Bytes).`);
+    }
     let title = null;
     let composer = null;
     let ripper = null;
@@ -332,13 +484,13 @@ export function parseSNDH(input) {
         }
 
         if (TIMER_SOURCES.has(tag.slice(0, 2))) {
-            const source = tag.slice(0, 2);
-            markSeen(seen, source, tagOffset);
+            const sourceTag = tag.slice(0, 2);
+            markSeen(seen, sourceTag, tagOffset);
             if (timingSeen) fail('DUPLICATE_TIMING', 'es ist mehr als ein Wiedergabe-Timing angegeben', tagOffset);
-            const result = readCString(data, position + 2, `${source}-Frequenz`);
-            const frequencyHz = parseDecimal(result.value, 'INVALID_TIMER_RATE', `${source}-Frequenz`, position + 2);
-            if (frequencyHz === 0) fail('INVALID_TIMER_RATE', `${source}-Frequenz muss größer als null sein`, position + 2);
-            timing = { source, frequencyHz, isDefault: false };
+            const result = readCString(data, position + 2, `${sourceTag}-Frequenz`);
+            const frequencyHz = parseDecimal(result.value, 'INVALID_TIMER_RATE', `${sourceTag}-Frequenz`, position + 2);
+            if (frequencyHz === 0) fail('INVALID_TIMER_RATE', `${sourceTag}-Frequenz muss größer als null sein`, position + 2);
+            timing = { source: sourceTag, frequencyHz, isDefault: false };
             timingSeen = true;
             position = result.next;
             tagCount++;

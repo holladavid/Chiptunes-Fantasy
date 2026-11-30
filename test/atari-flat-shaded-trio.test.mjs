@@ -1,9 +1,12 @@
+// === test/atari-flat-shaded-trio.test.mjs ===
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { AtariFlatShadedTrio } from '../js/visuals/dse/atari/flat-shaded-trio.js';
 import { COOL, INK, RAMPS } from '../js/visuals/dse/atari/atari-kit.js';
 import { dseRegistry } from '../js/visuals/dse/registry.js';
+import { BEAT_LEVEL, TrackMonitor } from '../js/visuals/dj/track-monitor.js';
+import { StageManager } from '../js/visuals/dj/stage-manager.js';
 
 function isValidAtari9BitHex(hex) {
     if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return false;
@@ -243,7 +246,7 @@ test('5. Discrete events trigger only on beatStarted; 4th/8th beat meshSet/spinS
     assert.equal(dse.setIdx, 1);
 });
 
-test('6. Soft, medium and hard beat intensities differ measurably and obey hard cooldown', () => {
+test('6. Legacy fallback without channelBeat* keeps soft/medium/hard global intensity & hard cooldown', () => {
     const w = 320, h = 200;
 
     const runLevel = (strength, level) => {
@@ -392,4 +395,180 @@ test('9. Rotation (portrait -> landscape -> portrait), all viewports & <= 6000 f
     const portCtx = createStrictContext(92, 200);
     rot.render(portCtx, 92, 200, 1.08, 'playing', 1.08, makeMetrics());
     assert.ok(portCtx.ops.length > 0);
+});
+
+test('10. Per-channel beat levels isolate reactions strictly to matching crystal & obey <= 6000 budget', () => {
+    const w = 320, h = 200;
+    const opsOf = (ops, ramp) => {
+        const set = new Set(ramp);
+        return ops.filter(o => set.has(o.color));
+    };
+
+    // Baseline vs. HARD beat on channel 0 only: Body 1 & Body 2 stay pixel-identical!
+    const base = new AtariFlatShadedTrio();
+    const ch0Hard = new AtariFlatShadedTrio();
+    const ctxBase = createStrictContext(w, h);
+    const ctxHard0 = createStrictContext(w, h);
+
+    base.render(ctxBase, w, h, 1.0, 'playing', 1.0, makeMetrics({
+        smooth: [0.4, 0.4, 0.4],
+        channelBeatStarted: [0, 0, 0],
+        channelBeatLevel: [0, 0, 0],
+        channelBeatImpulse: [0, 0, 0]
+    }));
+    ch0Hard.render(ctxHard0, w, h, 1.0, 'playing', 1.0, makeMetrics({
+        smooth: [0.4, 0.4, 0.4],
+        channelBeatStarted: [1, 0, 0],
+        channelBeatLevel: [3, 0, 0],
+        channelBeatImpulse: [0.9, 0, 0]
+    }));
+
+    assert.equal(ch0Hard.boom[0], 0.34);
+    assert.equal(ch0Hard.boom[1], 0);
+    assert.equal(ch0Hard.boom[2], 0);
+    assert.ok(ch0Hard.chFlashTimer[0] > 0);
+    assert.equal(ch0Hard.chFlashTimer[1], 0);
+    assert.equal(ch0Hard.chFlashTimer[2], 0);
+    assert.deepEqual(opsOf(ctxBase.ops, RAMPS.GRN5), opsOf(ctxHard0.ops, RAMPS.GRN5), 'body 1 unaffected by ch0 hard beat');
+    assert.deepEqual(opsOf(ctxBase.ops, RAMPS.BLU5), opsOf(ctxHard0.ops, RAMPS.BLU5), 'body 2 unaffected by ch0 hard beat');
+    assert.notDeepEqual(opsOf(ctxBase.ops, RAMPS.RED5), opsOf(ctxHard0.ops, RAMPS.RED5), 'body 0 responds to ch0 hard beat');
+
+    // Simultaneous mixed beats: Ch0 SOFT (1), Ch1 NONE (0), Ch2 MEDIUM (2)
+    const mixed = new AtariFlatShadedTrio();
+    mixed.render(createStrictContext(w, h), w, h, 1.0, 'playing', 1.0, makeMetrics({
+        channelBeatStarted: [1, 0, 1],
+        channelBeatLevel: [1, 0, 2],
+        channelBeatImpulse: [0.2, 0, 0.5]
+    }));
+    assert.ok(Math.abs(mixed.chLightAngle[0] - Math.PI / 6) < 1e-6);
+    assert.equal(mixed.chLightAngle[1], 0);
+    assert.equal(mixed.boom[0], 0);
+    assert.equal(mixed.boom[1], 0);
+    assert.equal(mixed.boom[2], 0.25);
+    assert.equal(mixed.chBounce[0], 0.25);
+    assert.equal(mixed.chBounce[1], 0);
+    assert.equal(mixed.chBounce[2], 0.55);
+
+    // Held channelBeatImpulse without channelBeatStarted=1 must NOT retrigger boom/lightAngle
+    const savedAngle0 = mixed.chLightAngle[0];
+    mixed.boom.fill(0);
+    mixed.render(createStrictContext(w, h), w, h, 1.02, 'playing', 1.02, makeMetrics({
+        channelBeatStarted: [0, 0, 0],
+        channelBeatLevel: [3, 3, 3],
+        channelBeatImpulse: [0.9, 0.9, 0.9]
+    }));
+    assert.equal(mixed.chLightAngle[0], savedAngle0);
+    assert.deepEqual(Array.from(mixed.boom), [0, 0, 0]);
+
+    // Climax budget with all 3 channels hitting HARD simultaneously at max ultrawide width
+    const ultra = new AtariFlatShadedTrio();
+    const ultraCtx = createStrictContext(600, 200);
+    ultra.render(ultraCtx, 600, 200, 2.0, 'climax', 2.0, makeMetrics({
+        tensionPct: 1.0,
+        smooth: [0.95, 0.95, 0.95],
+        channelBeatStarted: [1, 1, 1],
+        channelBeatLevel: [3, 3, 3],
+        channelBeatImpulse: [0.95, 0.95, 0.95]
+    }));
+    assert.ok(ultraCtx.ops.length > 0 && ultraCtx.ops.length <= 6000,
+        `all-channel hard climax drew ${ultraCtx.ops.length} fillRects (> 6000 budget)`);
+});
+
+test('11. TrackMonitor per-channel Atari beats & StageManager PAL-tick latching at 12.5 Hz', () => {
+    const monitor = new TrackMonitor();
+    monitor.info.system = 'atari';
+    monitor.info.isPlaying = true;
+
+    const regs = new Uint8Array(32);
+    regs[7] = 0b00111000; // Tone A/B/C aktiv, Noise aus
+    monitor.update([0.1, 0.1, 0.1], 0.02, regs); // Erster Snapshot = Baseline
+
+    // Frame 1: Ch A schlaegt einen vollen Volume-Spike (0 -> 15 => HARD)
+    regs[8] = 15;
+    monitor.update([0.85, 0.1, 0.1], 0.02, regs);
+    assert.equal(monitor.dynamics.channelBeatStarted[0], 1);
+    assert.equal(monitor.dynamics.channelBeatLevel[0], BEAT_LEVEL.HARD);
+    assert.equal(monitor.dynamics.channelBeatStarted[1], 0);
+    assert.equal(monitor.dynamics.channelBeatStarted[2], 0);
+
+    // Frame 2 (40ms spaeter, innerhalb des globalen 0.15s Cooldowns!):
+    // Ch C triggert eine Noise-Snare (Mixer Noise C Active Low) -> Ch C feuert unabhaengig!
+    regs[7] = 0b00011000;
+    regs[10] = 10;
+    monitor.update([0.80, 0.1, 0.70], 0.04, regs);
+    assert.equal(monitor.dynamics.beatStarted, false, 'global cooldown still blocks global beatStarted');
+    assert.equal(monitor.dynamics.channelBeatStarted[0], 0);
+    assert.equal(monitor.dynamics.channelBeatStarted[2], 1, 'Ch C triggers independently inside global cooldown');
+    assert.ok(monitor.dynamics.channelBeatLevel[2] >= BEAT_LEVEL.MEDIUM);
+
+    // StageManager mit DSE-Rate 12.5 Hz (Divisor 4 -> Tick alle 0.08s):
+    // Ein Kanal-B-Beat zwischen zwei gerenderten Ticks muss am naechsten Render-Tick nachgeliefert werden.
+    const stage = new StageManager({
+        createCanvas() {
+            const canvas = { width: 320, height: 200 };
+            canvas.getContext = () => ({
+                globalAlpha: 1,
+                imageSmoothingEnabled: false,
+                clearRect() {}
+            });
+            return canvas;
+        }
+    });
+    stage.setRefreshDivisor(4);
+
+    let capturedChStarted = null;
+    let capturedChLevel = null;
+    const spyDse = {
+        state: 'playing',
+        stateTime: 1.0,
+        _markedForRemoval: false,
+        metadata: { layer: 'foreground', lifecycle: 'managed', duration: 10, climaxHold: 10 },
+        render(_ctx, _w, _h, _t, _st, _stTime, m) {
+            capturedChStarted = Array.from(m.channelBeatStarted);
+            capturedChLevel = Array.from(m.channelBeatLevel);
+        }
+    };
+    stage.activeDSEs.push(spyDse);
+
+    const outCtx = { imageSmoothingEnabled: false, drawImage() {} };
+    const metricsWrapper = {};
+
+    // t = 0.00s (Tick 0 -> rendert sofort ohne Beat)
+    const dyn = {
+        masterEnergy: new Float32Array([0.3]),
+        transientPulse: new Float32Array([0]),
+        beatEnvelope: new Float32Array([0]),
+        beatImpulse: new Float32Array([0]),
+        beatStarted: false,
+        beatCount: 0,
+        beatStrength: 0,
+        beatLevel: 0,
+        channelSmooth: new Float32Array([0.2, 0.2, 0.2, 0]),
+        channelBeatEnvelope: new Float32Array([0, 0, 0, 0]),
+        channelBeatImpulse: new Float32Array([0, 0, 0, 0]),
+        channelBeatStrength: new Float32Array([0, 0, 0, 0]),
+        channelBeatLevel: new Uint8Array([0, 0, 0, 0]),
+        channelBeatStarted: new Uint8Array([0, 0, 0, 0]),
+        rawEnergyState: 'playing'
+    };
+    stage.renderAll(outCtx, 320, 200, 0.0, dyn, { system: 'atari' }, metricsWrapper);
+    assert.deepEqual(capturedChStarted, [0, 0, 0, 0]);
+
+    // t = 0.04s (noch Tick 0 -> gecacht, Ch B feuert HARD!)
+    dyn.channelBeatStarted[1] = 1;
+    dyn.channelBeatLevel[1] = BEAT_LEVEL.HARD;
+    dyn.channelBeatStrength[1] = 0.9;
+    dyn.channelBeatEnvelope[1] = 1.0;
+    dyn.channelBeatImpulse[1] = 0.9;
+    capturedChStarted = null;
+    stage.renderAll(outCtx, 320, 200, 0.04, dyn, { system: 'atari' }, metricsWrapper);
+    assert.equal(capturedChStarted, null, 'cached tick does not invoke dse.render directly');
+
+    // t = 0.08s (Tick 1 -> liefert gelatchten Ch-B-Beat genau einmal nach!)
+    dyn.channelBeatStarted[1] = 0;
+    dyn.channelBeatEnvelope[1] = 0.55;
+    dyn.channelBeatImpulse[1] = 0.50;
+    stage.renderAll(outCtx, 320, 200, 0.08, dyn, { system: 'atari' }, metricsWrapper);
+    assert.deepEqual(capturedChStarted, [0, 1, 0, 0]);
+    assert.equal(capturedChLevel[1], BEAT_LEVEL.HARD);
 });
