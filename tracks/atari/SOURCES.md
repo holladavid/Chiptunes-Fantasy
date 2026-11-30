@@ -106,3 +106,24 @@ Die Dateien stammen aus dem offiziellen Gesamtarchiv <https://sndh.atari.org/fil
 - Für *The Singing Green Frog* ist der 29. September 1993 über [Demozoo](https://demozoo.org/music/104691/) belegt; die im Plan vorgeschlagene konkrete Zuordnung zu *Froggies Over the Fence* wurde mangels ausreichender Belege nicht übernommen.
 
 Weitere redaktionelle Referenzen: [Rob-tari / C64 Audio](https://c64audio.com/blogs/news/rob-tari-rob-hubbard-on-the-atari-8-bit-and-st-platforms), [Count-Zero-Interview / RockABIT](http://rockabit.weebly.com/count-zero.html), [Ooh Crikey / Demozoo](https://demozoo.org/productions/63521/), [Spacedisko / Demozoo](https://demozoo.org/music/138082/), [STNICCC-2015-Ergebnisse](https://files.scene.org/get:se2-http/parties/2015/stniccc15/results.txt), [Zoomed-Produktion / Demozoo](https://demozoo.org/productions/271656/).
+
+## Datenquelle der fünf weiteren nativen SNDH-Dateien
+
+Auch diese fünf Dateien stammen unverändert aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. Ihre Bytes, Metadaten, Subtune-Reihenfolge und deklarierten Timer wurden nicht verändert. Die Zielpfade benennen lediglich die Projektdateien; insbesondere bleibt der interne Titel *Bouncing Banana* singular, obwohl die Archivdatei *Bouncing_Bananas.sndh* heißt.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | ID | Bytes | Subtunes · Timing | SHA-256 |
+|---|---|---:|---:|---|---|
+| `games/dragonflight-suite.sndh` | `Mad_Max/Games/Dragon_Flight.sndh` | [2189](https://sndh.atari.org/dl.php?ID=2189&t=l) | 31.742 | 23 · TC50 | `0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a` |
+| `games/spherical.sndh` | `Jerowski_Stefan/Spherical.sndh` | [1669](https://sndh.atari.org/dl.php?ID=1669&t=l) | 33.146 | 6 · TC50 | `8d04d66d7878ba1702b6ae21391bf44b4a8ff5882bcce85f0f51d9d4248561d7` |
+| `games/seven-gates-of-jambala.sndh` | `Mad_Max/Games/SID/The_Seven_Gates_Of_Jambala.sndh` | [5179](https://sndh.atari.org/dl.php?ID=5179&t=l) | 19.850 | 12 · TC50 + A/B/D | `9ab2bd9cbaa25325c2f8dbb5ede9c4f0f863dca24f5d4a757fc5c4743aad305f` |
+| `demoscene/cuddly-demos/reset.sndh` | `Mad_Max/Demos/Cuddly_Demos/Reset.sndh` | [2125](https://sndh.atari.org/dl.php?ID=2125&t=l) | 4.806 | 1 · TC50 | `8f66bbaf2b6147d679b139fba3d0c15b9eab2a1890f838c54480f51ba3e8265c` |
+| `demoscene/ultrasyd/bouncing-banana.sndh` | `Ultrasyd/Bouncing_Bananas.sndh` | [3392](https://sndh.atari.org/dl.php?ID=3392&t=l) | 34.000 | 1 · TC50 + A/B/D | `6a3cf96354bb2ca1e19b182c6d0c9ce1113b18ef451f2e220cdb529c5ded6343` |
+
+### Prüfumfang und kontrollierte Nichtübernahme
+
+- Alle **43 Subtunes** der fünf Dateien bestanden Init, 200 Play-Aufrufe und Exit. Jeder Subtune erzeugte in zwei unabhängigen, jeweils zwei Sekunden langen Renders bei 24.000 Hz nicht stille, finite und per SHA-256 bitidentische PCM-Ausgaben; alle 43 zeigten YM-Aktivität. In der echten Produktionsoberfläche mit AudioWorklets bestanden außerdem **43/43 Subtunes auf Desktop und 43/43 auf Mobile**, jeweils mit nicht stiller Masterbusausgabe, YM-Telemetrie und ohne Wiedergabe- oder Browserfehler. Das begrenzte Audit und die Browserabnahme ersetzen weder Hörtests noch eine pauschale Kompatibilitätszusage für das SNDH-Archiv.
+- *Dragonflight* enthält tatsächlich **23 Subtunes** von Mad Max. *Spherical* enthält **sechs Subtunes**; das Composer-Feld dieser nativen ST-Datei nennt **Stefan Jerowski**, nicht die Credits des separaten Intro-YM-Dumps.
+- Bei *The Seven Gates of Jambala* wurde die **SID-Konversion von 2017 mit zwölf Subtunes** (ID 5179) ausgewählt. Die normale 15-teilige Originaldatei (ID 2201) wird wegen `BAD_FLAG` nicht durch eine gelockerte FLAG-Grammatik aufgenommen.
+- *Cuddly Demos – Reset* ist die normale Datei ID 2125; die separate SID-Datei ID 5199 wurde nicht mit ihr vermischt. *Bouncing Banana* verwendet die aktuelle unkomprimierte **34.000-Byte**-Datei von 2009 mit maxYMiser-Konverter. Eine gezielt geprüfte 2025er Alternative war dagegen ICE-gepackt und wurde nicht verwendet.
+- **Goldrunner-Digi/Speech** (ID 1505) bleibt wegen `BAD_FLAG` außen vor. **Captain Blood** (ID 6102) wird kontrolliert mit `UNSUPPORTED_HARDWARE` abgelehnt, weil die Datei STE-Hardware deklariert; das Flag wurde nicht entfernt. Für den gewünschten **Wings-of-Death-Digititel** wurde keine kompatible reguläre System-SNDH-Datei nachgewiesen; die vorhandenen STFM-/STE-Suiten sind kein Ersatz und wurden nicht als `title.sndh` ausgegeben.
+- Die gezielt geprüften 2025er Alternativen der betroffenen Kandidaten waren ICE-gepackt und bleiben kontrollierte `PACKED_SNDH`-Ablehnungen. Weder Parser noch 68000-, MFP-, Bus- oder Worklet-Code wurden gelockert, um diese Dateien aufzunehmen.

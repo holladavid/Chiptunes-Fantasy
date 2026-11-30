@@ -68,6 +68,7 @@ const atariTracks = [
     { path: 'games/stormlord/title.ym',                         category: 'games', title: 'Stormlord – Titel', listTitle: 'Titel' },
     { path: 'games/stormlord/ingame.ym',                        category: 'games', title: 'Stormlord – Ingame', listTitle: 'Ingame' },
     { path: 'games/spherical-intro.ym',                         category: 'games', title: 'Spherical – Intro', listTitle: 'Spherical – Intro' },
+    { path: 'games/spherical.sndh',                             category: 'games', title: 'Spherical – Sechs Subtunes', listTitle: 'Spherical – SNDH' },
     { path: 'games/ghouls-n-ghosts/ghouls-1.ym',                category: 'games', title: 'Ghouls ’n Ghosts – Archivfassung 1', listTitle: 'Archivfassung 1' },
     { path: 'games/ghouls-n-ghosts/ghouls-2.ym',                category: 'games', title: 'Ghouls ’n Ghosts – Archivfassung 2', listTitle: 'Archivfassung 2' },
     { path: 'games/ghouls-n-ghosts/ghouls-3.ym',                category: 'games', title: 'Ghouls ’n Ghosts – Archivfassung 3', listTitle: 'Archivfassung 3' },
@@ -76,6 +77,7 @@ const atariTracks = [
     // --- GAMES: 1990–1991 ---
     { path: 'games/killing-game-show.sndh',                     category: 'games', title: 'The Killing Game Show – 24 Subtunes', listTitle: 'The Killing Game Show' },
     { path: 'games/a-prehistoric-tale.sndh',                    category: 'games', title: 'A Prehistoric Tale – SID-Suite', listTitle: 'A Prehistoric Tale – SID' },
+    { path: 'games/seven-gates-of-jambala.sndh',                category: 'games', title: 'The Seven Gates of Jambala – SID-Suite', listTitle: 'Seven Gates of Jambala – SID' },
     { path: 'games/enchanted-land-intro.ym',                    category: 'games', title: 'Enchanted Land – Intro', listTitle: 'Enchanted Land – Intro' },
     { path: 'games/lotus-esprit-turbo-challenge.ym',            category: 'games', title: 'Lotus Esprit Turbo Challenge', listTitle: 'Lotus Esprit Turbo Challenge' },
     { path: 'games/dragonflight/title.ym',                      category: 'games', title: 'Dragonflight – Titel', listTitle: 'Titel' },
@@ -83,6 +85,7 @@ const atariTracks = [
     { path: 'games/dragonflight/city-2.ym',                     category: 'games', title: 'Dragonflight – Stadt 2', listTitle: 'Stadt 2' },
     { path: 'games/dragonflight/city-3.ym',                     category: 'games', title: 'Dragonflight – Stadt 3', listTitle: 'Stadt 3' },
     { path: 'games/dragonflight/unknown.ym',                    category: 'games', title: 'Dragonflight – Szene nicht bezeichnet', listTitle: 'Szene unbekannt' },
+    { path: 'games/dragonflight-suite.sndh',                    category: 'games', title: 'Dragonflight – 23-Subtune-Suite', listTitle: 'Dragonflight – SNDH-Suite' },
     ...wingsOfDeathTracks,
     { path: 'games/turrican/turrican-1-world-1-1.ym',           category: 'games', title: 'Turrican – World 1-1', listTitle: 'World 1-1' },
     { path: 'games/turrican/turrican-2-desert-rocks.ym',        category: 'games', title: 'Turrican 2 – The Desert Rocks', listTitle: 'The Desert Rocks' },
@@ -123,10 +126,12 @@ const atariTracks = [
     { path: 'demoscene/checkpoint/sure-trip-1.ym',              category: 'demoscene', title: '505 / Checkpoint – Sure Trip 1', listTitle: '505 – Sure Trip 1' },
 
     // --- Native SNDH-Replays, innerhalb des Blocks chronologisch ---
+    { path: 'demoscene/cuddly-demos/reset.sndh',                category: 'demoscene', title: 'Cuddly Demos – Reset', listTitle: 'Cuddly Demos – Reset' },
     { path: 'demoscene/ooh-crikey/outer-mongolia.sndh',         category: 'demoscene', title: 'Ooh Crikey – There Aren’t Any Sheep in Outer Mongolia', listTitle: 'Ooh Crikey – Outer Mongolia' },
     { path: 'demoscene/overlanders/singing-green-frog.sndh',    category: 'demoscene', title: 'Jess / The Overlanders – The Singing Green Frog', listTitle: 'Jess – The Singing Green Frog' },
     { path: 'demoscene/cream/150-mph-sid.sndh',                 category: 'demoscene', title: 'Tao / Cream – 150 MPH (STMYGM2)', listTitle: 'Tao – 150 MPH (STMYGM2)' },
     { path: 'demoscene/ym-rockerz/spacedisko.sndh',             category: 'demoscene', title: '505 & xyce – Spacedisko', listTitle: '505 & xyce – Spacedisko' },
+    { path: 'demoscene/ultrasyd/bouncing-banana.sndh',          category: 'demoscene', title: 'UltraSyd – Bouncing Banana', listTitle: 'UltraSyd – Bouncing Banana' },
     { path: 'demoscene/stniccc-2015/flash-of-the-rom.sndh',     category: 'demoscene', title: 'gwEm – Flash of the ROM', listTitle: 'gwEm – Flash of the ROM' },
     { path: 'demoscene/effect/zoomed.sndh',                     category: 'demoscene', title: 'Xrwwr / Effect – Zoomed!', listTitle: 'Xrwwr – Zoomed!' }
 ];

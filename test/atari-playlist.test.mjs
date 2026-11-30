@@ -10,11 +10,11 @@ import { parseSNDH } from '../js/parsers/sndh-parser.js';
 const bySource = sourcePath => atariPlaylist.find(song => song.sourcePath === sourcePath);
 
 test('Every curated Atari track has a unique logical path, source and museum card', () => {
-    assert.equal(atariPlaylist.length, 110);
-    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 110);
-    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 110);
-    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 78);
-    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 32);
+    assert.equal(atariPlaylist.length, 115);
+    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 115);
+    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 115);
+    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 81);
+    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 34);
 
     for (const song of atariPlaylist) {
         assert.ok(song.title, song.path);
@@ -42,21 +42,26 @@ test('All 100 physical YM sources parse with their documented 2 MHz clock and re
     assert.equal(frameTotal, 943_026);
 });
 
-test('All ten physical SNDH sources retain their verified bytes, metadata and timers', () => {
+test('All fifteen physical SNDH sources retain their verified bytes, metadata and timers', () => {
     const expected = new Map([
         ['games/jupiter-probe.sndh', { title: 'Jupiter Probe', composer: 'Rob Hubbard', subtunes: 1, rate: 50, timers: [], sha256: '617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e' }],
+        ['games/dragonflight-suite.sndh', { title: 'Dragon Flight', composer: 'Mad Max', subtunes: 23, rate: 50, timers: [], sha256: '0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a' }],
+        ['games/spherical.sndh', { title: 'Spherical', composer: 'Stefan Jerowski', subtunes: 6, rate: 50, timers: [], sha256: '8d04d66d7878ba1702b6ae21391bf44b4a8ff5882bcce85f0f51d9d4248561d7' }],
+        ['games/seven-gates-of-jambala.sndh', { title: 'Seven Gate of Jambala - Sid', composer: 'Mad Max', subtunes: 12, rate: 50, timers: ['A', 'B', 'D'], sha256: '9ab2bd9cbaa25325c2f8dbb5ede9c4f0f863dca24f5d4a757fc5c4743aad305f' }],
         ['games/killing-game-show.sndh', { title: 'Killing Game Show', composer: 'Count Zero', subtunes: 24, rate: 50, timers: [], sha256: '4e3aef537f45ae91cb031767660e04babcf057eb98396925b33652d4c382e289' }],
         ['games/a-prehistoric-tale.sndh', { title: 'A Prehistoric Tale - Sid', composer: 'Mad Max', subtunes: 14, rate: 50, timers: ['A', 'B', 'D'], sha256: '3119b15244d0c663f576e392eb6863166ac1359ddb0d7ed81f936eca7b8d49e5' }],
         ['games/frontier-elite-2.sndh', { title: 'Elite 2 - Frontier', composer: 'Dave Lowe', subtunes: 4, rate: 50, timers: [], sha256: '434b55e2ed9ecf320ae572bd9d0607b139055aed4cdcab98a9a3e2880c7b95a4' }],
+        ['demoscene/cuddly-demos/reset.sndh', { title: 'Cuddly Demos - Reset', composer: 'Mad Max', subtunes: 1, rate: 50, timers: [], sha256: '8f66bbaf2b6147d679b139fba3d0c15b9eab2a1890f838c54480f51ba3e8265c' }],
         ['demoscene/ooh-crikey/outer-mongolia.sndh', { title: 'Ooh Crikey - No Sheep', composer: 'Mad Max', subtunes: 1, rate: 50, timers: [], sha256: '4aed8bd9bc4b28d5769af1a8b34c0b86f1774a64e252310b37d6469ac47de19b' }],
         ['demoscene/overlanders/singing-green-frog.sndh', { title: 'The singing Green Frog', composer: 'Jess', subtunes: 1, rate: 50, timers: [], sha256: '8fcba3f41ba1d04fbc102af39456bc97f3b54d6a61725dc8b659f66158045ec7' }],
         ['demoscene/cream/150-mph-sid.sndh', { title: '150 MPH - STMYGM 2 version', composer: 'Tao', subtunes: 1, rate: 50, timers: ['A'], sha256: '109bb08cc3a9088717f109eb50bd122f8e60c67a7bf0322dda8687e21d8599bc' }],
         ['demoscene/ym-rockerz/spacedisko.sndh', { title: 'SPACEDISKO', composer: 'xyce & 505', subtunes: 1, rate: 200, timers: ['A', 'B', 'D'], sha256: 'ddd56bb58637a9abc4d645aef8395a8548cb9ff115731bffd6d0fb942d54a7e3' }],
+        ['demoscene/ultrasyd/bouncing-banana.sndh', { title: 'Bouncing Banana', composer: 'UltraSyd', subtunes: 1, rate: 50, timers: ['A', 'B', 'D'], sha256: '6a3cf96354bb2ca1e19b182c6d0c9ce1113b18ef451f2e220cdb529c5ded6343' }],
         ['demoscene/stniccc-2015/flash-of-the-rom.sndh', { title: 'Flash of the ROM', composer: 'gwEm', subtunes: 1, rate: 59, timers: ['A', 'B', 'D'], sha256: '14dcc7f4f5a98ae5b17c1e07f8512c0636c800973db2f3efd274e4961c9cceea' }],
         ['demoscene/effect/zoomed.sndh', { title: 'Zoomed!', composer: 'Xrwwr', subtunes: 1, rate: 200, timers: [], sha256: 'da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8' }]
     ]);
     const sndhSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.sndh'));
-    assert.equal(sndhSongs.length, 10);
+    assert.equal(sndhSongs.length, 15);
     assert.deepEqual(new Set(sndhSongs.map(song => song.sourcePath)), new Set(expected.keys()));
 
     for (const song of sndhSongs) {
@@ -84,6 +89,13 @@ test('Native SNDH museum cards retain corrected counts and exact replay rates', 
     assert.match(bySource('games/killing-game-show.sndh').composerInfo, /24 Subtunes/);
     assert.match(bySource('games/a-prehistoric-tale.sndh').composerInfo, /14 Subtunes/);
     assert.match(bySource('games/frontier-elite-2.sndh').composerInfo, /4 Subtunes/);
+    assert.match(bySource('games/dragonflight-suite.sndh').composerInfo, /23 Subtunes/);
+    assert.match(bySource('games/spherical.sndh').composerInfo, /Stefan Jerowski/);
+    assert.match(bySource('games/spherical.sndh').composerInfo, /6 Subtunes/);
+    assert.match(bySource('games/seven-gates-of-jambala.sndh').composerInfo, /SID-Konversion aus dem Jahr 2017/);
+    assert.match(bySource('games/seven-gates-of-jambala.sndh').composerInfo, /12 Subtunes/);
+    assert.match(bySource('demoscene/cuddly-demos/reset.sndh').composerInfo, /ID 2125/);
+    assert.match(bySource('demoscene/ultrasyd/bouncing-banana.sndh').composerInfo, /34\.000 Bytes/);
     assert.match(bySource('demoscene/cream/150-mph-sid.sndh').composerInfo, /ID 4114/);
     assert.match(bySource('demoscene/ym-rockerz/spacedisko.sndh').composerInfo, /TC200/);
     assert.match(bySource('demoscene/stniccc-2015/flash-of-the-rom.sndh').composerInfo, /TC59/);

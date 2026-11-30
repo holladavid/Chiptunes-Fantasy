@@ -192,6 +192,14 @@ export const atariMuseumMetadata = {
         `<strong>YM6! · 10.930 Frames (218,6 s) · Konversion: Jochen Knaus</strong>. Eingebettet als <code>Spherical: Spherical I (Intro)</code>. Typischer später 80er-Rainbow-Arts-Klang mit zackigen Rechteck-Arpeggios und verspielter Melodieführung.`,
         wiki('Spherical_(video_game)', 'Spherical')
     ),
+    "games/spherical.sndh": museum(
+        'STEFAN JEROWSKI — SPHERICAL / NATIVE SNDH (1989)',
+        `Neben dem bekannten Intro-Registerdump bewahrt das SNDH-Archiv eine eigenständige native Fassung von <strong>Spherical</strong>. Ihr Composer-Feld nennt ausdrücklich <strong>Stefan Jerowski</strong>. Diese ST-Datei wird deshalb nicht mit den Credits des Intro-Dumps von Chris Hülsbeck und Ramiro Vaca vermischt: Hier ist der originale 68000-Replay mit sechs auswählbaren Musikstücken erhalten.`,
+        `<strong>Native SNDH · 6 Subtunes · TC50 · reine YM2149-Ausgabe</strong>. Alle sechs Subtunes durchliefen Init, 200 Play-Aufrufe und Exit sowie zwei deterministische, nicht stille PCM-Renders. Die Suite deklariert weder zusätzliche MFP-Timer noch STE-DMA.`,
+        wiki('Spherical_(video_game)', 'Spherical'),
+        sndh(1669, 'Spherical'),
+        ATARI_SOURCES
+    ),
     "games/ghouls-n-ghosts/ghouls-1.ym": museum(
         'TIM FOLLIN — GHOULS ’N GHOSTS / FASSUNG 1 (1989)',
         `Nach seinem Meisterstreich auf dem C64 (zusammen mit Tamayo Kawamotos überragender Capcom-Arcade-Vorlage) übertrug <strong>Tim Follin</strong> den schaurigen Ritter-Score von <strong>Ghouls ’n Ghosts</strong> 1989 auch für den Atari ST – wieder auf dem 68000-Treiber seines Bruders Mike Follin. Ein wilder, virtuoser Ritt durch gotische Orgel-Läufe und rockige Bassfiguren.`,
@@ -256,6 +264,15 @@ export const atariMuseumMetadata = {
         `Ein kleines Mysterium aus dem <strong>Dragonflight</strong>-Archiv (1990): Dieser anderthalbminütige Track von <strong>Jochen Hippel</strong> trug schon beim Rippen nur ein Fragezeichen im Titel (<code>Dragonflight: ?</code>) und ergänzt die fünf ST-Dumps des Rollenspiels.`,
         `<strong>YM6! · 4.600 Frames (92 s) · Konversion: Leonard</strong>. Zeigt auch in dieser kompakten Form Hippels sicheres Gespür für geschlossene Spannungsbögen auf drei Kanälen.`,
         hol(412, 'Dragonflight')
+    ),
+    "games/dragonflight-suite.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — DRAGONFLIGHT / SNDH-SUITE (1990)',
+        `Thalions Rollenspiel <strong>Dragonflight</strong> erschien 1990 mit Musik von <strong>Jochen Hippel alias Mad Max</strong>. Während die fünf YM-Einträge einzelne aufgezeichnete Registerströme bewahren, enthält diese native Archivdatei den ursprünglichen Replay als zusammenhängende Suite. Dadurch bleiben kurze Jingles und längere Stücke gemeinsam über ihre Subtune-Nummern erreichbar, statt künstlich als separate Dateien benannt zu werden.`,
+        `<strong>Native SNDH · 23 Subtunes · TC50 · reine YM2149-Ausgabe</strong>. Der eingebettete Titel lautet <code>Dragon Flight</code>, der Composer <code>Mad Max</code>. Alle 23 Subtunes bestanden Init, 200 Play-Aufrufe, Exit und doppelte deterministische PCM-Renders; zusätzliche MFP-Timer und STE-DMA sind nicht deklariert.`,
+        hol(412, 'Dragonflight'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        sndh(2189, 'Dragon Flight'),
+        ATARI_SOURCES
     ),
     "games/wings-of-death/loader.ym": museum(
         'JOCHEN HIPPEL — WINGS OF DEATH / LOADER (1990)',
@@ -560,6 +577,15 @@ export const atariMuseumMetadata = {
         sndh(5180, 'A Prehistoric Tale – SID'),
         ATARI_SOURCES
     ),
+    "games/seven-gates-of-jambala.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — THE SEVEN GATES OF JAMBALA / SID (1989/2017)',
+        `Thalion veröffentlichte <strong>The Seven Gates of Jambala</strong> 1989; die Musik stammt von <strong>Jochen Hippel (Mad Max)</strong>. Ausgewählt ist hier ausdrücklich die spätere <strong>SID-Konversion aus dem Jahr 2017</strong>. Der Header <code>Seven Gate of Jambala - Sid</code> bleibt unverändert. Diese Fassung besitzt zwölf Subtunes und ist nicht mit der separaten 15-teiligen Original-Rip-Datei gleichzusetzen.`,
+        `<strong>Native SNDH · 12 Subtunes · TC50 · deklarierte MFP-Timer A/B/D</strong>. Die zwölf Subtunes bestanden jeweils Init, 200 Play-Aufrufe, Exit und zwei deterministische, nicht stille PCM-Renders. Die Originaldatei wird wegen ihres nicht konformen FLAG-Headers nicht durch eine Parser-Ausnahme erzwungen.`,
+        wiki('The_Seven_Gates_of_Jambala', 'The Seven Gates of Jambala'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        sndh(5179, 'Seven Gate of Jambala – SID'),
+        ATARI_SOURCES
+    ),
     "games/frontier-elite-2.sndh": museum(
         'DAVE LOWE (UNCLE ART) — FRONTIER: ELITE II (1993)',
         `David Brabens <strong>Frontier: Elite II</strong> erschien 1993 auch für den Atari ST. <strong>Dave Lowe</strong>, bereits durch <em>Starglider</em>, <em>Carrier Command</em> und zahlreiche ST-Adaptionen bekannt, komponierte die Musik. Die archivierte SNDH trägt <code>YEAR=1994</code>; das Museum unterscheidet diesen Dateiwert vom Erscheinungsjahr des Spiels.`,
@@ -573,6 +599,13 @@ export const atariMuseumMetadata = {
     // =========================================================================
     // NATIVE SNDH-KURATIERUNG — DEMOSCENE
     // =========================================================================
+    "demoscene/cuddly-demos/reset.sndh": museum(
+        'MAD MAX — CUDDLY DEMOS / RESET (1989)',
+        `Für den Reset-Screen der 1989er <strong>Cuddly Demos</strong> adaptierte <strong>Jochen Hippel (Mad Max)</strong> Robbie Buchanans <em>The Chosen One</em>. Die kompakte Musikdatei zeigt den frühen Thalion-/Lost-Boys-Kontext in seiner reinsten Form: ein eigenständiger 68000-Replay, ein einzelner auswählbarer Subtune und keine zusätzliche Hardware jenseits des YM2149.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · reine YM2149-Ausgabe</strong>. Gewählt wurde die normale Datei <code>Mad_Max/Demos/Cuddly_Demos/Reset.sndh</code> (ID 2125), nicht die separat archivierte SID-Fassung. Init, 200 Play-Aufrufe, Exit und beide deterministischen PCM-Renders bestanden ohne stille Ausgabe.`,
+        sndh(2125, 'Cuddly Demos – Reset'),
+        ATARI_SOURCES
+    ),
     "demoscene/ooh-crikey/outer-mongolia.sndh": museum(
         'MAD MAX / THE LOST BOYS — OUTER MONGOLIA (1991)',
         `<strong>Ooh Crikey Wot a Scorcher</strong> war das 1991er Megademo von The Lost Boys mit Musik von <strong>Jochen Hippel (Mad Max)</strong>. Der lange Titel <em>There Aren’t Any Sheep in Outer Mongolia</em> wurde ebenso zum Szene-Ohrwurm wie sein treibendes Zusammenspiel aus Bass, Akkorden und Perkussion. Das SNDH-Archiv führt die Datei als <em>There Are No Sheep In Outer Mongolia</em>.`,
@@ -602,6 +635,13 @@ export const atariMuseumMetadata = {
         `<strong>Native SNDH · 1 Subtune · TC200 · deklarierte MFP-Timer A/B/D</strong>. Das geerbte <code>YEAR=1991</code> ist kein plausibler Beleg für die Produktion und wird ausdrücklich nicht als Veröffentlichungsjahr verwendet. Maßgeblich sind die belegte Party-Veröffentlichung 2015 und der tatsächlich geprüfte 200-Hz-Replay.`,
         demozooMusic(138082, 'Spacedisko'),
         sndh(4755, 'Spacedisko'),
+        ATARI_SOURCES
+    ),
+    "demoscene/ultrasyd/bouncing-banana.sndh": museum(
+        'ULTRASYD — BOUNCING BANANA (2009)',
+        `<strong>UltraSyd</strong> gehört zu den Komponisten, die den Atari-YM2149 auch lange nach der kommerziellen ST-Ära als eigenes Instrument weiternutzten. Die ausgewählte Arbeit stammt aus dem Jahr 2009 und trägt intern den Titel <strong>Bouncing Banana</strong>. Der Archivdateiname lautet dagegen <code>Bouncing_Bananas.sndh</code>; Museum und Playlist folgen dem eingebetteten Singular, ohne die Originaldatei umzubenennen oder ihren Inhalt zu verändern.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · deklarierte MFP-Timer A/B/D · maxYMiser-Konverter</strong>. Die aktuelle unkomprimierte Archivdatei ist 34.000 Bytes groß. Der 50-Hz-Hauptaufruf und die drei Zusatzinterrupts bestanden den begrenzten Replay-Lauf; zwei unabhängige PCM-Renders waren deterministisch, finit und nicht still.`,
+        sndh(3392, 'Bouncing Banana'),
         ATARI_SOURCES
     ),
     "demoscene/stniccc-2015/flash-of-the-rom.sndh": museum(
