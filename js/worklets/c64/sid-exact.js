@@ -51,6 +51,9 @@ class SIDProcessor extends AudioWorkletProcessor {
         this.wasAudible = false;
 
         this.resampler = new SidResampler(this.clock, sampleRate);
+        // STEP2(clock): PAL/NTSC from the PSID header flags; one resampler per clock (the polyphase bank is expensive to design)
+        this.clockSystem = 'PAL';
+        this.resamplerCache = new Map([[this.clock, this.resampler]]);
 
         this.diagEnabled = false;
         this.diagCycles = 0;
@@ -88,6 +91,8 @@ class SIDProcessor extends AudioWorkletProcessor {
                 this.sid.temperature = this.temperature;
                 this.cpu = new CPU6502(this.sid);
 
+                this.applyClockSystem(msg.clockSystem, msg.extraSidAddresses); // STEP2(clock)
+
                 this.runSubsongInit(msg.startSong > 0 ? msg.startSong - 1 : 0, msg.length || 7500);
                 this.fadeVol = 0.0;
                 this.isPlaying = true;
@@ -103,11 +108,29 @@ class SIDProcessor extends AudioWorkletProcessor {
                 this.sid.useJfetSaturation = true;
                 this.sid.temperature = this.temperature;
                 this.cpu.sid = this.sid;
+                this.sid.setClockRate(this.clock); // STEP2(clock)
 
                 this.runSubsongInit(msg.frame > 0 ? msg.frame - 1 : 0, msg.length || 7500);
                 this.fadeVol = 0.0;
             }
         };
+    }
+
+    // STEP2(clock): selects PAL or NTSC timing for CPU/VIC/CIA, SID filter and resampler (unknown/both = PAL)
+    applyClockSystem(system, extraSidAddresses = []) {
+        const ntsc = system === 'NTSC';
+        this.clockSystem = ntsc ? 'NTSC' : 'PAL';
+        this.clock = ntsc ? 1022727 : 985248;
+        this.playSpeedCycles = ntsc ? 17095 : 19656;
+        this.sid.setClockRate(this.clock);
+        this.cpu.setVideoStandard(this.clockSystem);
+        this.cpu.setExtraSidAddresses(extraSidAddresses || []);
+        let resampler = this.resamplerCache.get(this.clock);
+        if (!resampler) {
+            resampler = new SidResampler(this.clock, sampleRate);
+            this.resamplerCache.set(this.clock, resampler);
+        }
+        this.resampler = resampler;
     }
 
     runSubsongInit(songIndex, maxFrames) {
@@ -161,7 +184,7 @@ class SIDProcessor extends AudioWorkletProcessor {
             this.cpu.cia1CtrlA |= 0x01;
         }
 
-        this.playSpeedCycles = 19656;
+        this.playSpeedCycles = this.clockSystem === 'NTSC' ? 17095 : 19656;
         this.vblankTimer = this.playSpeedCycles;
 
         this.resampler.reset();
@@ -169,6 +192,7 @@ class SIDProcessor extends AudioWorkletProcessor {
         this.displayClockAccumulator = 0;
         this.maxFrames = (Number.isFinite(maxFrames) && maxFrames > 0) ? maxFrames : 7500;
         this.hostPlayPending = false;
+        this.cpu.frameWrapped = false; // STEP2(vbi): a frame that wrapped during init must not trigger an immediate play call
     }
 
     process(inputs, outputs) {
@@ -207,24 +231,15 @@ class SIDProcessor extends AudioWorkletProcessor {
 
                 this.resampler.write(this.sid.outputSample);
 
-                if (this.playAddress === 0) {
-                    this.vblankTimer--;
-                    if (this.vblankTimer <= 0) {
-                        this.vblankTimer += this.playSpeedCycles;
-                    }
-                } else {
-                    if (!this.useCiaTimer) {
-                        this.vblankTimer--;
-                        if (this.vblankTimer <= 0) {
-                            this.vblankTimer += this.playSpeedCycles;
-                            this.hostPlayPending = true;
-                        }
-                    } else {
-                        if (this.cpu.cia1TimerAUnderflowed) {
-                            this.cpu.cia1TimerAUnderflowed = false;
-                            this.hostPlayPending = true;
-                        }
-                    }
+                // STEP2(vbi): the VBI play call is derived from the VIC raster wrap (PAL line 311 -> 0, NTSC line 262 -> 0), so phase and
+                // rate equal the machine's (50.125 / 59.826 Hz) instead of a free-running timer that starts when init returns.
+                if (this.cpu.frameWrapped) {
+                    this.cpu.frameWrapped = false;
+                    if (this.playAddress !== 0 && !this.useCiaTimer) this.hostPlayPending = true;
+                }
+                if (this.playAddress !== 0 && this.useCiaTimer && this.cpu.cia1TimerAUnderflowed) {
+                    this.cpu.cia1TimerAUnderflowed = false;
+                    this.hostPlayPending = true;
                 }
 
                 if (this.cpu.irqAccepted && this.cpuCyclesRemaining === 0) this.diagIrqCount++;

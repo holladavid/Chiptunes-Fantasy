@@ -84,6 +84,18 @@ export class SIDChip {
         // Monotonic telemetry only; never read by the synthesis path.
         this.registerWrites = 0;
 
+        // STEP2(clock): the 2x ZDF sub-clock follows the system clock (see setClockRate)
+        this.clockRate = 985248;
+        this.filterSubclock = SID_FILTER_SUBCLOCK;
+
+        this.updateFilterParameters();
+    }
+
+    // STEP2(clock): the cutoff in Hz is a property of the chip, the ZDF sub-clock must follow the system clock
+    // (PAL 985248 Hz, NTSC 1022727 Hz).
+    setClockRate(hz) {
+        this.clockRate = hz;
+        this.filterSubclock = 2 * hz;
         this.updateFilterParameters();
     }
 
@@ -101,7 +113,7 @@ export class SIDChip {
         // temperature curve. Temperature no longer changes the measured map.
         this.activeCutoff = Math.max(30.0,
             CUTOFF_HZ_6581_R3[cutoffReg] + this.vcfOffset);
-        this.g = Math.tan(Math.PI * this.activeCutoff / SID_FILTER_SUBCLOCK);
+        this.g = Math.tan(Math.PI * this.activeCutoff / this.filterSubclock);
         this.q = FILTER_DAMPING_6581_R3[cutoffReg * 16 + resonance];
 
         this.thermalDacGain = 1.0 - (this._temperature - 55.0) * 0.0008;
