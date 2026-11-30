@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSndhFile, parseSNDH, SndhFormatError } from '../js/parsers/sndh-parser.js';
+import {
+    SndhFormatError,
+    depackIce24,
+    isIcePacked,
+    loadSndhFile,
+    parseSNDH
+} from '../js/parsers/sndh-parser.js';
 
 const DRIVER = [
     0x4e, 0x71, 0x4e, 0x75,
@@ -99,6 +105,30 @@ function makeHeaderOnly(tags = []) {
     result.set(tagBytes, 16);
     for (let index = 0; index < 3; index++) writeBranch(result, index * 4, 0);
     return result;
+}
+
+function packIce30ByteLiteral(raw) {
+    assert.equal(raw.length, 30);
+    // One 30-byte literal run followed by three backward-read bitstream bytes.
+    const packed = new Uint8Array(12 + raw.length + 3);
+    packed.set(text('ICE!'), 0);
+    packed.set(longs(packed.length, raw.length), 4);
+    packed.set(raw, 12);
+    packed.set([0xC0, 0xC3, 0xFF], 12 + raw.length);
+    return packed;
+}
+
+function makeIceSndhFixture() {
+    const raw = Uint8Array.of(
+        0x60, 0x18, 0x00, 0x00, // Init BRA -> 26
+        0x60, 0x14, 0x00, 0x00, // Exit BRA -> 26
+        0x60, 0x10, 0x00, 0x00, // Play BRA -> 26
+        0x53, 0x4E, 0x44, 0x48, // SNDH
+        0x54, 0x43, 0x35, 0x30, 0x00, 0x00, // TC50 + even padding
+        0x48, 0x44, 0x4E, 0x53, // HDNS at offset 22
+        0x4E, 0x75, 0x4E, 0x75 // RTS / RTS
+    );
+    return { raw, packed: packIce30ByteLiteral(raw) };
 }
 
 function assertFormatError(code, callback) {
@@ -323,6 +353,89 @@ test('odd-address even-padding is skipped only between known structures', () => 
     assert.ok(parsed.header.paddingBytes >= 1);
 });
 
+test('ICE! 2.4 unpacks a literal-only stream and recognizes only complete headers', () => {
+    const packed = Uint8Array.of(
+        0x49, 0x43, 0x45, 0x21, // ICE!
+        0x00, 0x00, 0x00, 0x11, // packedSize = 17
+        0x00, 0x00, 0x00, 0x04, // origSize = 4
+        0x41, 0x42, 0x43, 0x44, // ABCD
+        0xE8 // literal flag, length 4, sentinel and padding
+    );
+    assert.equal(isIcePacked(packed), true);
+    assert.equal(isIcePacked(packed.buffer), true);
+    assert.equal(isIcePacked(packed.subarray(0, 11)), false);
+    assert.equal(isIcePacked('ICE!'), false);
+    assert.deepEqual(depackIce24(packed), Uint8Array.of(0x41, 0x42, 0x43, 0x44));
+});
+
+test('ICE! 2.4 unpacks sliding-dictionary matches and permits trailing archive padding', () => {
+    const packedWithPadding = Uint8Array.of(
+        0x49, 0x43, 0x45, 0x21,
+        0x00, 0x00, 0x00, 0x12, // packedSize excludes the two trailing bytes
+        0x00, 0x00, 0x00, 0x06,
+        0x80, 0x00, 0x01, // two matches with rawLen = 0 and pos = 1
+        0x41, 0x42,
+        0xC8,
+        0x00, 0x00
+    );
+    assert.deepEqual(depackIce24(packedWithPadding), Uint8Array.of(0x41, 0x42, 0x41, 0x42, 0x41, 0x42));
+});
+
+test('ICE! rejects a zero end-byte and truncated input with controlled errors', () => {
+    const badEndByte = Uint8Array.of(
+        0x49, 0x43, 0x45, 0x21,
+        0x00, 0x00, 0x00, 0x0E,
+        0x00, 0x00, 0x00, 0x01,
+        0x41, 0x00
+    );
+    assertFormatError('PACKED_SNDH_CORRUPT', () => depackIce24(badEndByte));
+
+    const truncated = Uint8Array.of(
+        0x49, 0x43, 0x45, 0x21,
+        0x00, 0x00, 0x00, 0x20,
+        0x00, 0x00, 0x00, 0x04,
+        0x41, 0xE8
+    );
+    assertFormatError('PACKED_SNDH_TRUNCATED', () => depackIce24(truncated));
+});
+
+test('ICE! rejects out-of-range backreferences instead of manufacturing zero bytes', () => {
+    const invalidMatch = Uint8Array.of(
+        0x49, 0x43, 0x45, 0x21,
+        0x00, 0x00, 0x00, 0x12,
+        0x00, 0x00, 0x00, 0x06,
+        0x80, 0x02, 0x01, // corrupted position bits reference beyond the output
+        0x41, 0x42,
+        0xC8,
+        0x00, 0x00
+    );
+    assertFormatError('PACKED_SNDH_CORRUPT', () => depackIce24(invalidMatch));
+});
+
+test('ICE! rejects zero and larger-than-replay target sizes before allocation', () => {
+    const zero = concatBytes('ICE!', longs(13, 0), 0);
+    assertFormatError('PACKED_SNDH_INVALID', () => depackIce24(zero));
+    const oversized = concatBytes('ICE!', longs(13, 3 * 1024 * 1024 + 1), 0);
+    assertFormatError('PACKED_SNDH_INVALID', () => depackIce24(oversized));
+});
+
+test('parseSNDH transparently owns and validates unpacked ICE! data', () => {
+    const { raw, packed } = makeIceSndhFixture();
+    const parsed = parseSNDH(packed);
+    assert.equal(parsed.format, 'SNDH');
+    assert.equal(parsed.fileSize, raw.length);
+    assert.deepEqual(parsed.timing, { source: 'TC', frequencyHz: 50, isDefault: false });
+    assert.deepEqual(parsed.entryPoints, { init: 26, exit: 26, play: 26 });
+    assert.ok(parsed.warnings.some(warning => warning.includes('ICE!-2.4')));
+
+    packed.fill(0);
+    assert.deepEqual(parsed.data, raw);
+
+    const nestedRaw = Uint8Array.from(raw);
+    nestedRaw.set(text('ICE!'), 0);
+    assertFormatError('PACKED_SNDH_NESTED', () => parseSNDH(packIce30ByteLiteral(nestedRaw)));
+});
+
 test('invalid inputs, signatures, packed data and branch opcodes are rejected', async t => {
     await t.test('input type', () => assertFormatError('INVALID_INPUT', () => parseSNDH('not bytes')));
     await t.test('short header', () => assertFormatError('TOO_SHORT', () => parseSNDH(new Uint8Array(15))));
@@ -331,9 +444,12 @@ test('invalid inputs, signatures, packed data and branch opcodes are rejected', 
         fixture[12] = 0;
         assertFormatError('BAD_MAGIC', () => parseSNDH(fixture));
     });
-    await t.test('packed data is explicit', () => {
+    await t.test('malformed packed data is explicit', () => {
+        assertFormatError('PACKED_SNDH_TRUNCATED', () => parseSNDH(concatBytes('ICE!', longs(13, 1))));
+    });
+    await t.test('legacy Ice! remains a controlled rejection', () => {
         const fixture = makeSndh();
-        fixture.set(text('ICE!'), 0);
+        fixture.set(text('Ice!'), 0);
         assertFormatError('PACKED_SNDH', () => parseSNDH(fixture));
     });
     for (const offset of [0, 4, 8]) {

@@ -147,9 +147,11 @@ The UI, seek slider and Media Session convert frames to seconds with the same pl
 
 ### 2.5. Native SNDH parsing, execution and transport
 
-`parseSNDH()` owns a copy of the input bytes, validates the signature at offset 12 and resolves the three big-endian 68000 `BRA` entry points for init, exit and play. The SNDH v2.2 parser handles title/composer/ripper/converter strings, year, subtune count/default/names, `TIME`/`FRMS` durations, VBL/TA/TB/TC/TD timing, `FLAG` hardware declarations and the aligned `HDNS` header terminator. Parsing describes and validates a file; it does not imply that its hardware requirements or instruction stream are supported.
+`parseSNDH()` owns an independent copy of the input bytes, validates the signature at offset 12 and resolves the three big-endian 68000 `BRA` entry points for init, exit and play. The SNDH v2.2 parser handles title/composer/ripper/converter strings, year, subtune count/default/names, `TIME`/`FRMS` durations, VBL/TA/TB/TC/TD timing, `FLAG` hardware declarations and the aligned `HDNS` header terminator. Parsing describes and validates a file; it does not imply that its hardware requirements or instruction stream are supported.
 
-ICE-packed data is rejected explicitly as `PACKED_SNDH`. The `FLAG` grammar remains strict, including its required leading `~`; malformed files fail instead of receiving a compatibility exception. Hardware declarations for STE, digital/DMA playback, HBL, LMC1992, AGA, Falcon DSP/filtering, Blitter, 68020 and DMA stereo are rejected by `sndh-exact` as `UNSUPPORTED_HARDWARE` rather than masked out.
+Pack-Ice 2.4 (`ICE!`) input is depacked backwards before exactly the same SNDH validation. The declared output size is checked against the production **3 MiB** ceiling before allocation. Bitstream reads and literal copies cannot cross into the ICE header, every outer iteration emits at least one byte, and an out-of-range backreference fails as `PACKED_SNDH_CORRUPT` instead of manufacturing zero bytes. Nested `ICE!` is rejected as `PACKED_SNDH_NESTED`; the older `Ice!` variant remains a controlled `PACKED_SNDH` rejection. Trailing archive padding beyond the header's packed size is permitted. Successful depacking does not relax the later header, hardware or execution checks.
+
+The `FLAG` grammar remains strict, including its required leading `~`; malformed files fail instead of receiving a compatibility exception. Hardware declarations for STE, digital/DMA playback, HBL, LMC1992, AGA, Falcon DSP/filtering, Blitter, 68020 and DMA stereo are rejected by `sndh-exact` as `UNSUPPORTED_HARDWARE` rather than masked out.
 
 The machine and scheduling limits are part of the security boundary because replay machine code is not trusted:
 
@@ -412,6 +414,8 @@ The Atari playlist now contains **115 entries**: 81 games and 34 demoscene entri
 
 The newest 43 subtunes additionally passed the real production UI in headless Chromium at both desktop (1440 × 1000) and mobile-emulation (390 × 844) viewports: **86/86 captures** had finite audible master-bus output, real YM telemetry and no playback, console, network or horizontal-overflow errors. Pause/resume, subtune stepping, previous/next track transport, restoration of the last selected compatible YM core and strict `ym-exact`/`sndh-exact` separation also passed.
 
+The ICE parser suite covers literal and match streams, trailing padding, truncation, zero sentinels, invalid backreferences, zero/oversized outputs, nested containers and transparent SNDH parsing. Nineteen locally audited ICE corpus files (18 unique payloads) retained their depacked hashes after backreference hardening. A parser-conformant ICE copy of *The Seven Gates of Jambala Remix* also completed two seconds through the existing renderer with 99 play calls and finite, non-silent output. Other historical ICE files in that sample still fail their own legacy-header validation; depacking alone is not a compatibility waiver.
+
 These are bounded software regression results for the selected files, audit windows and browser runs. They do not establish universal SNDH support, physical-hardware equivalence or underrun-free playback on every device. Exact source paths, IDs, byte sizes and hashes are recorded in `tracks/atari/SOURCES.md`.
 
 ## 9. Exact Versus the Artistic Atari Cores
@@ -436,7 +440,7 @@ The current evidence supports deterministic execution of the documented parsers,
 - physical Atari ST mainboard/output-stage identification;
 - controlled listening tests on reference hardware;
 - cycle-accurate 68000 execution, a complete MFP or a complete Atari ST chipset;
-- universal SNDH compatibility, including ICE-packed files and unsupported STE/DMA/Falcon/other hardware declarations;
+- universal SNDH compatibility, every historical header variant, legacy `Ice!` unpacking or unsupported STE/DMA/Falcon/other hardware declarations;
 - production playback at arbitrary non-2-MHz YM master clocks;
 - universal claims for every YM encoder, malformed dump or undocumented effect convention.
 
@@ -445,7 +449,7 @@ The current evidence supports deterministic execution of the documented parsers,
 | Area | Source |
 |---|---|
 | YM container parsing | `js/parsers/ym-parser.js` |
-| SNDH v2.2 header parsing and controlled format rejection | `js/parsers/sndh-parser.js` |
+| SNDH v2.2 header parsing, bounded ICE! 2.4 depacking and controlled format rejection | `js/parsers/sndh-parser.js` |
 | SNDH transport metadata and YM/SNDH core selection | `js/audio/sndh-track.js` |
 | Browser transport messages | `js/app.js` |
 | Production YM Exact worklet | `js/worklets/atari/ym-exact.js` |
