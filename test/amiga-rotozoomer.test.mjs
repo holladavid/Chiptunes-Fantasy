@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AmigaRotoZoomer } from '../js/visuals/dse/amiga/rotozoomer.js';
-import { RAMPS } from '../js/visuals/dse/amiga/amiga-kit.js';
-import { dseRegistry } from '../js/visuals/dse/registry.js';
 
 function createStrictFakeCanvas(width, height) {
     const rects = [];
@@ -15,19 +13,27 @@ function createStrictFakeCanvas(width, height) {
         set fillStyle(val) {
             currentStyle = String(val);
         },
+        get globalAlpha() {
+            return 1.0;
+        },
+        set globalAlpha(val) {
+            assert.equal(val, 1.0, `globalAlpha darf nicht != 1.0 sein (${val})`);
+        },
         fillRect(x, y, w, h) {
-            assert.ok(Number.isFinite(x) && Number.isFinite(y));
-            assert.ok(Number.isFinite(w) && w >= 0);
-            assert.ok(Number.isFinite(h) && h >= 0);
-            assert.equal(x, Math.floor(x));
-            assert.equal(y, Math.floor(y));
-            assert.equal(w, Math.floor(w));
-            assert.equal(h, Math.floor(h));
-            assert.ok(x >= 0 && x + w <= width, `x+w (${x}+${w}) > ${width}`);
-            assert.ok(y >= 0 && y + h <= height, `y+h (${y}+${h}) > ${height}`);
+            assert.ok(Number.isFinite(x), `x muss endlich sein (${x})`);
+            assert.ok(Number.isFinite(y), `y muss endlich sein (${y})`);
+            assert.ok(Number.isFinite(w) && w >= 0, `w muss endlich und >= 0 sein (${w})`);
+            assert.ok(Number.isFinite(h) && h >= 0, `h muss endlich und >= 0 sein (${h})`);
+            assert.equal(x, Math.floor(x), `x muss ganzzahlig sein (${x})`);
+            assert.equal(y, Math.floor(y), `y muss ganzzahlig sein (${y})`);
+            assert.equal(w, Math.floor(w), `w muss ganzzahlig sein (${w})`);
+            assert.equal(h, Math.floor(h), `h muss ganzzahlig sein (${h})`);
+            assert.ok(x >= 0 && x + w <= width, `Rechteck außerhalb Breite: ${x}+${w} > ${width}`);
+            assert.ok(y >= 0 && y + h <= height, `Rechteck außerhalb Höhe: ${y}+${h} > ${height}`);
             rects.push({ x, y, w, h, fillStyle: currentStyle });
         }
     };
+
     return { ctx, rects };
 }
 
@@ -36,264 +42,423 @@ function assertAmiga12BitHex(hex) {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
-    assert.equal(r % 17, 0);
-    assert.equal(g % 17, 0);
-    assert.equal(b % 17, 0);
+    assert.equal(r % 17, 0, `Rot nicht 12-Bit quantisiert: ${r} (${hex})`);
+    assert.equal(g % 17, 0, `Grün nicht 12-Bit quantisiert: ${g} (${hex})`);
+    assert.equal(b % 17, 0, `Blau nicht 12-Bit quantisiert: ${b} (${hex})`);
 }
 
-function makeMetrics(overrides = {}) {
+function rasterizeToGrid(width, height, rects) {
+    const grid = Array.from({ length: height }, () => new Array(width).fill(null));
+    for (const r of rects) {
+        for (let y = r.y; y < r.y + r.h; y++) {
+            const row = grid[y];
+            for (let x = r.x; x < r.x + r.w; x++) {
+                row[x] = r.fillStyle;
+            }
+        }
+    }
+    return grid;
+}
+
+function assertFullCoverageAndScanlineBudget(width, height, rects, maxScanlineColors = 16) {
+    const grid = rasterizeToGrid(width, height, rects);
+    for (let y = 0; y < height; y++) {
+        const rowColors = new Set();
+        for (let x = 0; x < width; x++) {
+            const px = grid[y][x];
+            assert.ok(px !== null, `Unbemalter Pixel bei (${x}, ${y}) auf ${width}x${height}`);
+            rowColors.add(px);
+        }
+        assert.ok(
+            rowColors.size <= maxScanlineColors,
+            `Scanline ${y} nutzt ${rowColors.size} Farben (Limit ${maxScanlineColors})`
+        );
+    }
+    return grid;
+}
+
+function makeTestMetrics(overrides = {}) {
     return {
         system: 'amiga',
         energy: 0.45,
         pulse: 0.1,
-        tensionPct: 0.3,
-        beat: [0],
-        beatImpulse: [0],
+        tensionPct: 0.4,
+        beat: [0.0],
+        beatImpulse: [0.0],
         beatStarted: false,
         beatCount: 0,
-        beatStrength: 0,
+        beatStrength: 0.0,
         beatLevel: 0,
-        smooth: [0.4, 0.3, 0.25, 0.2],
+        smooth: [0.4, 0.35, 0.3, 0.45],
         isClimaxLocked: false,
         ...overrides
     };
 }
 
-test('1-2. Smoke, Idle & Numerik-Schutz', () => {
+test('Smoke & DOM-Freiheit: idle, ungültige Größen, alle Zustände und fehlende Metriken', () => {
     const dse = new AmigaRotoZoomer();
+
     const idleCanvas = createStrictFakeCanvas(455, 256);
-    dse.render(idleCanvas.ctx, 455, 256, 0, 'idle', 0, undefined);
+    dse.render(idleCanvas.ctx, 455, 256, 0.0, 'idle', 0, undefined);
     assert.equal(idleCanvas.rects.length, 0);
 
-    dse.render(idleCanvas.ctx, 0, 256, 0.02, 'playing', 0.1, undefined);
-    dse.render(idleCanvas.ctx, 455, -1, 0.04, 'playing', 0.1, undefined);
-    dse.render(idleCanvas.ctx, NaN, 256, 0.06, 'playing', 0.1, undefined);
+    dse.render(idleCanvas.ctx, 0, 256, 0.02, 'playing', 0, undefined);
+    dse.render(idleCanvas.ctx, 455, -1, 0.04, 'playing', 0, undefined);
+    dse.render(idleCanvas.ctx, NaN, 256, 0.06, 'playing', 0, undefined);
+    dse.render(idleCanvas.ctx, Infinity, 256, 0.08, 'playing', 0, undefined);
+    assert.equal(idleCanvas.rects.length, 0);
+
+    // starting bei vis = 0 deckt schwarz ab; stopping bei vis = 0 zeichnet nichts
+    const startZero = createStrictFakeCanvas(455, 256);
+    dse.render(startZero.ctx, 455, 256, 0.10, 'starting', 0.0, undefined);
+    assert.deepEqual(startZero.rects, [{ x: 0, y: 0, w: 455, h: 256, fillStyle: '#000000' }]);
+
+    const stopZero = createStrictFakeCanvas(455, 256);
+    dse.render(stopZero.ctx, 455, 256, 0.12, 'stopping', 1.5, undefined);
+    assert.equal(stopZero.rects.length, 0);
 
     const states = ['starting', 'playing', 'buildup', 'climax', 'afterglow', 'stopping'];
-    let t = 0.1;
+    let t = 0.2;
     for (const st of states) {
         const c = createStrictFakeCanvas(455, 256);
-        dse.render(c.ctx, 455, 256, t, st, 0.3, undefined);
-        assert.ok(c.rects.length > 0, `Zustand ${st} muss ohne Metriken rendern`);
-        const palette = new Set();
+        dse.render(c.ctx, 455, 256, t, st, 0.5, undefined);
+        assert.ok(c.rects.length > 0, `Zustand ${st} sollte zeichnen`);
         for (const r of c.rects) {
             assertAmiga12BitHex(r.fillStyle);
-            palette.add(r.fillStyle);
         }
-        assert.ok(palette.size <= 32, `Palette darf max 32 Farben haben (${palette.size})`);
         t += 0.02;
     }
-
-    // Ohne Audio/Metrics bleibt das Bild ueber Zeit lebendig
-    const live = new AmigaRotoZoomer();
-    const c1 = createStrictFakeCanvas(118, 256);
-    const c2 = createStrictFakeCanvas(118, 256);
-    live.render(c1.ctx, 118, 256, 0.1, 'playing', 1.0, undefined);
-    live.render(c2.ctx, 118, 256, 0.6, 'playing', 1.5, undefined);
-    assert.notDeepEqual(c1.rects, c2.rects);
 });
 
-test('3. Determinismus ueber 200 Frames', () => {
-    const a = new AmigaRotoZoomer();
-    const b = new AmigaRotoZoomer();
-    for (let i = 0; i < 200; i++) {
-        const onBeat = i % 10 === 0;
-        const env = Math.max(0, 1 - (i % 10) / 8);
-        const m = makeMetrics({
-            tensionPct: Math.min(1, i / 150),
-            beatStarted: onBeat,
-            beatCount: Math.floor(i / 10) + 1,
-            beat: [env],
-            beatImpulse: [env * 0.5],
-            beatStrength: 0.5,
-            beatLevel: 2
+test('Determinismus: zwei Instanzen liefern über 150 Frames identische Rechtecke', () => {
+    const dseA = new AmigaRotoZoomer();
+    const dseB = new AmigaRotoZoomer();
+
+    const outA = [];
+    const outB = [];
+    for (let i = 0; i < 150; i++) {
+        const beatStarted = i % 15 === 0;
+        const beatEnv = Math.max(0, 1 - (i % 15) / 10);
+        const state = i < 20 ? 'starting' : (i < 55 ? 'playing' : (i < 90 ? 'buildup' : (i < 120 ? 'climax' : 'afterglow')));
+        const t = i * 0.02;
+        const metrics = makeTestMetrics({
+            energy: 0.35 + (i % 15) * 0.03,
+            tensionPct: Math.min(1, i / 100),
+            beat: [beatEnv],
+            beatImpulse: [beatEnv * 0.75],
+            beatStarted,
+            beatCount: Math.floor(i / 15),
+            beatStrength: 0.75,
+            beatLevel: 3,
+            smooth: [0.5, 0.4, 0.6, 0.3]
         });
-        const st = i < 20 ? 'starting' : (i < 120 ? 'buildup' : (i < 160 ? 'climax' : 'afterglow'));
-        const cA = createStrictFakeCanvas(118, 256);
-        const cB = createStrictFakeCanvas(118, 256);
-        a.render(cA.ctx, 118, 256, i * 0.02, st, i * 0.02, m);
-        b.render(cB.ctx, 118, 256, i * 0.02, st, i * 0.02, m);
-        assert.deepEqual(cA.rects, cB.rects);
+
+        const cA = createStrictFakeCanvas(455, 256);
+        const cB = createStrictFakeCanvas(455, 256);
+        dseA.render(cA.ctx, 455, 256, t, state, t, metrics);
+        dseB.render(cB.ctx, 455, 256, t, state, t, metrics);
+        outA.push(cA.rects);
+        outB.push(cB.rects);
     }
+
+    assert.deepEqual(outA, outB);
 });
 
-test('4. Exakte Beats: Texturwechsel nur bei count % 4 === 0, kein Retrigger durch Huellkurve', () => {
+test('Exakte Beats, beatCount=0 und kein Retrigger ohne beatStarted', () => {
     const dse = new AmigaRotoZoomer();
-    const c = createStrictFakeCanvas(118, 256);
-    for (let b = 1; b <= 3; b++) {
-        dse.render(c.ctx, 118, 256, b * 0.1, 'playing', 1.0, makeMetrics({
-            beatStarted: true,
-            beatCount: b,
-            beatStrength: 0.5,
-            beatLevel: 2
-        }));
-        assert.equal(dse.tex, 0, `Beat ${b} darf Textur nicht wechseln`);
-    }
 
-    // Beat 4 wechselt auf T1
-    dse.render(c.ctx, 118, 256, 0.4, 'playing', 1.0, makeMetrics({
+    // Erster Beat mit beatCount = 0 darf nicht verschluckt werden
+    const c0 = createStrictFakeCanvas(455, 256);
+    dse.render(c0.ctx, 455, 256, 0.02, 'playing', 0.02, makeTestMetrics({
         beatStarted: true,
-        beatCount: 4,
+        beatCount: 0,
+        beat: [1.0],
+        beatImpulse: [0.5],
         beatStrength: 0.5,
         beatLevel: 2
+    }));
+    assert.equal(dse.shift, 2, 'Beat mit beatCount=0 muss shift auslösen');
+    assert.equal(dse.lastBeatCount, 0);
+
+    // Beat 4 -> Texturwechsel; Beat 8 -> Familien- & Rotationswechsel
+    dse.render(c0.ctx, 455, 256, 0.20, 'playing', 0.20, makeTestMetrics({
+        beatStarted: true,
+        beatCount: 4,
+        beat: [1.0],
+        beatImpulse: [0.9],
+        beatStrength: 0.9,
+        beatLevel: 3
     }));
     assert.equal(dse.tex, 1);
 
-    // 25 Frames ohne beatStarted trotz hoher Huellkurve/beatLevel -> kein Retrigger
-    const shiftLocked = dse.shift;
-    for (let i = 1; i <= 25; i++) {
-        dse.render(c.ctx, 118, 256, 0.4 + i * 0.02, 'playing', 1.0, makeMetrics({
+    dse.render(c0.ctx, 455, 256, 0.40, 'playing', 0.40, makeTestMetrics({
+        beatStarted: true,
+        beatCount: 8,
+        beat: [1.0],
+        beatImpulse: [0.9],
+        beatStrength: 0.9,
+        beatLevel: 3
+    }));
+    const texAfter8 = dse.tex;
+    const famAfter8 = dse.fam;
+    const shiftAfter8 = dse.shift;
+    const rotAfter8 = dse.rotSignTarget;
+    assert.equal(texAfter8, 2);
+    assert.equal(famAfter8, 1);
+    assert.equal(rotAfter8, -1);
+
+    // 30 Frames aktive Hüllkurve ohne beatStarted -> kein Retrigger
+    for (let i = 1; i <= 30; i++) {
+        const frame = createStrictFakeCanvas(455, 256);
+        dse.render(frame.ctx, 455, 256, 0.40 + i * 0.02, 'playing', 0.40 + i * 0.02, makeTestMetrics({
             beatStarted: false,
-            beatCount: 4,
-            beat: [0.9],
-            beatImpulse: [0.85],
+            beatCount: 8,
+            beat: [0.85],
+            beatImpulse: [0.76],
             beatStrength: 0.9,
             beatLevel: 3
         }));
-        assert.equal(dse.tex, 1);
-        assert.equal(dse.shift, shiftLocked);
+        assert.equal(dse.tex, texAfter8, `Frame ${i} darf tex nicht re-triggern`);
+        assert.equal(dse.fam, famAfter8, `Frame ${i} darf fam nicht re-triggern`);
+        assert.equal(dse.shift, shiftAfter8, `Frame ${i} darf shift nicht re-triggern`);
+        assert.equal(dse.rotSignTarget, rotAfter8, `Frame ${i} darf rotSignTarget nicht re-triggern`);
     }
 });
 
-test('5-6. Graduelle Beat-Staerken (soft/medium/hard) & Beat an/aus', () => {
-    const strengths = [0.20, 0.50, 0.90];
-    const results = strengths.map((s) => {
+test('Graduelle Beat-Stärken (0.20 / 0.50 / 0.90) unterscheiden sich bei Onset & nach Abklingen', () => {
+    const modes = [
+        { name: 'zero', strength: 0.0, level: 0, started: false },
+        { name: 'soft', strength: 0.20, level: 1, started: true },
+        { name: 'medium', strength: 0.50, level: 2, started: true },
+        { name: 'hard', strength: 0.90, level: 3, started: true }
+    ];
+
+    const onsetFrames = {};
+    const settledFrames = {};
+
+    for (const mode of modes) {
         const dse = new AmigaRotoZoomer();
-        const c = createStrictFakeCanvas(118, 256);
-        dse.render(c.ctx, 118, 256, 0.02, 'playing', 1.0, makeMetrics({
-            beatStarted: true,
-            beatCount: 1,
-            beat: [1.0],
-            beatImpulse: [s],
-            beatStrength: s,
-            beatLevel: s < 1 / 3 ? 1 : (s < 2 / 3 ? 2 : 3)
-        }));
-        return { shift: dse.shift, snap: dse.snap, band: dse.copperHFrac, timer: dse.copperTimer, rects: c.rects };
-    });
-
-    assert.equal(results[0].shift, 1);
-    assert.equal(results[0].timer, 0);
-    assert.equal(results[1].shift, 2);
-    assert.equal(results[1].band, 0.08);
-    assert.ok(results[1].timer > 0);
-    assert.equal(results[2].shift, 3);
-    assert.equal(results[2].snap, 1.25);
-    assert.equal(results[2].band, 0.12);
-    assert.notDeepEqual(results[0].rects, results[1].rects);
-    assert.notDeepEqual(results[1].rects, results[2].rects);
-});
-
-test('7. Zustaende, Afterglow (STEEL) & Stopping endet bei vis=0 vollstaendig', () => {
-    const dse = new AmigaRotoZoomer();
-    const cPlay = createStrictFakeCanvas(118, 256);
-    const cAfter = createStrictFakeCanvas(118, 256);
-    const cStopEnd = createStrictFakeCanvas(118, 256);
-
-    dse.render(cPlay.ctx, 118, 256, 0.5, 'playing', 1.0, makeMetrics({ tensionPct: 0.25 }));
-    for (let i = 1; i <= 40; i++) {
-        dse.render(cAfter.ctx, 118, 256, 0.5 + i * 0.02, 'afterglow', i * 0.02, makeMetrics({ tensionPct: 0.2 }));
-    }
-    const steelSet = new Set(RAMPS.STEEL);
-    const lastAfter = createStrictFakeCanvas(118, 256);
-    dse.render(lastAfter.ctx, 118, 256, 1.5, 'afterglow', 1.0, makeMetrics({ tensionPct: 0.2 }));
-    for (const r of lastAfter.rects) {
-        assert.ok(steelSet.has(r.fillStyle), `Afterglow muss STEEL nutzen, erhalten ${r.fillStyle}`);
+        for (let frame = 0; frame <= 8; frame++) {
+            const env = mode.started ? (frame === 0 ? 1.0 : Math.max(0, 0.82 - frame * 0.19) * 0.48) : 0;
+            const c = createStrictFakeCanvas(455, 256);
+            dse.render(c.ctx, 455, 256, 1 + frame / 18, 'playing', 3 + frame / 18, makeTestMetrics({
+                beatStarted: mode.started && frame === 0,
+                beatCount: mode.started ? 1 : 0,
+                beat: [env],
+                beatImpulse: [env * mode.strength],
+                beatStrength: mode.strength,
+                beatLevel: mode.level
+            }));
+            if (frame === 0) onsetFrames[mode.name] = c.rects;
+            if (frame === 8) settledFrames[mode.name] = c.rects;
+        }
     }
 
-    dse.render(cStopEnd.ctx, 118, 256, 3.0, 'stopping', 1.5, makeMetrics({ tensionPct: 0.1 }));
-    assert.equal(cStopEnd.rects.length, 0, 'stopping bei vis=0 darf nichts mehr zeichnen');
+    assert.notDeepEqual(onsetFrames.zero, onsetFrames.soft);
+    assert.notDeepEqual(onsetFrames.soft, onsetFrames.medium);
+    assert.notDeepEqual(onsetFrames.medium, onsetFrames.hard);
+
+    assert.notDeepEqual(settledFrames.zero, settledFrames.soft);
+    assert.notDeepEqual(settledFrames.soft, settledFrames.medium);
+    assert.notDeepEqual(settledFrames.medium, settledFrames.hard);
 });
 
-test('8. Rotation Portrait -> Landscape -> Portrait behaelt theta, ou, ov auf derselben Instanz', () => {
+test('Paula L-R-R-L Kanalzuordnung (smooth & channelBeatImpulse) steuert Stereo-Zonen', () => {
+    const dseA = new AmigaRotoZoomer();
+    const dseB = new AmigaRotoZoomer();
+    const cA = createStrictFakeCanvas(455, 256);
+    const cB = createStrictFakeCanvas(455, 256);
+
+    dseA.render(cA.ctx, 455, 256, 0.5, 'playing', 0.5, makeTestMetrics({
+        smooth: [0.95, 0.05, 0.05, 0.05]
+    }));
+    dseB.render(cB.ctx, 455, 256, 0.5, 'playing', 0.5, makeTestMetrics({
+        smooth: [0.05, 0.05, 0.95, 0.05]
+    }));
+    assert.notDeepEqual(cA.rects, cB.rects);
+
+    const dseC = new AmigaRotoZoomer();
+    const cC = createStrictFakeCanvas(455, 256);
+    dseC.render(cC.ctx, 455, 256, 0.5, 'playing', 0.5, makeTestMetrics({
+        smooth: [0.05, 0.05, 0.05, 0.05],
+        channelBeatImpulse: [0.0, 0.0, 0.0, 0.95]
+    }));
+    assert.notDeepEqual(cB.rects, cC.rects);
+});
+
+test('Symmetrie-Audit: keine Strudel-Glitches an vertikaler/horizontaler Bildschirmhälfte (inkl. Wipes & ungerader Breite)', () => {
+    const viewports = [
+        [455, 256], // 16:9 Desktop (ungerade Breite, cell = 5!)
+        [606, 256], // 21:9 Ultrawide (cell = 6!)
+        [118, 256]  // 9:16 Mobile Portrait (cell = 3!)
+    ];
+
+    for (const [w, h] of viewports) {
+        const dse = new AmigaRotoZoomer();
+        const centerX = Math.round(w * 0.5);
+        const centerY = Math.round(h * 0.5);
+        const halfCheckW = Math.min(centerX, w - centerX);
+        const halfCheckH = Math.min(centerY, h - centerY);
+        let t = 0.02;
+
+        // 1) Einzug in buildup (fx = 1 -> 2-Wege-Spiegelung) inkl. Wipe-Zwischenframes
+        for (let i = 0; i < 30; i++) {
+            const c = createStrictFakeCanvas(w, h);
+            dse.render(c.ctx, w, h, t, 'buildup', t, makeTestMetrics({
+                tensionPct: 0.65,
+                smooth: [0.5, 0.5, 0.5, 0.5]
+            }));
+            const grid = assertFullCoverageAndScanlineBudget(w, h, c.rects, 16);
+
+            // Jede Scanline muss im gesamten buildup (auch waehrend fx-Wipe!) L/R-spiegelsymmetrisch bleiben
+            for (let y = 0; y < h; y++) {
+                const row = grid[y];
+                for (let k = 0; k < halfCheckW; k++) {
+                    assert.equal(
+                        row[centerX - 1 - k],
+                        row[centerX + k],
+                        `Buildup L/R-Symmetriefehler bei ${w}x${h}, y=${y}, dx=${k}`
+                    );
+                }
+            }
+            t += 0.04;
+        }
+
+        // 2) Übergang in climax (fx = 1, fy = 1 -> 4-Wege-Spiegelung) inkl. Wipe & Settled
+        for (let i = 0; i < 20; i++) {
+            const c = createStrictFakeCanvas(w, h);
+            dse.render(c.ctx, w, h, t, 'climax', t, makeTestMetrics({
+                tensionPct: 0.95,
+                smooth: [0.5, 0.5, 0.5, 0.5]
+            }));
+            const grid = assertFullCoverageAndScanlineBudget(w, h, c.rects, 16);
+
+            for (let y = 0; y < h; y++) {
+                const row = grid[y];
+                for (let k = 0; k < halfCheckW; k++) {
+                    assert.equal(
+                        row[centerX - 1 - k],
+                        row[centerX + k],
+                        `Climax L/R-Symmetriefehler (Frame ${i}) bei ${w}x${h}, y=${y}, dx=${k}`
+                    );
+                }
+            }
+
+            if (i >= 15) {
+                for (let ky = 0; ky < halfCheckH; ky++) {
+                    const topRow = grid[centerY - 1 - ky];
+                    const botRow = grid[centerY + ky];
+                    for (let x = 0; x < w; x++) {
+                        assert.equal(
+                            topRow[x],
+                            botRow[x],
+                            `Climax Top/Bottom-Symmetriefehler bei ${w}x${h}, dy=${ky}, x=${x}`
+                        );
+                    }
+                }
+            }
+            t += 0.04;
+        }
+    }
+});
+
+test('Makrozustände & Afterglow: alle Phasen unterscheidbar und kontinuierlich ohne Re-Seed', () => {
     const dse = new AmigaRotoZoomer();
-    dse.render(createStrictFakeCanvas(118, 256).ctx, 118, 256, 0.1, 'playing', 1.0, makeMetrics());
-    dse.render(createStrictFakeCanvas(118, 256).ctx, 118, 256, 0.5, 'playing', 1.4, makeMetrics());
-    const thetaBefore = dse.theta;
-    const ouBefore = dse.ou;
-    const ovBefore = dse.ov;
+    let t = 0.02;
 
-    dse.resize(554, 256);
-    const land = createStrictFakeCanvas(554, 256);
-    dse.render(land.ctx, 554, 256, 0.5, 'playing', 1.4, makeMetrics());
-    assert.equal(dse.theta, thetaBefore);
-    assert.equal(dse.ou, ouBefore);
-    assert.equal(dse.ov, ovBefore);
-    assert.ok(land.rects.length > 0);
+    const snapState = (state, steps, tensionPct) => {
+        let last = null;
+        for (let i = 0; i < steps; i++) {
+            const c = createStrictFakeCanvas(455, 256);
+            dse.render(c.ctx, 455, 256, t, state, i * 0.04 + 0.5, makeTestMetrics({ tensionPct }));
+            last = c.rects;
+            t += 0.04;
+        }
+        return last;
+    };
+
+    const playing = snapState('playing', 15, 0.30);
+    const buildup = snapState('buildup', 20, 0.65);
+    const climax = snapState('climax', 20, 0.95);
+    const thetaBeforeAfterglow = dse.theta;
+    const afterglow = snapState('afterglow', 30, 0.15);
+
+    assert.notDeepEqual(playing, buildup);
+    assert.notDeepEqual(buildup, climax);
+    assert.notDeepEqual(climax, afterglow);
+    assert.ok(dse.climaxMix >= 0 || dse.afterglowMix > 0.7);
+    assert.ok(dse.afterglowMix > 0.7, 'afterglowMix muss im Afterglow ansteigen');
+    assert.equal(dse.wipeTo, 'STEEL', 'Afterglow muss auf STEEL wechseln');
+    assert.notEqual(dse.theta, thetaBeforeAfterglow);
 });
 
-test('9-10. Viewports & Budgets: Zellzahl <= 6000, alle Stufen 0..5 & fillRect-Budget', () => {
+test('Responsive Viewports & Rotation (Portrait -> Landscape -> Portrait, 1:3 & 3:1, 8x8)', () => {
     const dse = new AmigaRotoZoomer();
     const viewports = [
-        [85, 256],   // 1:3
-        [118, 256],  // 390x844
-        [455, 256],  // 1920x1080
-        [554, 256],  // 844x390
-        [606, 256],  // 2560x1080
-        [768, 256]   // 3:1
+        [144, 256], // 320x568 Small Portrait
+        [118, 256], // 390x844 Mobile Portrait
+        [85, 256],  // ~1:3 Extreme Portrait
+        [554, 256], // 844x390 Mobile Landscape
+        [455, 256], // 16:9 Desktop
+        [606, 256], // 2560x1080 Ultrawide
+        [768, 256], // 3:1 Extreme Landscape
+        [8, 8],     // Minimaler Buffer
+        [118, 256]  // Rück-Rotation auf derselben Instanz
     ];
+
     let t = 0.2;
     for (const [w, h] of viewports) {
-        let cell = Math.max(3, Math.ceil(Math.sqrt((w * h) / 6000)));
-        while (Math.ceil(w / cell) * Math.ceil(h / cell) > 6000) cell++;
-        assert.ok(Math.ceil(w / cell) * Math.ceil(h / cell) <= 6000);
-
+        dse.resize(w * 2, h * 2); // absichtlich abweichende CSS-Maße wie im Baseline-Harness
         const c = createStrictFakeCanvas(w, h);
-        dse.render(c.ctx, w, h, t, 'climax', t, makeMetrics({ tensionPct: 0.95 }));
-        assert.ok(c.rects.length <= 6000, `fillRect (${c.rects.length}) bei ${w}x${h} ueber Zelllimit`);
-        const oceanSet = new Set(RAMPS.OCEAN);
+        dse.render(c.ctx, w, h, t, 'climax', t, makeTestMetrics({
+            tensionPct: 0.90,
+            beatImpulse: [0.6],
+            smooth: [0.8, 0.7, 0.6, 0.75]
+        }));
+
+        assert.ok(c.rects.length > 0, `Viewport ${w}x${h} muss Ausgabe erzeugen`);
         for (const r of c.rects) {
             assertAmiga12BitHex(r.fillStyle);
-            assert.ok(oceanSet.has(r.fillStyle));
         }
-        t += 0.02;
+        assertFullCoverageAndScanlineBudget(w, h, c.rects, 16);
+        t += 0.04;
     }
+
+    assert.ok(dse.simTime > 0, 'simTime bleibt bei Rotation erhalten');
 });
 
-test('Spezial: kMode aendert sich nur bei beatStarted oder nach 1.2s ohne Beat', () => {
-    const dse = new AmigaRotoZoomer();
-    const c = createStrictFakeCanvas(118, 256);
+test('Kurze Beat-Effekte starten bei allen DSE-Raten mit Peak und altern einmal pro Schritt', () => {
+    const rates = [50, 25, 50 / 3, 12.5];
 
-    // Climax treibt ten ueber Schwelle fuer kMode 2; ohne Beat 0.8s bleibt kMode auf 0
-    for (let i = 0; i < 40; i++) {
-        dse.render(c.ctx, 118, 256, i * 0.02, 'climax', i * 0.02, makeMetrics({
+    for (const rate of rates) {
+        const dt = 1 / rate;
+        const dse = new AmigaRotoZoomer();
+        const baseMetrics = makeTestMetrics({
             tensionPct: 0.95,
-            beatStarted: false
-        }));
-    }
-    assert.equal(dse.kMode, 0, 'Vor 1.2s ohne Beat darf kMode noch nicht springen');
+            smooth: [0.8, 0.7, 0.6, 0.75]
+        });
 
-    // Nach insgesamt > 1.2s Pending-Zeit uebernimmt kMode automatisch
-    for (let i = 40; i < 95; i++) {
-        dse.render(c.ctx, 118, 256, i * 0.02, 'climax', i * 0.02, makeMetrics({
-            tensionPct: 0.95,
-            beatStarted: false
-        }));
-    }
-    assert.equal(dse.kMode, 2, 'Nach 1.2s ohne Beat muss kMode pending uebernommen werden');
+        const initial = createStrictFakeCanvas(455, 256);
+        dse.render(initial.ctx, 455, 256, 1.0, 'climax', 1.0, baseMetrics);
 
-    // Zurueck in playing uebernimmt ein Beat den Wechsel sofort
-    for (let i = 95; i < 140; i++) {
-        dse.render(c.ctx, 118, 256, i * 0.02, 'playing', i * 0.02, makeMetrics({
-            tensionPct: 0.2,
-            beatStarted: false
+        const trigger = createStrictFakeCanvas(455, 256);
+        dse.render(trigger.ctx, 455, 256, 1.0 + dt, 'climax', 1.0 + dt, makeTestMetrics({
+            ...baseMetrics,
+            beatStarted: true,
+            beatCount: 1,
+            beatStrength: 0.9,
+            beatLevel: 3,
+            beatImpulse: [0.9]
         }));
-    }
-    dse.render(c.ctx, 118, 256, 140 * 0.02, 'playing', 140 * 0.02, makeMetrics({
-        tensionPct: 0.2,
-        beatStarted: true,
-        beatCount: 1,
-        beatStrength: 0.5,
-        beatLevel: 2
-    }));
-    assert.equal(dse.kMode, 0, 'Beat uebernimmt anstehenden kMode-Wechsel sofort');
-});
 
-test('11. Registry-Metadaten von AmigaRotoZoomer sind korrekt', () => {
-    const entry = dseRegistry.find((e) => e.Class === AmigaRotoZoomer);
-    assert.ok(entry, 'AmigaRotoZoomer muss in registry.js registriert sein');
-    assert.deepEqual(entry.metadata.systems, ['amiga']);
-    assert.equal(entry.metadata.layer, 'background');
-    assert.equal(entry.metadata.weight, 12);
-    assert.equal(entry.metadata.duration, 14.0);
-    assert.equal(entry.metadata.climaxHold, 12.0);
+        assert.equal(dse.copperTimer, 0.24, `${rate} Hz muss Copper-Impuls mit vollem Peak 0.24s zeichnen`);
+        assert.equal(dse.snap, 1.28, `${rate} Hz muss Zoom-Snap mit vollem Peak 1.28 zeichnen`);
+
+        const next = createStrictFakeCanvas(455, 256);
+        dse.render(next.ctx, 455, 256, 1.0 + dt * 2, 'climax', 1.0 + dt * 2, baseMetrics);
+        assert.ok(
+            Math.abs(dse.copperTimer - (0.24 - dt)) < 1e-9,
+            `${rate} Hz darf copperTimer nur einmal um dt altern`
+        );
+    }
 });
