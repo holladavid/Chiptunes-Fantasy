@@ -178,7 +178,7 @@ test('baseline harness creates deterministic soft, medium and hard onset/decay i
     assert.equal(zero.beatImpulse[0], 0);
 });
 
-test('StageManager latches beatStarted across skipped PAL frames at >50 Hz without double firing', () => {
+test('StageManager renders beatStarted between PAL ticks without double firing', () => {
     const rendersA = [];
     const rendersB = [];
     const dseA = {
@@ -238,8 +238,8 @@ test('StageManager latches beatStarted across skipped PAL frames at >50 Hz witho
     // Frame 0 (t = 0): Initialer PAL-Tick 0
     stage.renderAll(targetCtx, 8, 8, 0, dynamics, { system: 'c64' }, metrics);
 
-    // Frame 1 (t = 1/120, noch PAL-Tick 0): Beat #4 tritt auf; dseB wechselt State und rendert sofort,
-    // dseA bleibt im PAL-Cache und muss den Beat puffern.
+    // Frame 1 (t = 1/120, noch PAL-Tick 0): Beat #4 tritt auf und invalidiert beide Caches sofort;
+    // dseB wechselt zusaetzlich den State.
     dynamics.beatStarted = true;
     dynamics.beatCount = 4;
     dynamics.beatStrength = 0.9;
@@ -257,7 +257,7 @@ test('StageManager latches beatStarted across skipped PAL frames at >50 Hz witho
     pulse[0] = 0.0;
     stage.renderAll(targetCtx, 8, 8, 2 / 120, dynamics, { system: 'c64' }, metrics);
 
-    // Frame 3 (t = 1/50, PAL-Tick 1): dseA erhaelt den gepufferten Beat exakt einmal; dseB nicht doppelt
+    // Frame 3 (t = 1/50, PAL-Tick 1): planmaessiger Decay-Render ohne erneuten Beat
     envelope[0] = 0.6;
     impulse[0] = 0.54;
     stage.renderAll(targetCtx, 8, 8, 1 / 50, dynamics, { system: 'c64' }, metrics);
@@ -269,7 +269,8 @@ test('StageManager latches beatStarted across skipped PAL frames at >50 Hz witho
     impulse[0] = 0.36;
     stage.renderAll(targetCtx, 8, 8, 2 / 50, dynamics, { system: 'c64' }, metrics);
 
-    assert.equal(rendersA.length, 3);
+    assert.equal(rendersA.length, 4);
+    assert.equal(rendersA[1].t, 1 / 120, 'the onset must render between regular PAL ticks');
     assert.equal(rendersA[1].beatStarted, true);
     assert.equal(rendersA[1].beatCount, 4);
     assert.equal(rendersA[1].beatStrength, 0.9);
@@ -278,11 +279,47 @@ test('StageManager latches beatStarted across skipped PAL frames at >50 Hz witho
     assert.equal(rendersA[1].beat, 1.0);
     assert.equal(rendersA[1].pulse, 1.0);
     assert.equal(rendersA[2].beatStarted, false);
+    assert.equal(rendersA[3].beatStarted, false);
 
     assert.equal(rendersB.length, 4);
     assert.equal(rendersB[1].beatStarted, true);
     assert.equal(rendersB[2].beatStarted, false);
     assert.equal(rendersB[3].beatStarted, false);
+});
+
+test('StageManager still delivers an explicitly pending legacy beat exactly once', () => {
+    const { stage, renders, targetCtx } = createRenderTarget();
+    const dynamics = createDynamics({
+        beatEnvelope: Float32Array.from([0.4]),
+        beatImpulse: Float32Array.from([0.3])
+    });
+    const metrics = {};
+
+    stage.renderAll(targetCtx, 8, 8, 0, dynamics, { system: 'c64' }, metrics);
+    const cache = stage.frameCaches.get(stage.activeDSEs[0]);
+    cache.hasPendingBeat = true;
+    cache.pendingBeatCount = 11;
+    cache.pendingBeatStrength = 0.8;
+    cache.pendingBeatLevel = BEAT_LEVEL.HARD;
+    cache.pendingBeatEnvelope = 1;
+    cache.pendingBeatImpulse = 0.8;
+    cache.pendingPulse = 1;
+
+    stage.renderAll(targetCtx, 8, 8, 0.005, dynamics, { system: 'c64' }, metrics);
+    assert.equal(renders.length, 1, 'pending compatibility data alone must not change the cache cadence');
+
+    stage.renderAll(targetCtx, 8, 8, 1 / 50, dynamics, { system: 'c64' }, metrics);
+    assert.equal(renders.length, 2);
+    assert.equal(renders[1].beatStarted, true);
+    assert.equal(renders[1].beatCount, 11);
+    assert.equal(renders[1].beatStrength, 0.8);
+    assert.equal(renders[1].beatLevel, BEAT_LEVEL.HARD);
+    assert.equal(cache.hasPendingBeat, false);
+    assert.equal(metrics.beatStarted, false, 'live metrics must be restored after latched delivery');
+
+    stage.renderAll(targetCtx, 8, 8, 2 / 50, dynamics, { system: 'c64' }, metrics);
+    assert.equal(renders.length, 3);
+    assert.equal(renders[2].beatStarted, false);
 });
 
 test('StageManager ignores zero-sized viewports and non-finite timestamps', () => {

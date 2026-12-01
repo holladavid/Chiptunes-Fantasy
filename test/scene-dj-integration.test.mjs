@@ -462,7 +462,7 @@ test('VisualSnapshotQueue retains future snapshots and skips obsolete sessions w
     assert.deepEqual(queue.drain(target, 800, 2).map(item => item.chipRegs[0]), [6, 7, 8]);
 });
 
-test('SceneDJ preserves intermediate queued beats at every DSE cache rate', () => {
+test('SceneDJ renders intermediate queued beats immediately at every DSE cache rate without retriggering', () => {
     withNodeCanvasDom(() => {
         const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
         assert.ok(entry, 'YM microverse must be registered');
@@ -515,21 +515,29 @@ test('SceneDJ preserves intermediate queued beats at every DSE cache rate', () =
                 queue.drain(batch, 1024, 1)
             );
 
-            assert.equal(renderedEvents.length, 1, 'due browser frame must remain on the same DSE tick');
+            assert.equal(renderedEvents.length, 2, 'due audio event must refresh the DSE in the same browser frame');
             assert.equal(dj.monitor.dynamics.beatStarted, true, 'quiet latest snapshot must not erase the beat');
             assert.equal(dj.monitor.dynamics.beatCount, 1);
             assert.equal(dj.monitor.dynamics.channelBeatStarted[0], 1);
 
-            const nextDseTime = 1 / (50 / refreshDivisor) + 0.001;
-            dj.render(hostCtx, 1280, 720, nextDseTime, silentVols, true, 1, null, latestRegs);
-
-            assert.equal(renderedEvents.length, 2, 'next DSE tick must render the latched event');
             const delivered = renderedEvents[1];
             assert.equal(delivered.beatStarted, true);
             assert.equal(delivered.beatCount, 1);
             assert.equal(delivered.channelStarted, 1);
-            assert.strictEqual(delivered.regs, latestRegs, 'latest register state must remain visible');
-            assert.equal(ym.dacWaveAge, 0, 'latched beat must start its visible effect at age zero');
+            assert.deepEqual(delivered.regs, latestRegs, 'latest register state must remain visible');
+            assert.equal(ym.dacWaveAge, 0, 'the visible effect must start at age zero in its audible browser frame');
+
+            dj.render(hostCtx, 1280, 720, 0.003, silentVols, true, 1, null, latestRegs);
+            assert.equal(renderedEvents.length, 2, 'a quiet frame on the same DSE tick must stay cached');
+            assert.equal(ym.dacWaveAge, 0, 'the cached onset frame must remain unchanged');
+
+            const nextDseTime = 1 / (50 / refreshDivisor) + 0.001;
+            dj.render(hostCtx, 1280, 720, nextDseTime, silentVols, true, 1, null, latestRegs);
+
+            assert.equal(renderedEvents.length, 3, 'the next regular DSE tick must render exactly once');
+            assert.equal(renderedEvents[2].beatStarted, false, 'the onset must not be delivered twice');
+            assert.equal(renderedEvents[2].channelStarted, 0, 'the channel onset must not be delivered twice');
+            assert.ok(ym.dacWaveAge > 0, 'the next DSE tick may age but must not restart the effect');
         }
     });
 });
