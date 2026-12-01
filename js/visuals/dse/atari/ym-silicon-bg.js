@@ -68,9 +68,11 @@ function readChannel(arr, idx, fallback) {
 function readYmRegs(regs) {
     if (!regs || typeof regs !== 'object') return null;
 
-    const raw = (Array.isArray(regs.r) || ArrayBuffer.isView(regs.r))
-        ? regs.r
-        : ((Array.isArray(regs.registers) || ArrayBuffer.isView(regs.registers)) ? regs.registers : null);
+    const raw = (Array.isArray(regs) || ArrayBuffer.isView(regs))
+        ? regs
+        : ((Array.isArray(regs.r) || ArrayBuffer.isView(regs.r))
+            ? regs.r
+            : ((Array.isArray(regs.registers) || ArrayBuffer.isView(regs.registers)) ? regs.registers : null));
 
     if (raw && raw.length >= 14) {
         const pA = ((raw[1] & 0x0F) << 8) | (raw[0] & 0xFF);
@@ -539,6 +541,7 @@ export class YmSiliconBg {
         // Diskrete Beat-Events (streng ueber beatStarted)
         // ---------------------------------------------------------
         const allowDiscrete = state !== 'afterglow' && state !== 'stopping';
+        // Effekte genau einmal altern, bevor neue Ereignisse ihr Alter auf 0 setzen.
         this.dacWaveAge = Math.min(10.0, this.dacWaveAge + dt);
         this.hardFlashAge = Math.min(10.0, this.hardFlashAge + dt);
         this.tearBurstAge = Math.min(10.0, this.tearBurstAge + dt);
@@ -587,10 +590,6 @@ export class YmSiliconBg {
                 }
             }
         }
-
-        this.dacWaveAge = Math.min(10.0, this.dacWaveAge + dt);
-        this.hardFlashAge = Math.min(10.0, this.hardFlashAge + dt);
-        this.tearBurstAge = Math.min(10.0, this.tearBurstAge + dt);
 
         // ---------------------------------------------------------
         // Makrozustands-Dynamik

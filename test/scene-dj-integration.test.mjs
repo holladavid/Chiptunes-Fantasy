@@ -39,6 +39,7 @@ function createFakeContext(canvas) {
         },
         fillRect(x, y, w, h) {
             assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h));
+            if (canvas.captureOps) canvas.ops.push({ x, y, w, h, fillStyle: this.fillStyle });
         },
         strokeRect(x, y, w, h) {
             assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h));
@@ -95,6 +96,8 @@ function createFakeCanvas() {
     const canvas = {
         width: 0,
         height: 0,
+        captureOps: false,
+        ops: [],
         getContext() {
             return canvas._ctx;
         }
@@ -327,4 +330,57 @@ test('SceneDJ operates stably without audio/beats and delivers deferred presente
         assert.equal(dj.tension.macroState, 'playing');
         assert.equal(dj.monitor.dynamics.beatCount, 0);
     }));
+});
+
+test('SceneDJ passes direct YM register arrays through metricsWrapper into the rendered microverse', () => {
+    withNodeCanvasDom(() => {
+        const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
+        assert.ok(entry, 'YM microverse must be registered');
+
+        const silentVols = Float32Array.from([0, 0, 0, 0]);
+        const runScenario = regs => {
+            const dj = new SceneDJ({ createCanvas: createFakeCanvas });
+            const ym = new entry.Class();
+            ym.metadata = { ...entry.metadata };
+            dj.registerDSE(ym);
+            dj.forceSystemChange('atari');
+
+            let renderCalls = 0;
+            const originalRender = ym.render;
+            ym.render = function (...args) {
+                renderCalls++;
+                assert.strictEqual(args[6].regs, regs, 'metricsWrapper must preserve register identity');
+                return originalRender.apply(this, args);
+            };
+
+            const hostCanvas = createFakeCanvas();
+            const hostCtx = hostCanvas.getContext('2d');
+            dj.render(hostCtx, 1280, 720, 0.02, silentVols, true, 1, null, regs);
+
+            const cache = dj.stage.frameCaches.get(ym);
+            assert.ok(cache, 'SceneDJ must activate and render the YM microverse');
+            cache.canvas.captureOps = true;
+            cache.canvas.ops.length = 0;
+
+            dj.render(hostCtx, 1280, 720, 0.04, silentVols, true, 1, null, regs);
+            assert.equal(renderCalls, 2);
+            assert.ok(cache.canvas.ops.length > 0, 'YM cache must contain visible drawing operations');
+            return cache.canvas.ops.slice();
+        };
+
+        const withoutRegs = runScenario(null);
+        const directRegs = new Uint8Array(16);
+        directRegs[0] = 180;
+        directRegs[2] = 90;
+        directRegs[4] = 45;
+        directRegs[6] = 5;
+        directRegs[13] = 10;
+        const withDirectRegs = runScenario(directRegs);
+
+        assert.notDeepEqual(
+            withDirectRegs,
+            withoutRegs,
+            'direct Uint8Array registers must affect the real SceneDJ render path'
+        );
+    });
 });

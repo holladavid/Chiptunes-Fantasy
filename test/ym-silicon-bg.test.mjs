@@ -274,16 +274,31 @@ test('8. Optional metrics.regs modulates waveforms safely and degrades cleanly o
     const w = 320, h = 200;
     const base = new YmSiliconBg();
     const withRegs = new YmSiliconBg();
+    const withDirectRegs = new YmSiliconBg();
 
     const baseCtx = createStrictContext(w, h);
     const regCtx = createStrictContext(w, h);
+    const directCtx = createStrictContext(w, h);
 
     base.render(baseCtx, w, h, 1.0, 'playing', 1.0, makeMetrics({ smooth: [0.6, 0.5, 0.4] }));
     withRegs.render(regCtx, w, h, 1.0, 'playing', 1.0, makeMetrics({
         smooth: [0.6, 0.5, 0.4],
         regs: { periods: [180, 90, 45], envShape: 10, noisePeriod: 5 }
     }));
+
+    const directRegs = new Uint8Array(16);
+    directRegs[0] = 180;
+    directRegs[2] = 90;
+    directRegs[4] = 45;
+    directRegs[6] = 5;
+    directRegs[13] = 10;
+    withDirectRegs.render(directCtx, w, h, 1.0, 'playing', 1.0, makeMetrics({
+        smooth: [0.6, 0.5, 0.4],
+        regs: directRegs
+    }));
+
     assert.notDeepEqual(baseCtx.ops, regCtx.ops, 'valid YM regs should tune waveform frequencies');
+    assert.deepEqual(directCtx.ops, regCtx.ops, 'direct Uint8Array registers must match the normalized object form');
 
     // Corrupt/partial regs must not throw or emit NaNs
     const dirtyCtx = createStrictContext(w, h);
@@ -380,4 +395,37 @@ test('10. Rotation continuity, extreme viewports & <= 4000 fillRect budget', () 
     rot.render(portCtx, 112, 200, 1.08, 'playing', 1.08, makeMetrics());
     assert.equal(rot.themePhase, savedTheme);
     assert.ok(portCtx.ops.length > 0);
+});
+
+test('11. Beat effects start at age zero and advance exactly once at every DSE rate', () => {
+    const rates = [50, 25, 50 / 3, 12.5];
+    const w = 320, h = 200;
+
+    for (const rate of rates) {
+        const dt = 1 / rate;
+        const dse = new YmSiliconBg();
+        const baseMetrics = makeMetrics({
+            tensionPct: 0.95,
+            smooth: [0.8, 0.7, 0.6]
+        });
+
+        dse.render(createStrictContext(w, h), w, h, 1.0, 'climax', 1.0, baseMetrics);
+        dse.render(createStrictContext(w, h), w, h, 1.0 + dt, 'climax', 1.0 + dt, makeMetrics({
+            ...baseMetrics,
+            beatStarted: true,
+            beatCount: 1,
+            beatStrength: 0.9,
+            beatLevel: 3,
+            beatImpulse: [0.9]
+        }));
+
+        assert.equal(dse.dacWaveAge, 0, `${rate} Hz must show the DAC wave at age zero`);
+        assert.equal(dse.hardFlashAge, 0, `${rate} Hz must show the hard flash at age zero`);
+        assert.equal(dse.tearBurstAge, 0, `${rate} Hz must show the tear burst at age zero`);
+
+        dse.render(createStrictContext(w, h), w, h, 1.0 + dt * 2, 'climax', 1.0 + dt * 2, baseMetrics);
+        assert.ok(Math.abs(dse.dacWaveAge - dt) < 1e-9, `${rate} Hz must age the DAC wave exactly once`);
+        assert.ok(Math.abs(dse.hardFlashAge - dt) < 1e-9, `${rate} Hz must age the hard flash exactly once`);
+        assert.ok(Math.abs(dse.tearBurstAge - dt) < 1e-9, `${rate} Hz must age the tear burst exactly once`);
+    }
 });
