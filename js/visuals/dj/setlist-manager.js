@@ -1,9 +1,9 @@
-// === js/visuals/dj/setlist-manager.js ===
 // =========================================================
 // SCENE-DJ SKILL: SETLIST MANAGER (Fatigue Edition)
 // Flawless Anti-Blackout prevention at source and organic
 // Round-Robin weight recovery (Fatigue System).
 // Upgraded with Diagnostic Testing constraints (disabled & exclusive)
+// and declarative layer suppression (suppressedLayers).
 // =========================================================
 
 const SWAP_BEATLESS_TIMEOUT = 2.0;
@@ -24,15 +24,22 @@ function getMaxInstances(dse) {
     return Number.isFinite(m) ? m : 1;
 }
 
+function getSuppressedLayers(dse) {
+    const layers = dse && dse.metadata ? dse.metadata.suppressedLayers : null;
+    return Array.isArray(layers) && layers.length > 0 ? layers : null;
+}
+
 export class SetlistManager {
     constructor() {
         this.registeredDSEs = [];
         this.pendingSwaps = new Map();
         this.queuedTransitions = new Map();
+        this.suppressedVacatedLayers = new Set();
     }
 
     clearQueuedTransitions() {
         this.queuedTransitions.clear();
+        this.suppressedVacatedLayers.clear();
     }
 
     isQueuedIncoming(dse) {
@@ -40,6 +47,78 @@ export class SetlistManager {
             if (entry.incoming === dse) return true;
         }
         return false;
+    }
+
+    collectSuppressedLayers(stageManager) {
+        const suppressed = new Set();
+
+        for (let dse of stageManager.activeDSEs) {
+            if (dse.state === 'idle') continue;
+            const layers = getSuppressedLayers(dse);
+            if (!layers) continue;
+            for (let layer of layers) {
+                suppressed.add(layer);
+            }
+        }
+
+        for (let entry of this.queuedTransitions.values()) {
+            const layers = getSuppressedLayers(entry.incoming);
+            if (!layers) continue;
+            for (let layer of layers) {
+                suppressed.add(layer);
+            }
+        }
+
+        return suppressed;
+    }
+
+    hasMutualSuppressionConflict(candidate, stageManager) {
+        const candidateSuppresses = getSuppressedLayers(candidate);
+        if (!candidateSuppresses) return false;
+
+        const candidateLayer = candidate.metadata.layer;
+
+        for (let dse of stageManager.activeDSEs) {
+            if (dse === candidate || dse._markedForRemoval || dse.state === 'idle') continue;
+            if (!candidateSuppresses.includes(dse.metadata.layer)) continue;
+            const otherSuppresses = getSuppressedLayers(dse);
+            if (otherSuppresses && otherSuppresses.includes(candidateLayer)) {
+                return true;
+            }
+        }
+
+        for (let entry of this.queuedTransitions.values()) {
+            const inc = entry.incoming;
+            if (!candidateSuppresses.includes(inc.metadata.layer)) continue;
+            const otherSuppresses = getSuppressedLayers(inc);
+            if (otherSuppresses && otherSuppresses.includes(candidateLayer)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    enforceLayerSuppressions(stageManager) {
+        const suppressed = this.collectSuppressedLayers(stageManager);
+        if (suppressed.size === 0) return;
+
+        for (let [layer, entry] of this.queuedTransitions) {
+            if (suppressed.has(layer) && !entry.incoming.metadata.isVoid) {
+                this.queuedTransitions.delete(layer);
+                this.suppressedVacatedLayers.add(layer);
+            }
+        }
+
+        for (let dse of stageManager.activeDSEs) {
+            if (dse._markedForRemoval) continue;
+            if (!dse.metadata || dse.metadata.lifecycle !== 'managed' || dse.metadata.isVoid) continue;
+            if (suppressed.has(dse.metadata.layer)) {
+                dse._markedForRemoval = true;
+                this.pendingSwaps.delete(dse);
+                this.suppressedVacatedLayers.add(dse.metadata.layer);
+            }
+        }
     }
 
     registerDSE(dse) {
@@ -79,7 +158,49 @@ export class SetlistManager {
         return candidates[0];
     }
 
-    fillEmptyLayers(stageManager, info, initialState = 'starting') {
+    _spawnCandidateForLayer(layer, stageManager, info, initialState, activeInstanceCount, hasExclusive, onlyVoid) {
+        let visibleCount = stageManager.activeDSEs.filter(d =>
+            !d._markedForRemoval &&
+            d.metadata.lifecycle === 'managed' &&
+            !d.metadata.isVoid
+        ).length;
+
+        let candidates = this.registeredDSEs.filter(alt => {
+            if (alt.metadata.isDisabled) return false;
+            if (hasExclusive && alt.metadata.lifecycle === 'managed' && !alt.metadata.isExclusive) {
+                return false;
+            }
+            if (alt.state !== 'idle' || alt._markedForRemoval) return false;
+            if (this.isQueuedIncoming(alt)) return false;
+            if (alt.metadata.layer !== layer) return false;
+            if (alt.metadata.lifecycle !== 'managed') return false;
+            if (!alt.metadata.systems.includes(info.system) && !alt.metadata.systems.includes('all')) return false;
+            if ((activeInstanceCount[alt.metadata.name] || 0) >= getMaxInstances(alt)) return false;
+            if (alt.metadata.isVoid && visibleCount === 0) return false;
+            if (onlyVoid && !alt.metadata.isVoid) return false;
+            if (this.hasMutualSuppressionConflict(alt, stageManager)) return false;
+
+            return true;
+        });
+
+        if (candidates.length === 0) return null;
+
+        let chosen = this.selectWeightedDSE(candidates);
+        this.applyFatigue(chosen);
+
+        chosen.state = initialState;
+        chosen.stateTime = 0.0;
+        chosen._markedForRemoval = false;
+        if (typeof stageManager.invalidateCache === 'function') {
+            stageManager.invalidateCache(chosen);
+        }
+        stageManager.activeDSEs.push(chosen);
+        activeInstanceCount[chosen.metadata.name] = (activeInstanceCount[chosen.metadata.name] || 0) + 1;
+
+        return chosen;
+    }
+
+    fillEmptyLayers(stageManager, info, initialState = 'starting', targetLayers = null) {
         let layerFilled = { 'background': false, 'floor': false, 'foreground': false, 'overlay': false };
         let activeInstanceCount = {};
 
@@ -100,7 +221,7 @@ export class SetlistManager {
             }
         }
 
-        const layers = ['background', 'floor', 'foreground', 'overlay'];
+        const layers = targetLayers || ['background', 'floor', 'foreground', 'overlay'];
 
         // --- PRÜFUNG AUF EXKLUSIVES TEST-ELEMENT ---
         const hasExclusive = this.registeredDSEs.some(d =>
@@ -109,51 +230,65 @@ export class SetlistManager {
             (d.metadata.systems.includes(info.system) || d.metadata.systems.includes('all'))
         );
 
+        const newlyAddedByLayer = new Map();
+
         for (let layer of layers) {
             if (!layerFilled[layer]) {
+                const suppressed = this.collectSuppressedLayers(stageManager);
+                const chosen = this._spawnCandidateForLayer(
+                    layer,
+                    stageManager,
+                    info,
+                    initialState,
+                    activeInstanceCount,
+                    hasExclusive,
+                    suppressed.has(layer)
+                );
 
-                let visibleCount = stageManager.activeDSEs.filter(d =>
-                    !d._markedForRemoval &&
-                    d.metadata.lifecycle === 'managed' &&
-                    !d.metadata.isVoid
-                ).length;
+                if (chosen) {
+                    layerFilled[layer] = true;
+                    newlyAddedByLayer.set(layer, chosen);
 
-                let candidates = this.registeredDSEs.filter(alt => {
-                    // 1. Diagnose-Ausschluss (Hart genullt)
-                    if (alt.metadata.isDisabled) return false;
+                    // Falls ein höherer Layer einen in demselben Aufruf frisch gewählten
+                    // niedrigeren Layer unterdrückt, diesen vor Frame 0 direkt ersetzen.
+                    const chosenSuppresses = getSuppressedLayers(chosen);
+                    if (chosenSuppresses) {
+                        for (let sLayer of chosenSuppresses) {
+                            const prevNew = newlyAddedByLayer.get(sLayer);
+                            if (prevNew && !prevNew.metadata.isVoid) {
+                                const idx = stageManager.activeDSEs.indexOf(prevNew);
+                                if (idx !== -1) {
+                                    stageManager.activeDSEs.splice(idx, 1);
+                                }
+                                prevNew.state = 'idle';
+                                prevNew.stateTime = 0.0;
+                                prevNew._markedForRemoval = false;
+                                prevNew.currentWeight = getBaseWeight(prevNew);
+                                activeInstanceCount[prevNew.metadata.name] =
+                                    Math.max(0, (activeInstanceCount[prevNew.metadata.name] || 1) - 1);
+                                newlyAddedByLayer.delete(sLayer);
 
-                    // 2. Exklusives Testing-Gate (Sperrt alle anderen managed Elemente)
-                    if (hasExclusive && alt.metadata.lifecycle === 'managed' && !alt.metadata.isExclusive) {
-                        return false;
+                                const replacement = this._spawnCandidateForLayer(
+                                    sLayer,
+                                    stageManager,
+                                    info,
+                                    initialState,
+                                    activeInstanceCount,
+                                    hasExclusive,
+                                    true
+                                );
+                                if (replacement) {
+                                    newlyAddedByLayer.set(sLayer, replacement);
+                                } else {
+                                    layerFilled[sLayer] = false;
+                                }
+                            }
+                        }
                     }
-
-                    if (alt.state !== 'idle' || alt._markedForRemoval) return false;
-                    if (this.isQueuedIncoming(alt)) return false;
-                    if (alt.metadata.layer !== layer) return false;
-                    if (alt.metadata.lifecycle === 'oneshot') return false;
-                    if (!alt.metadata.systems.includes(info.system) && !alt.metadata.systems.includes('all')) return false;
-                    if ((activeInstanceCount[alt.metadata.name] || 0) >= getMaxInstances(alt)) return false;
-                    if (alt.metadata.isVoid && visibleCount === 0) return false;
-
-                    return true;
-                });
-
-                if (candidates.length > 0) {
-                    let chosen = this.selectWeightedDSE(candidates);
-                    this.applyFatigue(chosen);
-
-                    chosen.state = initialState;
-                    chosen.stateTime = 0.0;
-                    chosen._markedForRemoval = false;
-                    if (typeof stageManager.invalidateCache === 'function') {
-                        stageManager.invalidateCache(chosen);
-                    }
-                    stageManager.activeDSEs.push(chosen);
-
-                    activeInstanceCount[chosen.metadata.name] = (activeInstanceCount[chosen.metadata.name] || 0) + 1;
                 }
             }
         }
+
         // Aktivierte permanente Overlays (z. B. LimitBar) unabhängig von One-Shots auf dem Layer aktivieren
         for (let perm of this.registeredDSEs) {
             if (perm.metadata.isDisabled) continue;
@@ -171,6 +306,7 @@ export class SetlistManager {
             stageManager.activeDSEs.push(perm);
         }
 
+        this.enforceLayerSuppressions(stageManager);
         stageManager.sortZOrder();
     }
 
@@ -208,6 +344,7 @@ export class SetlistManager {
     forceSystemChange(stageManager, info) {
         this.pendingSwaps.clear();
         this.queuedTransitions.clear();
+        this.suppressedVacatedLayers.clear();
 
         for (let i = stageManager.activeDSEs.length - 1; i >= 0; i--) {
             let dse = stageManager.activeDSEs[i];
@@ -237,6 +374,9 @@ export class SetlistManager {
             (d.metadata.systems.includes(info.system) || d.metadata.systems.includes('all'))
         );
 
+        this.enforceLayerSuppressions(stageManager);
+        const suppressedBeforeRelease = this.collectSuppressedLayers(stageManager);
+
         // 1. Vorgemerkte sequenzielle Uebergaenge auf opaken Layern freigeben,
         // sobald der ausgehende DSE vollstaendig ausgeblendet wurde.
         for (let [layer, entry] of this.queuedTransitions) {
@@ -246,11 +386,20 @@ export class SetlistManager {
             const incoming = entry.incoming;
             const validSystem = incoming.metadata.systems.includes(info.system) || incoming.metadata.systems.includes('all');
             const blockedByExclusive = hasExclusive && incoming.metadata.lifecycle === 'managed' && !incoming.metadata.isExclusive;
+            const blockedBySuppression = suppressedBeforeRelease.has(layer) && !incoming.metadata.isVoid;
             const layerAlreadyOccupied = stageManager.activeDSEs.some(
                 active => active.metadata.layer === layer && !active._markedForRemoval
             );
 
-            if (!incoming.metadata.isDisabled && !blockedByExclusive && validSystem && incoming.state === 'idle' && !layerAlreadyOccupied) {
+            if (
+                !incoming.metadata.isDisabled &&
+                !blockedByExclusive &&
+                !blockedBySuppression &&
+                validSystem &&
+                incoming.state === 'idle' &&
+                !layerAlreadyOccupied &&
+                !this.hasMutualSuppressionConflict(incoming, stageManager)
+            ) {
                 incoming.state = 'starting';
                 incoming.stateTime = 0.0;
                 incoming._markedForRemoval = false;
@@ -291,6 +440,9 @@ export class SetlistManager {
             pending.wait += safeDt;
             if (!beatStarted && pending.wait < SWAP_BEATLESS_TIMEOUT) continue;
 
+            const suppressed = this.collectSuppressedLayers(stageManager);
+            const layerSuppressed = suppressed.has(dse.metadata.layer);
+
             let otherVisibleCount = stageManager.activeDSEs.filter(d =>
                 d !== dse &&
                 !d._markedForRemoval &&
@@ -319,6 +471,8 @@ export class SetlistManager {
                 if (!alt.metadata.systems.includes(info.system) && !alt.metadata.systems.includes('all')) return false;
                 if ((activeInstanceCount[alt.metadata.name] || 0) >= getMaxInstances(alt)) return false;
                 if (alt.metadata.isVoid && otherVisibleCount === 0) return false;
+                if (layerSuppressed && !alt.metadata.isVoid) return false;
+                if (this.hasMutualSuppressionConflict(alt, stageManager)) return false;
                 return true;
             });
 
@@ -353,6 +507,34 @@ export class SetlistManager {
                     }
                     stageManager.activeDSEs.push(chosen);
                     stageManager.sortZOrder();
+                }
+            }
+        }
+
+        // Neu eingestiegene Suppressoren aus obigem Swap sofort durchsetzen
+        this.enforceLayerSuppressions(stageManager);
+
+        // Zuvor durch Suppression geräumte Layer wieder beleben, sobald keine
+        // aktive/ausblendende Suppression mehr auf ihnen liegt.
+        if (this.suppressedVacatedLayers.size > 0 && swappableStates.includes(macroState)) {
+            const currentSuppressed = this.collectSuppressedLayers(stageManager);
+            const layersToRefill = [];
+
+            for (let layer of this.suppressedVacatedLayers) {
+                if (currentSuppressed.has(layer)) continue;
+
+                const occupied = stageManager.activeDSEs.some(
+                    d => d.metadata.layer === layer && d.state !== 'idle'
+                );
+                if (!occupied && !this.queuedTransitions.has(layer)) {
+                    layersToRefill.push(layer);
+                }
+            }
+
+            if (layersToRefill.length > 0) {
+                this.fillEmptyLayers(stageManager, info, 'starting', layersToRefill);
+                for (let layer of layersToRefill) {
+                    this.suppressedVacatedLayers.delete(layer);
                 }
             }
         }

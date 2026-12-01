@@ -1,9 +1,9 @@
-// === js/visuals/dse/registry.js ===
 // =========================================================
 // DEMO-SCENE-ELEMENT (DSE) REGISTRY & METADATA SCHEMAS
 // Features a fluent Builder Pattern for strict separation of
 // Z-Order (layer), behavior (lifecycle), and concurrency limits.
 // Upgraded with Diagnostic Testing features (disabled & exclusive)
+// and layer suppression (.suppressLayers).
 // =========================================================
 
 import { LimitBar } from './universal/limit-bar.js';
@@ -50,7 +50,7 @@ import { AtariFlatShadedTrio } from './atari/flat-shaded-trio.js';
 // =========================================================
 // FLUENT BUILDER PATTERN (1 Funktion je Attribut)
 // =========================================================
-class DseBuilder {
+export class DseBuilder {
     constructor(DseClass) {
         this.Class = DseClass;
         this.meta = {
@@ -64,7 +64,8 @@ class DseBuilder {
             climaxHold: 10.0,          // Nachbrennzeit des Climax
             isVoid: false,             // Marker für unsichtbare Platzhalter
             isDisabled: false,         // Schaltet das Element für Tests komplett ab
-            isExclusive: false         // Blendet alle anderen managed Elemente für Tests aus
+            isExclusive: false,        // Blendet alle anderen managed Elemente für Tests aus
+            suppressedLayers: []       // Layer, deren managed-DSEs während der Anzeige pausieren
         };
     }
 
@@ -77,7 +78,13 @@ class DseBuilder {
     duration(val) { this.meta.duration = val; return this; }
     climaxHold(val) { this.meta.climaxHold = val; return this; }
     isVoid() { this.meta.isVoid = true; return this; }
-    
+    suppressLayers(...layers) {
+        for (const l of layers) {
+            this.meta.suppressedLayers.push(l);
+        }
+        return this;
+    }
+
     // --- DIAGNOSE FUNKTIONEN FÜR TESTING/DEBUGGING ---
     disabled() { this.meta.isDisabled = true; return this; }
     exclusive() { this.meta.isExclusive = true; return this; }
@@ -90,12 +97,29 @@ class DseBuilder {
         const validLifecycles = ['managed', 'permanent', 'oneshot'];
         if (!validLifecycles.includes(this.meta.lifecycle)) throw new Error(`[DSE Schema] ${this.meta.name}: Invalid lifecycle.`);
 
+        const uniqueSuppressed = [];
+        for (const targetLayer of this.meta.suppressedLayers) {
+            if (!validLayers.includes(targetLayer)) {
+                throw new Error(`[DSE Schema] ${this.meta.name}: Invalid suppressed layer "${targetLayer}".`);
+            }
+            if (targetLayer === this.meta.layer) {
+                throw new Error(`[DSE Schema] ${this.meta.name}: Cannot suppress its own layer "${targetLayer}".`);
+            }
+            if (!uniqueSuppressed.includes(targetLayer)) {
+                uniqueSuppressed.push(targetLayer);
+            }
+        }
+        if (this.meta.isVoid && uniqueSuppressed.length > 0) {
+            throw new Error(`[DSE Schema] ${this.meta.name}: Void DSE cannot suppress layers.`);
+        }
+        this.meta.suppressedLayers = Object.freeze(uniqueSuppressed);
+
         return { Class: this.Class, metadata: this.meta };
     }
 }
 
 // Wrapper für syntaktischen Zucker
-const RegisterDSE = (DseClass) => new DseBuilder(DseClass);
+export const RegisterDSE = (DseClass) => new DseBuilder(DseClass);
 
 // =========================================================
 // THE OFFICIAL SETLIST REGISTRY
@@ -164,6 +188,7 @@ export const dseRegistry = [
     RegisterDSE(AtariMetaBlobs)
         .systems('atari')
         .layer('background')
+        .suppressLayers('floor')
         .weight(12)
         .duration(13.0)
         .climaxHold(12.0)
@@ -172,6 +197,7 @@ export const dseRegistry = [
     RegisterDSE(AtariJuliaCycler)
         .systems('atari')
         .layer('background')
+        .suppressLayers('floor')
         .weight(11)
         .duration(14.0)
         .climaxHold(12.0)
@@ -188,6 +214,7 @@ export const dseRegistry = [
     RegisterDSE(AtariRetroSunset)
         .systems('atari')
         .layer('background')
+        .suppressLayers('floor')
         .weight(10)
         .duration(15.0)
         .climaxHold(12.0)
@@ -196,6 +223,7 @@ export const dseRegistry = [
     RegisterDSE(AmigaRotoZoomer)
         .systems('amiga')
         .layer('background')
+        .suppressLayers('floor')
         .weight(12)
         .duration(14.0)
         .climaxHold(12.0)
@@ -204,6 +232,7 @@ export const dseRegistry = [
     RegisterDSE(AmigaTechTech)
         .systems('amiga')
         .layer('background')
+        .suppressLayers('floor')
         .weight(12)
         .duration(13.0)
         .climaxHold(12.0)
@@ -212,6 +241,7 @@ export const dseRegistry = [
     RegisterDSE(ChunkyPlasma)
         .systems('c64')
         .layer('background')
+        .suppressLayers('floor')
         .weight(12)
         .duration(12.0)
         .climaxHold(10.0)
@@ -220,6 +250,7 @@ export const dseRegistry = [
     RegisterDSE(C64RasterTunnel)
         .systems('c64')
         .layer('background')
+        .suppressLayers('floor')
         .weight(11)
         .duration(14.0)
         .climaxHold(12.0)
@@ -228,6 +259,7 @@ export const dseRegistry = [
     RegisterDSE(C64FireWall)
         .systems('c64')
         .layer('background')
+        .suppressLayers('floor')
         .weight(12)
         .duration(12.0)
         .climaxHold(12.0)
