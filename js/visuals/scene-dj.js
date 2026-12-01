@@ -8,9 +8,9 @@ import { SYSTEM_RESOLUTIONS } from './utils/hardware-constraints.js';
 const VISUAL_SNAPSHOT_REGISTERS = 33;
 const VISUAL_SNAPSHOT_CHANNELS = 4;
 
-// Begrenzte, vorallokierte Audio-Snapshot-Warteschlange. drain() wird synchron
-// im selben Browserframe konsumiert; erst danach duerfen die Eintraege erneut
-// beschrieben werden.
+// Begrenzte, vorallokierte Audio-Snapshot-Warteschlange. drain() gibt nur
+// bereits hoerbare Snapshots frei und wird synchron im selben Browserframe
+// konsumiert; erst danach duerfen die Eintraege erneut beschrieben werden.
 export class VisualSnapshotQueue {
     constructor(capacity = 32) {
         if (!Number.isInteger(capacity) || capacity < 1) {
@@ -19,6 +19,8 @@ export class VisualSnapshotQueue {
         this.capacity = capacity;
         this.items = Array.from({ length: capacity }, () => ({
             sessionId: 0,
+            audioFrame: null,
+            sidRegisterWriteRate: 0,
             hasRegs: false,
             chipRegs: new Uint8Array(VISUAL_SNAPSHOT_REGISTERS),
             channelVolumes: new Float32Array(VISUAL_SNAPSHOT_CHANNELS)
@@ -28,7 +30,7 @@ export class VisualSnapshotQueue {
         this.dropped = 0;
     }
 
-    push(chipRegs, channelVolumes, sessionId = 0) {
+    push(chipRegs, channelVolumes, sessionId = 0, audioFrame = null, sidRegisterWriteRate = 0) {
         let index;
         if (this.size < this.capacity) {
             index = (this.head + this.size) % this.capacity;
@@ -41,6 +43,8 @@ export class VisualSnapshotQueue {
 
         const item = this.items[index];
         item.sessionId = sessionId;
+        item.audioFrame = Number.isFinite(audioFrame) && audioFrame >= 0 ? audioFrame : null;
+        item.sidRegisterWriteRate = Number.isFinite(sidRegisterWriteRate) ? sidRegisterWriteRate : 0;
         item.hasRegs = Boolean(chipRegs);
         if (chipRegs) {
             for (let i = 0; i < VISUAL_SNAPSHOT_REGISTERS; i++) {
@@ -55,14 +59,19 @@ export class VisualSnapshotQueue {
         }
     }
 
-    drain(target) {
+    drain(target, dueAudioFrame = Number.POSITIVE_INFINITY, sessionId = null) {
         if (!Array.isArray(target)) throw new TypeError('target must be an array');
         target.length = 0;
-        for (let i = 0; i < this.size; i++) {
-            target.push(this.items[(this.head + i) % this.capacity]);
+        while (this.size > 0) {
+            const item = this.items[this.head];
+            const obsolete = sessionId !== null && item.sessionId !== 0 && item.sessionId !== sessionId;
+            if (!obsolete && item.audioFrame !== null && item.audioFrame > dueAudioFrame) break;
+
+            this.head = (this.head + 1) % this.capacity;
+            this.size--;
+            if (!obsolete) target.push(item);
         }
-        this.head = 0;
-        this.size = 0;
+        if (this.size === 0) this.head = 0;
         return target;
     }
 

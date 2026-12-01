@@ -13,6 +13,7 @@ import { CPU6502 } from '../lib/cpu6502.js';
 import { SIDChip } from '../lib/sid-chip.js';
 import { C64AnalogFilter } from '../lib/dsp-utils.js';
 import { SidResampler } from '../lib/sid-resampler.js';
+import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
 
 class SIDProcessor extends AudioWorkletProcessor {
     constructor() {
@@ -45,7 +46,7 @@ class SIDProcessor extends AudioWorkletProcessor {
         this.temperature = 55.0;
         this.cpuCyclesRemaining = 0;
 
-        this.visualView = new Float32Array(41);
+        this.visualView = new Float32Array(43);
         this.visCounter = 0;
         this.visSamplesAccum = 0;
         this.wasAudible = false;
@@ -370,6 +371,7 @@ class SIDProcessor extends AudioWorkletProcessor {
                 const packetDurationSec = this.visSamplesAccum / sampleRate;
                 view[37] = packetDurationSec > 0 ? (deltaWrites / packetDurationSec) : 0;
                 for (let v = 0; v < 3; v++) view[38 + v] = this.sid.voices[v].state;
+                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
 
                 this.port.postMessage(view);
             }

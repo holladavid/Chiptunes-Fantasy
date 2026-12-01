@@ -204,6 +204,12 @@ export function initVisuals(stateGetters, callbacks) {
     let hudCounter = 0;
     let lastDrawTime = performance.now();
     const visualSnapshotBatch = [];
+    const presentedVisualVolumes = new Float32Array(4);
+    const presentedVisualRegs = new Uint8Array(33);
+    let presentedVisualSessionId = null;
+    let presentedVisualHasState = false;
+    let presentedVisualHasRegs = false;
+    let presentedSidBusRate = 0;
 
     function draw() {
         if (stateGetters.getEcoMode()) {
@@ -252,11 +258,74 @@ export function initVisuals(stateGetters, callbacks) {
             ? stateGetters.getChannelVolumes()
             : zeroVolumes;
 
-        // FIX: Variable konsequent "chipRegs" nennen
         let chipRegs = idleRegs;
         if (isPlaying && stateGetters.getCurrentChipRegs) {
             const r = stateGetters.getCurrentChipRegs();
             if (r) chipRegs = r;
+        }
+
+        const sessionId = stateGetters.getPlaybackSessionId ? stateGetters.getPlaybackSessionId() : 0;
+        const trkData = stateGetters.getTrackData ? stateGetters.getTrackData() : null;
+        const trackMetadata = trkData ? trkData.metadata : null;
+        const immediateSidBusRate = stateGetters.getSidRegisterWriteRate
+            ? stateGetters.getSidRegisterWriteRate()
+            : 0;
+
+        let presentedVolumes = channelVolumes;
+        let presentedRegs = chipRegs;
+        let presentedBusRate = immediateSidBusRate;
+        let visualSnapshots = null;
+
+        if (!isPlaying) {
+            stateGetters.clearVisualSnapshots?.();
+            presentedVisualHasState = false;
+            presentedVisualSessionId = sessionId;
+        }
+
+        // Im Demo-Modus verwenden beide Visualisierungen ausschliesslich
+        // Snapshots, deren Audio bis zu diesem Browserframe hoerbar ist.
+        if (showGimmick && stateGetters.drainVisualSnapshots) {
+            if (presentedVisualSessionId !== sessionId) {
+                presentedVisualSessionId = sessionId;
+                presentedVisualHasState = false;
+                presentedVisualHasRegs = false;
+                presentedSidBusRate = 0;
+            }
+
+            visualSnapshots = isPlaying
+                ? stateGetters.drainVisualSnapshots(visualSnapshotBatch, now)
+                : null;
+
+            if (visualSnapshots) {
+                for (const snapshot of visualSnapshots) {
+                    if (!snapshot || (snapshot.sessionId && snapshot.sessionId !== sessionId)) continue;
+                    presentedVisualVolumes.set(snapshot.channelVolumes || zeroVolumes);
+                    presentedVisualHasRegs = snapshot.hasRegs !== false && Boolean(snapshot.chipRegs || snapshot.regs);
+                    if (presentedVisualHasRegs) {
+                        const sourceRegs = snapshot.chipRegs || snapshot.regs;
+                        for (let i = 0; i < presentedVisualRegs.length; i++) {
+                            presentedVisualRegs[i] = sourceRegs[i] || 0;
+                        }
+                    }
+                    presentedSidBusRate = Number.isFinite(snapshot.sidRegisterWriteRate)
+                        ? snapshot.sidRegisterWriteRate
+                        : 0;
+                    presentedVisualHasState = true;
+                }
+            }
+
+            if (presentedVisualHasState) {
+                presentedVolumes = presentedVisualVolumes;
+                presentedRegs = presentedVisualHasRegs ? presentedVisualRegs : idleRegs;
+                presentedBusRate = presentedSidBusRate;
+            } else {
+                presentedVolumes = zeroVolumes;
+                presentedRegs = idleRegs;
+                presentedBusRate = 0;
+            }
+        } else if (!showGimmick) {
+            presentedVisualHasState = false;
+            presentedVisualSessionId = sessionId;
         }
 
         // =========================================================
@@ -264,29 +333,16 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         const activeSilicon = document.getElementById('living-silicon-container');
         if (activeSilicon && window.siliconVisualizerInstance && !document.body.classList.contains('archive-expanded')) {
-            const sidBusRate = stateGetters.getSidRegisterWriteRate ? stateGetters.getSidRegisterWriteRate() : 0;
-            window.siliconVisualizerInstance.update(channelVolumes, chipRegs, t, sidBusRate);
+            window.siliconVisualizerInstance.update(presentedVolumes, presentedRegs, t, presentedBusRate);
         }
 
         // =========================================================
-        // 3. METADATEN FÜR DEN SCENE-DJ (Track Presenter)
+        // 3. CANVAS RENDER ROUTING
         // =========================================================
-        const sessionId = stateGetters.getPlaybackSessionId ? stateGetters.getPlaybackSessionId() : 0;
-        const trkData = stateGetters.getTrackData ? stateGetters.getTrackData() : null;
-        const trackMetadata = trkData ? trkData.metadata : null;
-
-        // =========================================================
-        // 4. CANVAS RENDER ROUTING
-        // =========================================================
-        if (!isPlaying) stateGetters.clearVisualSnapshots?.();
-
         if (showGimmick) {
-            const visualSnapshots = stateGetters.drainVisualSnapshots
-                ? stateGetters.drainVisualSnapshots(visualSnapshotBatch)
-                : null;
             dss.render(
-                ctx, canvas.width, canvas.height, t, channelVolumes, isPlaying,
-                sessionId, trackMetadata, chipRegs, visualSnapshots
+                ctx, canvas.width, canvas.height, t, presentedVolumes, isPlaying,
+                sessionId, trackMetadata, presentedRegs, visualSnapshots
             );
         } else {
             stateGetters.clearVisualSnapshots?.();

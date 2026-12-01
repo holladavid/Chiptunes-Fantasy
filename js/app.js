@@ -28,7 +28,10 @@ import {
 } from './audio/audio-controller.js';
 import { LivingSilicon } from './ui/living-silicon.js';
 import { MediaSessionController } from './audio/media-session.js';
-import { formatFrameTime, framesToSeconds, getPlayerRate, isStoredLoopTransition, secondsToFrames } from './audio/playback-timing.js';
+import {
+    formatFrameTime, framesToSeconds, getPlayerRate, getVisualSnapshotDueAudioFrame,
+    isStoredLoopTransition, readVisualSnapshotAudioFrame, secondsToFrames
+} from './audio/playback-timing.js';
 import {
     compatibleAtariCoreEntries, createSndhTrackData, hasPlayableTrackData,
     indefiniteDurationLabel, isSndhTrack, preferredAtariCoreIndex,
@@ -557,7 +560,11 @@ function initApp() {
             getPlaybackSessionId: () => playbackSessionId,
             getCurrentChipRegs: () => currentChipRegs,
             getSidRegisterWriteRate: () => sidRegisterWriteRate,
-            drainVisualSnapshots: target => visualSnapshotQueue.drain(target),
+            drainVisualSnapshots: (target, performanceNow) => visualSnapshotQueue.drain(
+                target,
+                getVisualSnapshotDueAudioFrame(getAudioContext(), performanceNow),
+                playbackSessionId
+            ),
             clearVisualSnapshots: () => visualSnapshotQueue.clear()
         }, {
             updateTimelineUI: () => updateTimelineUI(),
@@ -896,7 +903,13 @@ function handleWorkletMessage(e) {
         }
 
         if (isPlaying) {
-            visualSnapshotQueue.push(currentChipRegs, channelVolumes, playbackSessionId);
+            visualSnapshotQueue.push(
+                currentChipRegs,
+                channelVolumes,
+                playbackSessionId,
+                readVisualSnapshotAudioFrame(view),
+                systemId === 0 ? sidRegisterWriteRate : 0
+            );
         }
 
         previousFrame = lastKnownFrame;

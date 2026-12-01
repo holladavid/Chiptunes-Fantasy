@@ -421,6 +421,47 @@ test('VisualSnapshotQueue preserves copies and arrival order with bounded overwr
     assert.equal(queue.drain(target).length, 0);
 });
 
+test('VisualSnapshotQueue retains future snapshots and skips obsolete sessions without blocking', () => {
+    const queue = new VisualSnapshotQueue(3);
+    const regs = new Uint8Array(33);
+    const volumes = new Float32Array(4);
+    const target = [];
+    const push = (value, audioFrame, sessionId = 1, busRate = 0) => {
+        regs[0] = value;
+        volumes[0] = value / 10;
+        queue.push(regs, volumes, sessionId, audioFrame, busRate);
+    };
+
+    push(1, 100, 1, 8000);
+    push(2, 200);
+    assert.equal(queue.drain(target, 99, 1).length, 0);
+    assert.equal(queue.size, 2);
+    assert.deepEqual(queue.drain(target, 100, 1).map(item => item.chipRegs[0]), [1]);
+    assert.equal(target[0].sidRegisterWriteRate, 8000);
+    assert.equal(queue.size, 1);
+
+    // Der alte, noch zukuenftige Eintrag darf die neue Session nicht aufhalten.
+    push(3, 250, 2, 12000);
+    assert.equal(queue.drain(target, 225, 2).length, 0);
+    assert.equal(queue.size, 1);
+    const current = queue.drain(target, 250, 2);
+    assert.deepEqual(current.map(item => item.chipRegs[0]), [3]);
+    assert.equal(current[0].sidRegisterWriteRate, 12000);
+
+    // Legacy-Nachrichten ohne Sample-Zeitstempel bleiben sofort darstellbar.
+    push(4, null, 2);
+    assert.deepEqual(queue.drain(target, -1000, 2).map(item => item.chipRegs[0]), [4]);
+
+    // Auch eine volle Queue mit ausschliesslich zukuenftigen Daten bleibt begrenzt.
+    push(5, 500, 2);
+    push(6, 600, 2);
+    push(7, 700, 2);
+    push(8, 800, 2);
+    assert.equal(queue.size, 3);
+    assert.equal(queue.dropped, 1);
+    assert.deepEqual(queue.drain(target, 800, 2).map(item => item.chipRegs[0]), [6, 7, 8]);
+});
+
 test('SceneDJ preserves intermediate queued beats at every DSE cache rate', () => {
     withNodeCanvasDom(() => {
         const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
@@ -454,14 +495,27 @@ test('SceneDJ preserves intermediate queued beats at every DSE cache rate', () =
             triggerRegs[13] = 10;
             const latestRegs = new Uint8Array(baseRegs);
             const hostCtx = createFakeCanvas().getContext('2d');
+            const queue = new VisualSnapshotQueue();
+            const batch = [];
 
             dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
-            dj.render(hostCtx, 1280, 720, 0.001, silentVols, true, 1, null, latestRegs, [
-                { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols },
-                { sessionId: 1, chipRegs: latestRegs, channelVolumes: silentVols }
-            ]);
+            queue.push(triggerRegs, silentVols, 1, 512);
+            queue.push(latestRegs, silentVols, 1, 1024);
 
-            assert.equal(renderedEvents.length, 1, 'second browser frame must remain on the same DSE tick');
+            dj.render(
+                hostCtx, 1280, 720, 0.001, silentVols, true, 1, null, latestRegs,
+                queue.drain(batch, 511, 1)
+            );
+            assert.equal(renderedEvents.length, 1, 'future audio must remain on the same DSE tick');
+            assert.equal(dj.monitor.dynamics.beatStarted, false);
+            assert.equal(queue.size, 2);
+
+            dj.render(
+                hostCtx, 1280, 720, 0.002, silentVols, true, 1, null, latestRegs,
+                queue.drain(batch, 1024, 1)
+            );
+
+            assert.equal(renderedEvents.length, 1, 'due browser frame must remain on the same DSE tick');
             assert.equal(dj.monitor.dynamics.beatStarted, true, 'quiet latest snapshot must not erase the beat');
             assert.equal(dj.monitor.dynamics.beatCount, 1);
             assert.equal(dj.monitor.dynamics.channelBeatStarted[0], 1);

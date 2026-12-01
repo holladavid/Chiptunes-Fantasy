@@ -14,6 +14,7 @@
 
 import { CosoVirtualMachine, COSO_TICK_HZ } from '../lib/coso-vm.js';
 import { PAL_PAULA_CLOCK } from '../lib/amiga-timing.js';
+import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
 
 const XM_REFERENCE_RATE = 8363.0;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -453,7 +454,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
         this.wasPlaying = false;
         this.wasAudible = false;
         this.visCounter = 0;
-        this.visualView = new Float32Array(40);
+        this.visualView = new Float32Array(42);
         // Optionaler, standardmäßig inaktiver Messabgriff für den Offline-Harness.
         // Stufen: 0 = Paula-Summe, 1 = ZOH/vor Analog, 2 = A500-Ausgang.
         this.diagnosticTap = null;
@@ -1084,6 +1085,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
 
                 view[38] = this.filterModeState;
                 view[39] = dmaMask;
+                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
 
                 this.port.postMessage(view);
             }
