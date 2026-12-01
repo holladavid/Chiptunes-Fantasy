@@ -10,6 +10,7 @@ import { calculateWaveform8Bit } from '../lib/sid-waveforms.js';
 import { DAC_LUT_8580, PWM_LUT, RATE_COUNTER_PERIOD } from '../lib/sid-luts.js';
 import { DCBlocker, polyBLEP } from '../lib/dsp-utils.js';
 import { SidResampler } from '../lib/sid-resampler.js';
+import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
 
 const TWO_PI = Math.PI * 2.0;
 const SID_CLOCK = 985248.0; // PAL Master Clock (Hz)
@@ -1068,7 +1069,7 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         this.delayMix = 0.34;
         this.reverbMix = 0.32;
 
-        this.visualView = new Float32Array(41);
+        this.visualView = new Float32Array(43);
         this.visCounter = 0;
         this.visSamplesAccum = 0;
         this.wasAudible = false;
@@ -1648,6 +1649,7 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
                 const packetDurationSec = this.visSamplesAccum / sr;
                 view[37] = packetDurationSec > 0 ? (deltaWrites / packetDurationSec) : 0;
                 for (let v = 0; v < 3; v++) view[38 + v] = this.sid.voices[v].state;
+                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
 
                 this.port.postMessage(view);
             }

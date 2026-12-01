@@ -1,4 +1,4 @@
-# 💾 CHIPTUNES FANTASY (v1.7.0)
+# 💾 CHIPTUNES FANTASY (v1.7.1)
 > **The Ultimate 8-Bit/16-Bit Bare-Metal Music Disk Emulator & Hardware Laboratory**
 
 ---
@@ -24,34 +24,26 @@ Today, our **Digital Museum** already documents the tracks, their composers, the
 
 ---
 
-## 🚀 What's New in v1.7.0
+## 🚀 What's New in v1.7.1
 
-Version 1.7.0 adds **bounded native Atari ST 68000 SNDH replay** (`sndh-exact`) with **Pack-Ice 2.4 (`ICE!`)** depacking, expands YM playback to **`YM2!`**, **`YMT1`/`YMT2`** tracker samples, and format-correct **`YM5!`/`YM6!`** decoding, ships **PSID v2NG PAL/NTSC switching and Step-1/RSID 6510/SID accuracy fixes** on C64, grows the curated library from **216 to 265 entries** across all three systems with full Wave-2 stress and Chromium verification, introduces **per-channel YM2149 crystal reactivity** in `AtariFlatShadedTrio`, and expands *Der SID singt zweimal* into the **v2.0 Three Pillars Edition**.
+Version 1.7.1 introduces **audible-time-aligned audio/visual snapshot synchronization**, eliminates beat-delivery lag across throttled DSE refresh divisors, aligns `YmSiliconBg` and `PaulaSiliconBg` beat aging, ships a symmetry-locked **Copper Dual-Playfield overhaul of `AmigaRotoZoomer`**, and adds cross-registry audible reaction verification.
 
-### 🕹️ Atari ST: Bounded Native SNDH 68000 Replay & YM Format Expansion
-*   **Bounded Native `sndh-exact` Engine (`sndh-replay.js`, `atari-st-bus.js`, `mfp68901.js`, `m68k.js`, `sndh-exact.js`):** Executes original 68000 `init`, `play`, `exit`, and declared auxiliary MFP timer handlers (`TA/TB/TC/TD`) in a bounded 4 MiB / 24-bit ST bus + `2.4576 MHz` MFP environment with explicit file/RAM/instruction limits (`3 MiB` max file size, `2M` init/exit, `250k` play/interrupt, bounded GEMDOS `Malloc`/`Mfree`), feeding the shared `YM2149Core` → polyphase resampler → `AtariAnalogFilter` pipeline. *(Deterministic instruction-slot model; not cycle-accurate 68000.)*
-*   **SNDH v2.2 Parser & Bounded `ICE!` 2.4 Unpacking (`sndh-parser.js`, `sndh-track.js`):** Validates SNDH v2.2 headers (`##`, `#!`, `#!SN`/`!#SN`, `TIME`/`FRMS`, `FLAG`, aligned `HDNS`) and unpacks Pack-Ice 2.4 (`ICE!`) backwards up to `3 MiB` while rejecting corrupt backreferences, nested containers, legacy `Ice!`, and unsupported STE/DMA/Falcon/Blitter/68020 hardware. Keeps `ym-exact` and `sndh-exact` strictly separated with automatic YM core restoration, multi-subtune stepping, `∞`/`--:--` durations, and `SEEK_UNSUPPORTED` handling.
-*   **Format-Correct `YM5!`/`YM6!`, `YM2!` & `YMT1`/`YMT2` (`ym-parser.js`, `ym6-effects.js`, `ymt-player.js`, `ym-exact.js`):** Replaced `YM5!` frame mutation with dedicated `decodeYM5Effect()` / `decodeYM6Effect()` runtime decoders; added `YM2!` register-dump support (rejecting unembedded Mad Max drum banks), variable replay rates including `200 Hz` (*Future Wars*), and interpolated `YMT1`/`YMT2` sample playback via `YMTPlayer` with `frequencyShift` and end-relative loops.
+### ⏱️ Audible-Time Visual Snapshot Synchronization
+*   **Sample-Accurate Output Timing (`playback-timing.js`, `master-processor.js`, `app.js`, `visualizer.js`):** AudioWorklet visual telemetry buffers (`paula-exact`, `paula-fantasy`, `sid-exact`, `sid-fantasy`, `sid-bladerunner`, `ym-visualizer`) now stamp the exact end audio sample frame via 2×24-bit integer-safe `Float32` encoding (`writeVisualSnapshotAudioFrame()` / `readVisualSnapshotAudioFrame()`). `getAudibleAudioTime()` interpolates `audioContext.getOutputTimestamp()` (falling back cleanly to `outputLatency` / `baseLatency`) and subtracts the shared `1.0 ms` master brickwall limiter lookahead (`getMasterLimiterDelaySamples()`) so both **Living Silicon** and **Scene-DJ** react strictly when audio hits the speakers.
+*   **Bounded `VisualSnapshotQueue` & Frame-Batch Aggregation (`scene-dj.js`):** Replaced unqueued live state reads in Demo mode with a zero-GC bounded ring buffer (`capacity = 32`) that isolates sessions (`playbackSessionId`), retains future snapshots without blocking legacy entries, and drains all due snapshots per browser frame into `SceneDJ.render()`. `TrackMonitor` and `TensionManager` step through every queued snapshot in order while merging onset/channel beat peaks cleanly across the batch.
 
-### 🎛️ Commodore 64: PAL/NTSC Header Routing, VIC VBI & Step-1/RSID Accuracy
-*   **PAL/NTSC Clock Switching & Multi-SID Guard (`sid-parser.js`, `sid-exact.js`, `sid-chip.js`, `cpu6502.js`):** Reads PSID v2NG flags (`clockFlag`, `sidModelFlag`, v3/v4 extra SID addresses at `0x7A`/`0x7B`) to switch CPU/VIC/CIA timing (`985,248 Hz` `63×312` PAL vs. `1,022,727 Hz` `65×263` NTSC), ZDF filter sub-clock, and cached `SidResampler` banks, locks host VBI play calls to the VIC raster wrap (`frameWrapped`), and prevents 2nd/3rd SID windows (`$D420+`/`$DE00+`) from mirroring into chip 1.
-*   **reSID-Aligned Digital & 6510/CIA Timing (`sid-waveforms-6581.js`, `sid-combined-6581.js`, `sid-envelope.js`, `sid-luts.js`, `app.js`):** Aligned pulse comparator polarity (`(phase >> 12) >= PW`) across `pulse12Bit`, LFSR writeback, and `trianglePulse12Bit6581R3`; added the `35,000`-cycle 6581 test-bit noise LFSR reset delay; preserved free-running 15-bit ADSR `rate_counter` across `GATE` transitions (`19532`/`31251` slow rate periods); fixed `50/60 Hz` CIA1 TOD tenths dividers, illegal `NOP` cycle counts (incl. `$D4`/`$F4`), `LAX #imm` (`$AB`), NMOS `BRK` NMI-hijacking, delayed CIA2 NMI edges, RSID CIA1 `$4025` reset state (`isRsid`), and subsong length updates in `changeC64Subsong()`.
-
-### 📚 265-Entry Wave 2 Curated Library (+49 Entries) & Verification
-*   **Commodore 64 (`67` entries = `66` tracks + `1` test suite):** Added 9 HVSC #85 Wave-2 classics (*International Karate*, *Mutants*, *Deflektor*, *Cybernoid*, *R-Type*, *The Alibi*, *2nd Reality Part 1*, *Fanta in Space* [RSID], *A Mind Is Born* [RSID]) plus Chris Hülsbeck's filter-corrected *Shades* (`1986`)—verified across `67/67` corpus renders, `12 s` *Fanta in Space* & `142 s` *A Mind Is Born* RSID stress tests, and desktop/mobile Chromium runs.
-*   **Amiga (`83` entries):** Added 10 4-channel ProTracker MODs (*Lotus III – Breathless*, *Jaguar XJ220 – Moody Breeze*, *Enigma – A Final Hyperbase*, *Space Debris* 4-ch MOD alongside 32-ch XM, *Global Trash 3 v2*, *Stardust Memories*, *Condom Corruption*, *Desert Dream IV*, *Elekfunk*, *Physical Presence*)—verified across `83/83` corpus renders, `210 s` *Condom Corruption* full-song stress run, and `44.1/48 kHz` Chromium master DSP runs.
-*   **Atari ST (`115` entries = `100` YM + `15` native SNDH):** Added 14 Wave-2 YM tracks (incl. *IK+*, *Out Run*, *RoboCop*, *Future Wars* `200 Hz`, *B.I.G. Demo Ace II Digital* `YMT2`, *SoWatt* `YM2!`, *A Sixties Slow* `YM5 SID-Voice`, *Sure Trip 1*) and 15 native SNDH entries across `92` audited subtunes (incl. *Jupiter Probe*, *Dragonflight* 23 subtunes, *Spherical*, *Killing Game Show* 24 subtunes, *Frontier: Elite II*, *Spacedisko*, *Flash of the ROM*, *Zoomed!*).
-
-### 🎨 Per-Channel Visual Reactivity & Book v2.0 (*Three Pillars Edition*)
-*   **Isolated YM2149 Crystal Reactivity (`track-monitor.js`, `stage-manager.js`, `flat-shaded-trio.js`):** Added zero-GC per-channel beat telemetry and throttled-tick beat latching so each crystal in `AtariFlatShadedTrio` reacts independently to YM channels A, B, and C while staying within the `<= 6000 fillRect` budget.
-*   ***Der SID singt zweimal* — Buchausgabe v2.0 (*Three Pillars Edition*) (`doc/books/Der-SID-singt-zweimal.md`):** Expanded into a full historical and hardware reference for **SID**, **Paula**, and **YM2149F** with signal-flow diagrams, DIP-28/DIP-48/DIP-40 pinouts, complete register maps, and `6502`/`68000` assembler guides, alongside updated `doc/specs/emulation/atari/technical-deep-dive-atari.md`.
+### ⚡ Immediate Beat Delivery & DSE Polish
+*   **Zero-Delay Audible Beat Refresh (`stage-manager.js`):** `StageManager.renderAll()` now breaks cached DSE frames immediately on live `beatStarted` or `channelBeatStarted` events (`hasLiveVisualEvent`)—delivering audible hits on the exact browser frame across `50 / 25 / 16.7 / 12.5 Hz` refresh rates without altering the steady cache cadence of quiet frames, while preserving legacy pending-beat compatibility.
+*   **Silicon Background Alignment (`paula-silicon-bg.js`, `ym-silicon-bg.js`):** Beat-driven effects (`zWaveAge`, `syncGlitchAge`, `dacWaveAge`, `hardFlashAge`, `tearBurstAge`) now advance existing effect ages before evaluating `beatStarted` so newly triggered beats always start at age `0` across all DSE refresh divisors. `YmSiliconBg.readYmRegs()` also accepts direct `Uint8Array` / array register buffers passed by `SceneDJ` alongside `{ r }` / `{ registers }` wrappers.
+*   **`AmigaRotoZoomer` Copper Dual-Playfield Overhaul (`rotozoomer.js`):** Rebuilt around a center-anchored integer cell grid (`fillClippedRect`) and `Math.floor` UV wrapping to remove odd-width/aspect symmetry seams and zero-crossing glitches; replaced sharp horizontal Paula zone jumps with continuous 4×4 Bayer-dithered `PAULA_LRRL` blending (`smooth` + `channelBeatImpulse`); converted kaleidoscope/texture/ramp transitions into symmetric vertical Copper scanline curtains with `SNOW` beam highlights; added `$DFF102` scanline wobble (`buildup`/`climax`), Dual-Playfield bitplane interference (`climax`), `STEEL` `0.3×` cooling (`afterglow`), smooth kinetic `angVelKick`, and `beatCount = 0` onset handling.
+*   **Cross-Registry Audible Reaction Suite (`test/dse-audible-reaction.test.mjs`, `test/amiga-rotozoomer.test.mjs`):** Added automated checks verifying audible beat reactions across every active DSE/system combination in `dseRegistry` plus immediate `12.5 Hz` beat delivery and full symmetry/palette compliance in `AmigaRotoZoomer`.
 
 ---
 
 ## ✨ Core Features & Architecture
 
 ### 🎬 Scene-DJ & System-Accurate Demo-Scene Elements (DSEs)
-*   **PAL VBL Orchestration (`50 / 25 / 16.7 / 12.5 Hz`):** Our `Scene-DJ` monitors channel energies, track novelty, global and per-channel beat strength (`soft` / `medium` / `hard` impulses vs. exact musical beat boundaries with cached-frame beat latching), and configurable macro tension buildup (`playing`, `buildup`, `climax`, `afterglow`) to choreograph layered background, floor, foreground, and presenter/limit overlays—spanning classic *Castles*, *Retro Sunsets*, *Kefrens Checkerboards*, *PETSCII Plasmas*, *C64 Raster Tunnels/Roads*, *Amiga Voxel Hills/Twisters/Vector Balls*, and *Atari ST Timer-B Laser Grids/Pond Ripples/3D Raytraced Bobs/Flat-Shaded Crystals/Julia Cyclers*.
+*   **PAL VBL Orchestration (`50 / 25 / 16.7 / 12.5 Hz`):** Our `Scene-DJ` drains due audio-timed snapshots (`VisualSnapshotQueue`), monitors channel energies, track novelty, global and per-channel beat strength (`soft` / `medium` / `hard` impulses vs. exact musical beat boundaries with immediate onset cache refresh), and configurable macro tension buildup (`playing`, `buildup`, `climax`, `afterglow`) to choreograph layered background, floor, foreground, and presenter/limit overlays—spanning classic *Castles*, *Retro Sunsets*, *Kefrens Checkerboards*, *PETSCII Plasmas*, *C64 Raster Tunnels/Roads*, *Amiga Voxel Hills/Twisters/Vector Balls/Copper Dual-Playfield Rotozoomers*, and *Atari ST Timer-B Laser Grids/Pond Ripples/3D Raytraced Bobs/Flat-Shaded Crystals/Julia Cyclers*.
 *   **Ruthless Historical Accuracy:** All DSEs run DOM-free inside system-strict retro rasters and hardware color tables (16-color C64 Colodore, 4,096-color 12-bit Amiga OCS, 512-color 9-bit Atari ST Shifter) with Bayer 4×4 ordered dithering, zero alpha blending, and crisp `image-rendering: pixelated` scaling.
 *   **Row-Batched FFT Phosphor Analyzer:** 48 logarithmic VFD/phosphor bars from `45 Hz` to `12 kHz` sampled from a 4096-point FFT with DC-offset rejection, time-based peak-hold gravity, and row-batched draw calls.
 
@@ -62,7 +54,7 @@ Version 1.7.0 adds **bounded native Atari ST 68000 SNDH replay** (`sndh-exact`) 
 *   **Emulation & Timing (`EMULATION`):** Choose authentic PAL VBL engine refresh divisors (**50 / 25 / 16.7 / 12.5 Hz**), macro **Tension** buildup speed (**SLOW / NORM / FAST**), live **Limit Bar** toggle (**OFF / ON**), and **SID Temp** (**15–75 °C**).
 
 ### 🧬 Interactive "Living Silicon" Die & Motherboard Telemetry
-Each soundchip pillar drives a real-time SVG silicon die and external motherboard circuit model directly from emulator telemetry:
+Each soundchip pillar drives a real-time SVG silicon die and external motherboard circuit model directly from audible-time emulator telemetry:
 *   **MOS 6581 SID (C64):** Live 12-bit PWM duty-cycle bars, `TEST`-bit DC lock & `W&` (NMOS Wire-AND) indicators, Hard-Sync (`SY`) and Ring-Mod (`RM`) pathways, register-driven ADSR graphs with live phase/level tracer dots, logarithmic 6581 ZDF VCF response curve (`LP`/`BP`/`HP`/`NOTCH`), `3OFF` direct routing, `$D418` digi detection, active DIP-28 pins (`A0–A4`, `D0–D7`, `/CS`, `PHI2`), and a 48-column bus history meter.
 *   **MOS 8364 Paula (Amiga 500):** 4-channel Agnus/Paula DMA telemetry (`LC`, `LEN`, `PER`, `Hz`, 6-bit `AUDxVOL`), Dual 14-Bit Multiplying DACs with **live animated 4× Zero-Order Hold (ZOH) staircase oscilloscopes**, authentic DIP-48 pin assignments (`Pin 31 AUDA`, `Pin 30 AUDB`, `Pin 28 CCK`, `Pin 12 DMAL`), `DMACON` & FIFO status, and an external linear A500 filter stage (`4.421 kHz` static RC + morphing `3.09 kHz` LED filter).
 *   **Yamaha YM2149F (Atari ST):** Live period-scaled square-wave oscilloscopes for Tone A/B/C, 17-bit LFSR noise activity, dedicated CRT scope for all 16 5-bit Hardware Envelope shapes with Sync-Buzzer detection, visible HEG and Digidrum DAC injection buses, authentic `Pin 22 CLOCK` indicator, 32-step Log-DAC readout, and external Atari ST board output filters.
@@ -132,12 +124,20 @@ npx serve .
 # Using Python:
 python3 -m http.server 8080
 
-# Run verified Atari / SNDH / YM & DSE suites:
+# Run verified A/V sync, Scene-DJ & DSE suites (v1.7.1):
+node --test \
+  test/ym-transport.test.mjs test/ym-visualizer.test.mjs \
+  test/graded-beat-routing.test.mjs test/scene-dj-integration.test.mjs \
+  test/dse-audible-reaction.test.mjs test/amiga-rotozoomer.test.mjs \
+  test/pauls-silicon-bg.test.mjs test/ym-silicon-bg.test.mjs \
+  test/atari-flat-shaded-trio.test.mjs
+
+# Run verified Atari / SNDH / YM suites:
 node --test \
   test/ym-parser.test.mjs test/ym6-effects.test.mjs test/ymt-player.test.mjs test/ym-exact.test.mjs \
   test/m68k.test.mjs test/sndh-parser.test.mjs test/sndh-ice-depack.test.mjs \
   test/sndh-stage0-baseline.test.mjs test/sndh-stage2-machine.test.mjs test/sndh-stage3-playback.test.mjs \
-  test/sndh-corpus-audit.test.mjs test/atari-playlist.test.mjs test/atari-flat-shaded-trio.test.mjs
+  test/sndh-corpus-audit.test.mjs test/atari-playlist.test.mjs
 
 # Run verified C64 SID/CPU & curation suites:
 node --test \

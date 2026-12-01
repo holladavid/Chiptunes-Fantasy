@@ -12,6 +12,7 @@ import { chipCheatSheets } from './content/cheatsheets.js';
 import { workletRegistry } from './worklets/registry.js';
 import { initScroller } from './visuals/scroller.js';
 import { initVisuals } from './visuals/visualizer.js';
+import { VisualSnapshotQueue } from './visuals/scene-dj.js';
 import { updateChipHUD, resetHUD } from './ui/hud-debugger.js';
 import {
     initAudioEngine,
@@ -27,7 +28,10 @@ import {
 } from './audio/audio-controller.js';
 import { LivingSilicon } from './ui/living-silicon.js';
 import { MediaSessionController } from './audio/media-session.js';
-import { formatFrameTime, framesToSeconds, getPlayerRate, isStoredLoopTransition, secondsToFrames } from './audio/playback-timing.js';
+import {
+    formatFrameTime, framesToSeconds, getPlayerRate, getVisualSnapshotDueAudioFrame,
+    isStoredLoopTransition, readVisualSnapshotAudioFrame, secondsToFrames
+} from './audio/playback-timing.js';
 import {
     compatibleAtariCoreEntries, createSndhTrackData, hasPlayableTrackData,
     indefiniteDurationLabel, isSndhTrack, preferredAtariCoreIndex,
@@ -77,6 +81,7 @@ let isEcoMode = false;
 let isUserDragging = false;
 let currentSubsongIndex = 1;
 let channelVolumes = new Float32Array(4);
+const visualSnapshotQueue = new VisualSnapshotQueue();
 let playRequestToken = 0; // Async Race Condition Schutz
 let playbackSessionId = 0; // Unidirectional State Sync für den Scene-DJ
 let loadedAmigaSamples = null;
@@ -554,7 +559,13 @@ function initApp() {
             getAudioContext: getAudioContext,
             getPlaybackSessionId: () => playbackSessionId,
             getCurrentChipRegs: () => currentChipRegs,
-            getSidRegisterWriteRate: () => sidRegisterWriteRate
+            getSidRegisterWriteRate: () => sidRegisterWriteRate,
+            drainVisualSnapshots: (target, performanceNow) => visualSnapshotQueue.drain(
+                target,
+                getVisualSnapshotDueAudioFrame(getAudioContext(), performanceNow),
+                playbackSessionId
+            ),
+            clearVisualSnapshots: () => visualSnapshotQueue.clear()
         }, {
             updateTimelineUI: () => updateTimelineUI(),
             updateChipHUD: () => updateChipHUD({
@@ -891,6 +902,16 @@ function handleWorkletMessage(e) {
             currentChipRegs[31] = view[39];
         }
 
+        if (isPlaying) {
+            visualSnapshotQueue.push(
+                currentChipRegs,
+                channelVolumes,
+                playbackSessionId,
+                readVisualSnapshotAudioFrame(view),
+                systemId === 0 ? sidRegisterWriteRate : 0
+            );
+        }
+
         previousFrame = lastKnownFrame;
         lastKnownFrame = frameVal;
 
@@ -946,6 +967,9 @@ function handleWorkletMessage(e) {
         previousFrame = lastKnownFrame;
         lastKnownFrame = e.data.frame || 0;
         currentChipRegs = e.data.regs;
+        if (isPlaying) {
+            visualSnapshotQueue.push(currentChipRegs, channelVolumes, playbackSessionId);
+        }
     }
 
     if (e.data.type === 'DEBUG') {
@@ -1146,6 +1170,7 @@ function resumePlayback() {
 }
 
 function stopPlayback() {
+    visualSnapshotQueue.clear();
     if (!isPlaying) return;
     isPlaying = false;
 

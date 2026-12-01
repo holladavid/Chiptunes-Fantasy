@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { YMVisualizer } from '../js/worklets/lib/ym-visualizer.js';
 import { Ym2149 } from '../js/ui/silicon/ym-2149.js';
 import { BaseChip } from '../js/ui/silicon/base-chip.js';
+import { readVisualSnapshotAudioFrame } from '../js/audio/playback-timing.js';
 
 test('YM visualizer streams silent register state and envelope/noise telemetry', () => {
     const messages = [];
@@ -29,6 +30,26 @@ test('YM visualizer streams silent register state and envelope/noise telemetry',
     }
     assert.equal(messages.length, 2);
     assert.equal(messages[1][1], 0);
+});
+
+test('YM visualizer stamps the end of the current audio render quantum', () => {
+    const hadCurrentFrame = Object.prototype.hasOwnProperty.call(globalThis, 'currentFrame');
+    const previousCurrentFrame = globalThis.currentFrame;
+    globalThis.currentFrame = 16777216 + 384;
+    try {
+        const messages = [];
+        const visualizer = new YMVisualizer({ postMessage: view => messages.push(view.slice()) });
+        for (let i = 0; i < 4; i++) {
+            visualizer.update(true, 7, 0, new Uint8Array(16), 0, 0, 0);
+        }
+        assert.equal(messages.length, 1);
+        assert.equal(messages[0].length, 42);
+        assert.equal(readVisualSnapshotAudioFrame(messages[0]), 16777216 + 512);
+        assert.equal(messages[0][2], 7, 'song position and audio sample time must remain independent');
+    } finally {
+        if (hadCurrentFrame) globalThis.currentFrame = previousCurrentFrame;
+        else delete globalThis.currentFrame;
+    }
 });
 
 test('YM visualizer clamps envelope state and still reports current noise bit', () => {

@@ -8,6 +8,7 @@
 // ==========================================
 
 import { CosoVirtualMachine } from '../lib/coso-vm.js';
+import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
 
 class StudioStereoReverb {
     constructor(sampleRate) {
@@ -355,7 +356,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
         this.wasPlaying = false;
         this.wasAudible = false;
         this.visCounter = 0;
-        this.visualView = new Float32Array(40);
+        this.visualView = new Float32Array(42);
 
         this.isSequenced = false;
         this.seqType = 'MOD';
@@ -994,6 +995,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
 
                 view[38] = 0.0;
                 view[39] = dmaMask;
+                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
 
                 this.port.postMessage(view);
             }

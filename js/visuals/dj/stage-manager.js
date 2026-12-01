@@ -228,6 +228,9 @@ export class StageManager {
         const liveChStr = hasChannelBeatArrays ? (dynamics.channelBeatStrength || this.zeroChannelFloat) : null;
         const liveChLvl = hasChannelBeatArrays ? dynamics.channelBeatLevel : null;
         const liveChStart = hasChannelBeatArrays ? dynamics.channelBeatStarted : null;
+        const hasLiveVisualEvent = liveBeatStarted || (hasChannelBeatArrays && (
+            liveChStart[0] === 1 || liveChStart[1] === 1 || liveChStart[2] === 1 || liveChStart[3] === 1
+        ));
 
         metricsWrapper.channelBeat = liveChEnv;
         metricsWrapper.channelBeatImpulse = liveChImp;
@@ -283,10 +286,13 @@ export class StageManager {
                 && Number.isFinite(cache.lastStateTime)
                 && dse.stateTime < cache.lastStateTime;
 
+            // Hörbare Ereignisse nicht auf den nächsten DSE-Cache-Tick verzögern.
+            // Die absolute Tick-Kadenz bleibt für alle ereignislosen Frames unverändert.
             const needsRender = restartedStarting
                 || cache.tick !== palTick
                 || cache.state !== dse.state
-                || cache.system !== system;
+                || cache.system !== system
+                || hasLiveVisualEvent;
 
             if (needsRender) {
                 const useLatchedBeat = !liveBeatStarted && Boolean(cache.hasPendingBeat);

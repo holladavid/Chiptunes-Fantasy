@@ -380,6 +380,11 @@ export class PaulaSiliconBg {
         // ---------------------------------------------------------
         // Discrete Beat Events (strictly gated on beatStarted)
         // ---------------------------------------------------------
+        // Bestehende Effekte zuerst altern. Neue Beats beginnen dadurch im
+        // ersten sichtbaren Frame mit Alter 0, unabhaengig von der DSE-Rate.
+        this.zWaveAge = Math.min(10.0, this.zWaveAge + dt);
+        this.syncGlitchAge = Math.min(10.0, this.syncGlitchAge + dt);
+
         const allowDiscreteSwitches = state !== 'afterglow' && state !== 'stopping';
         if (beatStarted) {
             const incomingCount = Number.isFinite(safeMetrics.beatCount)
@@ -405,9 +410,6 @@ export class PaulaSiliconBg {
                 }
             }
         }
-
-        this.zWaveAge = Math.min(10.0, this.zWaveAge + dt);
-        this.syncGlitchAge = Math.min(10.0, this.syncGlitchAge + dt);
 
         // ---------------------------------------------------------
         // Macro State Dynamics & Tension Mapping

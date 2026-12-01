@@ -474,7 +474,7 @@ test('10. Per-channel beat levels isolate reactions strictly to matching crystal
         `all-channel hard climax drew ${ultraCtx.ops.length} fillRects (> 6000 budget)`);
 });
 
-test('11. TrackMonitor per-channel Atari beats & StageManager PAL-tick latching at 12.5 Hz', () => {
+test('11. TrackMonitor per-channel Atari beats & StageManager immediate refresh at 12.5 Hz', () => {
     const monitor = new TrackMonitor();
     monitor.info.system = 'atari';
     monitor.info.isPlaying = true;
@@ -502,7 +502,7 @@ test('11. TrackMonitor per-channel Atari beats & StageManager PAL-tick latching 
     assert.ok(monitor.dynamics.channelBeatLevel[2] >= BEAT_LEVEL.MEDIUM);
 
     // StageManager mit DSE-Rate 12.5 Hz (Divisor 4 -> Tick alle 0.08s):
-    // Ein Kanal-B-Beat zwischen zwei gerenderten Ticks muss am naechsten Render-Tick nachgeliefert werden.
+    // Ein Kanal-B-Beat zwischen zwei planmaessigen Ticks muss sofort und nur einmal rendern.
     const stage = new StageManager({
         createCanvas() {
             const canvas = { width: 320, height: 200 };
@@ -554,7 +554,7 @@ test('11. TrackMonitor per-channel Atari beats & StageManager PAL-tick latching 
     stage.renderAll(outCtx, 320, 200, 0.0, dyn, { system: 'atari' }, metricsWrapper);
     assert.deepEqual(capturedChStarted, [0, 0, 0, 0]);
 
-    // t = 0.04s (noch Tick 0 -> gecacht, Ch B feuert HARD!)
+    // t = 0.04s (noch Tick 0 -> Ch B feuert HARD und rendert sofort!)
     dyn.channelBeatStarted[1] = 1;
     dyn.channelBeatLevel[1] = BEAT_LEVEL.HARD;
     dyn.channelBeatStrength[1] = 0.9;
@@ -562,13 +562,18 @@ test('11. TrackMonitor per-channel Atari beats & StageManager PAL-tick latching 
     dyn.channelBeatImpulse[1] = 0.9;
     capturedChStarted = null;
     stage.renderAll(outCtx, 320, 200, 0.04, dyn, { system: 'atari' }, metricsWrapper);
-    assert.equal(capturedChStarted, null, 'cached tick does not invoke dse.render directly');
+    assert.deepEqual(capturedChStarted, [0, 1, 0, 0]);
+    assert.equal(capturedChLevel[1], BEAT_LEVEL.HARD);
 
-    // t = 0.08s (Tick 1 -> liefert gelatchten Ch-B-Beat genau einmal nach!)
+    // Derselbe ruhige Cache-Tick darf weder rendern noch den Kanal-Beat wiederholen.
     dyn.channelBeatStarted[1] = 0;
     dyn.channelBeatEnvelope[1] = 0.55;
     dyn.channelBeatImpulse[1] = 0.50;
+    capturedChStarted = null;
+    stage.renderAll(outCtx, 320, 200, 0.04, dyn, { system: 'atari' }, metricsWrapper);
+    assert.equal(capturedChStarted, null);
+
+    // t = 0.08s (planmaessiger Tick 1 -> kein erneutes Retriggern!)
     stage.renderAll(outCtx, 320, 200, 0.08, dyn, { system: 'atari' }, metricsWrapper);
-    assert.deepEqual(capturedChStarted, [0, 1, 0, 0]);
-    assert.equal(capturedChLevel[1], BEAT_LEVEL.HARD);
+    assert.deepEqual(capturedChStarted, [0, 0, 0, 0]);
 });

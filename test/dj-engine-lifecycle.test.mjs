@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+// Ergänzung am Dateianfang von test/dj-engine-lifecycle.test.mjs:
+import { RegisterDSE, dseRegistry } from '../js/visuals/dse/registry.js';
 import { StageManager } from '../js/visuals/dj/stage-manager.js';
 import { TensionManager, TENSION_MAX } from '../js/visuals/dj/tension-manager.js';
 import { SetlistManager } from '../js/visuals/dj/setlist-manager.js';
+
 
 function makeDse(name, overrides = {}) {
     return {
@@ -397,4 +400,160 @@ test('SetlistManager enforces maxInstances in manageSwaps and clears queued tran
     } finally {
         Math.random = origRandom;
     }
+});
+
+test('DseBuilder.suppressLayers validates layer names, prevents self/void suppression, and sets registry defaults', () => {
+    class DummyBg {}
+    const valid = RegisterDSE(DummyBg)
+        .layer('background')
+        .suppressLayers('floor', 'floor', 'overlay')
+        .build();
+    assert.deepEqual(valid.metadata.suppressedLayers, ['floor', 'overlay']);
+
+    assert.throws(() => {
+        RegisterDSE(DummyBg).layer('background').suppressLayers('invalidLayer').build();
+    }, /Invalid suppressed layer/);
+
+    assert.throws(() => {
+        RegisterDSE(DummyBg).layer('background').suppressLayers('background').build();
+    }, /Cannot suppress its own layer/);
+
+    assert.throws(() => {
+        RegisterDSE(DummyBg).layer('background').isVoid().suppressLayers('floor').build();
+    }, /Void DSE cannot suppress layers/);
+
+    const roto = dseRegistry.find(e => e.Class.name === 'AmigaRotoZoomer');
+    assert.ok(roto);
+    assert.deepEqual(roto.metadata.suppressedLayers, ['floor']);
+
+    const starfield = dseRegistry.find(e => e.Class.name === 'Starfield');
+    assert.ok(starfield);
+    assert.deepEqual(starfield.metadata.suppressedLayers, []);
+});
+
+test('SetlistManager.fillEmptyLayers suppresses floor DSEs when an active background declares suppressLayers', () => {
+    const stage = new StageManager();
+    const setlist = new SetlistManager();
+
+    const roto = makeDse('AmigaRotoZoomer', {
+        systems: ['amiga'],
+        layer: 'background',
+        suppressedLayers: ['floor']
+    });
+    const kefrens = makeDse('KefrensCheckerboard', {
+        systems: ['amiga'],
+        layer: 'floor'
+    });
+    const voidFloor = makeDse('VoidFloor', {
+        systems: ['all'],
+        layer: 'floor',
+        isVoid: true
+    });
+
+    setlist.registerDSE(roto);
+    setlist.registerDSE(kefrens);
+    setlist.registerDSE(voidFloor);
+
+    setlist.fillEmptyLayers(stage, { system: 'amiga', isPlaying: true }, 'starting');
+
+    assert.ok(stage.activeDSEs.includes(roto));
+    assert.ok(!stage.activeDSEs.includes(kefrens), 'Kefrens darf bei aktivem AmigaRotoZoomer nicht gewählt werden');
+    assert.ok(stage.activeDSEs.includes(voidFloor), 'VoidFloor soll den unterdrückten Floor füllen');
+    assert.equal(kefrens.state, 'idle');
+});
+
+test('SetlistManager fades out active floor smoothly when suppressor enters and restores floor after suppressor exits', () => {
+    const origRandom = Math.random;
+    Math.random = () => 0.99;
+    try {
+        const stage = new StageManager();
+        const setlist = new SetlistManager();
+
+        const starfield = makeDse('Starfield', { layer: 'background', duration: 5 });
+        const roto = makeDse('AmigaRotoZoomer', {
+            layer: 'background',
+            duration: 5,
+            suppressedLayers: ['floor']
+        });
+        const kefrens = makeDse('KefrensCheckerboard', { layer: 'floor', duration: 50 });
+
+        setlist.registerDSE(starfield);
+        setlist.registerDSE(roto);
+        setlist.registerDSE(kefrens);
+
+        starfield.state = 'playing';
+        starfield.stateTime = 6;
+        kefrens.state = 'playing';
+        kefrens.stateTime = 1;
+        stage.activeDSEs.push(starfield, kefrens);
+
+        // 1. Starfield wechselt auf AmigaRotoZoomer -> Kefrens wird weich ausgeblendet (nicht hart abgeschnitten)
+        setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, true);
+        assert.equal(setlist.queuedTransitions.get('background')?.incoming, roto);
+        assert.equal(kefrens._markedForRemoval, true, 'Laufender Floor muss weich in stopping überführt werden');
+        assert.ok(stage.activeDSEs.includes(kefrens));
+
+        // 2. 1.5s Stopping abarbeiten -> Starfield und Kefrens verschwinden, AmigaRotoZoomer startet allein
+        for (let i = 0; i < 4; i++) {
+            stage.updateCrossfades('playing', 0.5);
+        }
+        setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, false);
+        assert.ok(stage.activeDSEs.includes(roto));
+        assert.ok(!stage.activeDSEs.includes(kefrens));
+
+        // 3. Während RotoZoomer läuft, bleibt der Floor leer (keine ungewollte Neuaktivierung)
+        roto.state = 'playing';
+        roto.stateTime = 1;
+        setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, false);
+        assert.equal(kefrens.state, 'idle');
+
+        // 4. RotoZoomer wechselt zurück auf Starfield -> erst nach vollem Ausblenden kehrt Kefrens zurück
+        roto.stateTime = 6;
+        setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, true);
+        assert.equal(setlist.queuedTransitions.get('background')?.incoming, starfield);
+        assert.equal(kefrens.state, 'idle', 'Floor muss warten, bis RotoZoomer fertig ausgeblendet hat');
+
+        for (let i = 0; i < 4; i++) {
+            stage.updateCrossfades('playing', 0.5);
+        }
+        setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, false);
+        assert.ok(stage.activeDSEs.includes(starfield));
+        assert.ok(stage.activeDSEs.includes(kefrens), 'Floor soll nach Ende der Unterdrückung automatisch zurückkehren');
+        assert.equal(kefrens.state, 'starting');
+    } finally {
+        Math.random = origRandom;
+    }
+});
+
+test('SetlistManager protects oneshot overlays from layer suppression and prevents mutual suppression deadlocks', () => {
+    const stage = new StageManager();
+    const setlist = new SetlistManager();
+
+    const bg = makeDse('BgSuppressOverlay', {
+        layer: 'background',
+        suppressedLayers: ['overlay', 'floor']
+    });
+    const presenter = makeDse('TrackPresenter', {
+        layer: 'overlay',
+        lifecycle: 'oneshot',
+        duration: 4.0
+    });
+    const floorConflict = makeDse('FloorConflict', {
+        layer: 'floor',
+        suppressedLayers: ['background']
+    });
+
+    setlist.registerDSE(bg);
+    setlist.registerDSE(presenter);
+    setlist.registerDSE(floorConflict);
+
+    bg.state = 'playing';
+    presenter.state = 'playing';
+    stage.activeDSEs.push(bg, presenter);
+
+    setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, true);
+    assert.equal(presenter._markedForRemoval, false, 'Oneshot Presenter darf niemals unterdrückt werden');
+
+    setlist.fillEmptyLayers(stage, { system: 'amiga', isPlaying: true }, 'starting');
+    assert.ok(!stage.activeDSEs.includes(floorConflict), 'Gegenseitig unterdrückender Floor bleibt blockiert');
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SceneDJ } from '../js/visuals/scene-dj.js';
+import { SceneDJ, VisualSnapshotQueue } from '../js/visuals/scene-dj.js';
 import { dseRegistry } from '../js/visuals/dse/registry.js';
 
 function withSeededRandom(seed, fn) {
@@ -39,6 +39,7 @@ function createFakeContext(canvas) {
         },
         fillRect(x, y, w, h) {
             assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h));
+            if (canvas.captureOps) canvas.ops.push({ x, y, w, h, fillStyle: this.fillStyle });
         },
         strokeRect(x, y, w, h) {
             assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h));
@@ -95,6 +96,8 @@ function createFakeCanvas() {
     const canvas = {
         width: 0,
         height: 0,
+        captureOps: false,
+        ops: [],
         getContext() {
             return canvas._ctx;
         }
@@ -327,4 +330,237 @@ test('SceneDJ operates stably without audio/beats and delivers deferred presente
         assert.equal(dj.tension.macroState, 'playing');
         assert.equal(dj.monitor.dynamics.beatCount, 0);
     }));
+});
+
+test('SceneDJ passes direct YM register arrays through metricsWrapper into the rendered microverse', () => {
+    withNodeCanvasDom(() => {
+        const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
+        assert.ok(entry, 'YM microverse must be registered');
+
+        const silentVols = Float32Array.from([0, 0, 0, 0]);
+        const runScenario = regs => {
+            const dj = new SceneDJ({ createCanvas: createFakeCanvas });
+            const ym = new entry.Class();
+            ym.metadata = { ...entry.metadata };
+            dj.registerDSE(ym);
+            dj.forceSystemChange('atari');
+
+            let renderCalls = 0;
+            const originalRender = ym.render;
+            ym.render = function (...args) {
+                renderCalls++;
+                assert.strictEqual(args[6].regs, regs, 'metricsWrapper must preserve register identity');
+                return originalRender.apply(this, args);
+            };
+
+            const hostCanvas = createFakeCanvas();
+            const hostCtx = hostCanvas.getContext('2d');
+            dj.render(hostCtx, 1280, 720, 0.02, silentVols, true, 1, null, regs);
+
+            const cache = dj.stage.frameCaches.get(ym);
+            assert.ok(cache, 'SceneDJ must activate and render the YM microverse');
+            cache.canvas.captureOps = true;
+            cache.canvas.ops.length = 0;
+
+            dj.render(hostCtx, 1280, 720, 0.04, silentVols, true, 1, null, regs);
+            assert.equal(renderCalls, 2);
+            assert.ok(cache.canvas.ops.length > 0, 'YM cache must contain visible drawing operations');
+            return cache.canvas.ops.slice();
+        };
+
+        const withoutRegs = runScenario(null);
+        const directRegs = new Uint8Array(16);
+        directRegs[0] = 180;
+        directRegs[2] = 90;
+        directRegs[4] = 45;
+        directRegs[6] = 5;
+        directRegs[13] = 10;
+        const withDirectRegs = runScenario(directRegs);
+
+        assert.notDeepEqual(
+            withDirectRegs,
+            withoutRegs,
+            'direct Uint8Array registers must affect the real SceneDJ render path'
+        );
+    });
+});
+
+
+test('VisualSnapshotQueue preserves copies and arrival order with bounded overwrite behavior', () => {
+    const queue = new VisualSnapshotQueue(3);
+    const regs = new Uint8Array(33);
+    const volumes = new Float32Array(4);
+    const pushValue = (value, sessionId = 7) => {
+        regs[0] = value;
+        volumes[0] = value / 10;
+        queue.push(regs, volumes, sessionId);
+    };
+
+    pushValue(1);
+    pushValue(2);
+    regs[0] = 99;
+    volumes[0] = 9.9;
+
+    const target = [];
+    const first = queue.drain(target);
+    assert.strictEqual(first, target);
+    assert.deepEqual(first.map(snapshot => snapshot.chipRegs[0]), [1, 2]);
+    assert.deepEqual(first.map(snapshot => snapshot.channelVolumes[0]), [Math.fround(0.1), Math.fround(0.2)]);
+    assert.deepEqual(first.map(snapshot => snapshot.sessionId), [7, 7]);
+    assert.equal(queue.size, 0);
+    assert.equal(queue.dropped, 0);
+
+    pushValue(3);
+    pushValue(4);
+    pushValue(5);
+    pushValue(6);
+    assert.equal(queue.size, 3);
+    assert.equal(queue.dropped, 1);
+    const remaining = queue.drain(target);
+    assert.deepEqual(remaining.map(snapshot => snapshot.chipRegs[0]), [4, 5, 6]);
+    assert.equal(queue.drain(target).length, 0);
+});
+
+test('VisualSnapshotQueue retains future snapshots and skips obsolete sessions without blocking', () => {
+    const queue = new VisualSnapshotQueue(3);
+    const regs = new Uint8Array(33);
+    const volumes = new Float32Array(4);
+    const target = [];
+    const push = (value, audioFrame, sessionId = 1, busRate = 0) => {
+        regs[0] = value;
+        volumes[0] = value / 10;
+        queue.push(regs, volumes, sessionId, audioFrame, busRate);
+    };
+
+    push(1, 100, 1, 8000);
+    push(2, 200);
+    assert.equal(queue.drain(target, 99, 1).length, 0);
+    assert.equal(queue.size, 2);
+    assert.deepEqual(queue.drain(target, 100, 1).map(item => item.chipRegs[0]), [1]);
+    assert.equal(target[0].sidRegisterWriteRate, 8000);
+    assert.equal(queue.size, 1);
+
+    // Der alte, noch zukuenftige Eintrag darf die neue Session nicht aufhalten.
+    push(3, 250, 2, 12000);
+    assert.equal(queue.drain(target, 225, 2).length, 0);
+    assert.equal(queue.size, 1);
+    const current = queue.drain(target, 250, 2);
+    assert.deepEqual(current.map(item => item.chipRegs[0]), [3]);
+    assert.equal(current[0].sidRegisterWriteRate, 12000);
+
+    // Legacy-Nachrichten ohne Sample-Zeitstempel bleiben sofort darstellbar.
+    push(4, null, 2);
+    assert.deepEqual(queue.drain(target, -1000, 2).map(item => item.chipRegs[0]), [4]);
+
+    // Auch eine volle Queue mit ausschliesslich zukuenftigen Daten bleibt begrenzt.
+    push(5, 500, 2);
+    push(6, 600, 2);
+    push(7, 700, 2);
+    push(8, 800, 2);
+    assert.equal(queue.size, 3);
+    assert.equal(queue.dropped, 1);
+    assert.deepEqual(queue.drain(target, 800, 2).map(item => item.chipRegs[0]), [6, 7, 8]);
+});
+
+test('SceneDJ renders intermediate queued beats immediately at every DSE cache rate without retriggering', () => {
+    withNodeCanvasDom(() => {
+        const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
+        assert.ok(entry, 'YM microverse must be registered');
+        const silentVols = new Float32Array(4);
+
+        for (const refreshDivisor of [1, 2, 3, 4]) {
+            const dj = new SceneDJ({ createCanvas: createFakeCanvas, dseRefreshDivisor: refreshDivisor });
+            const ym = new entry.Class();
+            ym.metadata = { ...entry.metadata };
+            dj.registerDSE(ym);
+            dj.forceSystemChange('atari');
+
+            const renderedEvents = [];
+            const originalRender = ym.render;
+            ym.render = function (...args) {
+                const metrics = args[6];
+                renderedEvents.push({
+                    beatStarted: metrics.beatStarted,
+                    beatCount: metrics.beatCount,
+                    channelStarted: metrics.channelBeatStarted[0],
+                    regs: metrics.regs
+                });
+                return originalRender.apply(this, args);
+            };
+
+            const baseRegs = new Uint8Array(33);
+            baseRegs[7] = 0x3F;
+            const triggerRegs = new Uint8Array(baseRegs);
+            triggerRegs[8] = 16;
+            triggerRegs[13] = 10;
+            const latestRegs = new Uint8Array(baseRegs);
+            const hostCtx = createFakeCanvas().getContext('2d');
+            const queue = new VisualSnapshotQueue();
+            const batch = [];
+
+            dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
+            queue.push(triggerRegs, silentVols, 1, 512);
+            queue.push(latestRegs, silentVols, 1, 1024);
+
+            dj.render(
+                hostCtx, 1280, 720, 0.001, silentVols, true, 1, null, latestRegs,
+                queue.drain(batch, 511, 1)
+            );
+            assert.equal(renderedEvents.length, 1, 'future audio must remain on the same DSE tick');
+            assert.equal(dj.monitor.dynamics.beatStarted, false);
+            assert.equal(queue.size, 2);
+
+            dj.render(
+                hostCtx, 1280, 720, 0.002, silentVols, true, 1, null, latestRegs,
+                queue.drain(batch, 1024, 1)
+            );
+
+            assert.equal(renderedEvents.length, 2, 'due audio event must refresh the DSE in the same browser frame');
+            assert.equal(dj.monitor.dynamics.beatStarted, true, 'quiet latest snapshot must not erase the beat');
+            assert.equal(dj.monitor.dynamics.beatCount, 1);
+            assert.equal(dj.monitor.dynamics.channelBeatStarted[0], 1);
+
+            const delivered = renderedEvents[1];
+            assert.equal(delivered.beatStarted, true);
+            assert.equal(delivered.beatCount, 1);
+            assert.equal(delivered.channelStarted, 1);
+            assert.deepEqual(delivered.regs, latestRegs, 'latest register state must remain visible');
+            assert.equal(ym.dacWaveAge, 0, 'the visible effect must start at age zero in its audible browser frame');
+
+            dj.render(hostCtx, 1280, 720, 0.003, silentVols, true, 1, null, latestRegs);
+            assert.equal(renderedEvents.length, 2, 'a quiet frame on the same DSE tick must stay cached');
+            assert.equal(ym.dacWaveAge, 0, 'the cached onset frame must remain unchanged');
+
+            const nextDseTime = 1 / (50 / refreshDivisor) + 0.001;
+            dj.render(hostCtx, 1280, 720, nextDseTime, silentVols, true, 1, null, latestRegs);
+
+            assert.equal(renderedEvents.length, 3, 'the next regular DSE tick must render exactly once');
+            assert.equal(renderedEvents[2].beatStarted, false, 'the onset must not be delivered twice');
+            assert.equal(renderedEvents[2].channelStarted, 0, 'the channel onset must not be delivered twice');
+            assert.ok(ym.dacWaveAge > 0, 'the next DSE tick may age but must not restart the effect');
+        }
+    });
+});
+
+test('SceneDJ ignores queued snapshots from an obsolete playback session', () => {
+    withNodeCanvasDom(() => {
+        const dj = new SceneDJ({ createCanvas: createFakeCanvas });
+        dj.forceSystemChange('atari');
+        const silentVols = new Float32Array(4);
+        const baseRegs = new Uint8Array(33);
+        baseRegs[7] = 0x3F;
+        const triggerRegs = new Uint8Array(baseRegs);
+        triggerRegs[8] = 16;
+        triggerRegs[13] = 10;
+        const hostCtx = createFakeCanvas().getContext('2d');
+
+        dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
+        dj.render(hostCtx, 1280, 720, 0.02, silentVols, true, 2, null, baseRegs, [
+            { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols }
+        ]);
+
+        assert.equal(dj.monitor.info.sessionId, 2);
+        assert.equal(dj.monitor.dynamics.beatStarted, false);
+        assert.equal(dj.monitor.dynamics.beatCount, 0);
+    });
 });

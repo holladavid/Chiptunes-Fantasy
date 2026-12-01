@@ -4,10 +4,12 @@
 // Shared zero-allocation copy-mode visualizer buffer for all ST cores
 // =========================================================
 
+import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+
 export class YMVisualizer {
     constructor(port) {
         this.port = port;
-        this.visualView = new Float32Array(40);
+        this.visualView = new Float32Array(42);
         this.visCounter = 0;
         this.wasAudible = false;
         this.wasPlaying = false;
@@ -36,6 +38,7 @@ export class YMVisualizer {
                 view[37] = 0.0; // Ungenutzt für ST
                 view[38] = noiseOutput > 0 ? 1 : 0;
                 view[39] = Math.round(Math.max(0, Math.min(1, envelopeLevel)) * 255);
+                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + 128);
 
                 this.port.postMessage(view);
             }

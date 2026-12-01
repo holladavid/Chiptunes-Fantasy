@@ -6,6 +6,8 @@
 // 2. 1.0ms Lookahead Brickwall Limiter (-0.35 dBFS Ceiling)
 // =========================================================
 
+import { getMasterLimiterDelaySamples } from '../../audio/playback-timing.js';
+
 function nextPow2(v) {
     let p = 1;
     while (p < v) p <<= 1;
@@ -38,7 +40,7 @@ class MasterDSPProcessor extends AudioWorkletProcessor {
         // =========================================================
         // 2. 1.0ms LOOKAHEAD BRICKWALL LIMITER
         // =========================================================
-        this.lookaheadDelay = Math.max(16, Math.round(0.001 * sampleRate));
+        this.lookaheadDelay = getMasterLimiterDelaySamples(sampleRate);
         this.lookaheadLen = nextPow2(this.lookaheadDelay + 4);
         this.lookaheadMask = this.lookaheadLen - 1;
         this.lookaheadL = new Float32Array(this.lookaheadLen);

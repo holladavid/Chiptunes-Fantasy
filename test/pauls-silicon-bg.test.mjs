@@ -242,3 +242,37 @@ test('Responsive Viewports & Rotation (Portrait -> Landscape -> Portrait, 1:3 & 
 
     assert.ok(dse.dmaTime > 0, 'dmaTime bleibt bei Rotation erhalten');
 });
+
+test('Kurze Beat-Effekte starten bei allen DSE-Raten mit Alter 0 und altern einmal', () => {
+    const rates = [50, 25, 50 / 3, 12.5];
+
+    for (const rate of rates) {
+        const dt = 1 / rate;
+        const dse = new PaulaSiliconBg();
+        const baseMetrics = makeTestMetrics({
+            tensionPct: 0.95,
+            smooth: [0.8, 0.7, 0.6, 0.75]
+        });
+
+        const initial = createStrictFakeCanvas(455, 256);
+        dse.render(initial.ctx, 455, 256, 1.0, 'climax', 1.0, baseMetrics);
+
+        const trigger = createStrictFakeCanvas(455, 256);
+        dse.render(trigger.ctx, 455, 256, 1.0 + dt, 'climax', 1.0 + dt, makeTestMetrics({
+            ...baseMetrics,
+            beatStarted: true,
+            beatCount: 1,
+            beatStrength: 0.9,
+            beatLevel: 3,
+            beatImpulse: [0.9]
+        }));
+
+        assert.equal(dse.zWaveAge, 0, `${rate} Hz muss die Z-Wave mit Alter 0 zeichnen`);
+        assert.equal(dse.syncGlitchAge, 0, `${rate} Hz muss den Sync-Glitch mit Alter 0 zeichnen`);
+
+        const next = createStrictFakeCanvas(455, 256);
+        dse.render(next.ctx, 455, 256, 1.0 + dt * 2, 'climax', 1.0 + dt * 2, baseMetrics);
+        assert.ok(Math.abs(dse.zWaveAge - dt) < 1e-9, `${rate} Hz darf die Z-Wave nur einmal altern`);
+        assert.ok(Math.abs(dse.syncGlitchAge - dt) < 1e-9, `${rate} Hz darf den Sync-Glitch nur einmal altern`);
+    }
+});
