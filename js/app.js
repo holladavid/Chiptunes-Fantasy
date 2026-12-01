@@ -12,6 +12,7 @@ import { chipCheatSheets } from './content/cheatsheets.js';
 import { workletRegistry } from './worklets/registry.js';
 import { initScroller } from './visuals/scroller.js';
 import { initVisuals } from './visuals/visualizer.js';
+import { VisualSnapshotQueue } from './visuals/scene-dj.js';
 import { updateChipHUD, resetHUD } from './ui/hud-debugger.js';
 import {
     initAudioEngine,
@@ -77,6 +78,7 @@ let isEcoMode = false;
 let isUserDragging = false;
 let currentSubsongIndex = 1;
 let channelVolumes = new Float32Array(4);
+const visualSnapshotQueue = new VisualSnapshotQueue();
 let playRequestToken = 0; // Async Race Condition Schutz
 let playbackSessionId = 0; // Unidirectional State Sync für den Scene-DJ
 let loadedAmigaSamples = null;
@@ -554,7 +556,9 @@ function initApp() {
             getAudioContext: getAudioContext,
             getPlaybackSessionId: () => playbackSessionId,
             getCurrentChipRegs: () => currentChipRegs,
-            getSidRegisterWriteRate: () => sidRegisterWriteRate
+            getSidRegisterWriteRate: () => sidRegisterWriteRate,
+            drainVisualSnapshots: target => visualSnapshotQueue.drain(target),
+            clearVisualSnapshots: () => visualSnapshotQueue.clear()
         }, {
             updateTimelineUI: () => updateTimelineUI(),
             updateChipHUD: () => updateChipHUD({
@@ -891,6 +895,10 @@ function handleWorkletMessage(e) {
             currentChipRegs[31] = view[39];
         }
 
+        if (isPlaying) {
+            visualSnapshotQueue.push(currentChipRegs, channelVolumes, playbackSessionId);
+        }
+
         previousFrame = lastKnownFrame;
         lastKnownFrame = frameVal;
 
@@ -946,6 +954,9 @@ function handleWorkletMessage(e) {
         previousFrame = lastKnownFrame;
         lastKnownFrame = e.data.frame || 0;
         currentChipRegs = e.data.regs;
+        if (isPlaying) {
+            visualSnapshotQueue.push(currentChipRegs, channelVolumes, playbackSessionId);
+        }
     }
 
     if (e.data.type === 'DEBUG') {
@@ -1146,6 +1157,7 @@ function resumePlayback() {
 }
 
 function stopPlayback() {
+    visualSnapshotQueue.clear();
     if (!isPlaying) return;
     isPlaying = false;
 

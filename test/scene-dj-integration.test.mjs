@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SceneDJ } from '../js/visuals/scene-dj.js';
+import { SceneDJ, VisualSnapshotQueue } from '../js/visuals/scene-dj.js';
 import { dseRegistry } from '../js/visuals/dse/registry.js';
 
 function withSeededRandom(seed, fn) {
@@ -382,5 +382,123 @@ test('SceneDJ passes direct YM register arrays through metricsWrapper into the r
             withoutRegs,
             'direct Uint8Array registers must affect the real SceneDJ render path'
         );
+    });
+});
+
+
+test('VisualSnapshotQueue preserves copies and arrival order with bounded overwrite behavior', () => {
+    const queue = new VisualSnapshotQueue(3);
+    const regs = new Uint8Array(33);
+    const volumes = new Float32Array(4);
+    const pushValue = (value, sessionId = 7) => {
+        regs[0] = value;
+        volumes[0] = value / 10;
+        queue.push(regs, volumes, sessionId);
+    };
+
+    pushValue(1);
+    pushValue(2);
+    regs[0] = 99;
+    volumes[0] = 9.9;
+
+    const target = [];
+    const first = queue.drain(target);
+    assert.strictEqual(first, target);
+    assert.deepEqual(first.map(snapshot => snapshot.chipRegs[0]), [1, 2]);
+    assert.deepEqual(first.map(snapshot => snapshot.channelVolumes[0]), [Math.fround(0.1), Math.fround(0.2)]);
+    assert.deepEqual(first.map(snapshot => snapshot.sessionId), [7, 7]);
+    assert.equal(queue.size, 0);
+    assert.equal(queue.dropped, 0);
+
+    pushValue(3);
+    pushValue(4);
+    pushValue(5);
+    pushValue(6);
+    assert.equal(queue.size, 3);
+    assert.equal(queue.dropped, 1);
+    const remaining = queue.drain(target);
+    assert.deepEqual(remaining.map(snapshot => snapshot.chipRegs[0]), [4, 5, 6]);
+    assert.equal(queue.drain(target).length, 0);
+});
+
+test('SceneDJ preserves intermediate queued beats at every DSE cache rate', () => {
+    withNodeCanvasDom(() => {
+        const entry = dseRegistry.find(candidate => candidate.Class.name === 'YmSiliconBg');
+        assert.ok(entry, 'YM microverse must be registered');
+        const silentVols = new Float32Array(4);
+
+        for (const refreshDivisor of [1, 2, 3, 4]) {
+            const dj = new SceneDJ({ createCanvas: createFakeCanvas, dseRefreshDivisor: refreshDivisor });
+            const ym = new entry.Class();
+            ym.metadata = { ...entry.metadata };
+            dj.registerDSE(ym);
+            dj.forceSystemChange('atari');
+
+            const renderedEvents = [];
+            const originalRender = ym.render;
+            ym.render = function (...args) {
+                const metrics = args[6];
+                renderedEvents.push({
+                    beatStarted: metrics.beatStarted,
+                    beatCount: metrics.beatCount,
+                    channelStarted: metrics.channelBeatStarted[0],
+                    regs: metrics.regs
+                });
+                return originalRender.apply(this, args);
+            };
+
+            const baseRegs = new Uint8Array(33);
+            baseRegs[7] = 0x3F;
+            const triggerRegs = new Uint8Array(baseRegs);
+            triggerRegs[8] = 16;
+            triggerRegs[13] = 10;
+            const latestRegs = new Uint8Array(baseRegs);
+            const hostCtx = createFakeCanvas().getContext('2d');
+
+            dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
+            dj.render(hostCtx, 1280, 720, 0.001, silentVols, true, 1, null, latestRegs, [
+                { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols },
+                { sessionId: 1, chipRegs: latestRegs, channelVolumes: silentVols }
+            ]);
+
+            assert.equal(renderedEvents.length, 1, 'second browser frame must remain on the same DSE tick');
+            assert.equal(dj.monitor.dynamics.beatStarted, true, 'quiet latest snapshot must not erase the beat');
+            assert.equal(dj.monitor.dynamics.beatCount, 1);
+            assert.equal(dj.monitor.dynamics.channelBeatStarted[0], 1);
+
+            const nextDseTime = 1 / (50 / refreshDivisor) + 0.001;
+            dj.render(hostCtx, 1280, 720, nextDseTime, silentVols, true, 1, null, latestRegs);
+
+            assert.equal(renderedEvents.length, 2, 'next DSE tick must render the latched event');
+            const delivered = renderedEvents[1];
+            assert.equal(delivered.beatStarted, true);
+            assert.equal(delivered.beatCount, 1);
+            assert.equal(delivered.channelStarted, 1);
+            assert.strictEqual(delivered.regs, latestRegs, 'latest register state must remain visible');
+            assert.equal(ym.dacWaveAge, 0, 'latched beat must start its visible effect at age zero');
+        }
+    });
+});
+
+test('SceneDJ ignores queued snapshots from an obsolete playback session', () => {
+    withNodeCanvasDom(() => {
+        const dj = new SceneDJ({ createCanvas: createFakeCanvas });
+        dj.forceSystemChange('atari');
+        const silentVols = new Float32Array(4);
+        const baseRegs = new Uint8Array(33);
+        baseRegs[7] = 0x3F;
+        const triggerRegs = new Uint8Array(baseRegs);
+        triggerRegs[8] = 16;
+        triggerRegs[13] = 10;
+        const hostCtx = createFakeCanvas().getContext('2d');
+
+        dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
+        dj.render(hostCtx, 1280, 720, 0.02, silentVols, true, 2, null, baseRegs, [
+            { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols }
+        ]);
+
+        assert.equal(dj.monitor.info.sessionId, 2);
+        assert.equal(dj.monitor.dynamics.beatStarted, false);
+        assert.equal(dj.monitor.dynamics.beatCount, 0);
     });
 });

@@ -5,6 +5,73 @@ import { SetlistManager } from './dj/setlist-manager.js';
 import { StageManager } from './dj/stage-manager.js';
 import { SYSTEM_RESOLUTIONS } from './utils/hardware-constraints.js';
 
+const VISUAL_SNAPSHOT_REGISTERS = 33;
+const VISUAL_SNAPSHOT_CHANNELS = 4;
+
+// Begrenzte, vorallokierte Audio-Snapshot-Warteschlange. drain() wird synchron
+// im selben Browserframe konsumiert; erst danach duerfen die Eintraege erneut
+// beschrieben werden.
+export class VisualSnapshotQueue {
+    constructor(capacity = 32) {
+        if (!Number.isInteger(capacity) || capacity < 1) {
+            throw new RangeError('capacity must be a positive integer');
+        }
+        this.capacity = capacity;
+        this.items = Array.from({ length: capacity }, () => ({
+            sessionId: 0,
+            hasRegs: false,
+            chipRegs: new Uint8Array(VISUAL_SNAPSHOT_REGISTERS),
+            channelVolumes: new Float32Array(VISUAL_SNAPSHOT_CHANNELS)
+        }));
+        this.head = 0;
+        this.size = 0;
+        this.dropped = 0;
+    }
+
+    push(chipRegs, channelVolumes, sessionId = 0) {
+        let index;
+        if (this.size < this.capacity) {
+            index = (this.head + this.size) % this.capacity;
+            this.size++;
+        } else {
+            index = this.head;
+            this.head = (this.head + 1) % this.capacity;
+            this.dropped++;
+        }
+
+        const item = this.items[index];
+        item.sessionId = sessionId;
+        item.hasRegs = Boolean(chipRegs);
+        if (chipRegs) {
+            for (let i = 0; i < VISUAL_SNAPSHOT_REGISTERS; i++) {
+                item.chipRegs[i] = chipRegs[i] || 0;
+            }
+        } else {
+            item.chipRegs.fill(0);
+        }
+        for (let channel = 0; channel < VISUAL_SNAPSHOT_CHANNELS; channel++) {
+            const value = channelVolumes ? channelVolumes[channel] : 0;
+            item.channelVolumes[channel] = Number.isFinite(value) ? value : 0;
+        }
+    }
+
+    drain(target) {
+        if (!Array.isArray(target)) throw new TypeError('target must be an array');
+        target.length = 0;
+        for (let i = 0; i < this.size; i++) {
+            target.push(this.items[(this.head + i) % this.capacity]);
+        }
+        this.head = 0;
+        this.size = 0;
+        return target;
+    }
+
+    clear() {
+        this.head = 0;
+        this.size = 0;
+    }
+}
+
 export class SceneDJ {
     constructor(options = {}) {
         const createCanvas = typeof options.createCanvas === 'function'
@@ -17,6 +84,13 @@ export class SceneDJ {
         this.stage = new StageManager({ createCanvas });
         this.lastTime = null;
         this.pendingPresenterMetadata = null;
+
+        // Aggregation mehrerer Audio-Snapshots innerhalb eines Browserframes.
+        this.batchChannelEnvelope = new Float32Array(4);
+        this.batchChannelImpulse = new Float32Array(4);
+        this.batchChannelStrength = new Float32Array(4);
+        this.batchChannelLevel = new Uint8Array(4);
+        this.batchChannelStarted = new Uint8Array(4);
 
         this.metricsWrapper = {
             tensionPct: 0.0,
@@ -87,7 +161,7 @@ export class SceneDJ {
         }
     }
 
-    render(ctx, width, height, t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs) {
+    render(ctx, width, height, t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs, visualSnapshots = null) {
         // --- SCHUTZSCHALTUNG 1: Abfangen von 0px, NaN oder Infinity Viewports & Zeit ---
         if (width <= 0 || height <= 0 || !Number.isFinite(width / height) || !Number.isFinite(t)) return;
 
@@ -108,11 +182,95 @@ export class SceneDJ {
 
         this.monitor.info.isPlaying = isPlaying;
 
-        // 1. Audio-Analyse inklusive echter Soundchip-Register
-        this.monitor.update(channelVolumes, dt, chipRegs);
+        // 1. Audio-Analyse inklusive echter Soundchip-Register. Alle seit dem
+        // letzten Browserframe eingegangenen Snapshots werden in Reihenfolge
+        // ausgewertet; kurze Ereignisse werden anschliessend zusammengefasst.
+        let didWakeUp = false;
+        let latestChannelVolumes = channelVolumes;
+        let latestChipRegs = chipRegs;
+        let snapshotCount = 0;
 
-        // 2. Makro-Zustand berechnen
-        let didWakeUp = this.tension.update(this.monitor.dynamics, this.monitor.info, this.stage, dt, chipRegs);
+        if (visualSnapshots && visualSnapshots.length > 0) {
+            for (let i = 0; i < visualSnapshots.length; i++) {
+                const snapshot = visualSnapshots[i];
+                if (snapshot && (snapshot.sessionId === undefined || snapshot.sessionId === sessionId)) {
+                    snapshotCount++;
+                }
+            }
+        }
+
+        if (snapshotCount > 0) {
+            const snapshotDt = dt / snapshotCount;
+            let batchBeatStarted = false;
+            let batchBeatEnvelope = 0.0;
+            let batchBeatImpulse = 0.0;
+            let batchPulse = 0.0;
+            let batchBeatStrength = 0.0;
+            let batchBeatLevel = 0;
+            this.batchChannelEnvelope.fill(0);
+            this.batchChannelImpulse.fill(0);
+            this.batchChannelStrength.fill(0);
+            this.batchChannelLevel.fill(0);
+            this.batchChannelStarted.fill(0);
+
+            for (let i = 0; i < visualSnapshots.length; i++) {
+                const snapshot = visualSnapshots[i];
+                if (!snapshot || (snapshot.sessionId !== undefined && snapshot.sessionId !== sessionId)) continue;
+
+                latestChannelVolumes = snapshot.channelVolumes || null;
+                latestChipRegs = snapshot.hasRegs === false
+                    ? null
+                    : (snapshot.chipRegs || snapshot.regs || null);
+                this.monitor.update(latestChannelVolumes, snapshotDt, latestChipRegs);
+                const dynamics = this.monitor.dynamics;
+
+                batchBeatStarted = batchBeatStarted || dynamics.beatStarted;
+                batchBeatEnvelope = Math.max(batchBeatEnvelope, dynamics.beatEnvelope[0]);
+                batchBeatImpulse = Math.max(batchBeatImpulse, dynamics.beatImpulse[0]);
+                batchPulse = Math.max(batchPulse, dynamics.transientPulse[0]);
+                batchBeatStrength = Math.max(batchBeatStrength, dynamics.beatStrength);
+                batchBeatLevel = Math.max(batchBeatLevel, dynamics.beatLevel);
+                for (let channel = 0; channel < 4; channel++) {
+                    this.batchChannelStarted[channel] |= dynamics.channelBeatStarted[channel];
+                    this.batchChannelEnvelope[channel] = Math.max(
+                        this.batchChannelEnvelope[channel], dynamics.channelBeatEnvelope[channel]
+                    );
+                    this.batchChannelImpulse[channel] = Math.max(
+                        this.batchChannelImpulse[channel], dynamics.channelBeatImpulse[channel]
+                    );
+                    this.batchChannelStrength[channel] = Math.max(
+                        this.batchChannelStrength[channel], dynamics.channelBeatStrength[channel]
+                    );
+                    this.batchChannelLevel[channel] = Math.max(
+                        this.batchChannelLevel[channel], dynamics.channelBeatLevel[channel]
+                    );
+                }
+
+                didWakeUp = this.tension.update(
+                    dynamics, this.monitor.info, this.stage, snapshotDt, latestChipRegs
+                ) || didWakeUp;
+            }
+
+            const dynamics = this.monitor.dynamics;
+            dynamics.beatStarted = batchBeatStarted;
+            dynamics.beatEnvelope[0] = batchBeatEnvelope;
+            dynamics.beatImpulse[0] = batchBeatImpulse;
+            dynamics.transientPulse[0] = batchPulse;
+            dynamics.beatStrength = batchBeatStrength;
+            dynamics.beatLevel = batchBeatLevel;
+            for (let channel = 0; channel < 4; channel++) {
+                dynamics.channelBeatStarted[channel] = this.batchChannelStarted[channel];
+                dynamics.channelBeatEnvelope[channel] = this.batchChannelEnvelope[channel];
+                dynamics.channelBeatImpulse[channel] = this.batchChannelImpulse[channel];
+                dynamics.channelBeatStrength[channel] = this.batchChannelStrength[channel];
+                dynamics.channelBeatLevel[channel] = this.batchChannelLevel[channel];
+            }
+        } else {
+            this.monitor.update(channelVolumes, dt, chipRegs);
+            didWakeUp = this.tension.update(this.monitor.dynamics, this.monitor.info, this.stage, dt, chipRegs);
+        }
+
+        // 2. Makro-Zustand wurde oben fuer jeden Snapshot fortgeschrieben.
 
         // 3. Setlist / Presenter / Swaps auf musikalischen Ereignissen buendeln
         if (isPlaying) {
@@ -145,7 +303,7 @@ export class SceneDJ {
         this.metricsWrapper.isClimaxLocked = this.tension.isClimaxLocked;
         this.metricsWrapper.climaxTimer = this.tension.climaxTimer;
         this.metricsWrapper.climaxHoldTime = this.tension.currentClimaxHoldTime;
-        this.metricsWrapper.regs = chipRegs;
+        this.metricsWrapper.regs = latestChipRegs;
 
         // =========================================================
         // HARDWARE RESOLUTION CONSTRAINTS (RETRO BLITTER)

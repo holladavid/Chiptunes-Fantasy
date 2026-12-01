@@ -203,9 +203,11 @@ export function initVisuals(stateGetters, callbacks) {
     const startTime = performance.now();
     let hudCounter = 0;
     let lastDrawTime = performance.now();
+    const visualSnapshotBatch = [];
 
     function draw() {
         if (stateGetters.getEcoMode()) {
+            stateGetters.clearVisualSnapshots?.();
             callbacks.updateTimelineUI();
             requestAnimationFrame(draw);
             return;
@@ -216,6 +218,7 @@ export function initVisuals(stateGetters, callbacks) {
         // A hidden or not-yet-laid-out canvas has no drawable surface. Skip the
         // complete frame before any offscreen canvas can reach drawImage at 0px.
         if (canvas.width === 0 || canvas.height === 0) {
+            stateGetters.clearVisualSnapshots?.();
             requestAnimationFrame(draw);
             return;
         }
@@ -275,10 +278,18 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         // 4. CANVAS RENDER ROUTING
         // =========================================================
+        if (!isPlaying) stateGetters.clearVisualSnapshots?.();
+
         if (showGimmick) {
-            // FIX: chipRegs als 9. Argument an den SceneDJ übergeben!
-            dss.render(ctx, canvas.width, canvas.height, t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs);
+            const visualSnapshots = stateGetters.drainVisualSnapshots
+                ? stateGetters.drainVisualSnapshots(visualSnapshotBatch)
+                : null;
+            dss.render(
+                ctx, canvas.width, canvas.height, t, channelVolumes, isPlaying,
+                sessionId, trackMetadata, chipRegs, visualSnapshots
+            );
         } else {
+            stateGetters.clearVisualSnapshots?.();
             osc.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt);
             fft.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt, currentSystem);
         }
