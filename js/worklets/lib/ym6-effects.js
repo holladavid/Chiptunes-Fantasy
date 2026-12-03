@@ -81,6 +81,7 @@ export class YM6Effects {
         this.clock = clock;
         this.slots = [createSlot(), createSlot()];
         this.voiceLevels = new Int8Array(3);
+        this.voiceForceGate = new Uint8Array(3);
         this.digidrumStartMask = 0;
         this.reset();
     }
@@ -104,9 +105,9 @@ export class YM6Effects {
         this.voiceLevels[0] = -1;
         this.voiceLevels[1] = -1;
         this.voiceLevels[2] = -1;
+        this.voiceForceGate.fill(0);
         this.digidrumStartMask = 0;
     }
-
     applyFrame(frame, digidrums, format = 'YM6!') {
         this.digidrumStartMask = 0;
         const decode = format === 'YM5!' ? decodeYM5Effect : decodeYM6Effect;
@@ -152,6 +153,7 @@ export class YM6Effects {
         this.voiceLevels[0] = -1;
         this.voiceLevels[1] = -1;
         this.voiceLevels[2] = -1;
+        this.voiceForceGate.fill(0);
         for (let i = 0; i < 2; i++) {
             const slot = this.slots[i];
             if (!slot.active) continue;
@@ -188,7 +190,10 @@ export class YM6Effects {
 
             if (slot.type !== YM6_EFFECT.SYNC_BUZZER) {
                 const voice = slot.voice - 1;
-                if (voice >= 0) this.voiceLevels[voice] = slot.level;
+                if (voice >= 0) {
+                    this.voiceLevels[voice] = slot.level;
+                    this.voiceForceGate[voice] = slot.type === YM6_EFFECT.DIGIDRUM ? 1 : 0;
+                }
             }
             slot.timerPhase += MFP_CLOCK;
         }

@@ -200,7 +200,7 @@ test('R13 immediately selects the first level and preserves a full first step', 
         const first = rising ? 0 : 31;
         assert.equal(ym.envPos, 0, `shape ${shape}: initial position`);
         assert.equal(ym.envVol5Bit, first, `shape ${shape}: initial level`);
-        assert.equal(ym.envDiv, 8, `shape ${shape}: initial divider`);
+        assert.equal(ym.envDiv, 0, `shape ${shape}: initial divider`);
 
         for (let cycle = 0; cycle < 7; cycle++) {
             ym.clockCycle();
@@ -230,7 +230,7 @@ test('fixed volume zero is silent and nonzero fixed levels reach the DAC', () =>
     assert.equal(ym.volC, 0);
 });
 
-test('three voices sum linearly and preserve the previous full-scale output level', () => {
+test('three voices mix nonlinearly on the ST node and preserve the full-scale output level', () => {
     const ym = new YM2149Core();
     ym.writeRegister(7, 0x3F);
     ym.writeRegister(8, 15);
@@ -239,9 +239,13 @@ test('three voices sum linearly and preserve the previous full-scale output leve
     const twoVoices = ym.clockCycle();
     ym.writeRegister(10, 15);
     const threeVoices = ym.clockCycle();
-    assert.ok(Math.abs(twoVoices - 2 * oneVoice) < 1e-12);
-    assert.ok(Math.abs(threeVoices - 3 * oneVoice) < 1e-12);
-    assert.ok(Math.abs(threeVoices - (3 / (1 + 0.22 * 3)) * 0.42) < 1e-12);
+    const fullScale = (3 / (1 + 0.22 * 3)) * 0.42;
+    assert.ok(oneVoice > 0 && twoVoices > oneVoice && threeVoices > twoVoices);
+    assert.ok(twoVoices < 2 * oneVoice);
+    assert.ok(threeVoices < 3 * oneVoice);
+    assert.ok(Math.abs(oneVoice - (5 / 9) * fullScale) < 1e-6);
+    assert.ok(Math.abs(twoVoices - (5 / 6) * fullScale) < 1e-6);
+    assert.ok(Math.abs(threeVoices - fullScale) < 1e-6);
 });
 
 test('reset restores every digital core state and subsequent clock sequence', () => {

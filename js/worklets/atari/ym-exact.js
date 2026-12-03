@@ -5,7 +5,7 @@
 // 64-step envelope state machine, format-correct YM5/YM6 effects and YMT sampling.
 // =========================================================
 
-import { AtariAnalogFilter } from '../lib/dsp-utils.js';
+import { AtariAnalogFilter, StfOutputRC } from '../lib/dsp-utils.js';
 import { YM2149Core } from '../lib/ym2149-core.js';
 import { YM6Effects } from '../lib/ym6-effects.js';
 import { TwoStagePolyphaseResampler } from '../lib/polyphase-resampler.js';
@@ -35,6 +35,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
         this.volA = 0.0; this.volB = 0.0; this.volC = 0.0;
         this.visualizer = new YMVisualizer(this.port);
 
+        this.stfRc = new StfOutputRC(this.clock);
         this.resampler = new TwoStagePolyphaseResampler(this.clock, sampleRate, {
             attenuation: 96,
             passbandHz: 20000,
@@ -61,6 +62,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     : 0;
                 this.sampleCounter = 0;
                 this.effects.reset();
+                this.stfRc.reset();
                 this.resampler.reset();
                 this.isPlaying = trackLen > 0 && (!this.isTracker || !!this.trackerPlayer);
 
@@ -80,6 +82,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     this.currentFrame = ((target % len) + len) % len;
                     this.sampleCounter = 0;
                     this.effects.reset();
+                    this.stfRc.reset();
                     this.resampler.reset();
                     if (this.trackerPlayer) this.trackerPlayer.reset();
                 }
@@ -115,6 +118,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                         this.trackerPlayer.applyFrame(frame);
                     } else if (frame) {
                         for (let r = 0; r < 16; r++) {
+                            if (r === 13 && frame[13] === 0xFF) continue;
                             this.core.writeRegister(r, frame[r]);
                         }
 
@@ -140,11 +144,11 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     const cyclesToRun = this.resampler.beginSample();
                     for (let c = 0; c < cyclesToRun; c++) {
                         const effectLevels = this.effects.clockCycle(this.core);
-                        const mixedSample = this.core.clockCycle(-1, 0, effectLevels);
+                        const mixedSample = this.core.clockCycle(-1, 0, effectLevels, this.effects.voiceForceGate);
                         this.volA = this.core.volA;
                         this.volB = this.core.volB;
                         this.volC = this.core.volC;
-                        this.resampler.write(mixedSample);
+                        this.resampler.write(this.stfRc.process(mixedSample));
                     }
                     decimationSum = this.resampler.process();
                 }

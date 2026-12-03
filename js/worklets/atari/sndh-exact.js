@@ -83,6 +83,8 @@ class SndhExactProcessor extends AudioWorkletProcessor {
                         this.reportError(error);
                         sample = 0;
                     }
+                } else {
+                    sample = this.renderer.renderIdleSample();
                 }
                 sample *= this.fadeVol;
             }

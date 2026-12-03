@@ -42,6 +42,8 @@ export class M68000 {
         this.stopped = false;
         this.usp = 0;
         this.vhpos = 0;
+        this.eaCycles = 0;
+        this.lastCycles = 4;
         this.watchAddr = -1;                        // optionaler Schreib-Watch: onWatch(size, value) bei Schreibzugriff auf diese Adresse
         this.onWatch = null;
     }
@@ -78,7 +80,17 @@ export class M68000 {
     get ccr() { return (this.x << 4) | (this.n << 3) | (this.z << 2) | (this.v << 1) | this.c; }
     set ccr(v) { this.x = (v >> 4) & 1; this.n = (v >> 3) & 1; this.z = (v >> 2) & 1; this.v = (v >> 1) & 1; this.c = v & 1; }
     get sr() { return this.sr_sys | this.ccr; }
-    set sr(v) { this.sr_sys = v & 0xFF00; this.ccr = v & 0xFF; }
+    set sr(v) {
+        const wasSup = (this.sr_sys & 0x2000) !== 0;
+        const nextSup = (v & 0x2000) !== 0;
+        if (wasSup !== nextSup) {
+            const currentSp = this.a[7];
+            this.a[7] = this.usp;
+            this.usp = currentSp;
+        }
+        this.sr_sys = v & 0xFF00;
+        this.ccr = v & 0xFF;
+    }
 
     cond(cc) {
         switch (cc) {
@@ -134,15 +146,21 @@ export class M68000 {
         }
         if (vector < 0) vector = 24 + level;             // 68000-Autovektor
         this.enterException(vector, level);
+        this.lastCycles = 44;
     }
 
     enterException(vector, interruptLevel = 0) {
         if (!Number.isInteger(vector) || vector < 0 || vector > 255) throw new RangeError('ungültiger 68000-Exceptionvektor');
         const oldSr = this.sr;
-        this.push(2, this.pc);                            // 68000: PC zuerst, dann SR; RTE liest umgekehrt
-        this.push(1, oldSr);
+        if (!(this.sr_sys & 0x2000)) {
+            const userSp = this.a[7];
+            this.a[7] = this.usp;
+            this.usp = userSp;
+        }
         this.sr_sys = (this.sr_sys | 0x2000) & 0x7FFF;   // Supervisor, Trace aus
         if (interruptLevel > 0) this.sr_sys = (this.sr_sys & ~0x0700) | (interruptLevel << 8);
+        this.push(2, this.pc);                            // 68000: PC zuerst, dann SR; RTE liest umgekehrt
+        this.push(1, oldSr);
         this.pc = this.read(vector * 4, 2) & 0xFFFFFF;
         this.stopped = false;
     }
@@ -156,28 +174,52 @@ export class M68000 {
         switch (mode) {
             case 0: this.eaReg = reg; return;
             case 1: this.eaReg = reg; this.eaIsAn = true; return;
-            case 2: this.eaAddr = this.a[reg] >>> 0; return;
+            case 2: this.eaAddr = this.a[reg] >>> 0; this.eaCycles += size === 2 ? 8 : 4; return;
             case 3: {
                 this.eaAddr = this.a[reg] >>> 0;
                 this.a[reg] += (reg === 7 && size === 0) ? 2 : (1 << size);
+                this.eaCycles += size === 2 ? 8 : 4;
                 return;
             }
             case 4: {
                 this.a[reg] -= (reg === 7 && size === 0) ? 2 : (1 << size);
-                this.eaAddr = this.a[reg] >>> 0; return;
+                this.eaAddr = this.a[reg] >>> 0;
+                this.eaCycles += size === 2 ? 10 : 6;
+                return;
             }
-            case 5: { const d = (this.fetchW() << 16) >> 16; this.eaAddr = (this.a[reg] + d) >>> 0; return; }
-            case 6: { this.eaAddr = this.indexed(this.a[reg]); return; }
+            case 5: {
+                const d = (this.fetchW() << 16) >> 16;
+                this.eaAddr = (this.a[reg] + d) >>> 0;
+                this.eaCycles += size === 2 ? 12 : 8;
+                return;
+            }
+            case 6: {
+                this.eaAddr = this.indexed(this.a[reg]);
+                this.eaCycles += size === 2 ? 14 : 10;
+                return;
+            }
             default:
                 switch (reg) {
-                    case 0: this.eaAddr = ((this.fetchW() << 16) >> 16) >>> 0; return;
-                    case 1: this.eaAddr = this.fetchL(); return;
-                    case 2: { const base = this.pc; const d = (this.fetchW() << 16) >> 16; this.eaAddr = (base + d) >>> 0; return; }
-                    case 3: { const base = this.pc; this.eaAddr = this.indexed(base); return; }
+                    case 0: this.eaAddr = ((this.fetchW() << 16) >> 16) >>> 0; this.eaCycles += size === 2 ? 12 : 8; return;
+                    case 1: this.eaAddr = this.fetchL(); this.eaCycles += size === 2 ? 16 : 12; return;
+                    case 2: {
+                        const base = this.pc; const d = (this.fetchW() << 16) >> 16;
+                        this.eaAddr = (base + d) >>> 0;
+                        this.eaCycles += size === 2 ? 12 : 8;
+                        return;
+                    }
+                    case 3: {
+                        const base = this.pc;
+                        this.eaAddr = this.indexed(base);
+                        this.eaCycles += size === 2 ? 14 : 10;
+                        return;
+                    }
                     case 4: {                                                      // #imm: Wert wird direkt gelesen
                         if (size === 2) this.eaAddr = this.pc, this.pc += 4;
                         else this.eaAddr = this.pc + (size === 0 ? 1 : 0), this.pc += 2;
-                        this.eaReg = -2; return;
+                        this.eaReg = -2;
+                        this.eaCycles += size === 2 ? 8 : 4;
+                        return;
                     }
                 }
                 throw new Error('ungültiger EA-Modus ' + mode + '/' + reg + ' @' + this.pc.toString(16));
@@ -288,7 +330,12 @@ export class M68000 {
             this.serviceInterrupt();
             return;                                      // Handler beginnt im nächsten Schritt
         }
-        if (this.stopped) return;
+        if (this.stopped) {
+            this.lastCycles = 4;
+            return;
+        }
+        this.eaCycles = 0;
+        this.lastCycles = 4;
         const startPc = this.pc;
         const op = this.fetchW();
         this.instructions++;
@@ -302,7 +349,7 @@ export class M68000 {
             case 0x4: return this.group4(op);
             case 0x5: return this.group5(op);
             case 0x6: return this.branch(op);
-            case 0x7: { const v = (op << 24) >> 24; this.d[(op >> 9) & 7] = v; this.setNZ(v >>> 0, 2); this.v = 0; this.c = 0; return; }
+            case 0x7: { const v = (op << 24) >> 24; this.d[(op >> 9) & 7] = v; this.setNZ(v >>> 0, 2); this.v = 0; this.c = 0; this.lastCycles = 4; return; }
             case 0x8: return this.groupOr(op);
             case 0x9: return this.groupSub(op);
             case 0xB: return this.groupCmpEor(op);
@@ -320,6 +367,7 @@ export class M68000 {
         const displacement = (this.fetchW() << 16) >> 16;
         const address = (this.a[addressReg] + displacement) & 0xFFFFFF;
         const count = op & 0x40 ? 4 : 2;
+        this.lastCycles = count === 4 ? 24 : 16;
         if (!(op & 0x80)) {
             let value = 0;
             for (let index = 0; index < count; index++) value = ((value << 8) | this.read(address + index * 2, 0)) >>> 0;
@@ -342,10 +390,15 @@ export class M68000 {
         this.ea((op >> 3) & 7, op & 7, size);
         const src = this.readEA(size);
         const dmode = (op >> 6) & 7, dreg = (op >> 9) & 7;
-        if (dmode === 1) { this.a[dreg] = size === 1 ? (src << 16) >> 16 : src | 0; return; }          // MOVEA
+        if (dmode === 1) {
+            this.a[dreg] = size === 1 ? (src << 16) >> 16 : src | 0;
+            this.lastCycles = 4 + this.eaCycles;
+            return;                                             // MOVEA
+        }
         this.ea(dmode, dreg, size);
         this.writeEA(size, src);
         this.setNZ(src, size); this.v = 0; this.c = 0;
+        this.lastCycles = 4 + this.eaCycles;
     }
 
     // ---- Gruppe 0: Immediate, Bit-Operationen
@@ -358,6 +411,7 @@ export class M68000 {
         const sel = (op >> 9) & 7, size = (op >> 6) & 3;
         if (sel === 4) {                                         // statische Bit-Ops: #bit
             const bit = this.fetchW() & 0xFF;
+            this.eaCycles += 4;
             return this.bitOp(op, bit, size);
         }
         if (size === 3) this.unimpl(op);
@@ -372,6 +426,7 @@ export class M68000 {
                 const cur = this.sr;
                 this.sr = sel === 0 ? (cur | imm) : sel === 1 ? (cur & imm) : (cur ^ imm);
             }
+            this.lastCycles = 20;
             return;
         }
         let imm;
@@ -387,6 +442,10 @@ export class M68000 {
             case 6: this.sub(imm, dst, size, false, false); break;                                  // CMPI
             default: this.unimpl(op);
         }
+        const immCycles = size === 2 ? 8 : 4;
+        const regLong = mode <= 1 && size === 2 ? 4 : 0;
+        const memWrite = mode > 1 && sel !== 6 ? (size === 2 ? 8 : 4) : 0;
+        this.lastCycles = 4 + immCycles + this.eaCycles + regLong + memWrite;
     }
 
     bitOp(op, bitNum, _size) {
@@ -397,15 +456,20 @@ export class M68000 {
             if (kind === 1) this.d[reg] ^= (1 << bit);
             else if (kind === 2) this.d[reg] &= ~(1 << bit);
             else if (kind === 3) this.d[reg] |= (1 << bit);
+            this.lastCycles = 6 + this.eaCycles;
             return;
         }
         this.ea(mode, reg, 0);
         const val = this.readEA(0), bit = bitNum & 7, old = (val >> bit) & 1;
         this.z = old ? 0 : 1;
-        if (kind === 0) return;
+        if (kind === 0) {
+            this.lastCycles = 4 + this.eaCycles;
+            return;
+        }
         let nv = val;
         if (kind === 1) nv = val ^ (1 << bit); else if (kind === 2) nv = val & ~(1 << bit); else nv = val | (1 << bit);
         this.writeEA(0, nv & 0xFF);
+        this.lastCycles = 8 + this.eaCycles;
     }
 
     // ---- Gruppe 4
@@ -413,12 +477,15 @@ export class M68000 {
         const mode = (op >> 3) & 7, reg = op & 7;
         if ((op & 0x01C0) === 0x01C0) {                          // LEA
             this.ea(mode, reg, 2);
-            this.a[(op >> 9) & 7] = this.eaAddr | 0; return;
+            this.a[(op >> 9) & 7] = this.eaAddr | 0;
+            this.lastCycles = Math.max(4, this.eaCycles - 4);
+            return;
         }
         if ((op & 0x01C0) === 0x0180) {                          // CHK (Wort)
             this.ea(mode, reg, 1);
             const bound = (this.readEA(1) << 16) >> 16, dn = (this.d[(op >> 9) & 7] << 16) >> 16;
             if (dn < 0 || dn > bound) this.unimpl(op);
+            this.lastCycles = 10 + this.eaCycles;
             return;
         }
         const hi = (op >> 8) & 0xF, size = (op >> 6) & 3;
@@ -430,35 +497,54 @@ export class M68000 {
                     else if (hi === 0x4) this.ccr = this.readEA(1) & 0xFF;             // MOVE to CCR
                     else if (hi === 0x6) this.sr = this.readEA(1);                     // MOVE to SR
                     else this.unimpl(op);
+                    this.lastCycles = (hi === 0x0 ? 6 : 12) + this.eaCycles;
                     return;
                 }
                 this.ea(mode, reg, size);
-                if (hi === 0x2) { this.writeEA(size, 0); this.n = 0; this.z = 1; this.v = 0; this.c = 0; return; }   // CLR
+                if (hi === 0x2) {
+                    this.writeEA(size, 0); this.n = 0; this.z = 1; this.v = 0; this.c = 0;
+                    this.lastCycles = (mode === 0 ? (size === 2 ? 6 : 4) : (size === 2 ? 12 : 8)) + this.eaCycles;
+                    return;                                                             // CLR
+                }
                 const v = this.readEA(size);
-                if (hi === 0x4) { this.writeEA(size, this.sub(v, 0, size)); return; }                                  // NEG
-                if (hi === 0x6) { this.writeEA(size, this.logic((~v) >>> 0, size)); return; }                         // NOT
-                this.writeEA(size, this.sub(v, 0, size, true));                                                        // NEGX
+                if (hi === 0x4) this.writeEA(size, this.sub(v, 0, size));               // NEG
+                else if (hi === 0x6) this.writeEA(size, this.logic((~v) >>> 0, size));  // NOT
+                else this.writeEA(size, this.sub(v, 0, size, true));                    // NEGX
+                this.lastCycles = (mode === 0 ? (size === 2 ? 6 : 4) : (size === 2 ? 12 : 8)) + this.eaCycles;
                 return;
             }
             case 0x8: {                                           // NBCD, SWAP, PEA, EXT, MOVEM reg->mem
                 if (size === 0) this.unimpl(op);
                 if (size === 1) {
-                    if (mode === 0) { const v = this.d[reg]; const r = ((v << 16) | (v >>> 16)) | 0; this.d[reg] = r; this.setNZ(r >>> 0, 2); this.v = 0; this.c = 0; return; }   // SWAP
-                    this.ea(mode, reg, 2); this.push(2, this.eaAddr); return;                                                                                              // PEA
+                    if (mode === 0) {
+                        const v = this.d[reg]; const r = ((v << 16) | (v >>> 16)) | 0;
+                        this.d[reg] = r; this.setNZ(r >>> 0, 2); this.v = 0; this.c = 0;
+                        this.lastCycles = 4;
+                        return;                                                         // SWAP
+                    }
+                    this.ea(mode, reg, 2); this.push(2, this.eaAddr);
+                    this.lastCycles = 4 + this.eaCycles;
+                    return;                                                             // PEA
                 }
                 if (mode === 0) {                                  // EXT: opmode 010 = EXT.W (Byte->Wort), 011 = EXT.L (Wort->Lang)
                     if (size === 2) { const r = (this.d[reg] << 24) >> 24; this.d[reg] = (this.d[reg] & 0xFFFF0000) | (r & 0xFFFF); this.setNZ(r & 0xFFFF, 1); }
                     else { const r = (this.d[reg] << 16) >> 16; this.d[reg] = r; this.setNZ(r >>> 0, 2); }
-                    this.v = 0; this.c = 0; return;
+                    this.v = 0; this.c = 0;
+                    this.lastCycles = 4;
+                    return;
                 }
                 return this.movem(op, true);
             }
             case 0xA: {                                           // TST / TAS
                 if (size === 3) {
                     this.ea(mode, reg, 0); const v = this.readEA(0);
-                    this.setNZ(v, 0); this.v = 0; this.c = 0; this.writeEA(0, v | 0x80); return;
+                    this.setNZ(v, 0); this.v = 0; this.c = 0; this.writeEA(0, v | 0x80);
+                    this.lastCycles = (mode === 0 ? 4 : 10) + this.eaCycles;
+                    return;
                 }
-                this.ea(mode, reg, size); const v = this.readEA(size); this.setNZ(v, size); this.v = 0; this.c = 0; return;
+                this.ea(mode, reg, size); const v = this.readEA(size); this.setNZ(v, size); this.v = 0; this.c = 0;
+                this.lastCycles = 4 + this.eaCycles;
+                return;
             }
             case 0xC: if (size >= 2) return this.movem(op, false); this.unimpl(op); return;
             case 0xE: return this.group4E(op);
@@ -471,6 +557,9 @@ export class M68000 {
         const mask = this.fetchW();
         const mode = (op >> 3) & 7, reg = op & 7;
         const w = 1 << size;
+        let regCount = 0;
+        for (let m = mask; m !== 0; m &= m - 1) regCount++;
+        const regCycles = regCount * (size === 2 ? 8 : 4);
         if (toMem) {
             if (mode === 4) {                                      // -(An): Maske umgekehrt, A7..D0
                 let addr = this.a[reg];
@@ -481,10 +570,13 @@ export class M68000 {
                         addr -= w; this.write(addr, size, val);
                     }
                 }
-                this.a[reg] = addr; return;
+                this.a[reg] = addr;
+                this.lastCycles = 8 + regCycles;
+                return;
             }
             this.ea(mode, reg, size); let addr = this.eaAddr;
             for (let i = 0; i < 16; i++) if (mask & (1 << i)) { const val = i < 8 ? this.d[i] : this.a[i - 8]; this.write(addr, size, val); addr += w; }
+            this.lastCycles = 4 + this.eaCycles + regCycles;
             return;
         }
         let addr;
@@ -496,36 +588,53 @@ export class M68000 {
                 addr += w;
             }
         }
-        if (mode === 3) this.a[reg] = addr;
+        if (mode === 3 && !(mask & (1 << (8 + reg)))) this.a[reg] = addr;
+        this.lastCycles = (mode === 3 ? 12 : 8 + this.eaCycles) + regCycles;
     }
 
     group4E(op) {
         if ((op & 0xFFF0) === 0x4E40) {                             // TRAP #n
             const trapNumber = op & 15;
+            this.lastCycles = 34;
             if (this.onTrap && this.onTrap(trapNumber) === true) return;
             this.enterException(32 + trapNumber); return;
         }
         if ((op & 0xFFF0) === 0x4E60) {                             // MOVE An,USP / MOVE USP,An
             const r = op & 7;
             if (op & 8) this.a[r] = this.usp | 0; else this.usp = this.a[r] | 0;
+            this.lastCycles = 4;
             return;
         }
         switch (op) {
-            case 0x4E70: if (this.onReset) this.onReset(); return;   // RESET: Peripherie, nicht CPU-Register
-            case 0x4E71: return;                                     // NOP
-            case 0x4E72: this.sr = this.fetchW(); this.stopped = true; return; // STOP #imm
-            case 0x4E73: this.sr = this.pop(1); this.pc = this.pop(2) & 0xFFFFFF; return; // RTE
-            case 0x4E75: this.pc = this.pop(2) & 0xFFFFFF; return;   // RTS
-            case 0x4E76: if (this.v) this.enterException(7); return; // TRAPV
-            case 0x4E77: this.ccr = this.pop(1) & 0xFF; this.pc = this.pop(2) & 0xFFFFFF; return;   // RTR
+            case 0x4E70: if (this.onReset) this.onReset(); this.lastCycles = 132; return; // RESET
+            case 0x4E71: this.lastCycles = 4; return;                                     // NOP
+            case 0x4E72: this.sr = this.fetchW(); this.stopped = true; this.lastCycles = 4; return; // STOP #imm
+            case 0x4E73: {                                                                // RTE
+                const nextSr = this.pop(1);
+                this.pc = this.pop(2) & 0xFFFFFF;
+                this.sr = nextSr;
+                this.lastCycles = 20;
+                return;
+            }
+            case 0x4E75: this.pc = this.pop(2) & 0xFFFFFF; this.lastCycles = 16; return;  // RTS
+            case 0x4E76: this.lastCycles = this.v ? 34 : 4; if (this.v) this.enterException(7); return; // TRAPV
+            case 0x4E77: {                                                                // RTR
+                const nextCcr = this.pop(1) & 0xFF;
+                this.pc = this.pop(2) & 0xFFFFFF;
+                this.ccr = nextCcr;
+                this.lastCycles = 20;
+                return;
+            }
         }
         if ((op & 0xFFF8) === 0x4E50) {                              // LINK
             const r = op & 7, d = (this.fetchW() << 16) >> 16;
-            this.push(2, this.a[r]); this.a[r] = this.a[7]; this.a[7] += d; return;
+            this.push(2, this.a[r]); this.a[r] = this.a[7]; this.a[7] += d;
+            this.lastCycles = 16;
+            return;
         }
-        if ((op & 0xFFF8) === 0x4E58) { const r = op & 7; this.a[7] = this.a[r]; this.a[r] = this.pop(2) | 0; return; }  // UNLK
-        if ((op & 0xFFC0) === 0x4E80) { this.ea((op >> 3) & 7, op & 7, 2); const t = this.eaAddr; this.push(2, this.pc); this.pc = t; return; }   // JSR
-        if ((op & 0xFFC0) === 0x4EC0) { this.ea((op >> 3) & 7, op & 7, 2); this.pc = this.eaAddr; return; }                                     // JMP
+        if ((op & 0xFFF8) === 0x4E58) { const r = op & 7; this.a[7] = this.a[r]; this.a[r] = this.pop(2) | 0; this.lastCycles = 12; return; }  // UNLK
+        if ((op & 0xFFC0) === 0x4E80) { this.ea((op >> 3) & 7, op & 7, 2); const t = this.eaAddr; this.push(2, this.pc); this.pc = t; this.lastCycles = 8 + this.eaCycles; return; }   // JSR
+        if ((op & 0xFFC0) === 0x4EC0) { this.ea((op >> 3) & 7, op & 7, 2); this.pc = this.eaAddr; this.lastCycles = Math.max(8, this.eaCycles); return; }                             // JMP
         this.unimpl(op);
     }
 
@@ -539,18 +648,32 @@ export class M68000 {
                 if (!this.cond(cc)) {
                     const w = ((this.d[reg] & 0xFFFF) - 1) & 0xFFFF;
                     this.d[reg] = (this.d[reg] & 0xFFFF0000) | w;
-                    if (w !== 0xFFFF) this.pc = (base + disp) & 0xFFFFFF;
+                    if (w !== 0xFFFF) {
+                        this.pc = (base + disp) & 0xFFFFFF;
+                        this.lastCycles = 10;
+                    } else {
+                        this.lastCycles = 14;
+                    }
+                } else {
+                    this.lastCycles = 12;
                 }
                 return;
             }
-            this.ea(mode, reg, 0); this.writeEA(0, this.cond(cc) ? 0xFF : 0); return;     // Scc
+            this.ea(mode, reg, 0); this.writeEA(0, this.cond(cc) ? 0xFF : 0);
+            this.lastCycles = (mode === 0 ? 4 : 8) + this.eaCycles;
+            return;                                                  // Scc
         }
         let q = (op >> 9) & 7; if (q === 0) q = 8;
         const isSub = (op & 0x0100) !== 0;
         this.ea(mode, reg, size);
-        if (this.eaIsAn) { this.a[reg] += isSub ? -q : q; return; }                          // keine Flags bei An
+        if (this.eaIsAn) {
+            this.a[reg] += isSub ? -q : q;
+            this.lastCycles = 8;
+            return;                                                  // keine Flags bei An
+        }
         const dst = this.readEA(size);
         this.writeEA(size, isSub ? this.sub(q, dst, size) : this.add(q, dst, size));
+        this.lastCycles = (mode === 0 ? (size === 2 ? 8 : 4) : (size === 2 ? 12 : 8)) + this.eaCycles;
     }
 
     // ---- Bcc / BRA / BSR
@@ -560,8 +683,9 @@ export class M68000 {
         let disp = (op << 24) >> 24;
         if ((op & 0xFF) === 0) disp = (this.fetchW() << 16) >> 16;
         else if ((op & 0xFF) === 0xFF) disp = this.fetchL() | 0;
-        if (cc === 1) { this.push(2, this.pc); this.pc = (base + disp) & 0xFFFFFF; return; }                 // BSR
-        if (this.cond(cc)) this.pc = (base + disp) & 0xFFFFFF;                                                   // BRA/Bcc (cc 0 = true)
+        if (cc === 1) { this.push(2, this.pc); this.pc = (base + disp) & 0xFFFFFF; this.lastCycles = 18; return; }  // BSR
+        if (this.cond(cc)) { this.pc = (base + disp) & 0xFFFFFF; this.lastCycles = 10; }                           // BRA/Bcc taken
+        else this.lastCycles = (op & 0xFF) === 0 ? 12 : 8;
     }
 
     // ---- OR / DIVU / DIVS
@@ -570,8 +694,15 @@ export class M68000 {
         if (size === 3) { return this.divide(op, (op & 0x0100) !== 0); }
         if (size === 0 && (op & 0x0100) && (mode === 0 || mode === 1)) this.unimpl(op);   // SBCD
         this.ea(mode, reg, size);
-        if (op & 0x0100) { const r = this.logic((this.readEA(size) | this.d[dn]) >>> 0, size); this.writeEA(size, r); }
-        else { const r = this.logic((this.readEA(size) | this.d[dn]) >>> 0, size); this.d[dn] = (size === 2) ? r | 0 : (this.d[dn] & ~MASK[size]) | r; }
+        if (op & 0x0100) {
+            const r = this.logic((this.readEA(size) | this.d[dn]) >>> 0, size);
+            this.writeEA(size, r);
+            this.lastCycles = (size === 2 ? 12 : 8) + this.eaCycles;
+        } else {
+            const r = this.logic((this.readEA(size) | this.d[dn]) >>> 0, size);
+            this.d[dn] = (size === 2) ? r | 0 : (this.d[dn] & ~MASK[size]) | r;
+            this.lastCycles = 4 + this.eaCycles + (size === 2 ? 2 : 0);
+        }
     }
 
     divide(op, signed) {
@@ -579,6 +710,7 @@ export class M68000 {
         this.ea((op >> 3) & 7, op & 7, 1);
         const sraw = this.readEA(1);
         if (sraw === 0) throw new Error('Division durch 0 @$' + this.opPc.toString(16));
+        this.lastCycles = (signed ? 130 : 110) + this.eaCycles;
         const dividend = this.d[dn];
         if (signed) {
             const dv = (sraw << 16) >> 16, q = Math.trunc(dividend / dv), r = dividend % dv;
@@ -601,7 +733,9 @@ export class M68000 {
             const sz = (op & 0x0100) ? 2 : 1;
             this.ea(mode, reg, sz);
             let src = this.readEA(sz); if (sz === 1) src = (src << 16) >> 16; else src |= 0;
-            this.a[dn] += isSub ? -src : src; return;
+            this.a[dn] += isSub ? -src : src;
+            this.lastCycles = (sz === 2 ? 6 : 8) + this.eaCycles;
+            return;
         }
         if ((op & 0x0100) && (mode === 0 || mode === 1)) {        // ADDX / SUBX
             let s, dst, set;
@@ -610,12 +744,20 @@ export class M68000 {
                 this.a[reg] -= (1 << size); const sa = this.a[reg] >>> 0; this.a[dn] -= (1 << size); const da = this.a[dn] >>> 0;
                 s = this.read(sa, size); dst = this.read(da, size); set = (r) => this.write(da, size, r);
             }
-            const r = isSub ? this.sub(s >>> 0, dst >>> 0, size, true) : this.add(s >>> 0, dst >>> 0, size, true); set(r); return;
+            const r = isSub ? this.sub(s >>> 0, dst >>> 0, size, true) : this.add(s >>> 0, dst >>> 0, size, true); set(r);
+            this.lastCycles = mode === 0 ? (size === 2 ? 8 : 4) : (size === 2 ? 30 : 18);
+            return;
         }
         this.ea(mode, reg, size);
         const ea = this.readEA(size), dreg = (this.d[dn] & MASK[size]) >>> 0;
-        if (op & 0x0100) { this.writeEA(size, isSub ? this.sub(dreg, ea, size) : this.add(dreg, ea, size)); }
-        else { const r = isSub ? this.sub(ea, dreg, size) : this.add(ea, dreg, size); this.d[dn] = size === 2 ? r | 0 : (this.d[dn] & ~MASK[size]) | r; }
+        if (op & 0x0100) {
+            this.writeEA(size, isSub ? this.sub(dreg, ea, size) : this.add(dreg, ea, size));
+            this.lastCycles = (size === 2 ? 12 : 8) + this.eaCycles;
+        } else {
+            const r = isSub ? this.sub(ea, dreg, size) : this.add(ea, dreg, size);
+            this.d[dn] = size === 2 ? r | 0 : (this.d[dn] & ~MASK[size]) | r;
+            this.lastCycles = 4 + this.eaCycles + (size === 2 ? 2 : 0);
+        }
     }
 
     // ---- CMP / CMPA / CMPM / EOR
@@ -625,19 +767,26 @@ export class M68000 {
             const sz = (op & 0x0100) ? 2 : 1;
             this.ea(mode, reg, sz);
             let src = this.readEA(sz); if (sz === 1) src = (src << 16) >> 16; else src |= 0;
-            this.sub(src >>> 0, this.a[dn] >>> 0, 2, false, false); return;
+            this.sub(src >>> 0, this.a[dn] >>> 0, 2, false, false);
+            this.lastCycles = 6 + this.eaCycles;
+            return;
         }
         if (op & 0x0100) {
             if (mode === 1) {                                      // CMPM (Ay)+,(Ax)+
                 this.ea(3, reg, size); const s = this.read(this.eaAddr, size);
                 this.ea(3, dn, size); const d = this.read(this.eaAddr, size);
-                this.sub(s, d, size, false, false); return;
+                this.sub(s, d, size, false, false);
+                this.lastCycles = size === 2 ? 20 : 12;
+                return;
             }
             this.ea(mode, reg, size);                              // EOR Dn,<ea>
-            const r = this.logic((this.readEA(size) ^ this.d[dn]) >>> 0, size); this.writeEA(size, r); return;
+            const r = this.logic((this.readEA(size) ^ this.d[dn]) >>> 0, size); this.writeEA(size, r);
+            this.lastCycles = 4 + this.eaCycles + (mode === 0 ? (size === 2 ? 4 : 0) : (size === 2 ? 8 : 4));
+            return;
         }
         this.ea(mode, reg, size);                                  // CMP <ea>,Dn
         this.sub(this.readEA(size), (this.d[dn] & MASK[size]) >>> 0, size, false, false);
+        this.lastCycles = 4 + this.eaCycles + (size === 2 ? 2 : 0);
     }
 
     // ---- AND / MULU / MULS / EXG
@@ -648,19 +797,29 @@ export class M68000 {
             const s = this.readEA(1);
             let r;
             if (op & 0x0100) r = Math.imul((s << 16) >> 16, (this.d[dn] << 16) >> 16); else r = Math.imul(s, this.d[dn] & 0xFFFF);
-            this.d[dn] = r; this.setNZ(r >>> 0, 2); this.v = 0; this.c = 0; return;
+            this.d[dn] = r; this.setNZ(r >>> 0, 2); this.v = 0; this.c = 0;
+            this.lastCycles = 54 + this.eaCycles;
+            return;
         }
         if ((op & 0x0100) && size === 0 && (mode === 0 || mode === 1)) this.unimpl(op);       // ABCD
         if ((op & 0x0100) && (mode === 0 || mode === 1) && size >= 1) {                       // EXG
             const opm = (op >> 3) & 0x1F;
+            this.lastCycles = 6;
             if (opm === 8) { const t = this.d[dn]; this.d[dn] = this.d[reg]; this.d[reg] = t; return; }
             if (opm === 9) { const t = this.a[dn]; this.a[dn] = this.a[reg]; this.a[reg] = t; return; }
             if (opm === 17) { const t = this.d[dn]; this.d[dn] = this.a[reg]; this.a[reg] = t; return; }
             this.unimpl(op);
         }
         this.ea(mode, reg, size);
-        if (op & 0x0100) { const r = this.logic((this.readEA(size) & this.d[dn]) >>> 0, size); this.writeEA(size, r); }
-        else { const r = this.logic((this.readEA(size) & this.d[dn]) >>> 0, size); this.d[dn] = size === 2 ? r | 0 : (this.d[dn] & ~MASK[size]) | r; }
+        if (op & 0x0100) {
+            const r = this.logic((this.readEA(size) & this.d[dn]) >>> 0, size);
+            this.writeEA(size, r);
+            this.lastCycles = (size === 2 ? 12 : 8) + this.eaCycles;
+        } else {
+            const r = this.logic((this.readEA(size) & this.d[dn]) >>> 0, size);
+            this.d[dn] = size === 2 ? r | 0 : (this.d[dn] & ~MASK[size]) | r;
+            this.lastCycles = 4 + this.eaCycles + (size === 2 ? 2 : 0);
+        }
     }
 
     // ---- Schiebe-/Rotationsbefehle
@@ -672,6 +831,7 @@ export class M68000 {
             this.ea((op >> 3) & 7, op & 7, 1);
             const v = this.readEA(1);
             this.writeEA(1, this.shift(map[kind], left, v, 1, 1));
+            this.lastCycles = 8 + this.eaCycles;
             return;
         }
         const kindSel = (op >> 3) & 3, reg = op & 7;
@@ -681,5 +841,6 @@ export class M68000 {
         const val = this.d[reg] & MASK[size];
         const r = this.shift(kind, left, val >>> 0, cnt, size);
         this.d[reg] = size === 2 ? r | 0 : (this.d[reg] & ~MASK[size]) | r;
+        this.lastCycles = (size === 2 ? 8 : 6) + 2 * cnt;
     }
 }

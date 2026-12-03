@@ -152,12 +152,66 @@ export function detectDigidrumVoice(frame) {
     return 0; 
 }
 
+// Gemessene 5-Bit-Einzelkanal-Kurve (ymout1c5bit / 65535, ~1,5 dB/Step)
 export const YM2149_DAC32 = new Float32Array([
-    0.0000, 0.0043, 0.0061, 0.0084, 0.0119, 0.0163, 0.0242, 0.0345,
-    0.0483, 0.0682, 0.0988, 0.1384, 0.1983, 0.2831, 0.3984, 0.5510,
-    0.5843, 0.6121, 0.6433, 0.6784, 0.7183, 0.7634, 0.8142, 0.8724,
-    0.8845, 0.8988, 0.9155, 0.9348, 0.9573, 0.9830, 0.9950, 1.0000
+        0 / 65535,   369 / 65535,   438 / 65535,   521 / 65535,
+      619 / 65535,   735 / 65535,   874 / 65535,  1039 / 65535,
+     1234 / 65535,  1467 / 65535,  1744 / 65535,  2072 / 65535,
+     2463 / 65535,  2927 / 65535,  3479 / 65535,  4135 / 65535,
+     4914 / 65535,  5841 / 65535,  6942 / 65535,  8250 / 65535,
+     9806 / 65535, 11654 / 65535, 13851 / 65535, 16462 / 65535,
+    19565 / 65535, 23253 / 65535, 27636 / 65535, 32845 / 65535,
+    39037 / 65535, 46395 / 65535, 55141 / 65535, 65535 / 65535
 ]);
+
+// Nichtlineare 32x32x32 ST-Knotenmischung am gemeinsamen 1-kOhm-Pulldown (R8 / Q1)
+// Indizes: (effA << 10) | (effB << 5) | effC, normiert auf [0.0 .. 1.0].
+export const YM2149_MIX32 = (() => {
+    const FOURTH2 = 1.19;
+    const WARP = 5.0 / 3.0;
+    const conductance = new Float64Array(32);
+    let g = 2.0 / 3.0 / (1.0 - 1.0 / WARP) - 2.0 / 3.0; // = 1.0
+    for (let i = 31; i >= 1; i--) {
+        conductance[i] = g * 0.5;
+        g = 1.0 / (1.0 - (1.0 / FOURTH2) / (1.0 / g + 1.0)) - 1.0;
+    }
+    conductance[0] = 0.0;
+
+    const table = new Float32Array(32 * 32 * 32);
+    for (let a = 0; a < 32; a++) {
+        const ga = conductance[a];
+        for (let b = 0; b < 32; b++) {
+            const gab = ga + conductance[b];
+            const base = (a << 10) | (b << 5);
+            for (let c = 0; c < 32; c++) {
+                const gSum = gab + conductance[c];
+                table[base | c] = gSum > 0 ? (WARP * gSum) / (1.0 + gSum) : 0.0;
+            }
+        }
+    }
+    return table;
+})();
+
+// Asymmetrischer 1986er STF-Ausgangs-Tiefpass (C10 = 0,1 uF parallel zu R8 = 1 kOhm)
+// Läuft auf der 2-MHz-Ebene vor dem Resampler -> unabhängig von Host-Samplerate (44.1/48/96 kHz).
+export class StfOutputRC {
+    constructor(chipClock = 2000000) {
+        const dt = 1.0 / chipClock;
+        this.alphaRise = 1.0 - Math.exp(-2.0 * Math.PI * 7693.7 * dt);
+        this.alphaFall = 1.0 - Math.exp(-2.0 * Math.PI * 2096.6 * dt);
+        this.voltage = 0.0;
+    }
+
+    reset() {
+        this.voltage = 0.0;
+    }
+
+    process(input) {
+        const alpha = input >= this.voltage ? this.alphaRise : this.alphaFall;
+        this.voltage += alpha * (input - this.voltage);
+        return this.voltage;
+    }
+}
 
 export class AtariAnalogFilter {
     constructor(sampleRate) {

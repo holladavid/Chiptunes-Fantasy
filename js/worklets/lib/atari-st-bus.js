@@ -71,8 +71,9 @@ export class AtariStBus {
         if (address < this.ram.length) return this.ram[address];
 
         if ((address & 0xFFFF00) === 0xFF8800) {
-            return (address & 3) === 0 ? this.ym.regs[this.ymSelected] : 0xFF;
+            return (address & 3) === 0 ? this.ym.readRegister(this.ymSelected) : 0xFF;
         }
+
         if ((address & 0xFFFFC0) === 0xFFFA00) return this.mfp.read8(address & 0x3F);
 
         switch (address) {
@@ -92,11 +93,12 @@ export class AtariStBus {
         value &= 0xFF;
         if (address < this.ram.length) { this.ram[address] = value; return; }
 
-        if ((address & 0xFFFF00) === 0xFF8800) {
+         if ((address & 0xFFFF00) === 0xFF8800) {
             if ((address & 3) === 0) this.ymSelected = value & 0x0F;
-            else if ((address & 3) === 2) this.ym.writeRegister(this.ymSelected, value);
+            else if ((address & 3) === 2) this.ym.writeRegister(this.ymSelected, value, true);
             return;
         }
+        
         if ((address & 0xFFFFC0) === 0xFFFA00) {
             this.mfp.write8(address & 0x3F, value);
             this.pollInterrupts();
