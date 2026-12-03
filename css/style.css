@@ -3121,7 +3121,7 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
 
 /* C64 SID Activity Instrument */
 .silicon-chassis.sid-chassis {
-    grid-template-columns: 80px minmax(0, 1fr) 180px;
+    grid-template-columns: 80px minmax(0, 1fr) clamp(180px, 16vw, 235px);
     gap: 12px;
 }
 
@@ -3131,7 +3131,7 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
     min-width: 0;
     height: 100%;
     padding-left: 10px;
-    border-left: 1px solid #222222;
+    border-left: 1px solid var(--chassis-dark);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3142,7 +3142,7 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
     display: block;
     width: 100%;
     height: 100%;
-    max-height: 190px;
+    max-height: 100%;
     overflow: visible;
 }
 
@@ -3151,35 +3151,66 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
     pointer-events: none;
 }
 
-.sid-meter-title { fill: var(--highlight-color); font-size: 9px; }
-.sid-meter-caption { fill: var(--panel-text); font-size: 5.5px; }
-.sid-meter-voice-label { fill: var(--text-color); font-size: 6.5px; }
-.sid-meter-state { fill: var(--highlight-color); font-size: 5.5px; }
-.sid-meter-bus-value { fill: var(--highlight-color); font-size: 7px; }
+.sid-meter-frame {
+    fill: rgba(0, 0, 0, 0.28);
+    stroke: var(--chassis-dark);
+    stroke-width: 1.2;
+}
+
+.sid-meter-bay {
+    fill: rgba(0, 0, 0, 0.36);
+    stroke: var(--chassis-dark);
+    stroke-width: 0.9;
+}
+
+.sid-meter-divider,
+.sid-meter-scale-tick {
+    stroke: var(--chassis-light);
+    stroke-width: 0.6;
+    opacity: 0.35;
+}
+
+.sid-meter-title { fill: var(--highlight-color); font-size: 7.5px; }
+.sid-meter-caption { fill: var(--panel-text); font-size: 4.8px; opacity: 0.9; }
+.sid-meter-voice-label { fill: var(--text-color); font-size: 6px; }
+.sid-meter-state { fill: var(--panel-text); font-size: 5px; opacity: 0.72; }
+.sid-meter-state.is-active { fill: var(--highlight-color); opacity: 1; }
+.sid-meter-bus-value { fill: var(--highlight-color); font-size: 6.5px; }
 .sid-meter-digi-label { fill: var(--panel-text); font-size: 4.5px; }
 
 .sid-meter-segment {
     fill: var(--chassis-dark);
-    opacity: 0.42;
+    opacity: 0.65;
     shape-rendering: crispEdges;
 }
 
-.sid-meter-segment.is-active {
-    fill: var(--highlight-color);
+.sid-meter-segment.sid-seg-low.is-active {
+    fill: var(--text-color);
+    opacity: 0.92;
+}
+
+.sid-meter-segment.sid-seg-mid.is-active {
+    fill: var(--bus-active-color);
     opacity: 0.96;
 }
 
-.sid-meter-voice-1 .sid-meter-segment.is-active { fill: var(--text-color); }
-.sid-meter-voice-2 .sid-meter-segment.is-active { fill: var(--bus-active-color); }
+.sid-meter-segment.sid-seg-peak.is-active {
+    fill: var(--highlight-color);
+    opacity: 1;
+}
 
 .sid-meter-gate,
 .sid-meter-digi {
     fill: var(--chassis-dark);
-    opacity: 0.45;
+    opacity: 0.75;
     shape-rendering: crispEdges;
 }
 
-.sid-meter-gate.is-active,
+.sid-meter-gate.is-active {
+    fill: var(--bus-active-color);
+    opacity: 1;
+}
+
 .sid-meter-digi.is-active {
     fill: var(--highlight-color);
     opacity: 1;
@@ -3190,29 +3221,35 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
 }
 
 .sid-meter-peak {
-    stroke: var(--panel-text);
+    stroke: var(--highlight-color);
     stroke-width: 1;
+    opacity: 0.85;
     shape-rendering: crispEdges;
 }
 
 .sid-bus-history-frame {
     fill: #000000;
     stroke: var(--chassis-dark);
-    stroke-width: 0.7;
+    stroke-width: 0.8;
     shape-rendering: crispEdges;
 }
 
 .sid-bus-history-grid {
-    stroke: var(--chassis-dark);
+    stroke: var(--chassis-light);
     stroke-width: 0.5;
     stroke-dasharray: 2 3;
-    opacity: 0.55;
+    opacity: 0.45;
 }
 
 .sid-bus-history-bar {
     fill: var(--text-color);
     opacity: 0.82;
     shape-rendering: crispEdges;
+}
+
+.sid-bus-history-bar.is-head {
+    fill: var(--bus-active-color);
+    opacity: 1;
 }
 
 /* Silicon Guide (Details Accordion) */
@@ -3387,6 +3424,11 @@ body.eco-mode .paula-filt-r {
 body.eco-mode #scroller-zone {
     filter: brightness(0.28) !important;
     transition: filter 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+body.eco-mode .sid-meter-gate,
+body.eco-mode .sid-meter-digi {
+    filter: none !important;
 }
 
 html:has(#visual-zone.pseudo-fullscreen),

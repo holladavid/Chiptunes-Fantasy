@@ -1,3 +1,4 @@
+// === js/ui/silicon/sid-6581.js ===
 // =========================================================
 // MOS 6581 / CSG 8580 (SID) LIVING SILICON DIE VISUALIZER (v1.6.0)
 // Preallocated meter state and dirty-checked, hardware-synchronized telemetry:
@@ -517,7 +518,7 @@ export class Sid6581 extends BaseChip {
             this.lastDigiVisual = this.digiModeType;
             if (this.cache.digiBox) {
                 this.cache.digiBox.style.opacity = isDigiActive ? '1.0' : '0.30';
-                this.cache.digiBox.style.filter = isDigiActive ? 'drop-shadow(0 0 5px var(--text-color))' : 'none';
+                this.updateStageGlow(this.cache.digiBox, isDigiActive ? 0.85 : 0);
             }
             if (this.cache.digiStatus && this.cache.digiSub) {
                 const dStat = this.digiModeType === 2 ? 'PLAYSID DMA' : (this.digiModeType === 1 ? '$D418 DIGI' : '4-BIT DAC');
