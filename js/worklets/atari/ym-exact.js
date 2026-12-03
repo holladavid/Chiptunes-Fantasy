@@ -48,7 +48,27 @@ class YMExactProcessor extends AudioWorkletProcessor {
         this.port.onmessage = (event) => {
             const msg = event.data;
             if (msg.type === 'PLAY_TRACK') {
-                this.core.reset();
+                const nextClock = Number.isFinite(msg.masterClock) && msg.masterClock >= 250000 && msg.masterClock <= 8000000
+                    ? msg.masterClock
+                    : 2000000;
+                if (nextClock !== this.clock) {
+                    this.clock = nextClock;
+                    this.core = new YM2149Core(this.clock);
+                    this.regs = this.core.regs;
+                    this.effects = new YM6Effects(this.clock);
+                    this.stfRc = new StfOutputRC(this.clock);
+                    this.resampler = new TwoStagePolyphaseResampler(this.clock, sampleRate, {
+                        attenuation: 96,
+                        passbandHz: 20000,
+                        maximumStopbandHz: sampleRate * 0.5
+                    });
+                } else {
+                    this.core.reset();
+                    this.effects.reset();
+                    this.stfRc.reset();
+                    this.resampler.reset();
+                }
+
                 this.trackData = Array.isArray(msg.track) ? msg.track : null;
                 const trackLen = this.trackData ? this.trackData.length : 0;
                 this.digidrums = msg.digidrums || [];
@@ -61,11 +81,8 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     ? msg.loopFrame
                     : 0;
                 this.sampleCounter = 0;
-                this.effects.reset();
-                this.stfRc.reset();
-                this.resampler.reset();
                 this.isPlaying = trackLen > 0 && (!this.isTracker || !!this.trackerPlayer);
-
+                
                 this.fadeVol = 0.0;
                 this.volA = 0;
                 this.volB = 0;
