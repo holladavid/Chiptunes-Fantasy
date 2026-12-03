@@ -4,6 +4,93 @@
 // Provides shared physical modeling tools (Pins, Buses, Glow)
 // =========================================================
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const PIN_STDS = [1.6, 2.6, 3.6];
+const STAGE_STDS = [1.8, 2.7, 3.6];
+const WIRE_SPECS = [
+    { std: 1.4, layers: 2 },
+    { std: 2.1, layers: 3 },
+    { std: 2.8, layers: 3 }
+];
+const PACKET_SPECS = [
+    { std: 1.8, layers: 2 },
+    { std: 2.5, layers: 2 },
+    { std: 3.2, layers: 3 }
+];
+
+function createSvgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+        for (const [key, value] of Object.entries(attrs)) {
+            el.setAttribute(key, String(value));
+        }
+    }
+    return el;
+}
+
+function appendFloodGlowFilter(defs, id, region, std, floodClass, fallbackColor, mergeLayers = 1) {
+    if (defs.querySelector(`#${id}`)) return;
+
+    const filter = createSvgEl('filter', {
+        id,
+        'color-interpolation-filters': 'sRGB',
+        ...region
+    });
+
+    filter.appendChild(createSvgEl('feGaussianBlur', {
+        in: 'SourceAlpha',
+        stdDeviation: std,
+        result: 'blur'
+    }));
+    filter.appendChild(createSvgEl('feFlood', {
+        class: floodClass,
+        'flood-color': fallbackColor,
+        'flood-opacity': '1',
+        result: 'color'
+    }));
+    filter.appendChild(createSvgEl('feComposite', {
+        in: 'color',
+        in2: 'blur',
+        operator: 'in',
+        result: 'glow'
+    }));
+
+    const merge = createSvgEl('feMerge');
+    for (let i = 0; i < mergeLayers; i++) {
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'glow' }));
+    }
+    merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
+    filter.appendChild(merge);
+
+    defs.appendChild(filter);
+}
+
+function appendStrokeGlowFilter(defs, id, region, std, mergeLayers = 2) {
+    if (defs.querySelector(`#${id}`)) return;
+
+    const filter = createSvgEl('filter', {
+        id,
+        'color-interpolation-filters': 'sRGB',
+        ...region
+    });
+
+    filter.appendChild(createSvgEl('feGaussianBlur', {
+        in: 'SourceGraphic',
+        stdDeviation: std,
+        result: 'blur'
+    }));
+
+    const merge = createSvgEl('feMerge');
+    for (let i = 0; i < mergeLayers; i++) {
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'blur' }));
+    }
+    merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
+    filter.appendChild(merge);
+
+    defs.appendChild(filter);
+}
+
 export class BaseChip {
     constructor(container) {
         this.container = container;
@@ -32,6 +119,160 @@ export class BaseChip {
         return pinsHTML;
     }
 
+    ensureSvgGlowDefs(svg) {
+        if (!svg) return null;
+        let defs = svg.querySelector('defs');
+        if (svg._siliconGlowReady && defs) return defs;
+
+        if (!defs) {
+            defs = createSvgEl('defs');
+            svg.insertBefore(defs, svg.firstChild);
+        }
+
+        const pinRegion = {
+            filterUnits: 'objectBoundingBox',
+            x: '-160%',
+            y: '-160%',
+            width: '420%',
+            height: '420%'
+        };
+        const stageRegion = {
+            filterUnits: 'objectBoundingBox',
+            x: '-30%',
+            y: '-40%',
+            width: '160%',
+            height: '180%'
+        };
+        const strokeBoxRegion = {
+            filterUnits: 'objectBoundingBox',
+            x: '-25%',
+            y: '-25%',
+            width: '150%',
+            height: '150%'
+        };
+
+        // Fallback region matching the SVG viewBox (used only if getBBox() is unavailable while hidden)
+        const vbPad = 24;
+        let vbX = -vbPad;
+        let vbY = -vbPad;
+        let vbW = 1000 + vbPad * 2;
+        let vbH = 450 + vbPad * 2;
+        const vbAttr = svg.getAttribute('viewBox');
+        if (vbAttr) {
+            const parts = vbAttr.trim().split(/[\s,]+/).map(Number);
+            if (parts.length === 4 && parts.every(Number.isFinite)) {
+                vbX = parts[0] - vbPad;
+                vbY = parts[1] - vbPad;
+                vbW = parts[2] + vbPad * 2;
+                vbH = parts[3] + vbPad * 2;
+            }
+        } else if (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) {
+            const vb = svg.viewBox.baseVal;
+            vbX = vb.x - vbPad;
+            vbY = vb.y - vbPad;
+            vbW = vb.width + vbPad * 2;
+            vbH = vb.height + vbPad * 2;
+        }
+        const vbRegion = {
+            filterUnits: 'userSpaceOnUse',
+            x: vbX,
+            y: vbY,
+            width: vbW,
+            height: vbH
+        };
+
+        for (let i = 0; i < 3; i++) {
+            const tier = i + 1;
+            appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i], 'silicon-glow-flood-text', '#ffffff', 1);
+            appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, stageRegion, STAGE_STDS[i], 'silicon-glow-flood-active', '#ff8800', 2);
+
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-${tier}`, strokeBoxRegion, WIRE_SPECS[i].std, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-${tier}`, strokeBoxRegion, PACKET_SPECS[i].std, PACKET_SPECS[i].layers);
+
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_SPECS[i].std, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-vb-${tier}`, vbRegion, PACKET_SPECS[i].std, PACKET_SPECS[i].layers);
+        }
+
+        svg._siliconGlowReady = true;
+        return defs;
+    }
+
+    getBusGlowFilterId(el, isPacket, tier) {
+        const svg = el.ownerSVGElement;
+        if (!svg) return null;
+        const defs = this.ensureSvgGlowDefs(svg);
+        if (!defs) return null;
+
+        if (el._busGlowIds) {
+            return el._busGlowIds[tier - 1];
+        }
+
+        const kind = isPacket ? 'packet' : 'wire';
+        let bbox = null;
+        try {
+            bbox = el.getBBox();
+        } catch (_) {
+            bbox = null;
+        }
+
+        // Hidden / not laid out yet (e.g. archive-expanded): fallback without locking cache
+        if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
+            return `silicon-glow-${kind}-vb-${tier}`;
+        }
+
+        // 2D bent paths can safely use shared objectBoundingBox filters
+        if (bbox.width >= 48 && bbox.height >= 48) {
+            el._busGlowIds = [
+                `silicon-glow-${kind}-1`,
+                `silicon-glow-${kind}-2`,
+                `silicon-glow-${kind}-3`
+            ];
+            return el._busGlowIds[tier - 1];
+        }
+
+        // Straight 1D or flat paths (width/height near 0) get a tight userSpaceOnUse region
+        // so they never vanish under objectBoundingBox AND stay lightweight on Mobile Safari
+        const pad = 16;
+        const rx = Math.floor(bbox.x - pad);
+        const ry = Math.floor(bbox.y - pad);
+        const rw = Math.max(32, Math.ceil(bbox.width + pad * 2));
+        const rh = Math.max(32, Math.ceil(bbox.height + pad * 2));
+        const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
+        const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
+        const region = {
+            filterUnits: 'userSpaceOnUse',
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh
+        };
+
+        const specs = isPacket ? PACKET_SPECS : WIRE_SPECS;
+        const ids = [];
+        for (let i = 0; i < 3; i++) {
+            const id = `silicon-glow-${kind}-u-${regionKey}-${i + 1}`;
+            appendStrokeGlowFilter(defs, id, region, specs[i].std, specs[i].layers);
+            ids.push(id);
+        }
+
+        el._busGlowIds = ids;
+        return ids[tier - 1];
+    }
+
+    setElementSvgFilter(el, filterId) {
+        if (!el) return;
+        if (filterId) {
+            const val = `url(#${filterId})`;
+            if (el._svgFilterVal !== val) {
+                el._svgFilterVal = val;
+                el.setAttribute('filter', val);
+            }
+        } else if (el._svgFilterVal) {
+            el._svgFilterVal = '';
+            el.removeAttribute('filter');
+        }
+    }
+
     updateBusFlow(el, volume) {
         if (!el) return;
         const wire = el._wire !== undefined
@@ -42,11 +283,11 @@ export class BaseChip {
             if (el._busQuant === 0) return;
             el._busQuant = 0;
             el.style.opacity = '0';
-            el.style.filter = 'none';
+            this.setElementSvgFilter(el, null);
             if (wire) {
                 wire.style.stroke = 'var(--text-color)';
                 wire.style.opacity = '0.20';
-                wire.style.filter = 'none';
+                this.setElementSvgFilter(wire, null);
             }
             return;
         }
@@ -56,15 +297,17 @@ export class BaseChip {
         el._busQuant = quant;
 
         const norm = quant / 20;
+        const tier = quant <= 6 ? 1 : (quant <= 13 ? 2 : 3);
+
         // 1. Traveling Discrete Energy Packet (Photon)
         el.style.opacity = Math.min(1.0, 0.25 + norm * 0.75);
-        el.style.filter = `drop-shadow(0 0 ${2 + norm * 4}px var(--highlight-color))`;
+        this.setElementSvgFilter(el, this.getBusGlowFilterId(el, true, tier));
 
         // 2. Base Circuit Wire Gentle Glow in System Color (C64 Blue, Amiga Orange, Atari Green)
         if (wire) {
             wire.style.stroke = 'var(--bus-active-color)';
             wire.style.opacity = Math.min(0.85, 0.35 + norm * 0.50);
-            wire.style.filter = `drop-shadow(0 0 ${1 + norm * 3}px var(--bus-active-color))`;
+            this.setElementSvgFilter(wire, this.getBusGlowFilterId(wire, false, tier));
         }
     }
 
@@ -75,12 +318,27 @@ export class BaseChip {
         el._pinQuant = quant;
 
         if (quant > 0) {
-            const norm = quant / 10;
             el.style.fill = 'var(--highlight-color)';
-            el.style.filter = `drop-shadow(0 0 ${1 + norm * 6}px var(--text-color))`;
+            const tier = quant <= 3 ? 1 : (quant <= 6 ? 2 : 3);
+            this.ensureSvgGlowDefs(el.ownerSVGElement);
+            this.setElementSvgFilter(el, `silicon-glow-pin-${tier}`);
         } else {
             el.style.fill = 'var(--panel-text)';
-            el.style.filter = 'none';
+            this.setElementSvgFilter(el, null);
+        }
+    }
+
+    updateStageGlow(el, val) {
+        if (!el) return;
+        const tier = val > 0.1 ? (val <= 0.4 ? 1 : (val <= 0.75 ? 2 : 3)) : 0;
+        if (el._stageTier === tier) return;
+        el._stageTier = tier;
+
+        if (tier > 0) {
+            this.ensureSvgGlowDefs(el.ownerSVGElement);
+            this.setElementSvgFilter(el, `silicon-glow-stage-${tier}`);
+        } else {
+            this.setElementSvgFilter(el, null);
         }
     }
 
@@ -178,6 +436,7 @@ export class BaseChip {
             if (!diagram.hasAttribute('aria-label') && !diagram.hasAttribute('aria-labelledby')) {
                 diagram.setAttribute('aria-label', profile.diagramLabel);
             }
+            this.ensureSvgGlowDefs(diagram);
         }
 
         this.cacheDOM();

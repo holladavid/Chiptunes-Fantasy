@@ -313,9 +313,7 @@ export class Paula8364 extends BaseChip {
 
             const normLvl = quant / 15;
             filter.style.opacity = filterOn ? (0.45 + normLvl * 0.55).toFixed(2) : (0.30 + normLvl * 0.40).toFixed(2);
-            filter.style.filter = filterOn && normLvl > 0.1
-                ? `drop-shadow(0 0 ${(normLvl * 6).toFixed(1)}px var(--bus-active-color))`
-                : 'none';
+            this.updateStageGlow(filter, filterOn && normLvl > 0.1 ? normLvl : 0);
         }
 
         // Side Chassis Diagnostics

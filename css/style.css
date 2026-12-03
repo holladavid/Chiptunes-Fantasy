@@ -2904,7 +2904,7 @@ body.setup-open #visual-zone.user-inactive #fs-ui-bar {
     fill: var(--panel-text);
     stroke: var(--chassis-dark);
     stroke-width: 1px;
-    transition: fill 0.05s ease, filter 0.05s ease;
+    transition: fill 0.05s ease;
 }
 
 .silicon-pin-number {
@@ -2963,6 +2963,14 @@ body.theme-atari .silicon-chip-label {
     transition: stroke 0.05s ease, opacity 0.05s ease;
 }
 
+.silicon-glow-flood-active {
+    flood-color: var(--bus-active-color);
+}
+
+.silicon-glow-flood-text {
+    flood-color: var(--text-color);
+}
+
 /* =========================================
    10. SILICON DIE SIGNAL-FLOW KEYFRAMES
    ========================================= */
@@ -2974,7 +2982,7 @@ body.theme-atari .silicon-chip-label {
     stroke-dasharray: 6, 6;
     animation: signal-pulse-right 1s linear infinite;
     stroke-linecap: round;
-    transition: opacity 0.1s ease, stroke 0.1s ease, filter 0.1s ease;
+    transition: opacity 0.1s ease, stroke 0.1s ease;
 }
 
 .silicon-bus-wire,
@@ -2985,7 +2993,7 @@ body.theme-atari .silicon-chip-label {
     opacity: 0.22;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: stroke 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+    transition: stroke 0.12s ease, opacity 0.12s ease;
 }
 
 .silicon-bus-packet,
@@ -2999,7 +3007,7 @@ body.theme-atari .silicon-chip-label {
     animation: silicon-packet-pulse 1.2s linear infinite;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.08s ease, filter 0.08s ease;
+    transition: opacity 0.08s ease;
 }
 
 @keyframes silicon-packet-pulse {
@@ -3359,6 +3367,20 @@ body.eco-mode .signal-bus {
     animation-play-state: paused !important;
     stroke: var(--chassis-dark) !important;
     opacity: 0.1 !important;
+    filter: none !important;
+}
+
+body.eco-mode .silicon-bus-packet,
+body.eco-mode .sid-bus-packet {
+    animation-play-state: paused !important;
+    filter: none !important;
+}
+
+body.eco-mode .silicon-bus-wire,
+body.eco-mode .sid-bus-wire,
+body.eco-mode .silicon-pin,
+body.eco-mode .paula-filt-l,
+body.eco-mode .paula-filt-r {
     filter: none !important;
 }
 
