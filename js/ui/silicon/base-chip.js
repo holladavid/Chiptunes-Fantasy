@@ -40,7 +40,7 @@ function appendFloodGlowFilter(defs, id, region, std, floodClass, fallbackColor,
 
     filter.appendChild(createSvgEl('feGaussianBlur', {
         in: 'SourceAlpha',
-        stdDeviation: std,
+        stdDeviation: std.toFixed(2),
         result: 'blur'
     }));
     filter.appendChild(createSvgEl('feFlood', {
@@ -77,7 +77,7 @@ function appendStrokeGlowFilter(defs, id, region, std, mergeLayers = 2) {
 
     filter.appendChild(createSvgEl('feGaussianBlur', {
         in: 'SourceGraphic',
-        stdDeviation: std,
+        stdDeviation: std.toFixed(2),
         result: 'blur'
     }));
 
@@ -129,6 +129,27 @@ export class BaseChip {
             svg.insertBefore(defs, svg.firstChild);
         }
 
+        let rawVbX = 0;
+        let rawVbY = 0;
+        let rawVbW = 800;
+        let rawVbH = 305;
+        const vbAttr = svg.getAttribute('viewBox');
+        if (vbAttr) {
+            const parts = vbAttr.trim().split(/[\s,]+/).map(Number);
+            if (parts.length === 4 && parts.every(Number.isFinite)) {
+                [rawVbX, rawVbY, rawVbW, rawVbH] = parts;
+            }
+        } else if (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) {
+            const vb = svg.viewBox.baseVal;
+            rawVbX = vb.x;
+            rawVbY = vb.y;
+            rawVbW = vb.width;
+            rawVbH = vb.height;
+        }
+
+        const scale = rawVbW > 800 ? Math.min(1.5, rawVbW / 800) : 1.0;
+        svg._glowScale = scale;
+
         const pinRegion = {
             filterUnits: 'objectBoundingBox',
             x: '-160%',
@@ -136,61 +157,34 @@ export class BaseChip {
             width: '420%',
             height: '420%'
         };
-        const stageRegion = {
+        const boxRegion = {
             filterUnits: 'objectBoundingBox',
-            x: '-30%',
+            x: '-40%',
             y: '-40%',
-            width: '160%',
+            width: '180%',
             height: '180%'
         };
-        const strokeBoxRegion = {
-            filterUnits: 'objectBoundingBox',
-            x: '-25%',
-            y: '-25%',
-            width: '150%',
-            height: '150%'
-        };
 
-        // Fallback region matching the SVG viewBox (used only if getBBox() is unavailable while hidden)
-        const vbPad = 24;
-        let vbX = -vbPad;
-        let vbY = -vbPad;
-        let vbW = 1000 + vbPad * 2;
-        let vbH = 450 + vbPad * 2;
-        const vbAttr = svg.getAttribute('viewBox');
-        if (vbAttr) {
-            const parts = vbAttr.trim().split(/[\s,]+/).map(Number);
-            if (parts.length === 4 && parts.every(Number.isFinite)) {
-                vbX = parts[0] - vbPad;
-                vbY = parts[1] - vbPad;
-                vbW = parts[2] + vbPad * 2;
-                vbH = parts[3] + vbPad * 2;
-            }
-        } else if (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) {
-            const vb = svg.viewBox.baseVal;
-            vbX = vb.x - vbPad;
-            vbY = vb.y - vbPad;
-            vbW = vb.width + vbPad * 2;
-            vbH = vb.height + vbPad * 2;
-        }
+        const vbPad = Math.ceil(24 * scale);
         const vbRegion = {
             filterUnits: 'userSpaceOnUse',
-            x: vbX,
-            y: vbY,
-            width: vbW,
-            height: vbH
+            x: rawVbX - vbPad,
+            y: rawVbY - vbPad,
+            width: rawVbW + vbPad * 2,
+            height: rawVbH + vbPad * 2
         };
 
         for (let i = 0; i < 3; i++) {
             const tier = i + 1;
-            appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i], 'silicon-glow-flood-text', '#ffffff', 1);
-            appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, stageRegion, STAGE_STDS[i], 'silicon-glow-flood-active', '#ff8800', 2);
+            appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i] * scale, 'silicon-glow-flood-text', '#ffffff', 1);
+            appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, boxRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
+            appendFloodGlowFilter(defs, `silicon-glow-stage-vb-${tier}`, vbRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
 
-            appendStrokeGlowFilter(defs, `silicon-glow-wire-${tier}`, strokeBoxRegion, WIRE_SPECS[i].std, WIRE_SPECS[i].layers);
-            appendStrokeGlowFilter(defs, `silicon-glow-packet-${tier}`, strokeBoxRegion, PACKET_SPECS[i].std, PACKET_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-${tier}`, boxRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-${tier}`, boxRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
 
-            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_SPECS[i].std, WIRE_SPECS[i].layers);
-            appendStrokeGlowFilter(defs, `silicon-glow-packet-vb-${tier}`, vbRegion, PACKET_SPECS[i].std, PACKET_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-vb-${tier}`, vbRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
         }
 
         svg._siliconGlowReady = true;
@@ -215,12 +209,10 @@ export class BaseChip {
             bbox = null;
         }
 
-        // Hidden / not laid out yet (e.g. archive-expanded): fallback without locking cache
         if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
             return `silicon-glow-${kind}-vb-${tier}`;
         }
 
-        // 2D bent paths can safely use shared objectBoundingBox filters
         if (bbox.width >= 48 && bbox.height >= 48) {
             el._busGlowIds = [
                 `silicon-glow-${kind}-1`,
@@ -230,13 +222,12 @@ export class BaseChip {
             return el._busGlowIds[tier - 1];
         }
 
-        // Straight 1D or flat paths (width/height near 0) get a tight userSpaceOnUse region
-        // so they never vanish under objectBoundingBox AND stay lightweight on Mobile Safari
-        const pad = 16;
+        const scale = svg._glowScale || 1.0;
+        const pad = Math.ceil(16 * scale);
         const rx = Math.floor(bbox.x - pad);
         const ry = Math.floor(bbox.y - pad);
-        const rw = Math.max(32, Math.ceil(bbox.width + pad * 2));
-        const rh = Math.max(32, Math.ceil(bbox.height + pad * 2));
+        const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
+        const rh = Math.max(pad * 2, Math.ceil(bbox.height + pad * 2));
         const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
         const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
         const region = {
@@ -251,11 +242,68 @@ export class BaseChip {
         const ids = [];
         for (let i = 0; i < 3; i++) {
             const id = `silicon-glow-${kind}-u-${regionKey}-${i + 1}`;
-            appendStrokeGlowFilter(defs, id, region, specs[i].std, specs[i].layers);
+            appendStrokeGlowFilter(defs, id, region, specs[i].std * scale, specs[i].layers);
             ids.push(id);
         }
 
         el._busGlowIds = ids;
+        return ids[tier - 1];
+    }
+
+    getStageGlowFilterId(el, tier) {
+        const svg = el.ownerSVGElement;
+        if (!svg) return null;
+        const defs = this.ensureSvgGlowDefs(svg);
+        if (!defs) return null;
+
+        if (el._stageGlowIds) {
+            return el._stageGlowIds[tier - 1];
+        }
+
+        let bbox = null;
+        try {
+            bbox = el.getBBox();
+        } catch (_) {
+            bbox = null;
+        }
+
+        if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
+            return `silicon-glow-stage-vb-${tier}`;
+        }
+
+        if (bbox.width >= 48 && bbox.height >= 48) {
+            el._stageGlowIds = [
+                'silicon-glow-stage-1',
+                'silicon-glow-stage-2',
+                'silicon-glow-stage-3'
+            ];
+            return el._stageGlowIds[tier - 1];
+        }
+
+        const scale = svg._glowScale || 1.0;
+        const pad = Math.ceil(16 * scale);
+        const rx = Math.floor(bbox.x - pad);
+        const ry = Math.floor(bbox.y - pad);
+        const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
+        const rh = Math.max(pad * 2, Math.ceil(bbox.height + pad * 2));
+        const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
+        const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
+        const region = {
+            filterUnits: 'userSpaceOnUse',
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh
+        };
+
+        const ids = [];
+        for (let i = 0; i < 3; i++) {
+            const id = `silicon-glow-stage-u-${regionKey}-${i + 1}`;
+            appendFloodGlowFilter(defs, id, region, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
+            ids.push(id);
+        }
+
+        el._stageGlowIds = ids;
         return ids[tier - 1];
     }
 
@@ -335,8 +383,7 @@ export class BaseChip {
         el._stageTier = tier;
 
         if (tier > 0) {
-            this.ensureSvgGlowDefs(el.ownerSVGElement);
-            this.setElementSvgFilter(el, `silicon-glow-stage-${tier}`);
+            this.setElementSvgFilter(el, this.getStageGlowFilterId(el, tier));
         } else {
             this.setElementSvgFilter(el, null);
         }

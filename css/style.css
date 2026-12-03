@@ -3417,7 +3417,9 @@ body.eco-mode .silicon-bus-wire,
 body.eco-mode .sid-bus-wire,
 body.eco-mode .silicon-pin,
 body.eco-mode .paula-filt-l,
-body.eco-mode .paula-filt-r {
+body.eco-mode .paula-filt-r,
+body.eco-mode .sid-digi-box,
+body.eco-mode .ym-board-sum {
     filter: none !important;
 }
 

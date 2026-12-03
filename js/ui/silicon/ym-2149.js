@@ -439,9 +439,7 @@ export class Ym2149 extends BaseChip {
                 this.cache.boardSum._sumQuant = sumQuant;
                 const qNorm = sumQuant / 15;
                 this.cache.boardSum.style.opacity = (0.35 + qNorm * 0.65).toFixed(2);
-                this.cache.boardSum.style.filter = qNorm > 0.1
-                    ? `drop-shadow(0 0 ${(2 + qNorm * 5).toFixed(1)}px var(--bus-active-color))`
-                    : 'none';
+                this.updateStageGlow(this.cache.boardSum, qNorm > 0.1 ? qNorm : 0);
             }
         }
 
