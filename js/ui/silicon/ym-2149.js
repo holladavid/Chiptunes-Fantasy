@@ -439,9 +439,7 @@ export class Ym2149 extends BaseChip {
                 this.cache.boardSum._sumQuant = sumQuant;
                 const qNorm = sumQuant / 15;
                 this.cache.boardSum.style.opacity = (0.35 + qNorm * 0.65).toFixed(2);
-                this.cache.boardSum.style.filter = qNorm > 0.1
-                    ? `drop-shadow(0 0 ${(2 + qNorm * 5).toFixed(1)}px var(--bus-active-color))`
-                    : 'none';
+                this.updateStageGlow(this.cache.boardSum, qNorm > 0.1 ? qNorm : 0);
             }
         }
 
@@ -477,6 +475,66 @@ export class Ym2149 extends BaseChip {
             setText(this.cache.diagVals[2], isDigiActive ? `SMP#${this.activeDigiSample}` : (isSyncBuzzer ? 'BUZZER' : (anyEnvActive ? `SHP $${shape.toString(16).toUpperCase()}` : 'LOG-32')));
             setText(this.cache.diagVals[3], `${sumPct}% LINEAR`);
         }
+
+        if (this.isGuideOpen()) {
+            this.updateGuideReadout(
+                toneEnabled,
+                noiseEnabled,
+                envFlags,
+                volumeRegs,
+                shape,
+                envHzStr,
+                noiseHzStr,
+                anyEnvActive,
+                anyNoiseRouted,
+                isSyncBuzzer,
+                isDigiActive,
+                sumPct
+            );
+        }
+    }
+
+    updateGuideReadout(
+        toneEnabled,
+        noiseEnabled,
+        envFlags,
+        volumeRegs,
+        shape,
+        envHzStr,
+        noiseHzStr,
+        anyEnvActive,
+        anyNoiseRouted,
+        isSyncBuzzer,
+        isDigiActive,
+        sumPct
+    ) {
+        const chNames = ['A', 'B', 'C'];
+        const formatMix = (i) => {
+            if (isDigiActive && this.activeDigiVoice === (i + 1)) return `${chNames[i]}:DIGI`;
+            if (!toneEnabled[i] && !noiseEnabled[i]) return `${chNames[i]}:--`;
+            if ((volumeRegs[i] & 0x1F) === 0) return `${chNames[i]}:MUTE`;
+            let m = '';
+            if (toneEnabled[i]) m += 'T';
+            if (noiseEnabled[i]) m += (m ? '+N' : 'N');
+            if (envFlags[i]) m += (m ? '+E' : 'E');
+            return `${chNames[i]}:${m || '--'}`;
+        };
+
+        const envStr = anyEnvActive
+            ? `SHP:$${shape.toString(16).toUpperCase()} ${envHzStr}${isSyncBuzzer ? ' BUZ' : ''}`
+            : 'HEG:OFF';
+        const noiseStr = anyNoiseRouted ? `NOI:${noiseHzStr}` : 'NOI:IDLE';
+
+        const voiceNames = ['NONE', 'DAC A', 'DAC B', 'DAC C'];
+        const fmtDac = (i) => (envFlags[i] ? 'E' : String(volumeRegs[i] & 0x0F));
+        const dacStr = isDigiActive
+            ? `SMP#${this.activeDigiSample.toString().padStart(2, '0')} -> ${voiceNames[this.activeDigiVoice]}`
+            : `A:${fmtDac(0)} B:${fmtDac(1)} C:${fmtDac(2)} · LOG32`;
+
+        this.setGuideCell(0, `${formatMix(0)} · ${formatMix(1)} · ${formatMix(2)}`);
+        this.setGuideCell(1, `${envStr} · ${noiseStr}`);
+        this.setGuideCell(2, dacStr);
+        this.setGuideCell(3, `R43–45 1kΩ · SUM ${sumPct}%`);
     }
 
     getSvg() {

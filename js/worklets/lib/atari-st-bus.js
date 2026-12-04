@@ -66,21 +66,35 @@ export class AtariStBus {
         this.ram.set(bytes, address);
     }
 
+    currentVideoAddress() {
+        const totalLines = this.region === 'PAL' ? 313 : 263;
+        const topBorder = this.region === 'PAL' ? 63 : 34;
+        const cyclesPerLine = this.vblPeriod / totalLines;
+        const line = Math.floor(this.vblPhase / cyclesPerLine);
+        if (line < topBorder) return this.videoAddress;
+        if (line >= topBorder + 200) return (this.videoAddress + 32000) & 0xFFFFFF;
+        const linePhase = this.vblPhase - line * cyclesPerLine;
+        const inLineBytes = Math.max(0, Math.min(160, Math.floor((linePhase - 56) / 2) & ~1));
+        const offset = (line - topBorder) * 160 + inLineBytes;
+        return (this.videoAddress + offset) & 0xFFFFFF;
+    }
+
     readByte(address) {
         address &= 0xFFFFFF;
         if (address < this.ram.length) return this.ram[address];
 
         if ((address & 0xFFFF00) === 0xFF8800) {
-            return (address & 3) === 0 ? this.ym.regs[this.ymSelected] : 0xFF;
+            return (address & 3) === 0 ? this.ym.readRegister(this.ymSelected) : 0xFF;
         }
         if ((address & 0xFFFFC0) === 0xFFFA00) return this.mfp.read8(address & 0x3F);
 
+        const videoCounter = this.currentVideoAddress();
         switch (address) {
             case 0xFF8201: return (this.videoAddress >>> 16) & 0xFF;
             case 0xFF8203: return (this.videoAddress >>> 8) & 0xFF;
-            case 0xFF8205: return (this.videoAddress >>> 16) & 0xFF;
-            case 0xFF8207: return (this.videoAddress >>> 8) & 0xFF;
-            case 0xFF8209: return this.videoAddress & 0xFF;
+            case 0xFF8205: return (videoCounter >>> 16) & 0xFF;
+            case 0xFF8207: return (videoCounter >>> 8) & 0xFF;
+            case 0xFF8209: return videoCounter & 0xFF;
             case 0xFF820A: return this.region === 'PAL' ? 0x02 : 0x00;
             case 0xFF8260: return this.resolution;
             default: return 0xFF;
@@ -92,11 +106,12 @@ export class AtariStBus {
         value &= 0xFF;
         if (address < this.ram.length) { this.ram[address] = value; return; }
 
-        if ((address & 0xFFFF00) === 0xFF8800) {
+         if ((address & 0xFFFF00) === 0xFF8800) {
             if ((address & 3) === 0) this.ymSelected = value & 0x0F;
-            else if ((address & 3) === 2) this.ym.writeRegister(this.ymSelected, value);
+            else if ((address & 3) === 2) this.ym.writeRegister(this.ymSelected, value, true);
             return;
         }
+
         if ((address & 0xFFFFC0) === 0xFFFA00) {
             this.mfp.write8(address & 0x3F, value);
             this.pollInterrupts();

@@ -3,7 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Chiptunes Fantasy</title>
+    <title>Chiptunes Fantasy – C64 SID, Amiga Paula &amp; Atari ST YM2149 Player</title>
+    <meta name="description" content="Chiptune-Player &amp; Soundchip-Museum im Browser: C64 (SID), Amiga (Paula/MOD) &amp; Atari ST (YM2149F/SNDH) mit AudioWorklet-Emulation, Living Silicon &amp; CRT-Scope.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="author" content="Chiptunes Fantasy">
+    <meta name="application-name" content="Chiptunes Fantasy">
+    <meta name="theme-color" content="#0a0c12">
+
+    <link rel="canonical" href="https://holladavid.github.io/Chiptunes-Fantasy/">
+    <meta property="og:url" content="https://holladavid.github.io/Chiptunes-Fantasy/">
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:site_name" content="Chiptunes Fantasy">
+    <meta property="og:title" content="Chiptunes Fantasy – C64 SID, Amiga Paula &amp; Atari ST YM2149 Player">
+    <meta property="og:description" content="Authentische Browser-Emulation für C64 (MOS 6581/8580 SID), Commodore Amiga (Paula 8364 MOD) und Atari ST (YM2149F, YM2–YM6, YMT &amp; native 68000 SNDH) mit CRT-Scope und Hardware-Museum.">
+    <!-- TODO: Für optimale Social-Cards absolute HTTPS-URL zu einem 1200×630-Screenshot (oder vorerst apple-touch-icon.png) einkommentieren -->
+    <!-- <meta property="og:image" content="https://DEINE-DOMAIN.de/assets/icons/apple-touch-icon.png"> -->
+    <!-- <meta name="twitter:image" content="https://DEINE-DOMAIN.de/assets/icons/apple-touch-icon.png"> -->
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Chiptunes Fantasy – Retro Soundchip Player">
+    <meta name="twitter:description" content="C64 SID, Amiga Paula &amp; Atari ST YM2149/SNDH live im Browser per AudioWorklet erleben – inkl. Living Silicon Visualizer, CRT-Setup &amp; Archiv.">
+
     <link rel="stylesheet" href="css/style.css">
     
     <!-- Chiptunes-Fantasy-Signet für Browser-Tab und Homescreen -->
@@ -11,6 +34,7 @@
     
     <!-- PWA & iOS Standalone Support -->
     <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Chiptunes">
@@ -21,12 +45,53 @@
 
     <!-- Retro Fonts laden -->
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+    <!-- Strukturierte Daten für Google Search -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Chiptunes Fantasy",
+      "alternateName": "Chiptunes Fantasy Soundchip Player & Museum",
+      "description": "Echtzeit-Chiptune-Player und interaktives Soundchip-Museum im Browser für Commodore 64 (MOS 6581/8580 SID), Commodore Amiga (Paula 8364 MOD) und Atari ST (YM2149F, YM2–YM6, YMT und native MC68000-SNDH) auf Basis von Web AudioWorklets.",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web Browser",
+      "inLanguage": "de",
+      "softwareVersion": "1.7.2",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      },
+      "featureList": [
+        "C64 SID Emulation (MOS 6581 / 8580)",
+        "Amiga Paula 8364 Tracker & MOD Playback",
+        "Atari ST YM2149F & native 68000 SNDH Replay",
+        "Living Silicon Register- & Oszilloskop-Visualisierung",
+        "CRT-Monitor-Emulation, Lab Mode & Binaural Crossfeed",
+        "Kuratierte Chiptune-Bibliothek & Hardware-Museum"
+      ]
+    }
+    </script>
 </head>
 <body class="theme-c64"> 
 
+    <!-- Semantischer Einstieg für Screenreader und Suchmaschinen (außerhalb des Boot-Buttons) -->
+    <header class="sr-only">
+        <h1>Chiptunes Fantasy – Retro-Soundchip-Player für C64, Amiga und Atari ST</h1>
+        <p>
+            Interaktiver Web-Audio-Chiptune-Player und Demoscene-Soundchip-Museum für Commodore 64
+            (SID: MOS 6581 &amp; 8580), Commodore Amiga (Paula 8364) und Atari ST (YM2149F PSG,
+            YM2–YM6, YMT-Tracker sowie native MC68000-SNDH-Treiber). Mit Live-Register-Analyse
+            (Living Silicon), CRT- &amp; Oszilloskop-Kalibrierung, Stereo Blend Crossfeed und
+            kuratiertem Archiv mit Hintergrundgeschichten.
+        </p>
+    </header>
+
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.1 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.2 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -37,6 +102,14 @@
             </div>
         </div>
     </div>
+
+    <noscript>
+        <p>
+            Chiptunes Fantasy benötigt aktiviertes JavaScript und Web Audio (AudioWorklet), um
+            C64-SID-, Amiga-MOD-/Paula- und Atari-ST-YM2149-/SNDH-Musikstücke in Echtzeit im
+            Browser abzuspielen.
+        </p>
+    </noscript>
 
     <div id="demo-container" class="hidden">
 

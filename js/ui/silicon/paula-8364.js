@@ -313,9 +313,7 @@ export class Paula8364 extends BaseChip {
 
             const normLvl = quant / 15;
             filter.style.opacity = filterOn ? (0.45 + normLvl * 0.55).toFixed(2) : (0.30 + normLvl * 0.40).toFixed(2);
-            filter.style.filter = filterOn && normLvl > 0.1
-                ? `drop-shadow(0 0 ${(normLvl * 6).toFixed(1)}px var(--bus-active-color))`
-                : 'none';
+            this.updateStageGlow(filter, filterOn && normLvl > 0.1 ? normLvl : 0);
         }
 
         // Side Chassis Diagnostics
@@ -327,6 +325,28 @@ export class Paula8364 extends BaseChip {
             if (this.cache.diagVals[2].textContent !== zohStr) this.cache.diagVals[2].textContent = zohStr;
             if (this.cache.diagVals[3].textContent !== ledStr) this.cache.diagVals[3].textContent = ledStr;
         }
+
+        if (this.isGuideOpen()) {
+            this.updateGuideReadout(regs, dmaMask, activeChannelCount, filterOn, overrideState);
+        }
+    }
+
+    updateGuideReadout(regs, dmaMask, activeChannelCount, filterOn, overrideState) {
+        const formatChannel = (ch) => {
+            const active = (dmaMask & (1 << ch)) !== 0;
+            const period = ((regs[ch * 7 + 4] || 0) << 8) | (regs[ch * 7 + 5] || 0);
+            const hz = (active && period > 0) ? Math.round(3546895 / period) : 0;
+            const hzStr = hz > 0 ? (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`) : 'IDLE';
+            return `CH${ch}:${hzStr}`;
+        };
+
+        const zohStr = activeChannelCount > 0 ? '4× ZOH' : 'STANDBY';
+        const ovrStr = overrideState > 0 ? ' [OVR]' : '';
+
+        this.setGuideCell(0, `${formatChannel(0)} · ${formatChannel(3)}`);
+        this.setGuideCell(1, `${formatChannel(1)} · ${formatChannel(2)}`);
+        this.setGuideCell(2, `${activeChannelCount}/4 CH · ${zohStr} · 3.55M`);
+        this.setGuideCell(3, `4.42k RC · ${filterOn ? 'LED 3.09k ON' : 'LED BYPASS'}${ovrStr}`);
     }
 
     getSvg() {

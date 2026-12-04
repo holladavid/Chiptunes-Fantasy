@@ -44,38 +44,70 @@ export class SidMeter {
     getHTML() {
         let voices = '';
         for (let v = 0; v < SID_METER_VOICES; v++) {
-            const x = 22 + v * 56;
+            const cx = 38 + v * 52; // 38, 90, 142 -> perfekt zentriert in 0..180
             let segments = '';
             for (let s = 0; s < SID_METER_SEGMENTS; s++) {
-                segments += `<rect class="sid-meter-segment" x="${x}" y="${89 - s * 4}" width="22" height="3" />`;
+                const zoneClass = s >= 14 ? 'sid-seg-peak' : (s >= 10 ? 'sid-seg-mid' : 'sid-seg-low');
+                segments += `<rect class="sid-meter-segment ${zoneClass}" x="${cx - 12}" y="${94 - s * 4}" width="24" height="2.8" />`;
             }
             voices += `
                 <g class="sid-meter-voice sid-meter-voice-${v}">
-                    <rect class="sid-meter-gate" x="${x}" y="22" width="22" height="3" />
+                    <rect class="sid-meter-bay" x="${cx - 18}" y="25" width="36" height="75" rx="1.5" />
+                    <rect class="sid-meter-gate" x="${cx - 12}" y="28" width="24" height="3" rx="0.5" />
                     ${segments}
-                    <line class="sid-meter-peak" x1="${x - 1}" x2="${x + 23}" y1="93" y2="93" />
-                    <text class="sid-meter-voice-label" x="${x + 11}" y="103" text-anchor="middle">V${v + 1}</text>
-                    <text class="sid-meter-state" x="${x + 11}" y="112" text-anchor="middle">IDLE</text>
+                    <line class="sid-meter-peak" x1="${cx - 13}" x2="${cx + 13}" y1="98" y2="98" />
+                    <text class="sid-meter-voice-label" x="${cx}" y="108" text-anchor="middle">V${v + 1}</text>
+                    <text class="sid-meter-state" x="${cx}" y="116" text-anchor="middle">IDLE</text>
                 </g>`;
         }
 
         let history = '';
         for (let i = 0; i < SID_BUS_HISTORY; i++) {
-            const bx = (10 + i * 3.35).toFixed(2);
-            history += `<rect class="sid-bus-history-bar" x="${bx}" y="151" width="2.4" height="0" />`;
+            const bx = (11 + i * 3.3).toFixed(2);
+            const headClass = i === SID_BUS_HISTORY - 1 ? ' is-head' : '';
+            history += `<rect class="sid-bus-history-bar${headClass}" x="${bx}" y="148" width="2.3" height="0" />`;
         }
 
         return `
             <aside class="sid-activity" aria-label="SID voice envelope and register bus activity">
                 <svg viewBox="0 0 180 154" role="img" aria-label="Three envelope meters and logarithmic SID register write history">
-                    <text class="sid-meter-title" x="10" y="10">SID ACTIVITY</text>
-                    <text class="sid-meter-caption" x="10" y="18">ENVELOPE / GATE</text>
-                    <rect class="sid-meter-digi" x="145" y="5" width="25" height="8" />
-                    <text class="sid-meter-digi-label" x="157.5" y="11" text-anchor="middle">D418</text>
+                    <defs>
+                        <filter id="sid-meter-glow" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="0" y="0" width="180" height="154">
+                            <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <rect class="sid-meter-frame" x="1.5" y="1.5" width="177" height="151" rx="3" />
+                    <text class="sid-meter-title" x="9" y="12">SID ACTIVITY</text>
+                    <text class="sid-meter-caption" x="9" y="19">ENVELOPE / GATE</text>
+                    <rect class="sid-meter-digi" x="141" y="6" width="30" height="9" rx="1" />
+                    <text class="sid-meter-digi-label" x="156" y="12.5" text-anchor="middle">D418</text>
+                    <line class="sid-meter-divider" x1="9" y1="22" x2="171" y2="22" />
+
+                    <!-- Dezente Skalen-Ticks (100% / 50% / 0%) -->
+                    <line class="sid-meter-scale-tick" x1="12" y1="34" x2="16" y2="34" />
+                    <line class="sid-meter-scale-tick" x1="12" y1="66" x2="16" y2="66" />
+                    <line class="sid-meter-scale-tick" x1="12" y1="97" x2="16" y2="97" />
+                    <line class="sid-meter-scale-tick" x1="63" y1="34" x2="65" y2="34" />
+                    <line class="sid-meter-scale-tick" x1="63" y1="66" x2="65" y2="66" />
+                    <line class="sid-meter-scale-tick" x1="63" y1="97" x2="65" y2="97" />
+                    <line class="sid-meter-scale-tick" x1="115" y1="34" x2="117" y2="34" />
+                    <line class="sid-meter-scale-tick" x1="115" y1="66" x2="117" y2="66" />
+                    <line class="sid-meter-scale-tick" x1="115" y1="97" x2="117" y2="97" />
+                    <line class="sid-meter-scale-tick" x1="164" y1="34" x2="168" y2="34" />
+                    <line class="sid-meter-scale-tick" x1="164" y1="66" x2="168" y2="66" />
+                    <line class="sid-meter-scale-tick" x1="164" y1="97" x2="168" y2="97" />
+
                     ${voices}
-                    <text class="sid-meter-caption" x="10" y="125">REG WR/S · LOG</text>
-                    <text class="sid-meter-bus-value" x="170" y="125" text-anchor="end">0</text>
-                    <rect class="sid-bus-history-frame" x="9" y="130" width="162" height="22" />
+
+                    <line class="sid-meter-divider" x1="9" y1="120" x2="171" y2="120" />
+                    <text class="sid-meter-caption" x="9" y="128">REG WR/S · LOG</text>
+                    <text class="sid-meter-bus-value" x="171" y="128" text-anchor="end">0</text>
+                    <rect class="sid-bus-history-frame" x="9" y="131" width="162" height="18" rx="1" />
                     <line class="sid-bus-history-grid" x1="10" y1="140" x2="170" y2="140" />
                     ${history}
                 </svg>
@@ -125,7 +157,7 @@ export class SidMeter {
                 this.voicePeaks[v] = Math.max(envelope, this.voicePeaks[v] - dt * 1.8);
             }
 
-            const peakY = 93 - Math.round(this.voicePeaks[v] * 64);
+            const peakY = 98 - Math.round(this.voicePeaks[v] * 64);
             if (this.voicePeakY[v] !== peakY) {
                 this.voicePeakY[v] = peakY;
                 this.voicePeaksSvg[v].setAttribute('y1', peakY);
@@ -142,7 +174,13 @@ export class SidMeter {
         if (this.lastGateMask !== gateMask) {
             this.lastGateMask = gateMask;
             for (let v = 0; v < SID_METER_VOICES; v++) {
-                this.voiceGates[v].classList.toggle('is-active', (gateMask & (1 << v)) !== 0);
+                const active = (gateMask & (1 << v)) !== 0;
+                this.voiceGates[v].classList.toggle('is-active', active);
+                if (active) {
+                    this.voiceGates[v].setAttribute('filter', 'url(#sid-meter-glow)');
+                } else {
+                    this.voiceGates[v].removeAttribute('filter');
+                }
             }
         }
 
@@ -152,6 +190,7 @@ export class SidMeter {
                 const state = (stateMask >>> (v * 2)) & 3;
                 const label = state < 3 ? SID_ENV_STATE_LABELS[state] : 'IDLE';
                 if (this.voiceStates[v].textContent !== label) this.voiceStates[v].textContent = label;
+                this.voiceStates[v].classList.toggle('is-active', state < 3);
             }
         }
 
@@ -177,6 +216,11 @@ export class SidMeter {
         if (digiActive !== this.lastDigiActive) {
             this.lastDigiActive = digiActive;
             this.digiLed.classList.toggle('is-active', digiActive);
+            if (digiActive) {
+                this.digiLed.setAttribute('filter', 'url(#sid-meter-glow)');
+            } else {
+                this.digiLed.removeAttribute('filter');
+            }
         }
 
         this.busHistoryAccumulator += dt;
@@ -186,10 +230,10 @@ export class SidMeter {
             this.busHistoryHead = (this.busHistoryHead + 1) % SID_BUS_HISTORY;
             for (let i = 0; i < SID_BUS_HISTORY; i++) {
                 const level = this.busHistory[(this.busHistoryHead + i) % SID_BUS_HISTORY];
-                const height = Math.round(level * 20);
+                const height = Math.round(level * 15);
                 if (this.busBarHeights[i] === height) continue;
                 this.busBarHeights[i] = height;
-                this.busHistoryBars[i].setAttribute('y', 151 - height);
+                this.busHistoryBars[i].setAttribute('y', 148 - height);
                 this.busHistoryBars[i].setAttribute('height', height);
             }
         }

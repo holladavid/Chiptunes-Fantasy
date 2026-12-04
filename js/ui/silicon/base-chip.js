@@ -4,10 +4,99 @@
 // Provides shared physical modeling tools (Pins, Buses, Glow)
 // =========================================================
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const PIN_STDS = [1.6, 2.6, 3.6];
+const STAGE_STDS = [1.8, 2.7, 3.6];
+const WIRE_SPECS = [
+    { std: 1.4, layers: 2 },
+    { std: 2.1, layers: 3 },
+    { std: 2.8, layers: 3 }
+];
+const PACKET_SPECS = [
+    { std: 1.8, layers: 2 },
+    { std: 2.5, layers: 2 },
+    { std: 3.2, layers: 3 }
+];
+
+function createSvgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+        for (const [key, value] of Object.entries(attrs)) {
+            el.setAttribute(key, String(value));
+        }
+    }
+    return el;
+}
+
+function appendFloodGlowFilter(defs, id, region, std, floodClass, fallbackColor, mergeLayers = 1) {
+    if (defs.querySelector(`#${id}`)) return;
+
+    const filter = createSvgEl('filter', {
+        id,
+        'color-interpolation-filters': 'sRGB',
+        ...region
+    });
+
+    filter.appendChild(createSvgEl('feGaussianBlur', {
+        in: 'SourceAlpha',
+        stdDeviation: std.toFixed(2),
+        result: 'blur'
+    }));
+    filter.appendChild(createSvgEl('feFlood', {
+        class: floodClass,
+        'flood-color': fallbackColor,
+        'flood-opacity': '1',
+        result: 'color'
+    }));
+    filter.appendChild(createSvgEl('feComposite', {
+        in: 'color',
+        in2: 'blur',
+        operator: 'in',
+        result: 'glow'
+    }));
+
+    const merge = createSvgEl('feMerge');
+    for (let i = 0; i < mergeLayers; i++) {
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'glow' }));
+    }
+    merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
+    filter.appendChild(merge);
+
+    defs.appendChild(filter);
+}
+
+function appendStrokeGlowFilter(defs, id, region, std, mergeLayers = 2) {
+    if (defs.querySelector(`#${id}`)) return;
+
+    const filter = createSvgEl('filter', {
+        id,
+        'color-interpolation-filters': 'sRGB',
+        ...region
+    });
+
+    filter.appendChild(createSvgEl('feGaussianBlur', {
+        in: 'SourceGraphic',
+        stdDeviation: std.toFixed(2),
+        result: 'blur'
+    }));
+
+    const merge = createSvgEl('feMerge');
+    for (let i = 0; i < mergeLayers; i++) {
+        merge.appendChild(createSvgEl('feMergeNode', { in: 'blur' }));
+    }
+    merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
+    filter.appendChild(merge);
+
+    defs.appendChild(filter);
+}
+
 export class BaseChip {
     constructor(container) {
         this.container = container;
         this.cache = {};
+        this.guideEl = null;
+        this.hasCustomGuideReadout = false;
     }
 
     // Erzeugt physikalisch korrekte DIP-Pins
@@ -32,6 +121,208 @@ export class BaseChip {
         return pinsHTML;
     }
 
+    ensureSvgGlowDefs(svg) {
+        if (!svg) return null;
+        let defs = svg.querySelector('defs');
+        if (svg._siliconGlowReady && defs) return defs;
+
+        if (!defs) {
+            defs = createSvgEl('defs');
+            svg.insertBefore(defs, svg.firstChild);
+        }
+
+        let rawVbX = 0;
+        let rawVbY = 0;
+        let rawVbW = 800;
+        let rawVbH = 305;
+        const vbAttr = svg.getAttribute('viewBox');
+        if (vbAttr) {
+            const parts = vbAttr.trim().split(/[\s,]+/).map(Number);
+            if (parts.length === 4 && parts.every(Number.isFinite)) {
+                [rawVbX, rawVbY, rawVbW, rawVbH] = parts;
+            }
+        } else if (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width > 0) {
+            const vb = svg.viewBox.baseVal;
+            rawVbX = vb.x;
+            rawVbY = vb.y;
+            rawVbW = vb.width;
+            rawVbH = vb.height;
+        }
+
+        const scale = rawVbW > 800 ? Math.min(1.5, rawVbW / 800) : 1.0;
+        svg._glowScale = scale;
+
+        const pinRegion = {
+            filterUnits: 'objectBoundingBox',
+            x: '-160%',
+            y: '-160%',
+            width: '420%',
+            height: '420%'
+        };
+        const boxRegion = {
+            filterUnits: 'objectBoundingBox',
+            x: '-40%',
+            y: '-40%',
+            width: '180%',
+            height: '180%'
+        };
+
+        const vbPad = Math.ceil(24 * scale);
+        const vbRegion = {
+            filterUnits: 'userSpaceOnUse',
+            x: rawVbX - vbPad,
+            y: rawVbY - vbPad,
+            width: rawVbW + vbPad * 2,
+            height: rawVbH + vbPad * 2
+        };
+
+        for (let i = 0; i < 3; i++) {
+            const tier = i + 1;
+            appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i] * scale, 'silicon-glow-flood-text', '#ffffff', 1);
+            appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, boxRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
+            appendFloodGlowFilter(defs, `silicon-glow-stage-vb-${tier}`, vbRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
+
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-${tier}`, boxRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-${tier}`, boxRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
+
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-packet-vb-${tier}`, vbRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
+        }
+
+        svg._siliconGlowReady = true;
+        return defs;
+    }
+
+    getBusGlowFilterId(el, isPacket, tier) {
+        const svg = el.ownerSVGElement;
+        if (!svg) return null;
+        const defs = this.ensureSvgGlowDefs(svg);
+        if (!defs) return null;
+
+        if (el._busGlowIds) {
+            return el._busGlowIds[tier - 1];
+        }
+
+        const kind = isPacket ? 'packet' : 'wire';
+        let bbox = null;
+        try {
+            bbox = el.getBBox();
+        } catch (_) {
+            bbox = null;
+        }
+
+        if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
+            return `silicon-glow-${kind}-vb-${tier}`;
+        }
+
+        if (bbox.width >= 48 && bbox.height >= 48) {
+            el._busGlowIds = [
+                `silicon-glow-${kind}-1`,
+                `silicon-glow-${kind}-2`,
+                `silicon-glow-${kind}-3`
+            ];
+            return el._busGlowIds[tier - 1];
+        }
+
+        const scale = svg._glowScale || 1.0;
+        const pad = Math.ceil(16 * scale);
+        const rx = Math.floor(bbox.x - pad);
+        const ry = Math.floor(bbox.y - pad);
+        const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
+        const rh = Math.max(pad * 2, Math.ceil(bbox.height + pad * 2));
+        const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
+        const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
+        const region = {
+            filterUnits: 'userSpaceOnUse',
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh
+        };
+
+        const specs = isPacket ? PACKET_SPECS : WIRE_SPECS;
+        const ids = [];
+        for (let i = 0; i < 3; i++) {
+            const id = `silicon-glow-${kind}-u-${regionKey}-${i + 1}`;
+            appendStrokeGlowFilter(defs, id, region, specs[i].std * scale, specs[i].layers);
+            ids.push(id);
+        }
+
+        el._busGlowIds = ids;
+        return ids[tier - 1];
+    }
+
+    getStageGlowFilterId(el, tier) {
+        const svg = el.ownerSVGElement;
+        if (!svg) return null;
+        const defs = this.ensureSvgGlowDefs(svg);
+        if (!defs) return null;
+
+        if (el._stageGlowIds) {
+            return el._stageGlowIds[tier - 1];
+        }
+
+        let bbox = null;
+        try {
+            bbox = el.getBBox();
+        } catch (_) {
+            bbox = null;
+        }
+
+        if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
+            return `silicon-glow-stage-vb-${tier}`;
+        }
+
+        if (bbox.width >= 48 && bbox.height >= 48) {
+            el._stageGlowIds = [
+                'silicon-glow-stage-1',
+                'silicon-glow-stage-2',
+                'silicon-glow-stage-3'
+            ];
+            return el._stageGlowIds[tier - 1];
+        }
+
+        const scale = svg._glowScale || 1.0;
+        const pad = Math.ceil(16 * scale);
+        const rx = Math.floor(bbox.x - pad);
+        const ry = Math.floor(bbox.y - pad);
+        const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
+        const rh = Math.max(pad * 2, Math.ceil(bbox.height + pad * 2));
+        const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
+        const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
+        const region = {
+            filterUnits: 'userSpaceOnUse',
+            x: rx,
+            y: ry,
+            width: rw,
+            height: rh
+        };
+
+        const ids = [];
+        for (let i = 0; i < 3; i++) {
+            const id = `silicon-glow-stage-u-${regionKey}-${i + 1}`;
+            appendFloodGlowFilter(defs, id, region, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
+            ids.push(id);
+        }
+
+        el._stageGlowIds = ids;
+        return ids[tier - 1];
+    }
+
+    setElementSvgFilter(el, filterId) {
+        if (!el) return;
+        if (filterId) {
+            const val = `url(#${filterId})`;
+            if (el._svgFilterVal !== val) {
+                el._svgFilterVal = val;
+                el.setAttribute('filter', val);
+            }
+        } else if (el._svgFilterVal) {
+            el._svgFilterVal = '';
+            el.removeAttribute('filter');
+        }
+    }
+
     updateBusFlow(el, volume) {
         if (!el) return;
         const wire = el._wire !== undefined
@@ -42,11 +333,11 @@ export class BaseChip {
             if (el._busQuant === 0) return;
             el._busQuant = 0;
             el.style.opacity = '0';
-            el.style.filter = 'none';
+            this.setElementSvgFilter(el, null);
             if (wire) {
                 wire.style.stroke = 'var(--text-color)';
                 wire.style.opacity = '0.20';
-                wire.style.filter = 'none';
+                this.setElementSvgFilter(wire, null);
             }
             return;
         }
@@ -56,15 +347,17 @@ export class BaseChip {
         el._busQuant = quant;
 
         const norm = quant / 20;
+        const tier = quant <= 6 ? 1 : (quant <= 13 ? 2 : 3);
+
         // 1. Traveling Discrete Energy Packet (Photon)
         el.style.opacity = Math.min(1.0, 0.25 + norm * 0.75);
-        el.style.filter = `drop-shadow(0 0 ${2 + norm * 4}px var(--highlight-color))`;
+        this.setElementSvgFilter(el, this.getBusGlowFilterId(el, true, tier));
 
         // 2. Base Circuit Wire Gentle Glow in System Color (C64 Blue, Amiga Orange, Atari Green)
         if (wire) {
             wire.style.stroke = 'var(--bus-active-color)';
             wire.style.opacity = Math.min(0.85, 0.35 + norm * 0.50);
-            wire.style.filter = `drop-shadow(0 0 ${1 + norm * 3}px var(--bus-active-color))`;
+            this.setElementSvgFilter(wire, this.getBusGlowFilterId(wire, false, tier));
         }
     }
 
@@ -75,13 +368,37 @@ export class BaseChip {
         el._pinQuant = quant;
 
         if (quant > 0) {
-            const norm = quant / 10;
             el.style.fill = 'var(--highlight-color)';
-            el.style.filter = `drop-shadow(0 0 ${1 + norm * 6}px var(--text-color))`;
+            const tier = quant <= 3 ? 1 : (quant <= 6 ? 2 : 3);
+            this.ensureSvgGlowDefs(el.ownerSVGElement);
+            this.setElementSvgFilter(el, `silicon-glow-pin-${tier}`);
         } else {
             el.style.fill = 'var(--panel-text)';
-            el.style.filter = 'none';
+            this.setElementSvgFilter(el, null);
         }
+    }
+
+    updateStageGlow(el, val) {
+        if (!el) return;
+        const tier = val > 0.1 ? (val <= 0.4 ? 1 : (val <= 0.75 ? 2 : 3)) : 0;
+        if (el._stageTier === tier) return;
+        el._stageTier = tier;
+
+        if (tier > 0) {
+            this.setElementSvgFilter(el, this.getStageGlowFilterId(el, tier));
+        } else {
+            this.setElementSvgFilter(el, null);
+        }
+    }
+
+    isGuideOpen() {
+        return Boolean(this.guideEl && this.guideEl.open);
+    }
+
+    setGuideCell(index, text) {
+        const cell = this.readoutValues?.[index];
+        if (!cell || cell.textContent === text) return;
+        cell.textContent = text;
     }
 
     // Muss von Kind-Klassen überschrieben werden
@@ -96,35 +413,68 @@ export class BaseChip {
             Sid6581: {
                 labels: ['PAL CLK', '$D418 BUS', 'VCF MODE', 'MODEL TEMP'],
                 values: ['0.985 MHz', 'STANDBY', 'STANDBY', '55°C SIM'],
-                stages: ['OSC 1–3', 'VCF', 'VCA', 'AUDIO OUT'],
-                description: 'Three oscillators feed the multimode filter and master VCA. Bright buses reveal active routing; envelope phases and filter values follow the emulated SID registers.',
-                diagramLabel: 'MOS 6581 SID Oszillatoren, Hüllkurven, Filter und Audioausgang'
+                stages: ['OSC 1–3 + XMOD', '15-BIT ADSR', 'MUX ($D417) / 3OFF', 'ZDF VCF (CAP1/2)', '4-BIT VCA / $D418', 'PIN 27 OUT'],
+                readout: [
+                    { label: 'VOICES (T·S·P·N)', value: '1:-- · 2:-- · 3:--' },
+                    { label: 'VCF + MUX ($D417)', value: 'OFF · BYP' },
+                    { label: 'XMOD / 3OFF / DIE', value: 'XMOD:OFF · 3ON · 55°C' },
+                    { label: '$D418 VCA / BUS', value: 'VOL:0 · 0/s' }
+                ],
+                highlights: [
+                    '<strong>Oscillators &amp; Cross-Mod:</strong> 24-bit voices with 12-bit PWM, NMOS Wire-AND (<code>W&amp;</code>) combined waves, and cyclic <code>OSC3&rarr;1&rarr;2&rarr;3</code> Hard-Sync (<code>SY</code>) / Ring-Mod (<code>RM</code>).',
+                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the 2 MHz state-variable filter (<code>CAP1/2</code>, Pins 1–4) with 6581 thermal S-curve drift; <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
+                    '<strong>$D418 Digis &amp; Meter:</strong> Rapid 4-bit master volume writes or PlaySID DMA inject PCM drums. The right meter tracks <strong>envelope</strong> levels (not loudness) and log bus writes/s.'
+                ],
+                diagramLabel: 'MOS 6581 SID oscillators, envelopes, multimode filter and audio output'
             },
             Paula8364: {
                 labels: ['PAL CLK', 'DMACON', 'ZOH DAC', 'LED FILT'],
-                values: ['3.54 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
-                stages: ['DMA 0–3', 'ZOH DAC', 'RC + LED', 'L / R OUT'],
-                description: 'Four DMA voices feed the zero-order-hold DACs and the Amiga 500 filter stage. Channel states, output scopes and filter telemetry mirror the active Paula registers.',
-                diagramLabel: 'MOS 8364 Paula DMA-Kanäle, DACs, Filter und Stereoausgang'
+                values: ['3.55 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
+                stages: ['DMA 0–3 (L-R-R-L)', '14B MDAC (8×6)', '4× ZOH SCOPE', 'PIN 31 / 30', '4.42k RC + BLEED', '3.09k LED FILT'],
+                readout: [
+                    { label: 'LEFT · PIN 31 (CH0+3)', value: 'CH0:IDLE · CH3:IDLE' },
+                    { label: 'RIGHT · PIN 30 (CH1+2)', value: 'CH1:IDLE · CH2:IDLE' },
+                    { label: 'MDAC / DMA CORE', value: '0/4 CH · STANDBY · 3.55M' },
+                    { label: 'A500 RC + LED FILT', value: '4.42k RC · LED BYPASS' }
+                ],
+                highlights: [
+                    '<strong>Hardwired L-R-R-L Stereo:</strong> Agnus DMA feeds Paula’s 4 voices with fixed panning—<code>CH0 + CH3</code> to <strong>Left (Pin 31 AUDA)</strong>, <code>CH1 + CH2</code> to <strong>Right (Pin 30 AUDB)</strong>; Pin 12 pulses <code>DMAL</code>.',
+                    '<strong>14-Bit MDAC &amp; 4× ZOH:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>), visualized on the 4× host-rate Zero-Order-Hold staircase scopes.',
+                    '<strong>A500 Analog Stage:</strong> Audio passes a static <code>4.421 kHz</code> RC filter (<code>3.5%</code> bleed) and the switchable <code>3.09 kHz</code> 12 dB/oct Butterworth <strong>LED Filter</strong> <em>(tip: click the HUD power LED to toggle it live)</em>.'
+                ],
+                diagramLabel: 'MOS 8364 Paula DMA channels, 14-bit MDACs, A500 filter stage and stereo output'
             },
             Ym2149: {
                 labels: ['ST CLK', 'MIX R07', 'HEG/DIGI', 'SUM LEVEL'],
                 values: ['2.00 MHz', 'STANDBY', 'STANDBY', 'STANDBY'],
-                stages: ['TONE A–C', 'MIX + HEG', 'LOG DAC', 'BOARD OUT'],
-                description: 'Tone and noise sources pass through the mixer, hardware envelope and logarithmic DACs. Digidrum activity and board-level output remain visible in the same signal chain.',
-                diagramLabel: 'Yamaha YM2149 Tonquellen, Mixer, Hüllkurve und Ausgangsstufe'
+                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R43–45 1kΩ SUM', 'SINC + 15.9k LP'],
+                readout: [
+                    { label: 'MIX R07 DECODED', value: 'A:-- · B:-- · C:--' },
+                    { label: '5-BIT HEG / NOISE', value: 'HEG:OFF · NOI:IDLE' },
+                    { label: 'LOG DAC / DIGI', value: 'A:0 B:0 C:0 · LOG32' },
+                    { label: 'ST BOARD (2.00MHz)', value: 'R43–45 1kΩ · SUM 0%' }
+                ],
+                highlights: [
+                    '<strong>Tone, 17-Bit LFSR &amp; R07:</strong> Three square-wave channels and shared 17-bit LFSR noise combine in active-low <code>MIX R07</code>, while <code>R14/15</code> handle ST floppy &amp; printer I/O.',
+                    '<strong>5-Bit HEG &amp; Sync-Buzzer:</strong> The 32-step Hardware Envelope (<code>SHAPE $0–$F</code>) modulates volume—or at <code>&ge; 35 Hz</code> acts as a <strong>Sync-Buzzer</strong> oscillator. Timer-B hijacks DACs for <strong>Digidrums</strong>.',
+                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, sum passively across <code>1 kΩ</code> resistors (<code>R43–45</code>) to mono, then pass Kaiser-Sinc &amp; <code>15.9 kHz</code> LP filtering.'
+                ],
+                diagramLabel: 'Yamaha YM2149F tone generators, mixer, hardware envelope, log DACs and ST output stage'
             }
         };
         return profiles[this.constructor.name] || {
             labels: ['CLOCK', 'BUS', 'REGS', 'PWR'],
             values: ['1.00 MHz', 'STANDBY', '16', 'NOMINAL'],
             stages: ['INPUT', 'CORE', 'MIX', 'OUTPUT'],
-            description: 'Live telemetry follows the emulated audio signal from its sources to the hardware output.',
-            diagramLabel: 'Emulierter Audiochip und Signalfluss'
+            highlights: [
+                '<strong>Live Silicon Telemetry:</strong> Registers, signal buses and pins reflect the emulated audio hardware in real time.'
+            ],
+            diagramLabel: 'Emulated audio chip and signal flow'
         };
     }
 
     syncReadout() {
+        if (this.hasCustomGuideReadout) return;
         if (!this.readoutLabels || !this.readoutValues || !this.sourceDiagLabels || !this.sourceDiagValues) return;
         for (let index = 0; index < this.readoutLabels.length; index++) {
             const label = this.sourceDiagLabels[index]?.textContent || '';
@@ -140,9 +490,16 @@ export class BaseChip {
         const diagnostics = profile.labels.map((label, index) => `
             <div class="diag-block"><span class="d-lbl">${label}</span><span class="d-val">${profile.values[index]}</span></div>
         `);
-        const readout = profile.labels.map((label, index) => `
-            <div><dt>${label}</dt><dd>${profile.values[index]}</dd></div>
+        const readoutItems = profile.readout || profile.labels.map((label, index) => ({
+            label,
+            value: profile.values[index]
+        }));
+        const readout = readoutItems.map(({ label, value }) => `
+            <div><dt>${label}</dt><dd>${value}</dd></div>
         `).join('');
+        const bodyHtml = profile.highlights
+            ? `<ul class="silicon-guide-highlights" aria-label="Architecture highlights">${profile.highlights.map(item => `<li>${item}</li>`).join('')}</ul>`
+            : `<p class="silicon-guide-copy">${profile.description || ''}</p>`;
 
         this.container.innerHTML = `
             <div class="silicon-chassis ${this.getChassisClass()}">
@@ -162,12 +519,17 @@ export class BaseChip {
             <details class="silicon-guide">
                 <summary>&gt; SIGNAL GUIDE <span>LIVE READOUT</span></summary>
                 <div class="silicon-guide-content">
-                    <ol class="silicon-signal-flow" aria-label="Audio-Signalweg">
+                    <ol class="silicon-signal-flow" aria-label="Audio signal path">
                         ${profile.stages.map(stage => `<li>${stage}</li>`).join('')}
                     </ol>
-                    <p class="silicon-guide-copy">${profile.description}</p>
-                    <dl class="silicon-readout" aria-label="Aktuelle Chip-Telemetrie">${readout}</dl>
-                    <p class="silicon-guide-note">Values follow emulation telemetry; no synthetic demo animation.</p>
+                    <ul class="silicon-guide-legend" aria-label="Visualization key">
+                        <li><span class="sg-swatch sg-pulse" aria-hidden="true"></span>Active signal pulse</li>
+                        <li><span class="sg-swatch sg-bus" aria-hidden="true"></span>Routed circuit bus</li>
+                        <li><span class="sg-swatch sg-pin" aria-hidden="true"></span>Active hardware pin</li>
+                    </ul>
+                    <dl class="silicon-readout" aria-label="Live chip telemetry">${readout}</dl>
+                    ${bodyHtml}
+                    <p class="silicon-guide-note">Values follow live emulation telemetry; no synthetic demo animation.</p>
                 </div>
             </details>
         `;
@@ -178,9 +540,12 @@ export class BaseChip {
             if (!diagram.hasAttribute('aria-label') && !diagram.hasAttribute('aria-labelledby')) {
                 diagram.setAttribute('aria-label', profile.diagramLabel);
             }
+            this.ensureSvgGlowDefs(diagram);
         }
 
         this.cacheDOM();
+        this.guideEl = this.container.querySelector('.silicon-guide');
+        this.hasCustomGuideReadout = Boolean(profile.readout);
         this.sourceDiagLabels = this.container.querySelectorAll('.silicon-diagnostics .d-lbl');
         this.sourceDiagValues = this.container.querySelectorAll('.silicon-diagnostics .d-val');
         this.readoutLabels = this.container.querySelectorAll('.silicon-readout dt');
