@@ -587,6 +587,53 @@ export class Sid6581 extends BaseChip {
         }
 
         this.meter.update(vols, regs, registerWriteRate, dt);
+
+        if (this.isGuideOpen()) {
+            this.updateGuideReadout(vols, regs, fhz, modeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate);
+        }
+    }
+
+    updateGuideReadout(vols, regs, fhz, modeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate) {
+        const formatVoice = (v) => {
+            const ctrl = regs[v * 7 + 4];
+            const active = (vols[v] || 0) > 0.005 || (ctrl & 1) !== 0;
+            if (!active) return `${v + 1}:--`;
+            if (ctrl & 8) return `${v + 1}:TEST`;
+            let w = '';
+            if (ctrl & 16) w += 'T';
+            if (ctrl & 32) w += 'S';
+            if (ctrl & 64) w += 'P';
+            if (ctrl & 128) w += 'N';
+            return `${v + 1}:${w || '--'}`;
+        };
+
+        let modeShort = modeStr;
+        if (modeStr === 'LOWPASS') modeShort = 'LP';
+        else if (modeStr === 'HIGHPASS') modeShort = 'HP';
+        else if (modeStr === 'BANDPASS') modeShort = 'BP';
+
+        let mux = '';
+        if (routeReg & 1) mux += '1';
+        if (routeReg & 2) mux += '2';
+        if (routeReg & 4) mux += '3';
+        const muxStr = mux === '123' ? 'ALL' : (mux ? `V${mux.split('').join('+')}` : 'BYP');
+        const fhzStr = fhz >= 1000 ? `${(fhz / 1000).toFixed(1)}k` : `${fhz}Hz`;
+
+        let xmod = '';
+        for (let v = 0; v < 3; v++) {
+            const ctrl = regs[v * 7 + 4];
+            if (ctrl & 2) xmod += `${xmod ? ' ' : ''}S${v + 1}`;
+            if (ctrl & 4) xmod += `${xmod ? ' ' : ''}R${v + 1}`;
+        }
+
+        const rate = Math.round(registerWriteRate || 0);
+        const rateStr = rate >= 1000 ? `${(rate / 1000).toFixed(1)}k/s` : `${rate}/s`;
+        const busTag = this.digiModeType === 2 ? 'DMA DIGI' : (this.digiModeType === 1 ? '$D418 DIGI' : rateStr);
+
+        this.setGuideCell(0, `${formatVoice(0)} · ${formatVoice(1)} · ${formatVoice(2)}`);
+        this.setGuideCell(1, modeShort === 'OFF' ? `OFF · ${muxStr}` : `${modeShort} ${fhzStr} R${resReg} · ${muxStr}`);
+        this.setGuideCell(2, `${xmod || 'XMOD:OFF'} · ${is3Off ? '3OFF:DC' : '3ON'} · ${temp}°C`);
+        this.setGuideCell(3, `VOL:${masterVol4Bit} · ${busTag}`);
     }
 
     getSvg() {

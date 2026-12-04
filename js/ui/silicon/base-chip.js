@@ -95,6 +95,8 @@ export class BaseChip {
     constructor(container) {
         this.container = container;
         this.cache = {};
+        this.guideEl = null;
+        this.hasCustomGuideReadout = false;
     }
 
     // Erzeugt physikalisch korrekte DIP-Pins
@@ -389,6 +391,16 @@ export class BaseChip {
         }
     }
 
+    isGuideOpen() {
+        return Boolean(this.guideEl && this.guideEl.open);
+    }
+
+    setGuideCell(index, text) {
+        const cell = this.readoutValues?.[index];
+        if (!cell || cell.textContent === text) return;
+        cell.textContent = text;
+    }
+
     // Muss von Kind-Klassen überschrieben werden
     getSvg() { return ''; }
     getChassisClass() { return ''; }
@@ -401,35 +413,68 @@ export class BaseChip {
             Sid6581: {
                 labels: ['PAL CLK', '$D418 BUS', 'VCF MODE', 'MODEL TEMP'],
                 values: ['0.985 MHz', 'STANDBY', 'STANDBY', '55°C SIM'],
-                stages: ['OSC 1–3', 'VCF', 'VCA', 'AUDIO OUT'],
-                description: 'Three oscillators feed the multimode filter and master VCA. Bright buses reveal active routing; envelope phases and filter values follow the emulated SID registers.',
-                diagramLabel: 'MOS 6581 SID Oszillatoren, Hüllkurven, Filter und Audioausgang'
+                stages: ['OSC 1–3 + XMOD', '15-BIT ADSR', 'MUX ($D417) / 3OFF', 'ZDF VCF (CAP1/2)', '4-BIT VCA / $D418', 'PIN 27 OUT'],
+                readout: [
+                    { label: 'VOICES (T·S·P·N)', value: '1:-- · 2:-- · 3:--' },
+                    { label: 'VCF + MUX ($D417)', value: 'OFF · BYP' },
+                    { label: 'XMOD / 3OFF / DIE', value: 'XMOD:OFF · 3ON · 55°C' },
+                    { label: '$D418 VCA / BUS', value: 'VOL:0 · 0/s' }
+                ],
+                highlights: [
+                    '<strong>Oscillators &amp; Cross-Mod:</strong> 24-bit voices with 12-bit PWM, NMOS Wire-AND (<code>W&amp;</code>) combined waves, and cyclic <code>OSC3&rarr;1&rarr;2&rarr;3</code> Hard-Sync (<code>SY</code>) / Ring-Mod (<code>RM</code>).',
+                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the 2 MHz state-variable filter (<code>CAP1/2</code>, Pins 1–4) with 6581 thermal S-curve drift; <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
+                    '<strong>$D418 Digis &amp; Meter:</strong> Rapid 4-bit master volume writes or PlaySID DMA inject PCM drums. The right meter tracks <strong>envelope</strong> levels (not loudness) and log bus writes/s.'
+                ],
+                diagramLabel: 'MOS 6581 SID oscillators, envelopes, multimode filter and audio output'
             },
             Paula8364: {
                 labels: ['PAL CLK', 'DMACON', 'ZOH DAC', 'LED FILT'],
-                values: ['3.54 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
-                stages: ['DMA 0–3', 'ZOH DAC', 'RC + LED', 'L / R OUT'],
-                description: 'Four DMA voices feed the zero-order-hold DACs and the Amiga 500 filter stage. Channel states, output scopes and filter telemetry mirror the active Paula registers.',
-                diagramLabel: 'MOS 8364 Paula DMA-Kanäle, DACs, Filter und Stereoausgang'
+                values: ['3.55 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
+                stages: ['DMA 0–3 (L-R-R-L)', '14B MDAC (8×6)', '4× ZOH SCOPE', 'PIN 31 / 30', '4.42k RC + BLEED', '3.09k LED FILT'],
+                readout: [
+                    { label: 'LEFT · PIN 31 (CH0+3)', value: 'CH0:IDLE · CH3:IDLE' },
+                    { label: 'RIGHT · PIN 30 (CH1+2)', value: 'CH1:IDLE · CH2:IDLE' },
+                    { label: 'MDAC / DMA CORE', value: '0/4 CH · STANDBY · 3.55M' },
+                    { label: 'A500 RC + LED FILT', value: '4.42k RC · LED BYPASS' }
+                ],
+                highlights: [
+                    '<strong>Hardwired L-R-R-L Stereo:</strong> Agnus DMA feeds Paula’s 4 voices with fixed panning—<code>CH0 + CH3</code> to <strong>Left (Pin 31 AUDA)</strong>, <code>CH1 + CH2</code> to <strong>Right (Pin 30 AUDB)</strong>; Pin 12 pulses <code>DMAL</code>.',
+                    '<strong>14-Bit MDAC &amp; 4× ZOH:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>), visualized on the 4× host-rate Zero-Order-Hold staircase scopes.',
+                    '<strong>A500 Analog Stage:</strong> Audio passes a static <code>4.421 kHz</code> RC filter (<code>3.5%</code> bleed) and the switchable <code>3.09 kHz</code> 12 dB/oct Butterworth <strong>LED Filter</strong> <em>(tip: click the HUD power LED to toggle it live)</em>.'
+                ],
+                diagramLabel: 'MOS 8364 Paula DMA channels, 14-bit MDACs, A500 filter stage and stereo output'
             },
             Ym2149: {
                 labels: ['ST CLK', 'MIX R07', 'HEG/DIGI', 'SUM LEVEL'],
                 values: ['2.00 MHz', 'STANDBY', 'STANDBY', 'STANDBY'],
-                stages: ['TONE A–C', 'MIX + HEG', 'LOG DAC', 'BOARD OUT'],
-                description: 'Tone and noise sources pass through the mixer, hardware envelope and logarithmic DACs. Digidrum activity and board-level output remain visible in the same signal chain.',
-                diagramLabel: 'Yamaha YM2149 Tonquellen, Mixer, Hüllkurve und Ausgangsstufe'
+                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R43–45 1kΩ SUM', 'SINC + 15.9k LP'],
+                readout: [
+                    { label: 'MIX R07 DECODED', value: 'A:-- · B:-- · C:--' },
+                    { label: '5-BIT HEG / NOISE', value: 'HEG:OFF · NOI:IDLE' },
+                    { label: 'LOG DAC / DIGI', value: 'A:0 B:0 C:0 · LOG32' },
+                    { label: 'ST BOARD (2.00MHz)', value: 'R43–45 1kΩ · SUM 0%' }
+                ],
+                highlights: [
+                    '<strong>Tone, 17-Bit LFSR &amp; R07:</strong> Three square-wave channels and shared 17-bit LFSR noise combine in active-low <code>MIX R07</code>, while <code>R14/15</code> handle ST floppy &amp; printer I/O.',
+                    '<strong>5-Bit HEG &amp; Sync-Buzzer:</strong> The 32-step Hardware Envelope (<code>SHAPE $0–$F</code>) modulates volume—or at <code>&ge; 35 Hz</code> acts as a <strong>Sync-Buzzer</strong> oscillator. Timer-B hijacks DACs for <strong>Digidrums</strong>.',
+                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, sum passively across <code>1 kΩ</code> resistors (<code>R43–45</code>) to mono, then pass Kaiser-Sinc &amp; <code>15.9 kHz</code> LP filtering.'
+                ],
+                diagramLabel: 'Yamaha YM2149F tone generators, mixer, hardware envelope, log DACs and ST output stage'
             }
         };
         return profiles[this.constructor.name] || {
             labels: ['CLOCK', 'BUS', 'REGS', 'PWR'],
             values: ['1.00 MHz', 'STANDBY', '16', 'NOMINAL'],
             stages: ['INPUT', 'CORE', 'MIX', 'OUTPUT'],
-            description: 'Live telemetry follows the emulated audio signal from its sources to the hardware output.',
-            diagramLabel: 'Emulierter Audiochip und Signalfluss'
+            highlights: [
+                '<strong>Live Silicon Telemetry:</strong> Registers, signal buses and pins reflect the emulated audio hardware in real time.'
+            ],
+            diagramLabel: 'Emulated audio chip and signal flow'
         };
     }
 
     syncReadout() {
+        if (this.hasCustomGuideReadout) return;
         if (!this.readoutLabels || !this.readoutValues || !this.sourceDiagLabels || !this.sourceDiagValues) return;
         for (let index = 0; index < this.readoutLabels.length; index++) {
             const label = this.sourceDiagLabels[index]?.textContent || '';
@@ -445,9 +490,16 @@ export class BaseChip {
         const diagnostics = profile.labels.map((label, index) => `
             <div class="diag-block"><span class="d-lbl">${label}</span><span class="d-val">${profile.values[index]}</span></div>
         `);
-        const readout = profile.labels.map((label, index) => `
-            <div><dt>${label}</dt><dd>${profile.values[index]}</dd></div>
+        const readoutItems = profile.readout || profile.labels.map((label, index) => ({
+            label,
+            value: profile.values[index]
+        }));
+        const readout = readoutItems.map(({ label, value }) => `
+            <div><dt>${label}</dt><dd>${value}</dd></div>
         `).join('');
+        const bodyHtml = profile.highlights
+            ? `<ul class="silicon-guide-highlights" aria-label="Architecture highlights">${profile.highlights.map(item => `<li>${item}</li>`).join('')}</ul>`
+            : `<p class="silicon-guide-copy">${profile.description || ''}</p>`;
 
         this.container.innerHTML = `
             <div class="silicon-chassis ${this.getChassisClass()}">
@@ -467,12 +519,17 @@ export class BaseChip {
             <details class="silicon-guide">
                 <summary>&gt; SIGNAL GUIDE <span>LIVE READOUT</span></summary>
                 <div class="silicon-guide-content">
-                    <ol class="silicon-signal-flow" aria-label="Audio-Signalweg">
+                    <ol class="silicon-signal-flow" aria-label="Audio signal path">
                         ${profile.stages.map(stage => `<li>${stage}</li>`).join('')}
                     </ol>
-                    <p class="silicon-guide-copy">${profile.description}</p>
-                    <dl class="silicon-readout" aria-label="Aktuelle Chip-Telemetrie">${readout}</dl>
-                    <p class="silicon-guide-note">Values follow emulation telemetry; no synthetic demo animation.</p>
+                    <ul class="silicon-guide-legend" aria-label="Visualization key">
+                        <li><span class="sg-swatch sg-pulse" aria-hidden="true"></span>Active signal pulse</li>
+                        <li><span class="sg-swatch sg-bus" aria-hidden="true"></span>Routed circuit bus</li>
+                        <li><span class="sg-swatch sg-pin" aria-hidden="true"></span>Active hardware pin</li>
+                    </ul>
+                    <dl class="silicon-readout" aria-label="Live chip telemetry">${readout}</dl>
+                    ${bodyHtml}
+                    <p class="silicon-guide-note">Values follow live emulation telemetry; no synthetic demo animation.</p>
                 </div>
             </details>
         `;
@@ -487,6 +544,8 @@ export class BaseChip {
         }
 
         this.cacheDOM();
+        this.guideEl = this.container.querySelector('.silicon-guide');
+        this.hasCustomGuideReadout = Boolean(profile.readout);
         this.sourceDiagLabels = this.container.querySelectorAll('.silicon-diagnostics .d-lbl');
         this.sourceDiagValues = this.container.querySelectorAll('.silicon-diagnostics .d-val');
         this.readoutLabels = this.container.querySelectorAll('.silicon-readout dt');
