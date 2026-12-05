@@ -202,7 +202,8 @@ test('4. Determinism over 300 frames with identical input sequence', () => {
     }
 });
 
-test('5. Discrete events trigger only on beatStarted; 4th/8th beat meshSet/spinSign/setIdx rules', () => {
+// --- Ersatz fuer Test 5 ---
+test('5. Discrete events trigger only on beatStarted; 4th beat staggered pulse-morph never vanishes; 8th beat reverses smoothly', () => {
     const dse = new AtariFlatShadedTrio();
     const w = 320, h = 200;
 
@@ -214,44 +215,57 @@ test('5. Discrete events trigger only on beatStarted; 4th/8th beat meshSet/spinS
     assert.equal(dse.meshSet, 0);
     assert.equal(dse.setIdx, 0);
 
-    // Held envelope with beatStarted=false must NOT change lightAngle, boom, meshSet, spinSign or setIdx
-    const savedLight = dse.lightAngle;
+    // Held envelope with beatStarted=false must NOT trigger targets, morphs, spinSign or setIdx
+    const savedLightTarget = dse.lightTarget;
     for (let i = 1; i <= 5; i++) {
         dse.render(createStrictContext(w, h), w, h, 2.6 + i * 0.02, 'playing', 1, makeMetrics({
             beat: [0.95], beatStarted: false, beatCount: 3, beatStrength: 0.95, beatLevel: 3, beatImpulse: [0.9]
         }));
     }
-    assert.equal(dse.lightAngle, savedLight);
-    assert.deepEqual(Array.from(dse.boom), [0, 0, 0]);
+    assert.equal(dse.lightTarget, savedLightTarget);
+    assert.deepEqual(Array.from(dse.boomTarget), [0, 0, 0]);
+    assert.deepEqual(Array.from(dse.morphActive), [0, 0, 0]);
     assert.equal(dse.meshSet, 0);
     assert.equal(dse.spinSign, 1);
 
-    // Beat 4 starts 0.4s shrink/grow transition to meshSet 1
+    // Beat 4 starts a staggered morph on slot 0 only; bodies 1 & 2 stay untouched and morphScale never drops below 0.60
+    const initialVoice0 = dse.voiceMeshIdx[0];
     dse.render(createStrictContext(w, h), w, h, 2.8, 'playing', 1, makeMetrics({
         beatStarted: true, beatCount: 4, beatStrength: 0.20, beatLevel: 1
     }));
+    assert.equal(dse.morphActive[0], 1);
+    assert.equal(dse.morphActive[1], 0);
+    assert.equal(dse.morphActive[2], 0);
+
     for (let i = 1; i <= 25; i++) {
         dse.render(createStrictContext(w, h), w, h, 2.8 + i * 0.02, 'playing', 1, makeMetrics());
+        assert.ok(dse.morphScale[0] >= 0.60 - 1e-6, `morphScale[0] dipped below 0.60 (${dse.morphScale[0]})`);
+        assert.equal(dse.morphScale[1], 1.0);
+        assert.equal(dse.morphScale[2], 1.0);
     }
+    assert.notEqual(dse.voiceMeshIdx[0], initialVoice0, '4th beat rotates slot 0 mesh');
     assert.equal(dse.meshSet, 1, '4th beat completes meshSet transition to 1');
-    assert.equal(dse.shrink, 1.0);
+    assert.equal(dse.morphScale[0], 1.0);
 
-    // Beat 8 mirrors spinSign and advances setIdx
+    // Beat 8 flips target spinSign smoothly (curOmega eases rather than reversing in 1 frame) and advances setIdx
+    const omegaBeforeFlip = dse.curOmega[0];
     for (let c = 5; c <= 8; c++) {
         dse.render(createStrictContext(w, h), w, h, 3.4 + c * 0.2, 'playing', 1, makeMetrics({
             beatStarted: true, beatCount: c, beatStrength: 0.20, beatLevel: 1
         }));
     }
     assert.equal(dse.spinSign, -1);
+    assert.ok(dse.curOmega[0] > -Math.abs(omegaBeforeFlip), 'curOmega eases smoothly instead of snapping');
     assert.equal(dse.setIdx, 1);
 });
 
+// --- Ersatz fuer Test 6 ---
 test('6. Legacy fallback without channelBeat* keeps soft/medium/hard global intensity & hard cooldown', () => {
     const w = 320, h = 200;
 
     const runLevel = (strength, level) => {
         const dse = new AtariFlatShadedTrio();
-        const baseLight = dse.lightAngle;
+        const baseLight = dse.lightTarget;
         const ctx = createStrictContext(w, h);
         dse.render(ctx, w, h, 1.0, 'playing', 1.0, makeMetrics({
             smooth: [0.2, 0.9, 0.1],
@@ -264,9 +278,20 @@ test('6. Legacy fallback without channelBeat* keeps soft/medium/hard global inte
         const stage4GreenArea = ctx.ops
             .filter(o => o.color === RAMPS.GRN5[4])
             .reduce((s, o) => s + o.w * o.h, 0);
+
+        // 2 weitere Ticks laufen lassen, damit weiche Attack-Federn anschwellen
+        for (let k = 1; k <= 2; k++) {
+            dse.render(createStrictContext(w, h), w, h, 1.0 + k * 0.02, 'playing', 1.0 + k * 0.02, makeMetrics({
+                smooth: [0.2, 0.9, 0.1],
+                beatImpulse: [strength * 0.8]
+            }));
+        }
+
         return {
             dse,
-            deltaLight: dse.lightAngle - baseLight,
+            deltaLightTarget: dse.lightTarget - baseLight,
+            deltaLightGlided: dse.lightAngle - baseLight,
+            boomTarget: Array.from(dse.boomTarget),
             boom: Array.from(dse.boom),
             stage4GreenArea
         };
@@ -277,18 +302,19 @@ test('6. Legacy fallback without channelBeat* keeps soft/medium/hard global inte
     const medium = runLevel(0.50, 2);
     const hard = runLevel(0.90, 3);
 
-    assert.equal(zero.deltaLight, 0);
+    assert.equal(zero.deltaLightTarget, 0);
     assert.deepEqual(zero.boom, [0, 0, 0]);
 
-    assert.ok(Math.abs(soft.deltaLight - Math.PI / 6) < 1e-6, 'soft shifts lightAngle by pi/6');
+    assert.ok(Math.abs(soft.deltaLightTarget - Math.PI / 6) < 1e-6, 'soft shifts lightTarget by pi/6');
+    assert.ok(soft.deltaLightGlided > 0 && soft.deltaLightGlided < Math.PI / 6, 'lightAngle glides smoothly');
     assert.deepEqual(soft.boom, [0, 0, 0]);
 
-    assert.equal(medium.deltaLight, 0);
+    assert.equal(medium.deltaLightTarget, 0);
     assert.equal(medium.boom[0], 0);
-    assert.equal(medium.boom[1], 0.25, 'medium booms strongest channel body only');
+    assert.ok(medium.boom[1] > 0.10, 'medium booms strongest channel body smoothly');
     assert.equal(medium.boom[2], 0);
 
-    assert.deepEqual(hard.boom, [0.30, 0.30, 0.30], 'hard booms all 3 bodies to 0.30');
+    assert.ok(hard.boom.every(v => v > 0.12), 'hard booms all 3 bodies smoothly');
     assert.ok(hard.dse.hardFlashTimer > 0 && hard.stage4GreenArea > zero.stage4GreenArea,
         'hard forces strongest body faces to stage 4');
 
@@ -397,6 +423,7 @@ test('9. Rotation (portrait -> landscape -> portrait), all viewports & <= 6000 f
     assert.ok(portCtx.ops.length > 0);
 });
 
+// --- Ersatz fuer Test 10 ---
 test('10. Per-channel beat levels isolate reactions strictly to matching crystal & obey <= 6000 budget', () => {
     const w = 320, h = 200;
     const opsOf = (ops, ramp) => {
@@ -423,7 +450,7 @@ test('10. Per-channel beat levels isolate reactions strictly to matching crystal
         channelBeatImpulse: [0.9, 0, 0]
     }));
 
-    assert.equal(ch0Hard.boom[0], 0.34);
+    assert.ok(ch0Hard.boom[0] > 0.15 && ch0Hard.boomTarget[0] > 0.25);
     assert.equal(ch0Hard.boom[1], 0);
     assert.equal(ch0Hard.boom[2], 0);
     assert.ok(ch0Hard.chFlashTimer[0] > 0);
@@ -440,24 +467,25 @@ test('10. Per-channel beat levels isolate reactions strictly to matching crystal
         channelBeatLevel: [1, 0, 2],
         channelBeatImpulse: [0.2, 0, 0.5]
     }));
-    assert.ok(Math.abs(mixed.chLightAngle[0] - Math.PI / 6) < 1e-6);
-    assert.equal(mixed.chLightAngle[1], 0);
+    assert.ok(Math.abs(mixed.chLightTarget[0] - Math.PI / 6) < 1e-6);
+    assert.equal(mixed.chLightTarget[1], 0);
     assert.equal(mixed.boom[0], 0);
     assert.equal(mixed.boom[1], 0);
-    assert.equal(mixed.boom[2], 0.25);
-    assert.equal(mixed.chBounce[0], 0.25);
+    assert.ok(mixed.boom[2] > 0.08);
+    assert.ok(mixed.chBounce[0] > 0.08);
     assert.equal(mixed.chBounce[1], 0);
-    assert.equal(mixed.chBounce[2], 0.55);
+    assert.ok(mixed.chBounce[2] > mixed.chBounce[0]);
 
-    // Held channelBeatImpulse without channelBeatStarted=1 must NOT retrigger boom/lightAngle
-    const savedAngle0 = mixed.chLightAngle[0];
+    // Held channelBeatImpulse without channelBeatStarted=1 must NOT retrigger boomTarget/lightTarget
+    const savedTarget0 = mixed.chLightTarget[0];
+    mixed.boomTarget.fill(0);
     mixed.boom.fill(0);
     mixed.render(createStrictContext(w, h), w, h, 1.02, 'playing', 1.02, makeMetrics({
         channelBeatStarted: [0, 0, 0],
         channelBeatLevel: [3, 3, 3],
         channelBeatImpulse: [0.9, 0.9, 0.9]
     }));
-    assert.equal(mixed.chLightAngle[0], savedAngle0);
+    assert.equal(mixed.chLightTarget[0], savedTarget0);
     assert.deepEqual(Array.from(mixed.boom), [0, 0, 0]);
 
     // Climax budget with all 3 channels hitting HARD simultaneously at max ultrawide width
