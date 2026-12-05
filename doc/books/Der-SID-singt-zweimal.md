@@ -996,13 +996,15 @@ Ein entscheidendes Detail aus der Praxis: Da der YM2149-DAC logarithmisch gestuf
 
 ---
 
-# Vierter Teil: Sterbendes Silizium und die lange Jagd nach der Emulation
+# Vierter Teil: Sterbendes Silizium, Hardware-Retter & die Geburt der Software-Emulation
 
-## 19. „When the SID hits the fan“ — Warum echte 6581-Chips sterben und wie Hardware-Ersatzchips das Erbe retten
+## 19. „When the SID hits the fan“ — Alternde Hardware & moderne Nachbauten über alle drei Systeme
 
-Während die Musik des Commodore 64 zeitlos blieb, erwies sich das physische Silizium aus den achtziger Jahren als verwundbar. In Werkstätten und Foren der Retro-Szene — treffend zusammengefasst unter dem Schlagwort *„When the SID hits the fan“* — gehört der Ausfall des Soundchips zu den häufigsten Todesursachen alter C64-Platinen. [[20]](#quellen) [[21]](#quellen)
+Während die Musik der achtziger Jahre zeitlos blieb, erwies sich das physische Silizium aus den Fabriken jener Ära als verwundbar. Nicht nur beim C64, sondern über alle drei Säulen der Heimcomputer-Ära hinweg kämpfen Techniker, Musiker und Bewahrer heute gegen Elektromigration, auslaufende Kondensatoren und endliche Restbestände.
 
-Dafür gibt es drei physikalische Gründe:
+### Commodore 64: Hitze, ESD und die Renaissance des MOS 6581/8580
+
+In Werkstätten und Foren der C64-Szene — treffend zusammengefasst unter dem Schlagwort *„When the SID hits the fan“* — gehört der Ausfall des Soundchips zu den häufigsten Todesursachen alter Platinen. [[20]](#quellen) [[21]](#quellen) Dafür gibt es drei physikalische Gründe:
 
 1. **Die thermische Last der 12-Volt-Schiene:** Der MOS 6581 benötigt neben den `+5V` für die Logik satte **`+12V`** für seine analogen Verstärker- und Filterstufen. In dem engen, kaum belüfteten Kunststoffgehäuse des C64 heizt sich der Chip im Dauerbetrieb auf 60 bis über 70 Grad Celsius auf. Über Jahrzehnte beschleunigt diese Hitze die Elektromigration in den feinen Leiterbahnen: Oft fällt zuerst das analoge Filter aus, dann verstummt eine einzelne Stimme, bis schließlich nur noch ein leises Brummen übrig bleibt.
 2. **Ungeschützte Eingangs-Pins (ESD):** Die Anschlüsse für die analogen Paddles (`POTX`/`POTY`) und die Audio-Buchse führen fast ungeschützt auf empfindliche NMOS-Transistoren im Chip. Ein einziger statischer Funke beim Umstecken eines Joysticks oder Audiokabels bei eingeschaltetem Rechner reicht aus, um Teile des Chips dauerhaft zu zerstören. [[20]](#quellen)
@@ -1015,104 +1017,133 @@ Aus dieser Not entstand ab Ende der neunziger Jahre eine faszinierende Parallelw
 * **Präzision in Logikgattern und ARM-Kernen (*FPGASID*, *ARMSID*, *BackSID*, *UltiSID*):** In den folgenden Jahren erreichte die Hardware-Nachbildung ein völlig neues Niveau. Projekte wie der **FPGASID** (der die digitale und analoge Schaltung in einem programmierbaren FPGA nachbildet) sowie schnelle ARM-basierte Drop-in-Ersatzchips wie **ARMSID** und **BackSID** passten exakt in den 28-poligen Sockel des C64, unterstützen sogar die analogen Maus-/Paddle-Eingänge und lassen sich per Software zwischen 6581- und 8580-Charakteristik umschalten. [[22]](#quellen) [[23]](#quellen)
 * **Die Open-Source-Revolution mit dem Raspberry Pi RP2040 (*SIDKick Pico* & *USBSID-Pico*):** Ab 2023/2024 zeigte der Entwickler **Frenetic** mit dem **SIDKick Pico** (und der kompakten Einzelplatinen-Variante *SKPico2040DAC*), was moderne Mikrocontroller leisten können: Auf einer winzigen Platine von der Größe des alten DIP-28-Chips taktet ein zweikerniger RP2040-Prozessor, der den Datenbus des C64 in Echtzeit belauscht und eine hochpräzise `reSID`/`reSIDfp`-Emulation — auf Wunsch sogar als **Dual-Stereo-SID** samt zusätzlicher FM-Klangerzeugung — direkt im echten C64 ausführt. [[23]](#quellen) [[24]](#quellen) Und Projekte wie **USBSID-Pico** schlagen heute den Bogen zurück zum PC und Browser, indem sie echte oder emulierte SID-Chips über WebUSB direkt aus Webanwendungen wie *DeepSID* ansprechbar machen.
 
-## 20. Von PlaySID bis reSIDfp — Wie Software-Pioniere den Chip im Computer nachbauten
+### Commodore Amiga: Auslaufende SMD-Kondensatoren & FPGA-Wiedergeburt (Minimig bis MiSTer)
 
-Parallel zu diesen Hardware-Rettern vollzog sich in der Software-Welt jene wissenschaftliche Pionierarbeit, ohne die eine präzise Browser-Emulation undenkbar wäre:
+Auf den ersten Blick alterte **MOS 8364 Paula** im Amiga weniger spektakulär als der heiße 6581-Chip — auf den zweiten Blick tickte auf den Hauptplatinen eine noch heimtückischere chemische Zeitbombe:
 
-1. **Die Pionierzeit auf dem Amiga — *PlaySID* (1990):** Als Ende der achtziger Jahre viele C64-Szener auf den 16-Bit-Amiga wechselten, schrieben die Schweden **Per Håkan Sundell** und **Ron Birk** das Programm *PlaySID*. [[10]](#quellen) Sie emulierten den 6510-Prozessor und bildeten die drei SID-Stimmen auf den vier DMA-Kanälen des Amiga-Paula-Chips nach. Für Sample-Stücke wie *The Great Giana Sisters* führten sie **erweiterte virtuelle Register ab `$D41D`** ein, über die der vierte Amiga-Kanal direkt 4-Bit-Samples abspielen konnte. Aus dieser Zeit stammt das **PSID-Format**, das bis heute das Rückgrat der **High Voltage SID Collection (HVSC)** (über 58.000 archivierte Stücke) und moderner Web-Archive wie **DeepSID** oder **SID-Spieler** bildet. [[10]](#quellen) [[25]](#quellen)
+1. **Die SMD-Kondensator-Seuche auf A600, A1200 und A4000:** Während der frühe Amiga 500 noch robuste bedrahtete Elektrolytkondensatoren (THT) trug — und dort vor allem ausgelaufene Varta-NiCd-Uhrbatterien auf Speichererweiterungen die Leiterbahnen zerfraßen —, stellte Commodore ab 1992 auf oberflächenmontierte **SMD-Elkos** um. Nach zwei bis drei Jahrzehnten tritt aus fast jedem dieser SMD-Becher korrosives Elektrolyt aus. Die Lauge frisst genau im Analogbereich rund um Paula, den Dual-OpAmp und die Filterstufen Kupferbahnen und Lötaugen weg: Leiser, kratziger oder komplett verstummter Ton ist auf einem unservicierten A1200 oder A600 fast unvermeidlich. Ein **komplettes Recapping** mit modernen Polymer-, Keramik- oder langlebigen Radialkondensatoren ist heute die Überlebenspflicht für jeden Amiga.
+2. **Kein Nachschub für DIP-48 und PLCC-52:** Genau wie beim SID produziert seit 1994 keine Fabrik mehr originale 8364-Chips (weder in DIP-48 für A500/A2000 noch in PLCC-52 für A600/A1200).
+3. **Von *Minimig* (2005) bis *MiSTer FPGA* und *Apollo Vampire*:** Weil Paulas DMA- und Interrupt-Logik untrennbar mit Agnus, Denise und dem 68000-Bus verflochten ist, ersetzt man selten einen einzelnen Chip, sondern gießt gleich das gesamte *Original Chip Set (OCS/AGA)* in programmierbare Logikgatter. Den historischen Durchbruch lieferte der niederländische Ingenieur **Dennis van Weeren**, der ab Januar **2005** mit **Minimig** (*Mini Amiga*) das OCS auf einem Xilinx-Spartan-3-FPGA neu entwarf. Aus dieser Saat wuchs das heutige **MiSTer-FPGA-Projekt** mit dem hochpräzisen **`Minimig-AGA`-Kern**, während Beschleuniger- und Standalone-Systeme wie die **Apollo Vampire V4** (mit 68080-CPU) eine erweiterte Paula-Architektur direkt per FPGA und HDMI ins Wohnzimmer bringen. [[41]](#quellen)
+
+### Atari ST: Interne Netzteile, Analogpflege & Stereo-YM-Umbauten
+
+Beim Atari ST droht die größte Gefahr für das historische Silizium selten vom Yamaha **YM2149F** selbst, sondern von der Stromversorgung direkt daneben:
+
+1. **Schaltnetzteile im Bauch des Rechners:** Anders als der C64 oder Amiga 500 — deren Trafos in schweren externen Ziegelsteinen lagen — verbauten die 520STFM- und 1040STF-Gehäuse das Schaltnetzteil (häufig von Mitsumi) direkt über der Platine unter der Tastatur. Eingetrocknete Elkos lassen nach über 35 Jahren die `+5V`- und `+12V`-Schienen driften oder streuen 50/100-Hz-Restwelligkeit direkt auf den Audio-Summenknoten. Ein **PSU-Recap** (oder ein moderner Drop-in-Ersatz wie ein abgestimmtes MeanWell-Netzteil) schützt nicht nur CPU und MMU vor Überspannung, sondern gibt dem YM2149F seine saubere Null-Linie zurück.
+2. **Bessere Ersatzteil-Lage, empfindliche Analog-Peripherie:** Weil Yamaha die AY/YM2149-Familie in Millionenauflage für Spielautomaten, MSX, Amstrad CPC und Soundmodule fertigte, lassen sich funktionstüchtige DIP-40-Bausteine bis heute deutlich leichter bergen als ein unbeschädigter 6581 R3. Doch der charakteristische **STF-Klang** entsteht erst außerhalb des Chips durch das Zusammenspiel des `1-kΩ`-Pulldown-Widerstands `R8` mit dem Kondensator `C10` (`0,1 µF`) und dem Analogpuffer — gealterte Bauteile und oxidierte Monitorbuchsen verfärben genau dieses asymmetrische Höhenbild.
+3. **Stereo-YM-Mods & FPGA-STs:** Wie beim Dual-SID entstanden in der Atari-Hardware-Szene **Dual-YM2149-Stereo-Erweiterungen** (für sechsfache Rechteck-Polyphonie) sowie FPGA-Nachbauten auf MiST und MiSTer, die selbst knifflige MFP-Timer-Kombinationen taktgenau reproduzieren.
+
+## 20. Von PlaySID & UADE bis ST-Sound — Wie Software-Pioniere drei Systeme bewahrten
+
+Parallel zu den Lötkolben in den Hardware-Werkstätten schrieben Software-Ingenieure jene Pionierwerkzeuge, ohne die weder die großen Online-Archive noch eine Browser-Emulation wie *Chiptunes Fantasy* existieren würden:
+
+### C64: Von *PlaySID* (1990) zu *reSID* und *reSIDfp*
+
+1. **Die Pionierzeit auf dem Amiga — *PlaySID* (1990):** Als Ende der achtziger Jahre viele C64-Szener auf den 16-Bit-Amiga wechselten, schrieben die Schweden **Per Håkan Sundell** und **Ron Birk** das Programm *PlaySID*. [[10]](#quellen) Sie emulierten den 6510-Prozessor und bildeten die drei SID-Stimmen auf den vier DMA-Kanälen des Amiga-Paula-Chips nach. Für Sample-Stücke wie *The Great Giana Sisters* führten sie **erweiterte virtuelle Register ab `$D41D`** ein, über die der vierte Amiga-Kanal direkt 4-Bit-Samples abspielen konnte. Aus dieser Zeit stammt das **PSID-Format**, das bis heute das Rückgrat der **High Voltage SID Collection (HVSC)** (über 58.000 archivierte Stücke) und moderner Web-Archive wie **DeepSID** bildet. [[10]](#quellen) [[25]](#quellen)
 2. **Die wissenschaftliche Wende — Dag Lems *reSID* (1998–2004):** 1998 veröffentlichte der Norweger **Dag Lem** die Bibliothek **reSID**. [[8]](#quellen) Lem verließ die ungenaue Methode, den Chip nur im 44,1-kHz-Raster der Soundkarte zu berechnen: Er ließ Phasenakkumulatoren, LFSR-Schieberegister und den 15-Bit-ADSR-Zähler exakt im **1-Megahertz-Takt** des C64 laufen und untersuchte geöffnete 6581- und 8580-Chips unter dem Mikroskop (*Die-Shots*).
 3. **Die Entschlüsselung der analogen Nichtlinearität — *reSIDfp*:** Ab Mitte der 2000er Jahre modellierten **Antti S. Lankila** und später **Leandro Nini** (*libsidplayfp* / *reSIDfp*) die nichtlinearen Kennlinien der FET-Schalter im 6581-Filter und die Verzerrungen der analogen Stufen mit Fließkomma-Präzision. [[9]](#quellen)
 
-## 21. Die Bühne im Browser — Wie Chiptunes Fantasy die Aufführung rekonstruiert
+### Amiga: *DeliTracker*, *UADE* und die Rettung der 68000-Replayer
 
-Als *Chiptunes Fantasy* antrat, diese Tradition in den modernen Webbrowser zu holen, galt ein kompromissloses Gesetz: **Kein einziger Ton darf vorgerendert sein, und kein externes Framework darf zwischen dem Code und der Maschine stehen.**
+Auf dem Amiga reichten reine Tabellen-Abspieler nur für einen Teil des Erbes. Zwar bewahrten **ProTracker** (1990/91 von Amiga Freelancers / Lars „ZAP“ Hamre u. a.) und zahllose PC-MOD-Player die `.mod`-Welt, doch gerade frühe PC-Player verzichteten oft auf das schaltbare 3,09-kHz-LED-Filter oder verwechselten Amigas harte L-R-R-L-Kanalaufteilung mit einem beliebigen Mischer. Und noch schwerer wog: Gerade die eindrucksvollsten Spielemusiken — *TFMX*, *Future Composer*, *COSO/HIPC*, *SoundMon* oder *David Whittaker* — bestanden überhaupt nicht aus reinen Notendaten, sondern aus **kompiliertem 68000-Maschinencode**!
 
-Die gesamte Verarbeitungskette läuft als reines ES6-JavaScript innerhalb eines asynchronen `AudioWorkletProcessor` auf dem dedizierten Audio-Thread des Browsers:
+1. ***DeliTracker* (Frank Riffel & Peter Kunath, Anfang der 1990er):** Die deutschen Entwickler Frank Riffel und Peter Kunath lösten dieses Problem auf dem echten Amiga durch eine geniale Plugin-Architektur. Ihr *DeliTracker* lud für über 150 exotische Formate den passenden **`DeliPlayer`** (oder Eagleplayer) nach, der den ursprünglichen 68000-Treiber systemkonform ausführte. [[40]](#quellen)
+2. ***UADE* (*Unix Amiga Delitracker Emulator*):** Um diese gewaltige Bibliothek auf Linux, macOS und Windows zu retten, koppelte das UADE-Team um **Heikki Orsila** einen entschlackten UAE-68000-Emulator mitsamt emulierter Amiga-CIA-Timer- und Paula-Hardware direkt an die alten Amiga-`DeliPlayers`. So spielt UADE zehntausende Stücke aus Großarchiven wie **Modland** exakt mit ihren historischen Originalroutinen ab — und diente auch *Chiptunes Fantasy* als verifizierter Maßstab (etwa für das `50-Hz`-CIA-Timing von `14.188` Takten = `49,9985 Hz` in unserer `hipc/coso`-Prüfung). [[40]](#quellen)
 
-```text
-SID-Binärdatei (.sid)
-  ├─ PSID/RSID-Header (Metadaten, Load/Init/Play-Vektoren, Speed-Flags)
-  └─ 6502/6510-Maschinencode
-        │
-        ▼  [PAL-Taktdomäne: 985.248 Hz Lockstep]
-  ┌──────────────────────────────────────────────────────────┐
-  │  1. CPU 6510 + CIA 1/2 + VIC-II Raster / Badlines        │
-  │     (Sub-Cycle Write Pipeline, RMW Dummy-Writes,         │
-  │      Re-Entrant $FFD0 Play-Wrapper, PlaySID DMA Trap)    │
-  ├──────────────────────────────────────────────────────────┤
-  │  2. SID-Kern (Exact 6581 R3  ODER  Fantasy Studio)       │
-  │     (24-Bit Phase Acc, 15-Bit ADSR, ZDF VCF, VCA)        │
-  └────────────────────────────┬─────────────────────────────┘
-                               │ 985.248 kHz Rohstrom
-                               ▼
-  ┌──────────────────────────────────────────────────────────┐
-  │  3. 256-Phasen Kaiser-Sinc Polyphase-Resampler           │
-  └────────────────────────────┬─────────────────────────────┘
-                               │ 48.000 Hz / 44.100 Hz
-                               ▼
-  ┌──────────────────────────────────────────────────────────┐
-  │  4. Ausgangsstufe & Master-DSP (bs2b Crossfeed + Limiter)│
-  └──────────────────────────────────────────────────────────┘
-```
+### Atari ST: *ST-Sound* (`.ym`), *SNDH* und *Hatari*
 
-### Zwei Uhren und das Gesetz der Null-Allokation
+Auf dem Atari ST lag das Problem ganz ähnlich: Die berühmtesten Chip-Hits steckten tief vergraben in gepackten Demos, Intros und Spielen, oft verwoben mit VBL-Tricks und undokumentierten MFP-Timer-Interrupts.
 
-Weil der PAL-C64 mit **985.248 Hz** taktet, die Soundkarte eines modernen Rechners aber beispielsweise **48.000 Abtastwerte pro Sekunde** verlangt (ein krummes Verhältnis von rund $20{,}526$ Chip-Takten pro Audio-Sample), darf die Emulation keine Zwischenschritte überspringen. Für jedes einzelne Ausgabesample laufen CPU, Timer und SID ihre 20 bis 21 Einzelzyklen durch; ein **256-Phasen-Kaiser-Sinc-Resampler** berechnet daraus bandbegrenzt und phasenstarr den Abtastwert für den Host.
-
-Dabei gilt im gesamten Audio- und Grafik-Hot-Path das Prinzip **Zero Allocation**: Innerhalb der laufenden Berechnungen darf kein einziges neues JavaScript-Objekt (`new`, `{}`, `[]`) erzeugt werden. Alle Ringpuffer, Filterkoeffizienten und Registerfelder werden beim Start als `TypedArrays` voralloziiert, damit die *Garbage Collection* des Browsers niemals einen hörbaren Aussetzer verursacht.
-
-### Exact und Fantasy: Zwei ehrliche Antworten auf zwei verschiedene Fragen
-
-Statt historische Genauigkeit und modernen Studio-Genuss in einem faulen Kompromiss zu vermischen, trennt *Chiptunes Fantasy* beide Welten in zwei eigenständige Prozessoren:
-
-| Eigenschaft | **SID Exact (`MOS6581_R3`)** | **SID Fantasy (`Studio`)** |
-|---|---|---|
-| **Leitfrage** | Wie verhält sich ein MOS 6581 R3 innerhalb klar dokumentierter und gemessener Modellgrenzen? | Wie klingt dieselbe C64-Aufführung als breit gestaffelte, audiophile Stereo-Studio-Inszenierung? |
-| **Wellenformpfad** | 12-Bit-Pfade für Saw/Tri/Pulse/Noise, dokumentierte Wired-AND-Baseline, gehaltener DAC-Latch bei `$00` | Bewusst eigenständige 8-Bit-Studio-Charakteristik |
-| **Filter & Ausgang** | Kalibriertes 6581-R3-ZDF-Filter, lineare Master-Lautstärke, 16-kHz-LP + 16-Hz-Kopplung, **Mono** | 20-kHz-Airband-Stereo-VCF, Constant-Power-StereoSID-Panning, 48-Hz-Digidrum-Sub-Exciter, 16-Hz-Kopplung |
-| **Wissenschaftlicher Anspruch** | Reproduzierbares Referenzmodell (keine falsche Gleichsetzung mit jedem realen Chip) | Bewusst künstlerische Interpretation (kein versteckter „8580-Exact“-Ersatz) |
+1. **Arnaud Carrés *ST-Sound* (`.ym`, ab Ende der 1990er):** Der Franzose Arnaud Carré (*Leonard / Oxygene*) trennte die Registergeschichte vom 68000-Code. Seine Formate **YM3**, **YM5** und **YM6** protokollierten alle 14 bis 16 YM2149-Register mit `50 Hz` (später auch beliebigem VBL-Takt) in blockweise verschränkter (*interleaved*) Reihenfolge für beste LHA-Kompression. Noch wichtiger: In freien Bits von `R1`, `R3` und `R5` kodierten `YM5/YM6` Metadaten für **Digidrums**, **SID-Voice**, **Sinus-SID** und **Sync-Buzzer** — die ganze wilde MFP-Zauberei überlebte damit portabel in einer kleinen Registerdatei. [[34]](#quellen)
+2. **Das *SNDH*-Format (*YesCREW*, *gwEm* / Gareth Morris):** Um auch echte 68000-Replayer (inklusive frei programmierter DMA- oder STE-Routinen) standardisiert abzuspielen, definierte die Szene ab etwa **1998** das **SNDH**-Containerformat. Ein `.sndh`-File ist ein direkt auf dem echten Atari ST ausführbarer, verschiebbarer 68000-Maschinencode mit festen Sprungvektoren (`Init`, `Exit`, `Play` bei `+0/+4/+8`) und selbstbeschreibenden Text-Tags (`TITL`, `COMM`, `RIPP`, `CONV`, `TC`/`TIME`, `#!SN`). Tools wie *maxYMizer* und *STj* von **gwEm (Gareth Morris)** sowie das große SNDH-Archiv machten tausende originale ST-Treiber auf einen Klick abspielbar. [[39]](#quellen)
+3. **Zyklusgenaue Maschinen-Emulation (*Hatari*):** Parallel perfektionierte das Open-Source-Projekt **Hatari** die vollständige System-Emulation von ST, STE, TT und Falcon bis hinunter zu Rasterzeilen-Timing, MFP-Timern und 2-MHz-YM2149-Zyklusgenauigkeit — unverzichtbar als forensisches Referenzlabor für *Chiptunes Fantasy*. [[42]](#quellen)
 
 ---
 
-# Fünfter Teil: Sechs Phasen, eine Maschine — Das Ingenieurstagebuch
+# Fünfter Teil: Das zweite Singen in *Chiptunes Fantasy* (v1.6.9)
 
-Wie bringt man einer solchen Architektur Schritt für Schritt bei, verlässlich und überprüfbar zu arbeiten? Statt blind nach Gehör an Dutzenden Schrauben gleichzeitig zu drehen, durchlief die SID-Engine von *Chiptunes Fantasy* sechs streng voneinander abgegrenzte Entwicklungsphasen.
+## 21. Die Bühne im Browser — Zero-Allocation AudioWorklets & Drei Taktdomänen
 
-## 22. Phase 0 — Erst eine Messuhr, dann ein besserer Klang
+Als *Chiptunes Fantasy* antrat, alle drei Heimcomputer-Legenden gleichzeitig in einen einzigen Webbrowser zu holen, galt ein kompromissloses Architekturgesetz: **Kein einziger Ton darf vorgerendert sein, und kein externes Audio-Framework darf zwischen unserem Code und der Soundkarte stehen.**
 
-Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur eine einzige Filterformel verändert wurde, entstand ein **Offline-Mess-Harness** (`tools/sid-render.mjs`). Zehn synthetische Register-Testfälle und reproduzierbare Referenz-Renderings legten das Verhalten des Ausgangszustands als unverrückbare Baseline fest.
+Im Inneren der Anwendung arbeiten heute zehn spezialisierte ES6-`AudioWorkletProcessor`-Kerne (`js/worklets/registry.js`) auf dem dedizierten Echtzeit-Audio-Thread des Browsers — verteilt auf **drei physisch unterschiedliche Hardware-Taktdomänen**:
 
-Der Grundsatz dahinter ist einfach, wird aber in vielen Emulationsprojekten vernachlässigt: Wer keine Messuhr besitzt, kann eine Verbesserung nicht von einem bloßen Zufall unterscheiden.
+```text
+  ┌───────────────────────────┐   ┌──────────────────────────┐   ┌─────────────────────────────┐
+  │ C64 (.sid / PSID, RSID)   │   │ Amiga (.mod,.xm,.hipc,   │   │ Atari ST (.ym,.ymt,.sndh)   │
+  │ 6510 + CIA 1/2 + VIC-II   │   │        .coso,.hip)       │   │ Registerstream / 68000 CPU  │
+  │ Lockstep: 985.248 Hz PAL  │   │ PAL-Farbtakt CCK:        │   │ PSG-Takt: 2.000.000 Hz      │
+  │      oder 1.022.727 NTSC  │   │ 3.546.895 Hz (4x Overs.) │   │ MFP-Timer: 2.457.600 Hz     │
+  └─────────────┬─────────────┘   └────────────┬─────────────┘   └──────────────┬──────────────┘
+                │                              │                                │
+                ▼                              ▼                                ▼
+  ┌───────────────────────────┐   ┌──────────────────────────┐   ┌─────────────────────────────┐
+  │ sid-exact | sid-fantasy   │   │ paula-exact              │   │ ym-exact | sndh-exact       │
+  │ | sid-bladerunner         │   │ | paula-fantasy          │   │ | ym-fantasy|ym-bladerunner │
+  └─────────────┬─────────────┘   └────────────┬─────────────┘   └──────────────┬──────────────┘
+                │                              │                                │
+                ▼                              ▼                                ▼
+  ┌───────────────────────────┐   ┌──────────────────────────┐   ┌─────────────────────────────┐
+  │ 256-Phasen Kaiser-Sinc    │   │ 255-Tap Blackman         │   │ TwoStagePolyphaseResampler  │
+  │ (96 dB, 20 kHz Passband)  │   │ Sinc-FIR (fc = 20 kHz)   │   │ (~99–103 dB Stopband)       │
+  └─────────────┬─────────────┘   └────────────┬─────────────┘   └──────────────┬──────────────┘
+                └──────────────────────────────┼────────────────────────────────┘
+                                               │ 44.1 / 48 / 96 kHz Audio-Bus
+                                               ▼
+  ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ MasterDSPProcessor: bs2b Crossfeed (700 Hz/1 kHz) + 1,0-ms Lookahead Limiter (-0,35 dBFS)   │
+  └─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
 
-## 23. Phase 1 — Der Resampler bekommt ein eigenes Gutachten
+### Drei Uhren und das Gesetz der Null-Allokation
 
-Die erste bauliche Erneuerung galt der Brücke zwischen der 985.248-Hz-Welt des Chips und der 48-kHz-Welt der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen**.
+Keine der drei alten Uhren passt glatt in das `48.000`-Hz- oder `44.100`-Hz-Raster moderner Soundkarten:
+* Der C64 wechselt dynamisch je nach PSID-Header zwischen **PAL (`985.248 Hz`, `20,526` Takte pro 48-kHz-Sample)** und **NTSC (`1.022.727 Hz`)** (`applyClockSystem`).
+* Amiga-Paula arbeitet in der Quadratur-Farbtaktdomäne **`3.546.895 Hz`** (`28,37516 MHz / 8`), die `paula-exact.js` mit **`4×`-Oversampling** (z. B. `192 kHz` intern bei `48 kHz` Host-Rate) abtastet, um Aliasing bei steilen Samplesprüngen und das analoge Filter vor der Dezimation sauber abzubilden.
+* Der Atari ST taktet seinen YM2149 mit glatten **`2.000.000 Hz`** (`41,667` Chipschritte pro 48-kHz-Sample), während virtuelle oder 68000-gesteuerte MFP-Effekte synchron aus **`2.457.600 Hz`** abgeleitet werden.
 
-Je nach Host-Abtastrate wird der Kernel beim Setup exakt ausgelegt:
+Deshalb gilt in jedem `process()`-Aufruf aller Worklets das Gesetz der **Zero Allocation**: Innerhalb der laufenden Berechnung eines Audio-Quants (`128` Samples in unter drei Millisekunden Echtzeitbudget) darf kein einziges neues JavaScript-Objekt (`new`, `{}`, `[]`) erzeugt werden. Alle Wellenform-LUTs, `1`-kΩ-Mischtabellen, Ringpuffer und Polyphase-Koeffizienten liegen beim Start fertig alloziiert in flachen `Float32Array`- und `Uint8Array`-Blöcken, sodass der *Garbage Collector* niemals einen Klick oder Aussetzer verursacht.
+
+### Drei Klangwelten statt eines faulen Kompromisses
+
+Statt historische Hardware-Ehrlichkeit und modernen Studio-Luxus in einem Hybrid-Prozessor zu verwischen, trennt *Chiptunes Fantasy* die Engines konsequent in eigenständige Kerne:
+
+| System | **Exact (Hardware-Vertrag)** | **Fantasy (Studio-Edition)** | **Blade Runner (1982 Analog-Kino)** |
+|---|---|---|---|
+| **C64 (SID)** | `sid-exact.js`: `MOS6581_R3`, 12-Bit-Pfade, ZDF-Filter (639-Punkt-Kalibrierung), Mono, PAL/NTSC + Multi-SID | `sid-fantasy.js`: Lineare 8580-DACs, StereoSID-Panning, 2×-Airband-ZDF (`20 kHz`), `48-Hz`-Sub-Exciter | `sid-bladerunner.js` (v1.1): CS-80 PolyBLEP-Schicht, 6502 Bus-Settle-Latch, Lexicon-224 Hadamard FDN, $C^\infty$-Tape-Sat |
+| **Amiga (Paula)** | `paula-exact.js`: 4-Ch DMA (`L-R-R-L`), `3,5 %` Crosstalk, `4,421 kHz` RC + schaltbares `3,09 kHz` LED-Filter | `paula-fantasy.js`: 14-Bit 4-Punkt-Hermite-Interpolation, Constant-Power-Panning, Schroeder/Moorer-Hall, Airband-Exciter | — *(bewusst auf die Synthesizer-Chips C64 & Atari ST konzentriert)* |
+| **Atari ST (YM)** | `ym-exact.js` & `sndh-exact.js`: 2-MHz-Lockstep, 32-Stufen-HEG, `YM2149_MIX32`, `StfOutputRC`, 2-Stufen-Polyphase | `ym-fantasy.js`: PolyBLEP-Oszillatoren (Detuned-Saw Stereo), Slew-geglättete Sweeps, Digidrum-Sidechain | `ym-bladerunner.js` (v2.5): CS-80 Dual-Rank, Dimension-D Chorus, Space-Echo Flutter Delay, Lexicon-224 Hadamard FDN |
+
+*(Für besonders schlanke Vergleichstests steht auf Atari-Seite zudem `ym-standard.js` als reiner Zyklus-Referenzkern bereit.)*
+
+## 22. Sechs Phasen für den SID — Das Ingenieurstagebuch (v1.5.0)
+
+Wie bringt man einem komplexen Emulator Schritt für Schritt bei, verlässlich und überprüfbar zu arbeiten? Bevor Paula und YM2149 ihre endgültige Tiefe erhielten, durchlief die SID-Engine von *Chiptunes Fantasy* sechs streng voneinander abgegrenzte Entwicklungs- und Messphasen, deren Zahlenwerk noch heute als Rückgrat im Repository steht.
+
+### Phase 0 — Erst eine Messuhr, dann ein besserer Klang
+
+Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur eine einzige Filterformel verändert wurde, entstand ein **Offline-Mess-Harness** (`tools/sid-render.mjs`). Zehn synthetische Register-Testfälle und reproduzierbare Referenz-Renderings legten das Verhalten des Ausgangszustands als unverrückbare Baseline fest — denn wer keine Messuhr besitzt, kann eine Verbesserung nicht von einem bloßen Zufall unterscheiden.
+
+### Phase 1 — Der Resampler bekommt ein eigenes Gutachten
+
+Die erste bauliche Erneuerung galt der Brücke zwischen der `985.248-Hz`-Welt des Chips und der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen** (`SidResampler`):
 * Bei **48 kHz** umfasst er **1.511 Koeffizienten pro Phase**,
 * bei **44,1 kHz** sind es **2.741 Koeffizienten pro Phase**.
 
-Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen nahezu spiegelglatten Durchlassbereich bis **20 kHz** und eine Sperrdämpfung von **mindestens rund 96 dB** am jeweiligen Stopband-Beginn nach. Die feste Gruppenlaufzeit wird explizit ausgewiesen und per Impulstest überwacht.
+Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen spiegelglatten Durchlassbereich bis **20 kHz** und eine Sperrdämpfung von **mindestens rund 96 dB** (`>= 96,3 dB` am Stopband-Beginn) nach; die feste Gruppenlaufzeit wird per Impulstest überwacht. Gleichzeitig konnte im Exact-Pfad die alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden, da sie den neuen, bis 20 kHz linearen Resampler künstlich überbetont hätte.
 
-Gleichzeitig konnte im Exact-Pfad eine alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden: Sie hatte lediglich den Höhenabfall des früheren, kürzeren Filters ausgeglichen und hätte beim neuen, bis 20 kHz linearen Resampler eine unnatürliche Höhenanhebung verursacht.
+### Phase 2 — Die digitale Seele des 6581 (Clean-Room)
 
-## 24. Phase 2 — Die digitale Seele des 6581
+In Phase 2 wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behelfslösungen befreit:
+* **Volle 12-Bit-Wellenformpfade:** Sägezahn, Dreieck, Puls und Rauschen behalten 12-Bit-Präzision bis zum Wellenform-DAC; nur `OSC3` (`$D41B`) spiegelt wie auf echter Hardware die oberen acht Bits wider.
+* **Dokumentierte Wired-AND-Baseline & DAC-Latch:** Künstliche Pulsbreiten-Verschiebungen wurden aus dem Exact-Pfad entfernt. Bei Registerwert `$00` (keine Wellenform gewählt) hält der Wellenform-DAC seinen letzten Wert fest.
+* **Zustandsbehaftete ADSR-Maschine:** Der 15-Bit-Ratenzähler mit Überlauf, die Zwei-Takt-Gate-Verzögerung und die exakten Schwellen des exponentiellen Teilers wurden als deterministischer Vertrag implementiert und durch Einzelzyklus-Tests (`test/sid-digital.test.mjs`) abgesichert — streng nach dem **Clean-Room-Prinzip**, also ohne fremden GPL-Code oder kopierte Tabellen aus `reSIDfp` oder `VICE`.
 
-In der zweiten Phase wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behelfslösungen befreit:
+### Phase 3 — Das Filter wird vermessen, nicht verklärt
 
-* **Volle 12-Bit-Wellenformpfade:** Sägezahn, Dreieck, Puls und Rauschen behalten ihre 12-Bit-Präzision bis zum Wellenform-DAC; nur das vom Prozessor auslesbare Register `OSC3` (`$D41B`) spiegelt wie auf der echten Hardware die oberen acht Bits wider.
-* **Dokumentierte Wired-AND-Baseline & DAC-Latch:** Künstliche Pulsbreiten-Verschiebungen und spekulatives „Übersprechen“ wurden aus dem Exact-Pfad entfernt. Wird im Steuerregister keine Wellenform gewählt (`$00`), hält der Wellenform-DAC seinen letzten Eingangswert fest, statt auf einen willkürlichen Festwert zu springen.
-* **Zustandsbehaftete ADSR-Maschine:** Der 15-Bit-Ratenzähler mit Überlauf (Wraparound), die Zwei-Takt-Gate-Verzögerung und die exakten Schwellen des exponentiellen Teilers wurden als deterministischer digitaler Vertrag implementiert und durch Einzelzyklus-Tests (`test/sid-digital.test.mjs`) abgesichert.
+Für den Exact-Pfad wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen. Aus diesen Black-Box-Beobachtungen generiert das Projekt eigene Kennlinien für **2.048 Grenzfrequenz-Schritte** und **16 Resonanzstufen**, ergänzt um Band-/Hochpass-Durchgriffe, additive Filterkombinationen, lineare Master-Lautstärke und die schaltplangemäße `Voice-3-OFF`-Regel.
 
-Dabei wurde strikt auf **saubere Urheberschaft (Clean-Room-Prinzip)** geachtet: Externe Projekte wie `reSIDfp` oder `VICE` dienten als Vergleichs- und Beobachtungsobjekte, doch kein fremder GPL-Code und keine internen Tabellen wurden in unsere Engine kopiert.
-
-## 25. Phase 3 — Das Filter wird vermessen, nicht verklärt
-
-Das analoge Filter des 6581 ist das Gebiet, auf dem in Foren und Dokumentationen am meisten Mythen kursieren. Um für den Exact-Pfad eine nachvollziehbare, ehrliche Grundlage zu schaffen, wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen.
-
-Aus diesen Black-Box-Beobachtungen generiert das Projekt eigene, beim Start aufgebaute Kennlinien für **2.048 Grenzfrequenz-Schritte** und **16 Resonanzstufen**, ergänzt um getrennte Durchgriffe für Band- und Hochpass, additive Filterkombinationen, lineare Master-Lautstärke und die schaltplangemäße `Voice-3-OFF`-Regel (bei der Bit 7 in `$D418` Stimme 3 nur dann stummschaltet, wenn sie *nicht* in das Filter geroutet ist).
-
-Der direkte Vergleich unserer produktiven Filter- und Mischerstrecke mit den 639 Referenzantworten (`tools/sid-filter-measure.mjs`) liefert klare, ungeschönte Kennzahlen:
+Der direkte Vergleich (`tools/sid-filter-measure.mjs`) liefert klare, ungeschönte Kennzahlen:
 
 | Metrik über 639 EXT-IN-Antworten | Gemessene Abweichung |
 |---|---:|
@@ -1120,45 +1151,92 @@ Der direkte Vergleich unserer produktiven Filter- und Mischerstrecke mit den 639
 | **95-Perzentil des absoluten Fehlers** | **6,737 dB** |
 | **RMS-Fehler (Quadratisches Mittel)** | **3,396 dB** |
 
-Diese Tabelle ist ein Bekenntnis zu wissenschaftlicher Redlichkeit: Ein Medianfehler von unter 1,9 dB zeigt eine enge Annäherung an das Referenzmodell, verschweigt aber nicht, dass in extremen Randbereichen bis zu 6,7 dB (95-Perzentil) Abweichung auftreten — und dass hier die Übereinstimmung zweier Modelle gemessen wurde, nicht eine Messreihe an Dutzenden gealterten Original-Chips aus den achtziger Jahren.
+Diese Tabelle ist ein Bekenntnis zu wissenschaftlicher Redlichkeit: Ein Medianfehler unter 1,9 dB belegt hohe Modelltreue, verschweigt aber weder extreme Randabweichungen bis 6,7 dB noch die Tatsache, dass hier zwei mathematische Modelle gegeneinander vermessen wurden. Gleichzeitig wurde der Temperaturregler im Labor sauber eingeordnet: Er moduliert ausschließlich explizit explorative Drift-Parameter, ohne die kalibrierte R3-Grundkurve zu verfälschen.
 
-Auch der Temperaturregler im *Hardware-Lab* der Benutzeroberfläche wurde sauber eingeordnet: Er moduliert ausschließlich die ausdrücklich als explorativ gekennzeichneten Drift-Parameter, ohne die kalibrierte 6581-R3-Grundkurve zu verfälschen.
+### Phase 4 — Der Prozessor tritt in den Vordergrund
 
-## 26. Phase 4 — Der Prozessor tritt in den Vordergrund
+In der Musik des C64 ist die Zeit selbst Teil des Klangs. Ein `STA $D418` benötigt auf dem 6510 vier Takte und legt den neuen Pegel erst im **vierten und letzten Takt** auf den Bus; *Read-Modify-Write*-Befehle (`INC`, `DEC`, `ASL`, `LSR`) feuern im vorletzten Takt einen **Dummy Write** mit dem alten Wert. Phase 4 verankerte diese Präzision in CPU und CIA (`test/sid-cpu-timing.test.mjs`):
+* **Final-Cycle Bus Writes & RMW Dummy Writes**,
+* **Interrupt-Polling am vorletzten Takt** sowie die einzyklige Verzögerung bei `CLI`/`SEI` und `Final-Cycle-Read` bei `LDA $DC0D`,
+* **Exakte CIA-6526-Timer-Pipeline** (Startverzögerung, *Force Load*, Underflow, One-Shot, Timer-B-Kaskadierung),
+* **VIC-II RDY-Stalls (40-Takt-Badlines)**,
+* **Der wiedereintrittsfähige Play-IRQ-Wrapper (`$FFD0`) für *Arkanoid*:** Lässt Martin Galways prozedurale `$D418`-Trommel im Vordergrund per `CLI` Interrupts zu, rettet unser 14-Byte-Wrapper alle 20 ms die Register `A`, `X`, `Y` auf den Stack, aktualisiert die drei Melodiestimmen und kehrt per `RTI` taktsynchron zurück,
+* **Ergänzt für v1.6.9 (`sid-exact.js`):** Dynamische Umschaltung zwischen **PAL (`985.248 Hz` / `19.656` Takte)** und **NTSC (`1.022.727 Hz` / `17.095` Takte)** direkt aus PSID-Header-Flags (`applyClockSystem`) sowie Unterstützung zusätzlicher Multi-SID-Adressen.
 
-Warum klangen manche Stücke mit schnellen Timern oder Digidrums trotz gutem Filter noch immer unruhig? Weil in der Musik des C64 **die Zeit selbst Teil des Klangs ist**.
+### Phase 5 — Zwei Klassiker auf dem Prüfstand
 
-Ein Befehl wie `STA $D418` benötigt auf dem 6510 vier Prozessortakte. In den ersten drei Takten liest die CPU den Befehl und die 16-Bit-Adresse aus dem Speicher; erst im **vierten und letzten Takt** legt sie den neuen Lautstärkewert tatsächlich auf den Datenbus des SID. Und bei einem *Read-Modify-Write*-Befehl (wie `INC`, `DEC`, `ASL` oder `LSR`) schreibt der NMOS-Prozessor im vorletzten Takt sogar noch einmal den *alten*, unveränderten Wert auf den Bus (*Dummy Write*), bevor im letzten Takt der neue Wert folgt — ein Detail, auf das sich zahllose C64-Routinen beim Quittieren von Interrupts verlassen.
-
-Phase 4 verankerte diese zeitliche Präzision tief im CPU- und CIA-Kern (`test/sid-cpu-timing.test.mjs`):
-
-* **Final-Cycle Bus Writes & RMW Dummy Writes** für Registerzugriffe;
-* **Interrupt-Polling am vorletzten Instruktionstakt** sowie die einzyklige Verzögerung bei `CLI` und `SEI`;
-* **Final-Cycle-Read bei `LDA $DC0D`** auf das Interrupt-Kontrollregister des CIA-Bausteins;
-* **Exakte CIA-6526-Timer-Pipeline:** Startverzögerung, *Force Load*, Underflow, One-Shot-Abschaltung, Timer-B-Kaskadierung mit sichtbarem Nulldurchgang und verzögerte IRQ-/NMI-Flipflops;
-* **VIC-II RDY-Stalls (Badlines):** Wenn der Grafikchip den Prozessor für 40 Takte anhält, pausieren Lesezugriffe sofort, während bereits angestoßene Schreibzyklen wie auf echter Hardware zu Ende geführt werden;
-* **Der wiedereintrittsfähige Play-IRQ-Wrapper (`$FFD0`) für *Arkanoid*:** Wenn Martin Galways prozedurale `$D418`-Trommelschleife über mehrere Bildschirmframes hinweg im Vordergrund rechnet und dabei Interrupts per `CLI` zulässt, unterbricht unser 14-Byte-KERNAL-Wrapper die Trommelschleife alle 20 Millisekunden, rettet die Register `A`, `X` und `Y` auf den Stack, führt das 50-Hz-Update der drei Melodiestimmen aus und kehrt per `RTI` nahtlos in den nächsten Takt der Trommelberechnung zurück.
-
-## 27. Phase 5 — Zwei Klassiker auf dem Prüfstand
-
-Zum Abschluss mussten sich die **unveränderten Produktions-Worklets** (`sid-exact.js` und `sid-fantasy.js`) an echter Musik beweisen. Gerendert wurden jeweils zwanzig Sekunden aus Rob Hubbards ***Commando*** und Martin Galways ***Arkanoid*** — zwei Stücke, die mit Hard Sync, schnellen Arpeggios und mehrframigen Vordergrund-Digidrums fast jede Baugruppe der Emulation gleichzeitig fordern.
-
-Um den musikalischen Gesamteindruck über reine Phasenverschiebungen hinweg objektiv zu bewerten, zerlegt das Prüfwerkzeug (`tools/sid-worklet-render.mjs`) die Signale mittels Hann-gefensterter Kurzzeit-Fourier-Transformation (STFT) in aufeinanderfolgende Spektren und berechnet deren **Kosinusähnlichkeit** (wobei `1,0` für identische spektrale Energieverteilung steht):
+Zum Abschluss bewiesen die Produktions-Worklets an je zwanzig Sekunden von Rob Hubbards ***Commando*** und Martin Galways ***Arkanoid*** mittels STFT-Kosinusähnlichkeit (`tools/sid-worklet-render.mjs`, `1,0` = identisches Spektrum) ihre musikalische Reife:
 
 | Referenzstück (20 s, Exact-Worklet) | RMS-Pegel | Sample-Peak | Spektralform-Median | 10%-Perzentil (p10) |
 |---|---:|---:|---:|---:|
 | ***Commando* (Rob Hubbard)** | 0,159905 | 0,821866 | **0,887454** | 0,816106 |
 | ***Arkanoid* (Martin Galway)** | 0,308768 | 0,732312 | **0,863779** | 0,659909 |
 
-Gleichzeitig erhielt der **Fantasy-Studio-Pfad** eine gezielte akustische Verfeinerung: Sein Ausgangs-Hochpass (DC-Blocker) wurde von einem starren Faktor (`0.995`, dessen Grenzfrequenz von der Soundkarten-Rate abhing und den 48-Hz-Subbass-Exciter unnötig schwächte) auf eine abtastratenunabhängige **16-Hz-Kopplung** ($\text{coeff} = e^{-2\pi \cdot 16 / f_s}$) umgestellt.
+Parallel erhielt **SID Fantasy** statt eines starren Hochpasses (`0.995`) eine abtastratenunabhängige **16-Hz-Kopplung** ($\text{coeff} = e^{-2\pi \cdot 16 / f_s}$): Im Subbass-Band (`40–56 Hz`) gewannen *Commando* (**+1,533 dB**) und *Arkanoid* (**+1,623 dB**), der Hochtonbereich (`1–20 kHz`) blieb mit **−0,017 dB** bzw. **−0,152 dB** unangetastet, und die Exact-Renderings blieben **Byte für Byte zu 100 % identisch**.
 
-Das Ergebnis im Fantasy-Pfad war exakt so lokal begrenzt wie berechnet: Im Subbass-Band (40–56 Hz) gewannen *Commando* (**+1,533 dB**) und *Arkanoid* (**+1,623 dB**) spürbar an Fundament, während der Hochtonbereich (1–20 kHz) mit **−0,017 dB** bzw. **−0,152 dB** praktisch unangetastet blieb — und die **Exact-Renderings vor und nach dieser Änderung Byte für Byte zu 100 % identisch blieben**.
+## 23. Paula 8364 & YM2149F im Browser — Die anderen beiden Emulationskerne
+
+Mit derselben Ingenieursdisziplin, die den SID geformt hatte, entstanden für **Amiga / Paula** und **Atari ST / YM2149F** eigenständige, physisch getrennte Browser-Engines.
+
+### `paula-exact.js`: 4×-Oversampling, Agnus-Latch & A500-Butterworth-Filter
+
+Im Amiga-Worklet [`paula-exact.js`](../../js/worklets/amiga/paula-exact.js) greifen vier exakte `PaulaChannel`-Instanzen direkt auf ein abstrahiertes Chip-RAM zu:
+
+1. **4×-Oversampling gegen Perioden-Aliasing:** Weil jeder Amiga-Kanal mit seinem 16-Bit-Periodenwert `AUDxPER` eine eigene individuelle Abtastrate fährt (etwa `~28,6 kHz` bei Minimalperiode `124` oder variable Vibrato-Ratios), erzeugt naives Nearest-Neighbor-Resampling bei `48 kHz` harte Spiegelfrequenzen. Darum rechnet `paula-exact` intern auf der **`4×`-überabgetasteten Frequenz** (z. B. **`192 kHz`** bei `48 kHz` Ausgaberate).
+2. **Agnus-Latch-on-Wrap & Modulationsbus (`ADKCON`):** Wie im echten DMA-Verbund zwischen Fat Agnus und Paula wird ein neu geschriebener Startzeiger `AUDxLCH/LCL` oder eine neue Länge `AUDxLEN` erst übernommen (*Latched*), wenn der laufende Sample-Countdown auf null springt (`loopCount` / *Retrigger* ohne Knacksen — entscheidend für Jochen Hippels `.hipc`/`.coso`-Replayer). Aktivierte Bits in `ADKCON` modulieren Amplitude oder Periode von Kanal `n` exakt auf Kanal `n+1`.
+3. **Echter Amiga-500-Analogzweig (`A500ChannelFilter` & Übersprechen):**
+   * Die vier Kanäle summieren phänomengetreu im harten **L-R-R-L**-Panorama (Kanäle 0 & 3 links, 1 & 2 rechts) mit einem feinen gemessenen Board-Übersprechen von **`3,5 %`** (`CROSSTALK_BLEED = 0.035`).
+   * Pro Kanal sitzt dahinter das zweistufige A500-Netzwerk: zuerst der ständig aktive **feste RC-Tiefpass bei `4.421 Hz`**, danach das schaltbare **`3.090-Hz`-Butterworth-LED-Filter** (`Q = 0,707`, 2. Ordnung). Ein entscheidender Ingenieurskniff: Das LED-Filter läuft im Hintergrund **kontinuierlich weiter**, auch wenn die Power-LED (CIA-A `$BFE001` Bit 1) gerade ausgeschaltet ist, und blendet über einen weichen `ledBlend`-Übergang um — dadurch entsteht beim Schalten mitten im Musikstück keinerlei Zustandssprung.
+4. **255-Tap-Blackman-Sinc-Dezimator & integrierter 68000-Replayer:** Ein 255-stufiger, Blackman-gefensterter Sinc-FIR (`fc = 20.000 Hz`) faltet den `192-kHz`-Strom phasenlinear in die Host-Abtastrate herunter. Direkt im selben Worklet leben die Replayer für **`.mod`**, **`.xm`**, **`.hipc`/`.coso`** und **`.hip` (`HIP68K` — ein 68000-Interpreter für historische Jochen-Hippel-Treiber)**, kalibriert auf UADEs gemessene `50-Hz`-CIA-Periode von `14.188` Takten (`49,9985 Hz`).
+
+### `ym-exact.js` & `sndh-exact.js`: 2-MHz-Lockstep, Log-Summe & Polyphase-Gutachten
+
+Für den Atari ST verfolgen [`ym-exact.js`](../../js/worklets/atari/ym-exact.js) und [`sndh-exact.js`](../../js/worklets/atari/sndh-exact.js) eine konsequente **2.000.000-Hz-Lockstep-Architektur**:
+
+1. **`YM2149Core` & `YM6Effects`:** Jeder der drei Rechteck-Oszillatoren, das 17-Bit-LFSR-Rauschen und der **32-stufige Hardware-Envelope-Generator (`YM2149_DAC32`)** rechnen exakt auf Einzeltakt-Ebene. Über `MFP_CLOCK = 2.457.600 Hz` und die Original-Vorteiler (`[0, 4, 10, 16, 50, 64, 100, 200]`) erzeugt `YM6Effects` mittels Ganzzahl-Phasenakkumulatoren **Digidrums**, **SID-Voices**, **Sinus-SID** und phasenstarren **Sync-Buzzer** ohne Jitter.
+2. **Nichtlineare `32×32×32`-ST-Knotenmischung & 1986er STF-RC-Filter:** Statt drei lineare Stimm-Outputs stumpf zu addieren, schlägt `YM2149Core` jede Taktkombination `(effA, effB, effC)` in **`YM2149_MIX32`** nach — einer `32 × 32 × 32` großen Leitwert-Tabelle, die exakt das nichtlineare Verhalten der drei Open-Emitter-Endstufen am gemeinsamen `1-kΩ`-Pulldown-Widerstand (`R8 / Q1`, `WARP = 5/3`) nachbildet. Direkt auf dieser `2-MHz`-Ebene greift **`StfOutputRC`**: der asymmetrische `1986er STF`-Tiefpass (`C10 = 0,1 µF` parallel zu `R8 = 1 kΩ`) mit unterschiedlicher Lade- (`7.693,7 Hz`) und Entladeflanke (`2.096,6 Hz`) — völlig unabhängig von der späteren Soundkarten-Abtastrate!
+3. **`TwoStagePolyphaseResampler` (vermessen über drei Host-Raten):** Um `2.000.000 Hz` sauber herunterzurechnen, arbeitet ein kaskadierter zweistufiger Polyphase-Dezimator (gefolgt vom `AtariAnalogFilter` mit `15,9-kHz`-Tiefpass und `25-Hz`-Hochpass). Seine gemessenen Kennwerte belegen exzellente Spiegeldämpfung (`doc/specs/emulation/atari/technical-deep-dive-atari.md`):
+
+| Ziel-Abtastrate | Taps (Stufe 1 + Stufe 2) | Gruppenlaufzeit | Stopband-Dämpfung |
+|---|---:|---:|---:|
+| **44.100 Hz** | `181 + 493` | **1,439558 ms** | **−99,463 dB** |
+| **48.000 Hz** | `163 + 297` | **0,811333 ms** | **−102,999 dB** |
+| **96.000 Hz** | `73 + 87` | **0,129979 ms** | **−98,939 dB** |
+
+4. **`YMTPlayer` & nativer 68000-Replay in `sndh-exact.js`:** Neben klassischen `YM3`/`YM5`/`YM6`-Streams dekodiert `ym-exact.js` auch mehrspurige **`YMT1`/`YMT2`**-Tracker-Frames mit dynamischem Master-Takt. Und mit [`sndh-exact.js`](../../js/worklets/atari/sndh-exact.js) (`SndhRenderer`) kam in v1.6.9 der nächste Meilenstein hinzu: Ein eigener 68000-Replayer führt echte, relokierbare **`.sndh`**-Maschinenprogramme (inklusive selbstgeschriebener MFP-Timer-Tricks und Spezialtreiber) direkt im Worklet aus und speist deren Schreibzugriffe auf `$FFFF8800/$FFFF8802` in **denselben `YM2149Core` samt `TwoStagePolyphaseResampler`** ein.
+
+## 24. Wenn Erinnerung größer wird als Silizium — *Studio*, *Blade Runner* & Master-DSP
+
+Wer um Mitternacht unter Kopfhörern sitzt, fragt oft zweierlei: *„Wie klang der nackte Chip wirklich?“* — und direkt danach: *„Wie klang er in meinem Kopf, als mein Jugendzimmer noch voller Kassettenrekorder und Stereoanlagen stand?“* Für diese zweite Frage stehen in *Chiptunes Fantasy* die **Fantasy-(Studio-)** und die **Blade-Runner-Kerne** bereit — ergänzt durch eine gemeinsame Master-Stufe.
+
+### Die drei Studio-Kerne (`sid-fantasy`, `paula-fantasy`, `ym-fantasy`)
+
+* **C64 `sid-fantasy.js` („Studio“):** Statt der rauen 6581-Verzerrung nutzt dieser Pfad die sauberen linearen **`DAC_LUT_8580`**-Tabellen mit leicht modellierter Bus-Trägheit auf kombinierten Wellenformen (`busCharge`), verteilt die drei Stimmen über **StereoSID Constant-Power-Panning** (`panL0=0,82 / panR0=0,57` etc.) im Stereofeld, treibt ein **`2×`-überabgetastetes (`1,97 MHz`) 20-kHz-Airband-ZDF-Filter** (Exponent `1,25`, sanfte `tanh`-Bandpasssättigung und dispersive Notch-Invertierung bei `LP+HP`), stützt `$D418`-Trommeln mit einem **`48-Hz`-Sub-Harmonic-Exciter** und schließt mit dem **16-Hz-AC-Blocker** ab.
+* **Amiga `paula-fantasy.js` („Amiga Studio“):** Befreit Samples durch **14-Bit 4-Punkt-Hermite-Interpolation** über Schleifengrenzen hinweg (`stepHw`) von Treppenstufen, ersetzt das strenge `L-R-R-L`-Brett durch **Constant-Power-Panning** (`cos`/`sin`), bettet die Musik in ein fein abgestimmtes **`StudioStereoReverb`** (Schroeder/Moorer-Topologie aus 4 Kamm- und 2 Allpassfiltern pro Kanal), hebt Obertöne oberhalb von **`8 kHz` per Airband Presence Exciter** an und rundet Transienten über sanfte Sättigung (`Math.tanh(studio * 1.05) * 0.92`) ab.
+* **Atari ST `ym-fantasy.js` („Atari ST Studio“):** Übersetzt rohe Rechteckpulse in eine lebendige Synthesizer-Bühne mit **PolyBLEP**-Oszillatoren (Puls auf Stimme A, leicht verstimmte Dual-Sägezähne mit `1,003×` Stereospreizung auf Stimme B, `1,8-Hz`-LFO-PWM auf Stimme C), einem intelligenten **`stager`** für dynamische Sub-Oktav-Stützung, dynamischen **Filter-Sweeps** aus slew-geglätteten Log-DAC-Pegeln (`smoothVolt^1.5`) sowie kubisch interpolierten Digidrums mit **`> 3,5 kHz` Harmonic-Exciter** und subtilem Sidechain-Ducking.
+
+### Die *Blade Runner*-Kerne (`sid-bladerunner` v1.1 & `ym-bladerunner` v2.5)
+
+Für C64 ([`sid-bladerunner.js`](../../js/worklets/c64/sid-bladerunner.js), v1.1) und Atari ST ([`ym-bladerunner.js`](../../js/worklets/atari/ym-bladerunner.js), v2.5 „Director's Cut“) geht *Chiptunes Fantasy* noch einen Schritt weiter: Beide Kerne verwandeln 8-Bit-Registerströme in einen warmen, räumlichen **1982er Analog-Synthesizer** in der Ästhetik von **Yamaha CS-80**, **Roland Dimension-D** und **Lexicon 224** — berechnet rein mathematisch und ohne eine einzige Objekt-Allokation in der Audio-Schleife (`doc/books/SID-BLADERUNNER-DSP.md`):
+
+* **Topologie-erhaltende ZDF-SVFs (Tow-Thomas TPT):** Statt klassischer Chamberlin-Filter, die bei hohen Grenzfrequenzen instabil werden oder an Resonanz einbrechen, lösen beide Engines ein **Zero-Delay-Feedback State-Variable-Filter** mit Padé-approximierter Tangens-Vorverzerrung (Padé `[3/2]` bzw. `[5/4]` für `tanh` im Sättigungspfad) — auf C64-Seite inklusive exakter **`LP - BP + HP`-Allpass-Identität** ohne Pegelverlust.
+* **C64-Spezialität *6502 Bus-Settle-Latch* & `$D418`-Transientendesigner:** Weil die 6502-CPU eine 16-Bit-Frequenz oder Wellenform oft über mehrere Taktzyklen hinweg stückweise schreibt, hält eine **64-Zyklen-Settle-Latch (`settleMax = 128`)** kurze Register-Glitches zurück, bevor sie das CS-80-Layer triggern; gleichzeitig erzeugt ein zweistufiger **`$D418`-Transientendesigner** eine von **`74 Hz` auf `45 Hz` fallende Sub-Kick** samt feinem Sidechain-Ducking.
+* **Dual-Rank Yamaha CS-80 Voice (`polyBLEP` + Flöten-Dreieck):** Sowohl im C64- als auch im Atari-Blade-Runner-Kern mischt sich das echte Chip-Signal organisch mit einer dualen **CS-80-PolyBLEP-Schicht** (im C64 selektiv über das `$D417`-Filter-Routing und mit **36 % Dreiecks-Anteil** für seidige Holzbläser-Leads abgestimmt; im Atari ST ergänzt um einen anti-aliased **PolyBLEP-Sync-Buzzer** und kubische High-Pass-Luft für Digidrums).
+* **Dimension-D Stereo-Chorus & Tape-Echo mit mechanischem Gleichlaufschwanken:** Speziell in `ym-bladerunner` weitet ein nach dem **Roland Dimension-D** modellierter BBD-Chorus mit `M/S`-Kreuzsubtraktion (`0,25`) das Stereobild ohne Phasenmatsch, während ein mehrstufiges Tape-Delay samt simuliertem *Tape Flutter* weiche Echos zeichnet.
+* **Orthogonaler Lexicon-224 4×4-Hadamard-Hall & $C^\infty$-Bandsättigung:** Beide Kerne teilen einen **4×4-Hadamard Feedback Delay Network (FDN)** nach Vorbild des klassischen Studio-Halls (`19 ms` Pre-Delay, orthonormal entkoppelte Ausgangsprojektionen $c_L = 1{,}239\cdot(1,\;0{,}55,\;0{,}55,\;-1)$ und $c_R = 1{,}239\cdot(0{,}55,\;-1,\;1,\;0{,}55)$ im C64-Kern sowie Quadratur-Modulation gegen metallisches Klingeln im Atari-Kern). Den Abschluss bildet eine asymmetrische **$C^\infty$-Bandsättigung** ($\tanh(gx - b) + \tanh(b)$), die gerade Harmonische wie warmes Magnetband hinzufügt.
+
+### Der letzte Türsteher — `MasterDSPProcessor` (`master-processor.js`)
+
+Hinter sämtlichen zehn Worklets — ganz gleich ob knochentrockener 6581-Exact-Track, hartes Amiga-`L-R-R-L` oder epischer Blade-Runner-Reverb — steht gemeinsam der [`MasterDSPProcessor`](../../js/worklets/lib/master-processor.js) als zweistufiger Master-Bus:
+
+1. **Komplementäres `bs2b`-Bauer-Crossfeed (Kopfhörer-Bühne):** Klassische Amiga-Module pannen Stimme 0 komplett nach links und Stimme 1 komplett nach rechts — großartig über Boxen im Wohnzimmer, aber unnatürlich anstrengend („In-Kopf-Lokalisation“) auf Kopfhörern. Das optionale Bauer-Crossfeed mischt unterhalb von **`700 Hz`** einen natürlichen Ohrschatten-Anteil in den Gegenkanal (`crossFeedWeight = 0,58 / 1,58 ≈ 0,3671` bzw. **`−4,73 dB`**), kompensiert den direkten Tiefpass durch ein **`1.000-Hz`-High-Shelf** (`dirLowGain = 0,6329`, `dirHighGain = 0,81` / **`−1,83 dB`**) zu konstanter Energiebilanz und blendet per **`10-ms`-Fade** klickfrei um.
+2. **`1,0-ms`-Lookahead-Brickwall-Limiter:** Damit weder knallende `$D418`-Digidrums noch resonierende Filter-Sweeps oder dichte Hallfahnen jemals über `0 dBFS` zerren, überwacht ein **O(1)-Monotonic-Deque-Minimum-Filter** einen **`1,0-ms`-Vorausschau-Ringpuffer**. Überschreitet ein Spitzenwert den Schwellwert von **`0,96` (`−0,35 dBFS`)**, senkt eine mit `1,0 ms` gleitendem Mittelwert geglättete Verstärkungskurve das Signal nahtlos ab und öffnet sich innerhalb von **`45 ms`** wieder — unhörbar bei normalem Pegel, unbestechlich gegen digitales Clipping.
 
 ---
 
 # Sechster Teil: Was wir heute wissen — und was nicht
 
-## 28. Drei Arten von Wahrheit
+## 25. Drei Arten von Wahrheit
 
 Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen von „Richtigkeit“ sauber auseinanderzuhalten:
 
@@ -1168,7 +1246,7 @@ Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen vo
 
 Die sechs Phasen in *Chiptunes Fantasy* liefern starke, nachprüfbare Belege auf den ersten beiden Ebenen — und benennen offen, wo die dritte Ebene beginnt.
 
-## 29. Die offenen Kapitel der Forschung
+## 26. Die offenen Kapitel der Forschung
 
 Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forscher warten:
 
@@ -1177,7 +1255,7 @@ Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forsche
 * **Ein eigenständiger Exact-8580-Pfad:** Der spätere HMOS-II-Chip CSG 8580 (und sein Bruder 6582) verdient eines Tages ein eigenes, ebenso streng vermessenes Exact-Modell (mit linearen DACs, geänderter Kombinationslogik und 8580-Filterkennlinie) — getrennt vom künstlerischen Fantasy-Studio-Pfad.
 * **Vollständige Bus-Simulation aller Grenz-Opcodes:** So weitreichend die CPU- und CIA-Präzisierung in Phase 4 für die Musikwiedergabe war, bleibt ein lückenloser Zyklus-für-Zyklus-Simulator sämtlicher undokumentierter 6510-Grenzverhalten eine eigene Disziplin.
 
-## 30. Das Fundament steht
+## 27. Das Fundament steht
 
 Was heute vor uns liegt, ist eine SID-Architektur, die in **50 automatisierten Tests ohne einen einzigen SID-Fehler** besteht, deren Resampler bis auf Bruchteile eines Dezibels vermessen ist, deren Filter gegen 639 externe Antworten geprüft wurde und deren zwei Seelen — **Exact** und **Fantasy** — sauber voneinander getrennt im Browser arbeiten.
 
@@ -1452,6 +1530,21 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [info-coach.fr](https://info-coach.fr/)  
     [en.wikipedia.org/wiki/Atari_ST](https://en.wikipedia.org/wiki/Atari_ST)
 
+40. **Peter Kunath & Frank Riffel (*DeliTracker*) / UADE (*Unix Amiga Delitracker Emulator*) Team:**  
+    [zakalwe.fi/uade](http://zakalwe.fi/uade/)  
+    [gitlab.com/uade-music-player/uade](https://gitlab.com/uade-music-player/uade)
+
+41. **Dennis van Weeren (*Minimig*, 2005), *MiSTer FPGA Project*, *Apollo Computer (Vampire V4)* & *The Big Book of Amiga Hardware*:**  
+    [github.com/MiSTer-devel](https://github.com/MiSTer-devel)  
+    [apollo-computer.com](https://www.apollo-computer.com/)  
+    [amiga.resource.cx](http://amiga.resource.cx/)
+
+42. **Hatari (*Atari ST/STE/TT/Falcon Emulator*), *SNDH Archive*, *Modland* sowie projektinterne Emulations- & DSP-Spezifikationen:**  
+    [hatari-emu.org](https://www.hatari-emu.org/)  
+    [sndh.atari.org](http://sndh.atari.org/)  
+    [modland.com](https://modland.com/)  
+    Interne Projektspezifikationen: `doc/specs/emulation/c64/technical-deep-dive-c64.md`, `doc/specs/emulation/atari/technical-deep-dive-atari.md`, `doc/specs/hipc-coso-verified-spec.md`, `doc/books/SID-BLADERUNNER-DSP.md`.
+
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 5 abgeschlossen (Dritter Teil vollständig: SID, Paula und YM2149F inkl. Pinouts, Registerkarten und Assembler-Praxis). Es folgen Teile 4–5 (Hardware-Retter, Browser-Engines & Blade-Runner-DSP, Schritt 6).*
+*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 6 abgeschlossen (Teile 4–5: Hardware-Erhalt, Software-Pioniere, alle AudioWorklets, Blade-Runner-/Studio-DSP & Master-Bus-Limiter). Es folgen Teil 6 (v1.6.9 Visuals, Kalibrierung & Museum, Schritt 7) sowie Teil 7/Epilog/Anhänge (Schritt 8).*
