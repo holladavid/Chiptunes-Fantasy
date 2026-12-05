@@ -1234,9 +1234,100 @@ Hinter sämtlichen zehn Worklets — ganz gleich ob knochentrockener 6581-Exact-
 
 ---
 
-# Sechster Teil: Was wir heute wissen — und was nicht
+# Sechster Teil: Die v1.6.9-Maschine vor Augen — *Living Silicon*, *Scene-DJ* & *Digital Museum*
 
-## 25. Drei Arten von Wahrheit
+## 25. *Living Silicon* — Wenn Register, Busse und Silizium im Echtzeit-Takt leuchten
+
+Emulation wird erst dann vollständig begreifbar, wenn man dem Silizium beim Denken zusehen kann. Genau dafür schlägt *Chiptunes Fantasy* mit **Living Silicon** ([`living-silicon.js`](../../js/ui/living-silicon.js)) eine direkte optische Brücke zwischen `AudioWorkletProcessor` und Benutzeroberfläche — über alle drei Plattformen hinweg über ein sauberes *Strategy-Pattern* (`Sid6581`, `Paula8364`, `Ym2149` auf Basis von [`BaseChip`](../../js/ui/silicon/base-chip.js)).
+
+### Echtzeit-Synchronisation trotz Audio-Latenz (`VisualSnapshotQueue` & `playback-timing.js`)
+
+Ein subtiler Fehler fast aller Musik-Visualisierer besteht darin, den Registerzustand im Augenblick seiner *Berechnung* anzuzeigen — also Dutzende Millisekunden bevor der Schall tatsächlich den Kopfhörer erreicht. *Chiptunes Fantasy* löst dieses Problem deterministisch über eine vorallozierte Ring-Warteschlange (`VisualSnapshotQueue`, Kapazität `32`) und präzise Hardware-Zeitstempel ([`playback-timing.js`](../../js/audio/playback-timing.js)):
+
+1. Jeder Worklet-Block verpackt Registerwerte, Kanal-Pegel und Bus-Schreibdichte (`sidRegisterWriteRate`) gemeinsam mit der genauen **48-Bit-Audioframe-Nummer**, kodiert als High/Low-Paar aus zwei exakt darstellbaren 24-Bit-`Float32`-Werten (`writeVisualSnapshotAudioFrame`).
+2. Auf dem Haupt-Thread ermittelt `getAudibleAudioTime()` über `audioContext.getOutputTimestamp()` (mit sauberem Fallback auf `outputLatency`) den in diesem Moment *am Lautsprecher hörbaren* Sample-Frame und zieht davon die exakte **`1,0-ms`-Lookahead-Verzögerung des Master-Limiters** (`MASTER_LIMITER_LOOKAHEAD_SECONDS = 0.001`) ab.
+3. Erst wenn ein Snapshot fällig ist (`audioFrame <= dueAudioFrame`), entnimmt ihn `VisualSnapshotQueue.drain()` ohne Heap-Allokation und steuert damit die SVG-Glow-Filter (`STANDBY`, `DECODING`, `LIVE BUS`, `BUS HALTED`, `FAULT`).
+
+### Drei Architekturen auf dem Prüftisch
+
+* **C64 (`Sid6581` & `SidMeter`):** Zeigt das DIP-28-Gehäuse mit leuchtendem Daten-/Adressbus, Wellenform-, Sync-/Ringmod- und Filter-Pfaden. Daneben misst das Instrument [`SidMeter`](../../js/ui/silicon/sid-meter.js) mit drei 16-segmentigen LED-Säulen bewusst ausschließlich **Hüllkurven- und Gate-Aktivität (`ATK / DEC / REL`)** — niemals Lautstärke oder CPU-Last! Ergänzt wird es durch die `$D418`-Digi-LED, ein 48-Balken-Protokoll der **Register-Schreibdichte** auf logarithmischer Skala ($\min(1,\; \log_{10}(\text{writes/s} + 1) / 5)$) sowie in [`hud-debugger.js`](../../js/ui/hud-debugger.js) 60-Punkt-Tonhöhen-Sparklines, Pulsbreiten-Balken, ADSR-Nibbles und die berechnete Cutoff-Kurve bei der eingestellten Labor-Temperatur.
+* **Amiga (`Paula8364`):** Visualisiert den DIP-48-Verbund aus Register-Adressbus (`RGA8–RGA1`), `DMAL`-Anforderungen an Agnus, die vier physischen **`L-R-R-L`-DMA-Kanäle**, ihre 6-Bit-Lautstärken (`0..64`), echte Chip-RAM-Wortlängen in Bytes (`lenWords * 2 B`), die exakte Samplefrequenz (`3.546.895 / period`) und das aktive CIA-A-`$BFE001`-LED-Filter.
+* **Atari ST (`Ym2149`):** Macht den DIP-40-Baustein samt `BDIR/BC1/BC2`-Busprotokoll, IOA/IOB-Leitungen, den drei 12-Bit-Tonperioden, der 5-Bit-Rauschfrequenz-Tabelle (`NOISE_LUT_HZ` von `125.000 Hz` bis `4.032 Hz`), allen **zehn ASCII-Hüllkurvensymbolen (`YM_ENV_SHAPES`)**, aktiv-low-geschalteten Mixer-LEDs (im Ruhezustand sperrt `idleRegs[7] = 0xFF` alle sechs Gatter sauber) und Digidrum-Impulsen sichtbar.
+
+## 26. Der *Scene-DJ*, `TensionManager` & `LimitBar` v4.0.0 — 42 Demo-Effekte unter strengen Palette-Gesetzen
+
+Sobald der Besucher auf das Markenlogo klickt, verwandelt sich der Analyseschirm in eine lebendige Demoscene-Bühne — dirigiert vom **Scene-DJ** ([`scene-dj.js`](../../js/visuals/scene-dj.js)) aus **42 im Builder registrierten Demo-Scene-Elementen (DSEs)** ([`js/visuals/dse/registry.js`](../../js/visuals/dse/registry.js)), strikt eingeteilt in vier Ebenen (`background`, `floor`, `foreground`, `overlay`) und drei Lebenszyklen (`managed`, `permanent`, `oneshot`).
+
+### Hardware-Palette statt weichgespülter Echtfarben (`hardware-constraints.js`)
+
+Damit ein C64-Effekt im Browser wirklich wie 1986 aussieht — und ein Amiga-Copperbar sich unverkennbar von einem Atari-ST-Shifter-Effekt unterscheidet —, erzwingt [`hardware-constraints.js`](../../js/visuals/utils/hardware-constraints.js) historische Grafikgesetze:
+
+| System | Vertikale Raster-Basis | Verbindliche Farbphysik im Scene-DJ |
+|---|---|---|
+| **Commodore 64** | `200` Zeilen | Feste **16-Farben-Colodore-Palette** (`C64_PALETTE`, exakte VIC-II-Zuordnung über `getNearestC64Color`) |
+| **Commodore Amiga** | `256` PAL-Zeilen | **12-Bit-OCS-Palette (`4.096` Farben)** per `quantizeAmiga12Bit` plus **EHB (*Extra Half-Brite*)**-Halbierung |
+| **Atari ST** | `200` Zeilen | **9-Bit-Shifter-Palette (`512` Farben)** per `quantizeAtari9Bit` (`3` Bit je R/G/B-Kanal) |
+
+Selbst das Ein- und Ausblenden ganzer Demo-Effekte verzichtet vollständig auf weiche Alpha-Transparenzen: `applyOrderedDitherFade` verwendet eine in `CanvasPattern` vorgerenderte **`4×4`-Ordered-Dither-Matrix** — harte Pixel, die genau in der nativen Systempalette einrasten.
+
+### `TrackMonitor` & `TensionManager`: Register-Sniffing als Regisseur
+
+Eine gewöhnliche Diskokugel reagiert auf einen simplen Tiefton-RMS-Wert und pumpt bei jedem Flächensynthesizer ziellos mit. Der [`TrackMonitor`](../../js/visuals/dj/track-monitor.js) arbeitet grundlegend anders: Er schnüffelt direkt in den dekodierten Chip-Registern nach **steigenden Flanken** — `Gate-On`- und Wellenformwechsel oder weiten Filterfahrten auf dem SID, plötzlichen `vol`/`period`-Sprüngen auf Paula sowie `R13`-Hüllkurven, Rausch-Toggles und Digidrum-Triggern auf dem YM2149F — und teilt jeden Takt in `SOFT`, `MEDIUM` (`>= 1/3`) und `HARD` (`>= 2/3`) ein.
+
+Darauf setzt der [`TensionManager`](../../js/visuals/dj/tension-manager.js) eine fünfstufige Dramaturgie-Maschine (`idle -> playing -> buildup -> climax -> afterglow`):
+* **Normalisiertes Momentum + Hardware-Freshness:** Energieanstieg (auf `60 Hz` normiertes `momentum`) und frische Registerereignisse treiben die Spannung `tension` (`0..20`) an — systemkalibriert unterschiedlich schnell (`c64: 0,40`, `amiga: 0,30`, `atari: 0,65`) und skalierbar über das Profil **`SLOW / NORM / FAST`** (`rateScale = 0,5 / 1,0 / 2,0`).
+* **Anti-Blackout & 50/50-Climax/Afterglow-Split:** Verlässt ein Stück den Ruhezustand (`idle`), räumt der Regisseur alte Reste per `clearNonPermanentDSEs()` sofort beiseite; erreicht die Spannung den Höhepunkt unter voller Mehrkanal-Last (`fullBoardDrive`), hält der Climax exakt die **erste Hälfte** der längsten aktiven `climaxHold`-Zeit durch und gleitet in der **zweiten Hälfte** kontrolliert in den `afterglow` zurück.
+
+### Synchrones Frame-Pacing (`StageManager`) & `LimitBar` v4.0.0
+
+Über den [`StageManager`](../../js/visuals/dj/stage-manager.js) bleiben alle DSEs an den echten **50-Hz-PAL-Rastertakt** gekoppelt — unabhängig davon, ob der Browser des Nutzers mit `60`, `120` oder `144 Hz` zeichnet. Wer den Effekt-Takt auf **`25 Hz`**, **`16,7 Hz`** oder **`12,5 Hz`** drosselt (`refreshDivisor = 1..4`), erlebt den authentischen Zweifach- oder Dreifach-Frame-Rhythmus alter Demos, ohne je einen Schlagzeug-Impuls zu verlieren: Beats, die auf einem übersprungenen Frame landen, werden pro Kanal zwischengepuffert (*Beat Latching*) und beim nächsten sichtbaren PAL-Tick exakt nachgeliefert.
+
+Ein Musterbeispiel dieser Hardware-Disziplin ist [`LimitBar`](../../js/visuals/dse/universal/limit-bar.js) (**v4.0.0 — Demoscene Hardware Edition**): komplett **alpha-frei**, null Objekt-Allokation pro Frame und streng auf drei Welten geeicht — mit **$D020/$D021-Rasterbars und 3 SID-LEDs** beim C64, einer vorberechneten **12-Bit-OCS-Copperlist samt EHB-Unterkante, Blitter-Sweep und `L-R-R-L`-DMA-Pips** beim Amiga sowie einem **9-Bit-Shifter-Bezel, Timer-B-Split-Pulse und geclippten Bresenham-Funken (`drawAliasedLineClipped`)** beim Atari ST.
+
+## 27. Elektronenstrahl und Kalibrierungsdeck — *CRT Shadow Mask*, `100-Hz`-Oszilloskop & `4096-Punkt`-FFT
+
+Im Labor-Modus (bevor der Scene-DJ startet) arbeiten hinter einer gemeinsam genutzten WebGL-Röhrenfront zwei klassische Messinstrumente Hand in Hand:
+
+### WebGL-1 *CRT Shadow Mask* in linearem Licht (`crt-shadow-mask.js`)
+
+Die Röhrensimulation ([`crt-shadow-mask.js`](../../js/visuals/components/crt-shadow-mask.js)) arbeitet durchgängig im **linearen Lichtraum (`Gamma 2.0`)**, damit Phosphor-Additionen und Strahlüberblendungen physikalisch stimmen:
+
+1. **Geometrie & Videobandbreite:** Ein leichter Barrel-Shader rundet Ecken und Röhrenfläche; je Farbkanal simuliert ein 3-Tap-Gauß-Filter (zwei bilineare Texturzugriffe) die horizontale Bandbreitenbegrenzung alter Monitore, während eine **radiale R/B-Konvergenzdrift** die Farbränder echt verschiebt statt zu verwischen.
+2. **Halation ohne Ring-Geister:** In Qualitätsstufe `HIGH` speist ein verkleinerter **4:1-Box-FBO-Pass** das echte Glas-Streulicht (*Halation*) zurück in den Hauptpass.
+3. **Spot-Blooming & subpixel-gerastete Masken:** Bei hoher Strahlstrom-Energie laufen Stege (`MASK_DEPTH_AT_FULL_BEAM = 0,17`) und Zeilenlücken (`SCAN_DEPTH_AT_FULL_BEAM = 0,18`) realistisch zu; drei exakt auf volle Gerätepixel gerastete Maskentypen stehen bereit — **Staggered Slot** (Schlitzmaske), **Delta** (Hex-Lochmaske) und **Aperture Grille** (Streifenmaske im Trinitron-Stil) — jeweils analytisch geglättet und energieerhaltend auf Mittelwert `1` normiert, abgeschlossen von einer `cos^4`-Vignette, leichtem Glasschimmer und `±0,5-LSB`-Dithering.
+
+Im Kalibrierungsmenü wählt der Nutzer zwischen **vier GPU-Stufen (`OFF`, `LOW`, `MED`, `HIGH`)** (oder automatischem CSS-Fallback) sowie werkseitigen Monitorprofilen (`AUTO SYS` ordnet dem C64 den **`1702 COMP`**-Look, dem Amiga den **`1084S RGB`**-Monitor und dem Atari ST den scharfen **`TRINITRON`**-Raster zu). Gleichzeitig deckelt [`visualizer.js`](../../js/visuals/visualizer.js) die HiDPI-Zeichenfläche auf maximal `2×` und **`1.920 px`** Breite, während der `EcoMode` im Hintergrund Ressourcen schont.
+
+### `100-Hz`-Phosphor-Oszilloskop & `4096-Punkt`-VFD-Spektrumanalyzer
+
+* **PCM-Phosphor-Oszilloskop ([`oscilloscope.js`](../../js/visuals/components/oscilloscope.js)):** Zeichnet keinen sterilen 60-Hz-Polylinienzug, sondern einen echten Kathodenstrahl mit **Z-Achsen-Geschwindigkeitsmodulation** (*Dwell-Time*: Langsame Flanken brennen heller in den Phosphor als schnelle Sprünge), zweistufigem Nachleuchten (**`P31`-Grün**, **`P11`-Cyan**, **`AMBER`** oder Systemfarbe) mit bildratenunabhängigen Abklingkurven, Glas-Bloom, geätztem Raster (*Graticule*), Kathodenfunken (`SPARKS`/`SPOT`) und einem **64-Punkt-MSE-Korrelations-Trigger** (`AUTO`/`FREE`, Hysterese `0,0008` bzw. `8 %` Spitzenpegel). Durch `MIN_STEP_SECONDS = 0,01` aktualisiert sich der Sweep mit bis zu **`100 Hz`** (alle `10 ms`) — sauber entkoppelt von der Bildwiederholrate des Monitors!
+* **`4096-Punkt`-FFT-Analyzer ([`fft-analyzer.js`](../../js/visuals/components/fft-analyzer.js)):** Ab Bin 1 (ohne DC-Verfälschung) interpoliert ein `Web Audio AnalyserNode` mit **`fftSize = 4096`** ([`audio-controller.js`](../../js/audio/audio-controller.js)) den Bereich von **`45 Hz` bis `12.000 Hz`** logarithmisch exakt auf **`48` segmentierte VFD/CRT-Anodensäulen** (`30-Hz`-Abtastrate) samt nachleuchtenden Trails und Peak-Hold-Retikeln.
+
+### Das Kalibrierungsdeck (`DisplaySetupDialog` & `DisplaySettings`)
+
+Über [`display-setup-dialog.js`](../../js/ui/display-setup-dialog.js) und [`display-settings.js`](../../js/visuals/display-settings.js) wandern alle Einstellungen geclampt und persistent in `localStorage` (`chiptunes-fantasy.display-settings.v1`) über drei Registerkarten:
+* **CRT:** `MASK`, `SCAN (1X/2X)`, `GPU (OFF..HIGH)`, Presets & 9 kalibrierte Fader (`Pitch`, `Depth`, `Scanlines`, `Beam Blur`, `Halation`, `R/B Drift`, `Tube Curve`, `Vignette`, `Contrast`).
+* **OSZILLOSKOP:** `V/DIV GAIN (0,50–2,50×)`, `TIMEBASE (8–36 ms)`, `PERSISTENCE`, `PHOSPHOR GLOW`, `GRATICULE`, `BEAM FX`, `TRIGGER` und `PHOSPHOR`.
+* **EMULATION & TIMING:** `DSE RATE (50 / 25 / 16,7 / 12,5 Hz)`, `TENSION (SLOW / NORM / FAST)`, `LIMIT BAR (ON / OFF)` sowie den ausdrücklich als explorativ geführten Regler **`SID TEMP (15–75 °C)`**, der exklusiv im C64-Modus die experimentelle Halbleiter-Temperaturdrift steuert.
+
+## 28. Das *Digital Museum* — 255 historische Exponate zwischen Konzerthalle und forensischem Archiv
+
+Technik ohne Repertoire bleibt ein lebloser Schaltplan. Über [`tracks/index.js`](../../tracks/index.js) und [`js/content/museum.js`](../../js/content/museum.js) verwandelt *Chiptunes Fantasy* (Stand v1.6.9 / Dezember 2026) die drei Browser-Emulatoren in ein kuratiertes **Digital Museum** mit insgesamt **255 einzeln kommentierten Stücken** über alle drei Heimcomputer hinweg:
+
+| System | Kuratierte Exponate | Unterstützte Echtzeit-Formate | Klangmischpult-Pegel (`audio-controller.js`) |
+|---|---:|---|---|
+| **Commodore 64 (SID)** | **67** | `.sid` (`PSID`, `RSID`, Multi-SID, PAL/NTSC) | `sidGain = 0,90` (auf `masterGain = 0,85`) |
+| **Commodore Amiga (Paula)** | **73** | `.mod`, `.xm`, `.hipc`, `.coso`, `.hip` (`HIP68K`) | `paulaGain = 0,85` |
+| **Atari ST (YM2149F)** | **115** | `.ym` (`YM3/5/6`, `YMT1/2`), `.sndh` (68000-Replay) | `ymGain = 0,88` |
+| **Gesamtkatalog** | **255** | **100 % Echtzeit-Synthese** | Über `MasterDSPProcessor` (`−0,35 dBFS` Limiter) |
+
+Jeder Eintrag verbindet das ausführbare Binär- oder Registerfile mit einer eigenen **Museums-Akte** (Komponist, Erscheinungsjahr, Herkunfts-Spiel oder Demo, technische Eigenheiten wie Jochen Hippels `COSO`-Trick, Hubbard-Wavetables oder `MFP`-Sync-Buzzer) und transparenten Quellennachweisen (z. B. [`tracks/atari/SOURCES.md`](../../tracks/atari/SOURCES.md)). Eine gewichtete Echtzeit-Suche (`searchTracks` mit Diakritika-Normalisierung über Titel, Pfad und Komponisten-Metadaten) sowie eine Ordnernavigation (`getTracklistEntries`) machen den gesamten Katalog zwischen klassischer Jukebox, DJ-Showcase und forensischem Klanglabor jederzeit blitzschnell zugänglich.
+
+---
+
+# Siebter Teil: Was wir heute wissen — und was nicht
+
+## 29. Drei Arten von Wahrheit
 
 Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen von „Richtigkeit“ sauber auseinanderzuhalten:
 
@@ -1246,7 +1337,7 @@ Wer über historische Computer-Emulation schreibt, tut gut daran, drei Ebenen vo
 
 Die sechs Phasen in *Chiptunes Fantasy* liefern starke, nachprüfbare Belege auf den ersten beiden Ebenen — und benennen offen, wo die dritte Ebene beginnt.
 
-## 26. Die offenen Kapitel der Forschung
+## 30. Die offenen Kapitel der Forschung
 
 Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forscher warten:
 
@@ -1255,7 +1346,7 @@ Eine gute Biographie verschweigt nicht, welche Fragen noch auf künftige Forsche
 * **Ein eigenständiger Exact-8580-Pfad:** Der spätere HMOS-II-Chip CSG 8580 (und sein Bruder 6582) verdient eines Tages ein eigenes, ebenso streng vermessenes Exact-Modell (mit linearen DACs, geänderter Kombinationslogik und 8580-Filterkennlinie) — getrennt vom künstlerischen Fantasy-Studio-Pfad.
 * **Vollständige Bus-Simulation aller Grenz-Opcodes:** So weitreichend die CPU- und CIA-Präzisierung in Phase 4 für die Musikwiedergabe war, bleibt ein lückenloser Zyklus-für-Zyklus-Simulator sämtlicher undokumentierter 6510-Grenzverhalten eine eigene Disziplin.
 
-## 27. Das Fundament steht
+## 31. Das Fundament steht
 
 Was heute vor uns liegt, ist eine SID-Architektur, die in **50 automatisierten Tests ohne einen einzigen SID-Fehler** besteht, deren Resampler bis auf Bruchteile eines Dezibels vermessen ist, deren Filter gegen 639 externe Antworten geprüft wurde und deren zwei Seelen — **Exact** und **Fantasy** — sauber voneinander getrennt im Browser arbeiten.
 
@@ -1547,4 +1638,4 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
 
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 6 abgeschlossen (Teile 4–5: Hardware-Erhalt, Software-Pioniere, alle AudioWorklets, Blade-Runner-/Studio-DSP & Master-Bus-Limiter). Es folgen Teil 6 (v1.6.9 Visuals, Kalibrierung & Museum, Schritt 7) sowie Teil 7/Epilog/Anhänge (Schritt 8).*
+*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9) — Schritt 7 abgeschlossen (Sechster Teil vollständig: Living Silicon, Scene-DJ & LimitBar v4.0.0, WebGL CRT Shadow Mask, 100-Hz-Phosphor-Oszilloskop, Kalibrierungsdeck und das 255-Exponate-Museum). Es folgt noch Schritt 8 (Siebter Teil: Drei Arten von Wahrheit über alle drei Chips, Epilog & Anhänge A–C).*
