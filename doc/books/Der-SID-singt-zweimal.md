@@ -1445,10 +1445,12 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html](https://amigadev.elowar.com/hard/manuals/HTML/hardmanual/node0190.html)
 
 38. **Yamaha Corporation: *YM2149F Software-Controlled Sound Generator (SSG)* — DIP-40 Pinout, `BDIR/BC1/BC2`-Busprotokoll & Hüllkurvenformen.**  
-    [uni-stuttgart.de / Yamaha YM2149 Reference](https://ftp.informatik.uni-stuttgart.de/) · [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)
+    [alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html](https://www.alldatasheet.com/datasheet-pdf/pdf/103366/ETC/YM2149.html)  
+    [msx.org/wiki/Yamaha_YM2149](https://www.msx.org/wiki/Yamaha_YM2149)
 
-39. **Atari ST Hardware Internals: *YM2149F I/O Port A/B Belegung & MC68901 MFP Timer-Register*.**  
-    [info-coach.fr/atari/hardware/interfaces.php](https://info-coach.fr/atari/hardware/interfaces.php)
+39. **DrCoolZic / Atari ST Hardware Documentation & Wikipedia: *YM2149F I/O Port A/B Belegung & MC68901 MFP Timer-Register*.**  
+    [info-coach.fr](https://info-coach.fr/)  
+    [en.wikipedia.org/wiki/Atari_ST](https://en.wikipedia.org/wiki/Atari_ST)
 
 ---
 
