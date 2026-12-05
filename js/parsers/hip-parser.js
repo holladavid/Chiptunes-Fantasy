@@ -72,6 +72,11 @@ export function parseHip(input, options = {}) {
             author: 'JOCHEN HIPPEL (MAD MAX)',
             comment: `HIPPEL UNCOMPRESSED (68K PLAYER, ${songs.filter(s => s.valid).length} SUBSONGS)`,
             type: 'Hippel-HIP (68k)',
+            magic: 'HIP68K',
+            timbreCount: layout.nT,
+            divisionCount: layout.nD,
+            defaultSpeed: songs[songIndex]?.speed || 0,
+            lengthIsEstimate: true,
             instrumentCount: layout.nSamples,
             patternCount: layout.nP,
             songs: songs.filter(s => s.valid).length,
@@ -90,6 +95,7 @@ export function parseHip(input, options = {}) {
     if (track.song.ticks > 0) {
         track.length = track.song.ticks;
         track.lengthIsEstimate = false;
+        track.metadata.lengthIsEstimate = false;
     } else {
         warnings.push('Songlänge nicht ermittelbar (kein Loop-Punkt erkannt); Anzeige 3:00 ist eine Schätzung.');
     }

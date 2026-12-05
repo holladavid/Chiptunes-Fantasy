@@ -94,6 +94,8 @@ export async function loadXmFile(url) {
 
     let samples = {};
     let loadedSamplesCount = 0;
+    let totalSampleBytes = 0;
+    let loopedSampleCount = 0;
 
     for (let i = 1; i <= numInstruments; i++) {
         let instHeaderSize = view.getUint32(offset, true);
@@ -178,6 +180,8 @@ export async function loadXmFile(url) {
                         pan: sh.pan // --- NEU: Panning-Wert an Worklet weitergeben ---
                     };
                     loadedSamplesCount++;
+                    totalSampleBytes += finalData.length;
+                    if (lLen > 0) loopedSampleCount++;
                 }
             }
             offset = sDataOffset;
@@ -205,6 +209,14 @@ export async function loadXmFile(url) {
             author: trackerName,
             comment: `COMPACT NATIVE XM SEQUENCED IN AUDIOWORKLET`,
             type: `FastTracker II (${numChannels}-Channel)`,
+            magic: 'XM',
+            songLength,
+            numChannels,
+            bpm: estBpm,
+            speed: estSpeed,
+            linearFreq,
+            totalSampleBytes,
+            loopedSampleCount,
             instrumentCount: loadedSamplesCount,
             patternCount: numPatterns,
             fileSize: data.length

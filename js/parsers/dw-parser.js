@@ -146,6 +146,10 @@ export async function loadDwFile(url) {
                 loopLen: loopLength,
                 baseVolume: volume > 64 ? 64 : volume
             };
+
+            totalSampleBytes += sampleLength;
+            if (loopLength > 2) loopedSampleCount++;
+            
             sPtr += sampleLength;
         }
     }
@@ -167,6 +171,13 @@ export async function loadDwFile(url) {
             author: "DAVID WHITTAKER",
             comment: "CUSTOM REPLAY PARSED ON-THE-FLY",
             type: "DW M68K Driver",
+            magic: 'DW',
+            songLength: orderTable.length,
+            bpm,
+            speed: songSpeed,
+            songs: numSongs,
+            totalSampleBytes,
+            loopedSampleCount,
             instrumentCount: Object.keys(samples).length,
             patternCount: patterns.length,
             fileSize: data.length

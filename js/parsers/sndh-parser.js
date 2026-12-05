@@ -625,6 +625,8 @@ export function parseSNDH(input) {
         format: 'SNDH',
         data,
         fileSize: data.length,
+        icePacked,
+        packedFileSize,
         entryPoints,
         header: {
             hdnsOffset,

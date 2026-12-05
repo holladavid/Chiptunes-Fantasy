@@ -88,6 +88,17 @@ class YMExactProcessor extends AudioWorkletProcessor {
                 this.volB = 0;
                 this.volC = 0;
                 this.analogOut.reset();
+
+                if (this.isPlaying) {
+                    this.port.postMessage({
+                        type: 'TRACK_TELEMETRY',
+                        system: 'atari',
+                        isSndh: false,
+                        timerSource: this.isTracker ? 'YMT' : 'YM',
+                        timerHz: this.playerRate,
+                        masterClock: this.clock
+                    });
+                }
             } else if (msg.type === 'STOP_TRACK') {
                 this.isPlaying = false;
             } else if (msg.type === 'RESUME_TRACK') {

@@ -19,6 +19,12 @@ class SndhExactProcessor extends AudioWorkletProcessor {
         this.visualizer = new YMVisualizer(this.port);
         this.emptyRegs = new Uint8Array(16);
 
+        this.teleSamples = 0;
+        this.lastPlayCount = 0;
+        this.lastTimerCounts = new Int32Array(4);
+        this.lastTelePlayHzQ = -1;
+        this.lastTeleAuxKey = '';
+
         this.port.onmessage = event => {
             const msg = event.data;
             if (msg.type === 'PLAY_TRACK') this.play(msg);
@@ -47,6 +53,24 @@ class SndhExactProcessor extends AudioWorkletProcessor {
             });
             this.fadeVol = 0;
             this.isPlaying = true;
+
+            this.teleSamples = 0;
+            this.lastPlayCount = 0;
+            this.lastTimerCounts.fill(0);
+            this.lastTelePlayHzQ = -1;
+            this.lastTeleAuxKey = '';
+            const m = this.renderer?.machine;
+            if (m) {
+                this.port.postMessage({
+                    type: 'TRACK_TELEMETRY',
+                    system: 'atari',
+                    isSndh: true,
+                    timerSource: m.track.timing.source,
+                    timerHz: m.track.timing.frequencyHz,
+                    auxTimers: m.auxiliaryTimers.join('·'),
+                    auxActiveStr: ''
+                });
+            }
         } catch (error) {
             this.renderer = null;
             this.reportError(error);
@@ -104,6 +128,57 @@ class SndhExactProcessor extends AudioWorkletProcessor {
             core?.noiseOut || 0,
             (core?.envVol5Bit || 0) / 31
         );
+
+        if (this.isPlaying && !this.failed && machine) {
+            this.teleSamples += outL.length;
+            if (this.teleSamples >= sampleRate) {
+                const elapsed = this.teleSamples / sampleRate;
+                this.teleSamples = 0;
+
+                const curPlay = machine.playCount;
+                const wrapped = curPlay < this.lastPlayCount;
+                const dPlay = wrapped ? 0 : (curPlay - this.lastPlayCount);
+                this.lastPlayCount = curPlay;
+
+                const names = ['TA', 'TB', 'TC', 'TD'];
+                const auxParts = [];
+                for (let t = 0; t < 4; t++) {
+                    const cur = machine.timerIrqCounts[t];
+                    const d = cur >= this.lastTimerCounts[t] ? cur - this.lastTimerCounts[t] : 0;
+                    this.lastTimerCounts[t] = cur;
+                    if (!wrapped && d > 0 && names[t] !== machine.track.timing.source) {
+                        const hz = Math.round(d / elapsed);
+                        if (hz >= 2) {
+                            auxParts.push(hz >= 1000 ? `${names[t]} ${(hz / 1000).toFixed(1)}k` : `${names[t]} ${hz}Hz`);
+                        }
+                    }
+                }
+
+                if (!wrapped) {
+                    const declaredHz = machine.track.timing.frequencyHz;
+                    const rawPlayHz = dPlay / elapsed;
+                    const stableHz = Math.abs(rawPlayHz - declaredHz) <= Math.max(1.2, declaredHz * 0.02)
+                        ? declaredHz
+                        : rawPlayHz;
+                    const playHzQ = Math.round(stableHz * 10);
+                    const auxActiveStr = auxParts.join(' · ');
+
+                    if (this.lastTelePlayHzQ !== playHzQ || this.lastTeleAuxKey !== auxActiveStr) {
+                        this.lastTelePlayHzQ = playHzQ;
+                        this.lastTeleAuxKey = auxActiveStr;
+                        this.port.postMessage({
+                            type: 'TRACK_TELEMETRY',
+                            system: 'atari',
+                            isSndh: true,
+                            timerSource: machine.track.timing.source,
+                            timerHz: playHzQ / 10,
+                            auxTimers: machine.auxiliaryTimers.join('·'),
+                            auxActiveStr
+                        });
+                    }
+                }
+            }
+        }
         return true;
     }
 }
