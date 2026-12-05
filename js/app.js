@@ -744,18 +744,60 @@ function formatTotalTime() {
     return indefiniteDurationLabel(trackData) || formatTime(trackData.length);
 }
 
+let cachedTimeCurrentEl = null;
+let cachedTimeTotalEl = null;
+let cachedProgressSliderEl = null;
+let lastTimelineFrame = -1;
+let lastTimelineLength = -1;
+let lastTimelineRate = -1;
+let lastTimelineTimeText = '';
+let lastTimelineTotalText = '';
+let lastTimelineSliderPct = -1;
+let lastMediaSecond = -1;
+
 function updateTimelineUI() {
     updateNowPlayingLive();
     if (!isPlaying || !hasPlayableTrackData(trackData)) return;
-    if (!isUserDragging) {
-        document.getElementById('time-current').innerText = formatTime(lastKnownFrame);
-        document.getElementById('time-total').innerText = formatTotalTime();
-        document.getElementById('progress-slider').value = trackData.length > 0
-            ? (lastKnownFrame / trackData.length) * 100
-            : 0;
+
+    const totalFrames = trackData.length || 0;
+    const rate = getPlayerRate(trackData);
+    const frameChanged = lastTimelineFrame !== lastKnownFrame || lastTimelineLength !== totalFrames || lastTimelineRate !== rate;
+
+    if (!isUserDragging && frameChanged) {
+        lastTimelineFrame = lastKnownFrame;
+        lastTimelineLength = totalFrames;
+        lastTimelineRate = rate;
+
+        if (!cachedTimeCurrentEl) cachedTimeCurrentEl = document.getElementById('time-current');
+        if (!cachedTimeTotalEl) cachedTimeTotalEl = document.getElementById('time-total');
+        if (!cachedProgressSliderEl) cachedProgressSliderEl = document.getElementById('progress-slider');
+
+        const currentText = formatTime(lastKnownFrame);
+        if (cachedTimeCurrentEl && lastTimelineTimeText !== currentText) {
+            lastTimelineTimeText = currentText;
+            cachedTimeCurrentEl.textContent = currentText;
+        }
+
+        const totalText = formatTotalTime();
+        if (cachedTimeTotalEl && lastTimelineTotalText !== totalText) {
+            lastTimelineTotalText = totalText;
+            cachedTimeTotalEl.textContent = totalText;
+        }
+
+        const pct = totalFrames > 0 ? Math.round((lastKnownFrame / totalFrames) * 1000) / 10 : 0;
+        if (cachedProgressSliderEl && lastTimelineSliderPct !== pct) {
+            lastTimelineSliderPct = pct;
+            cachedProgressSliderEl.value = pct;
+        }
     }
-    if (trackData.length > 0) {
-        mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData));
+
+    if (totalFrames > 0) {
+        const posSec = framesToSeconds(lastKnownFrame, trackData);
+        const wholeSec = posSec | 0;
+        if (lastMediaSecond !== wholeSec) {
+            lastMediaSecond = wholeSec;
+            mediaSession.updatePosition(framesToSeconds(totalFrames, trackData), posSec);
+        }
     }
 }
 
@@ -816,6 +858,11 @@ function seekBySeconds(offset) {
     return seekToSeconds((framesToSeconds(lastKnownFrame, trackData)) + offset);
 }
 
+let cachedAmigaPwrLed = null;
+let cachedAmigaLedOverride = null;
+let lastAmigaLedState = -99;
+let lastAmigaOverrideState = -99;
+
 function handleWorkletMessage(e) {
     // LAB-LOGS AUS DEM HINTERGRUND-THREAD ABFANGEN
     if (e.data && e.data.type === 'LAB_LOG') {
@@ -823,7 +870,7 @@ function handleWorkletMessage(e) {
         return;
     }
 
-    if (e.data && e.data.constructor && e.data.constructor.name === 'Float32Array') {
+     if (e.data instanceof Float32Array) {
         const view = e.data;
         const systemId = view[0];
 
@@ -868,33 +915,42 @@ function handleWorkletMessage(e) {
             }
         }
 
-        if (systemId === 1) {
+         if (systemId === 1) {
             const ledState = Math.round(view[33]);
             const overrideState = Math.round(view[38]);
             currentChipRegs[29] = ledState;
             currentChipRegs[30] = overrideState;
             currentChipRegs[31] = Math.round(view[39] || 0);
 
-            const pwrLed = document.getElementById('amiga-led-pwr');
-            if (pwrLed) {
+            if (!cachedAmigaPwrLed || !cachedAmigaPwrLed.isConnected) {
+                cachedAmigaPwrLed = document.getElementById('amiga-led-pwr');
+                lastAmigaLedState = -99;
+            }
+            if (cachedAmigaPwrLed && lastAmigaLedState !== ledState) {
+                lastAmigaLedState = ledState;
                 if (ledState === 1) {
-                    pwrLed.classList.add('on');
-                    pwrLed.style.background = '#ff0000';
-                    pwrLed.style.boxShadow = '0 0 8px #ff0000';
+                    cachedAmigaPwrLed.classList.add('on');
+                    cachedAmigaPwrLed.style.background = '#ff0000';
+                    cachedAmigaPwrLed.style.boxShadow = '0 0 8px #ff0000';
                 } else if (ledState === 0) {
-                    pwrLed.classList.remove('on');
-                    pwrLed.style.background = '#440000';
-                    pwrLed.style.boxShadow = 'none';
+                    cachedAmigaPwrLed.classList.remove('on');
+                    cachedAmigaPwrLed.style.background = '#440000';
+                    cachedAmigaPwrLed.style.boxShadow = 'none';
                 } else {
-                    pwrLed.classList.remove('on');
-                    pwrLed.style.background = '';
-                    pwrLed.style.boxShadow = 'none';
+                    cachedAmigaPwrLed.classList.remove('on');
+                    cachedAmigaPwrLed.style.background = '';
+                    cachedAmigaPwrLed.style.boxShadow = 'none';
                 }
             }
 
-            const pwrLedOverride = document.getElementById('amiga-led-override');
-            if (pwrLedOverride) {
-                pwrLedOverride.style.display = overrideState > 0 ? 'block' : 'none';
+            if (!cachedAmigaLedOverride || !cachedAmigaLedOverride.isConnected) {
+                cachedAmigaLedOverride = document.getElementById('amiga-led-override');
+                lastAmigaOverrideState = -99;
+            }
+            const ovrFlag = overrideState > 0 ? 1 : 0;
+            if (cachedAmigaLedOverride && lastAmigaOverrideState !== ovrFlag) {
+                lastAmigaOverrideState = ovrFlag;
+                cachedAmigaLedOverride.style.display = ovrFlag ? 'block' : 'none';
             }
         }
         if (systemId === 2) {
