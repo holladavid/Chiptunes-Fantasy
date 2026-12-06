@@ -17,6 +17,8 @@ import { SidMeter } from './sid-meter.js';
 const ADSR_BASE_Y = new Uint8Array([60, 95, 130]);
 const LOG_MIN_HZ = Math.log(30.0);
 const LOG_SPAN_HZ = Math.log(6200.0 / 30.0);
+const SID_ADSR_STATES = ['ATK', 'DEC', 'SUS', 'REL', 'IDLE'];
+const SID_DOT_FILLS = ['var(--chassis-dark)', 'var(--text-color)', 'var(--highlight-color)'];
 
 export class Sid6581 extends BaseChip {
     constructor(container) {
@@ -26,13 +28,26 @@ export class Sid6581 extends BaseChip {
         this.lastAdsrPacked = new Int32Array([-1, -1, -1]);
         this.lastCtrlRegs = new Int16Array([-1, -1, -1]);
         this.lastPwPacked = new Int16Array([-1, -1, -1]);
+        this.lastOscHzKeys = new Int32Array([-1, -1, -1]);
+        this.lastDotX = new Int16Array([-1, -1, -1]);
+        this.lastDotY = new Int16Array([-1, -1, -1]);
+        this.lastDotFill = new Int8Array([-1, -1, -1]);
+        this.lastAdsrState = new Int8Array([-1, -1, -1]);
         this.lastFilterGraphHash = -1;
         this.lastFilterModeBits = -1;
+        this.lastModeBitsAll = -1;
+        this.lastFiltCutHz = -1;
         this.lastRouteBits = -1;
         this.lastResReg = -1;
         this.lastMasterVol = -1;
         this.last3Off = -1;
         this.lastDigiVisual = -1;
+        this.lastDieTemp = -1;
+        this.lastDiagBusKey = -1;
+        this.lastDiagModeBits = -1;
+        this.lastDiagTemp = -1;
+        this.lastGuideKeys = [-1, -1, -1, -1];
+        this.cachedModeStr = 'OFF';
 
         this.prevGate = new Uint8Array(3);
         this.releaseStart = new Float32Array([0.5, 0.5, 0.5]);
@@ -57,28 +72,30 @@ export class Sid6581 extends BaseChip {
             diagVals: this.container.querySelectorAll('.silicon-diagnostics .d-val'),
             diagLbls: this.container.querySelectorAll('.silicon-diagnostics .d-lbl'),
 
-            // Oscillator Blocks, Labels, PWM Bars & Badges
-            osc1: q('.sid-osc1'), osc2: q('.sid-osc2'), osc3: q('.sid-osc3'),
-            osc1Hz: q('.sid-osc1-hz'), osc2Hz: q('.sid-osc2-hz'), osc3Hz: q('.sid-osc3-hz'),
-            pwBar1: q('.sid-pw-bar-1'), pwBar2: q('.sid-pw-bar-2'), pwBar3: q('.sid-pw-bar-3'),
-            wand1: q('.sid-wand-1'), wand2: q('.sid-wand-2'), wand3: q('.sid-wand-3'),
+            // Oscillator Blocks, Labels, PWM Bars & Badges (preallocated arrays)
+            oscBlocks: [q('.sid-osc1'), q('.sid-osc2'), q('.sid-osc3')],
+            oscHzLabels: [q('.sid-osc1-hz'), q('.sid-osc2-hz'), q('.sid-osc3-hz')],
+            pwBars: [q('.sid-pw-bar-1'), q('.sid-pw-bar-2'), q('.sid-pw-bar-3')],
+            wandBadges: [q('.sid-wand-1'), q('.sid-wand-2'), q('.sid-wand-3')],
 
             // Waveform LEDs (T, S, P, N)
-            w1T: q('.w1-t'), w1S: q('.w1-s'), w1P: q('.w1-p'), w1N: q('.w1-n'),
-            w2T: q('.w2-t'), w2S: q('.w2-s'), w2P: q('.w2-p'), w2N: q('.w2-n'),
-            w3T: q('.w3-t'), w3S: q('.w3-s'), w3P: q('.w3-p'), w3N: q('.w3-n'),
+            waveLeds: [
+                [q('.w1-t'), q('.w1-s'), q('.w1-p'), q('.w1-n')],
+                [q('.w2-t'), q('.w2-s'), q('.w2-p'), q('.w2-n')],
+                [q('.w3-t'), q('.w3-s'), q('.w3-p'), q('.w3-n')]
+            ],
 
             // Cross-Modulation (SYNC / RING) Badges & Buses
-            sync1: q('.sid-sync-1'), sync2: q('.sid-sync-2'), sync3: q('.sid-sync-3'),
-            ring1: q('.sid-ring-1'), ring2: q('.sid-ring-2'), ring3: q('.sid-ring-3'),
-            xmodBus1: q('.sig-xmod-1'), xmodBus2: q('.sig-xmod-2'), xmodBus3: q('.sig-xmod-3'),
+            syncBadges: [q('.sid-sync-1'), q('.sid-sync-2'), q('.sid-sync-3')],
+            ringBadges: [q('.sid-ring-1'), q('.sid-ring-2'), q('.sid-ring-3')],
+            xmodBuses: [q('.sig-xmod-1'), q('.sig-xmod-2'), q('.sig-xmod-3')],
 
             // ADSR Blocks, Dynamic Paths, Live Tracer Dots & State Labels
-            env1: q('.sid-env1'), env2: q('.sid-env2'), env3: q('.sid-env3'),
-            adsrPath1: q('.sid-adsr-path-1'), adsrPath2: q('.sid-adsr-path-2'), adsrPath3: q('.sid-adsr-path-3'),
-            adsrDot1: q('.sid-adsr-dot-1'), adsrDot2: q('.sid-adsr-dot-2'), adsrDot3: q('.sid-adsr-dot-3'),
-            adsrState1: q('.sid-adsr-st-1'), adsrState2: q('.sid-adsr-st-2'), adsrState3: q('.sid-adsr-st-3'),
-            gateLed1: q('.sid-gate-1'), gateLed2: q('.sid-gate-2'), gateLed3: q('.sid-gate-3'),
+            envBlocks: [q('.sid-env1'), q('.sid-env2'), q('.sid-env3')],
+            adsrPaths: [q('.sid-adsr-path-1'), q('.sid-adsr-path-2'), q('.sid-adsr-path-3')],
+            adsrDots: [q('.sid-adsr-dot-1'), q('.sid-adsr-dot-2'), q('.sid-adsr-dot-3')],
+            adsrStates: [q('.sid-adsr-st-1'), q('.sid-adsr-st-2'), q('.sid-adsr-st-3')],
+            gateLeds: [q('.sid-gate-1'), q('.sid-gate-2'), q('.sid-gate-3')],
 
             // Filter Block, Dynamic Response Curve & Mode LEDs
             filtBlock: q('.sid-filt-block'),
@@ -127,13 +144,26 @@ export class Sid6581 extends BaseChip {
         this.lastAdsrPacked.fill(-1);
         this.lastCtrlRegs.fill(-1);
         this.lastPwPacked.fill(-1);
+        this.lastOscHzKeys.fill(-1);
+        this.lastDotX.fill(-1);
+        this.lastDotY.fill(-1);
+        this.lastDotFill.fill(-1);
+        this.lastAdsrState.fill(-1);
         this.lastFilterGraphHash = -1;
         this.lastFilterModeBits = -1;
+        this.lastModeBitsAll = -1;
+        this.lastFiltCutHz = -1;
         this.lastRouteBits = -1;
         this.lastResReg = -1;
         this.lastMasterVol = -1;
         this.last3Off = -1;
         this.lastDigiVisual = -1;
+        this.lastDieTemp = -1;
+        this.lastDiagBusKey = -1;
+        this.lastDiagModeBits = -1;
+        this.lastDiagTemp = -1;
+        this.lastGuideKeys.fill(-1);
+        this.cachedModeStr = 'OFF';
 
         // Configure side diagnostic labels for C64 Hardware Lab
         if (this.cache.diagLbls && this.cache.diagLbls.length >= 4) {
@@ -170,7 +200,7 @@ export class Sid6581 extends BaseChip {
         // Only update SVG path string if AD/SR registers changed (Zero-Allocation Dirty Check)
         if (this.lastAdsrPacked[vIdx] !== packed) {
             this.lastAdsrPacked[vIdx] = packed;
-            const pathEl = this.cache[`adsrPath${vIdx + 1}`];
+            const pathEl = this.cache.adsrPaths[vIdx];
             if (pathEl) {
                 pathEl.setAttribute('d', `M ${baseX} ${bottomY} L ${xA} ${baseY} L ${xD} ${susY} L ${xS} ${susY} L ${xR} ${bottomY}`);
             }
@@ -186,38 +216,49 @@ export class Sid6581 extends BaseChip {
 
         let dotX = baseX;
         const dotY = Math.max(baseY, Math.min(bottomY, bottomY - Math.round(envNorm * h)));
-        let stateStr = 'IDLE';
+        let stateCode = 4; // 0=ATK, 1=DEC, 2=SUS, 3=REL, 4=IDLE
         const susNorm = s / 15.0;
 
         if (!gate && envNorm <= 0.005) {
-            stateStr = 'IDLE';
+            stateCode = 4;
         } else if (!gate || envState >= 2) {
             const relBase = Math.max(0.06, this.releaseStart[vIdx] || susNorm || 0.5);
             const relProgress = 1.0 - Math.min(1.0, envNorm / relBase);
             dotX = Math.round(xS + Math.max(0, Math.min(1, relProgress)) * (xR - xS));
-            stateStr = 'REL';
+            stateCode = 3;
         } else if (envState === 0) {
             dotX = Math.round(baseX + Math.min(1, envNorm) * (xA - baseX));
-            stateStr = 'ATK';
+            stateCode = 0;
         } else if (envNorm > susNorm + 0.015) {
             const decProgress = 1.0 - ((envNorm - susNorm) / Math.max(0.01, 1.0 - susNorm));
             dotX = Math.round(xA + Math.max(0, Math.min(1, decProgress)) * (xD - xA));
-            stateStr = 'DEC';
+            stateCode = 1;
         } else {
             dotX = Math.round((xD + xS) * 0.5);
-            stateStr = 'SUS';
+            stateCode = 2;
         }
 
-        const dotEl = this.cache[`adsrDot${vIdx + 1}`];
+        const dotEl = this.cache.adsrDots[vIdx];
         if (dotEl) {
-            dotEl.setAttribute('cx', dotX);
-            dotEl.setAttribute('cy', dotY);
-            dotEl.style.fill = gate ? 'var(--highlight-color)' : (envNorm > 0.02 ? 'var(--text-color)' : 'var(--chassis-dark)');
+            if (this.lastDotX[vIdx] !== dotX) {
+                this.lastDotX[vIdx] = dotX;
+                dotEl.setAttribute('cx', dotX);
+            }
+            if (this.lastDotY[vIdx] !== dotY) {
+                this.lastDotY[vIdx] = dotY;
+                dotEl.setAttribute('cy', dotY);
+            }
+            const fillCode = gate ? 2 : (envNorm > 0.02 ? 1 : 0);
+            if (this.lastDotFill[vIdx] !== fillCode) {
+                this.lastDotFill[vIdx] = fillCode;
+                dotEl.style.fill = SID_DOT_FILLS[fillCode];
+            }
         }
 
-        const stEl = this.cache[`adsrState${vIdx + 1}`];
-        if (stEl && stEl.textContent !== stateStr) {
-            stEl.textContent = stateStr;
+        if (this.lastAdsrState[vIdx] !== stateCode) {
+            this.lastAdsrState[vIdx] = stateCode;
+            const stEl = this.cache.adsrStates[vIdx];
+            if (stEl) stEl.textContent = SID_ADSR_STATES[stateCode];
         }
     }
 
@@ -258,7 +299,6 @@ export class Sid6581 extends BaseChip {
         if (!hasLP && !hasBP && !hasHP) {
             d = `M ${gx} ${bottomY} L ${gx + gw} ${bottomY}`;
         } else if (hasLP && hasHP) {
-            // NOTCH (LP + HP, optionally with BP resonance accent)
             const notchHalfW = Math.max(4, Math.round(13 - (resReg / 15.0) * 8));
             const nLeft = Math.max(gx + 2, cutX - notchHalfW);
             const nRight = Math.min(gx + gw - 2, cutX + notchHalfW);
@@ -273,7 +313,6 @@ export class Sid6581 extends BaseChip {
             const kneeX = Math.min(gx + gw - 2, cutX + 10);
             d = `M ${gx} ${bottomY} L ${riseX} ${bottomY} Q ${cutX} ${peakY - (hasBP ? 2 : 0)} ${kneeX} ${midY} L ${gx + gw} ${midY}`;
         } else {
-            // Pure BANDPASS
             const halfW = Math.max(7, Math.round(18 - (resReg / 15.0) * 8));
             const leftX = Math.max(gx, cutX - halfW);
             const rightX = Math.min(gx + gw, cutX + halfW);
@@ -337,7 +376,6 @@ export class Sid6581 extends BaseChip {
         // =========================================================
         for (let v = 0; v < 3; v++) {
             const base = v * 7;
-            const idx = v + 1;
             const freqReg = regs[base] | (regs[base + 1] << 8);
             const pwReg = regs[base + 2] | ((regs[base + 3] & 15) << 8);
             const ctrl = regs[base + 4];
@@ -350,12 +388,15 @@ export class Sid6581 extends BaseChip {
             const isRing = (ctrl & 4) !== 0;
             const isGate = (ctrl & 1) !== 0;
 
-            // Frequency or TEST-Bit Lock Display
-            const hz = freqReg ? Math.round((freqReg * 985248) / 16777216) : 0;
-            const hzEl = this.cache[`osc${idx}Hz`];
-            if (hzEl) {
-                const txt = isTest ? 'TEST' : (hz > 0 ? (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`) : 'IDLE');
-                if (hzEl.textContent !== txt) hzEl.textContent = txt;
+            // Frequency or TEST-Bit Lock Display (integer dirty-checked)
+            const hzKey = (freqReg << 1) | (isTest ? 1 : 0);
+            if (this.lastOscHzKeys[v] !== hzKey) {
+                this.lastOscHzKeys[v] = hzKey;
+                const hzEl = this.cache.oscHzLabels[v];
+                if (hzEl) {
+                    const hz = freqReg ? Math.round((freqReg * 985248) / 16777216) : 0;
+                    hzEl.textContent = isTest ? 'TEST' : (hz > 0 ? (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`) : 'IDLE');
+                }
             }
 
             // 12-Bit PWM Duty Cycle Bar (dirty-checked; TEST on Pulse forces 100% DC)
@@ -365,10 +406,10 @@ export class Sid6581 extends BaseChip {
             const pwPacked = (pwW << 1) | (hasPulse ? 1 : 0);
             if (this.lastPwPacked[v] !== pwPacked) {
                 this.lastPwPacked[v] = pwPacked;
-                const pwBar = this.cache[`pwBar${idx}`];
+                const pwBar = this.cache.pwBars[v];
                 if (pwBar) {
                     pwBar.setAttribute('width', pwW);
-                    pwBar.style.opacity = hasPulse ? 0.95 : 0.25;
+                    pwBar.style.opacity = hasPulse ? '0.95' : '0.25';
                 }
             }
 
@@ -378,30 +419,31 @@ export class Sid6581 extends BaseChip {
                 const waveMask = ctrl & 0xF0;
                 const isCombined = (waveMask !== 0 && waveMask !== 0x10 && waveMask !== 0x20 && waveMask !== 0x40 && waveMask !== 0x80);
 
-                const wandEl = this.cache[`wand${idx}`];
+                const wandEl = this.cache.wandBadges[v];
                 if (wandEl) {
                     wandEl.style.opacity = isCombined ? '1.0' : '0.15';
                     wandEl.style.fill = isCombined ? 'var(--highlight-color)' : 'var(--text-color)';
                 }
 
-                if (this.cache[`w${idx}T`]) this.cache[`w${idx}T`].style.fill = (ctrl & 16) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
-                if (this.cache[`w${idx}S`]) this.cache[`w${idx}S`].style.fill = (ctrl & 32) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
-                if (this.cache[`w${idx}P`]) this.cache[`w${idx}P`].style.fill = hasPulse ? 'var(--highlight-color)' : 'var(--chassis-dark)';
-                if (this.cache[`w${idx}N`]) this.cache[`w${idx}N`].style.fill = (ctrl & 128) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
+                const leds = this.cache.waveLeds[v];
+                if (leds[0]) leds[0].style.fill = (ctrl & 16) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
+                if (leds[1]) leds[1].style.fill = (ctrl & 32) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
+                if (leds[2]) leds[2].style.fill = hasPulse ? 'var(--highlight-color)' : 'var(--chassis-dark)';
+                if (leds[3]) leds[3].style.fill = (ctrl & 128) ? 'var(--highlight-color)' : 'var(--chassis-dark)';
 
-                const syncEl = this.cache[`sync${idx}`];
-                const ringEl = this.cache[`ring${idx}`];
-                const gateEl = this.cache[`gateLed${idx}`];
+                const syncEl = this.cache.syncBadges[v];
+                const ringEl = this.cache.ringBadges[v];
+                const gateEl = this.cache.gateLeds[v];
                 if (syncEl) syncEl.style.fill = isSync ? 'var(--highlight-color)' : 'var(--chassis-dark)';
                 if (ringEl) ringEl.style.fill = isRing ? 'var(--highlight-color)' : 'var(--chassis-dark)';
                 if (gateEl) gateEl.style.fill = isGate ? 'var(--highlight-color)' : 'var(--chassis-dark)';
             }
 
-            this.updateBusFlow(this.cache[`xmodBus${idx}`], (isSync || isRing) ? Math.max(0.35, vol) : 0.0);
+            this.updateBusFlow(this.cache.xmodBuses[v], (isSync || isRing) ? Math.max(0.35, vol) : 0.0);
 
-            // Block Glow
-            if (this.cache[`osc${idx}`]) this.cache[`osc${idx}`].style.opacity = 0.30 + vol * 0.70;
-            if (this.cache[`env${idx}`]) this.cache[`env${idx}`].style.opacity = 0.30 + vol * 0.70;
+            // Quantized Block Opacity
+            this.setBlockOpacity(this.cache.oscBlocks[v], 0.30, vol);
+            this.setBlockOpacity(this.cache.envBlocks[v], 0.30, vol);
 
             // Update Dynamic ADSR Graph & Live Tracer Dot
             this.updateVoiceADSR(v, 156, ADSR_BASE_Y[v], ad, sr, isGate, vol, regs[30 + v]);
@@ -425,24 +467,26 @@ export class Sid6581 extends BaseChip {
         const thermalCoefficient = Math.exp(-(temp - 55.0) * 0.003);
         const fhz = Math.round(Math.max(30.0, Math.min(6800.0, baseHz * thermalCoefficient)));
 
-        if (this.cache.filtCutLabel) {
-            const cutStr = `FC:${fhz}Hz`;
-            if (this.cache.filtCutLabel.textContent !== cutStr) this.cache.filtCutLabel.textContent = cutStr;
+        if (this.lastFiltCutHz !== fhz) {
+            this.lastFiltCutHz = fhz;
+            if (this.cache.filtCutLabel) this.cache.filtCutLabel.textContent = `FC:${fhz}Hz`;
         }
         if (this.lastResReg !== resReg) {
             this.lastResReg = resReg;
             if (this.cache.filtResBar) this.cache.filtResBar.setAttribute('width', Math.round((resReg / 15) * 52));
         }
 
-        // Filter Mode String (LP, BP, HP, NOTCH & Combinations)
-        let modeStr = 'OFF';
-        if ((fMode & 80) === 80) modeStr = (fMode & 32) ? 'LP+BP+HP' : 'NOTCH';
-        else if (fMode & 16) modeStr = (fMode & 32) ? 'LP+BP' : 'LOWPASS';
-        else if (fMode & 64) modeStr = (fMode & 32) ? 'BP+HP' : 'HIGHPASS';
-        else if (fMode & 32) modeStr = 'BANDPASS';
-
-        if (this.cache.filtModeLabel && this.cache.filtModeLabel.textContent !== modeStr) {
-            this.cache.filtModeLabel.textContent = modeStr;
+        // Filter Mode String (cached per mode bits 4..6)
+        const modeBitsAll = fMode & 112;
+        if (this.lastModeBitsAll !== modeBitsAll) {
+            this.lastModeBitsAll = modeBitsAll;
+            let modeStr = 'OFF';
+            if ((fMode & 80) === 80) modeStr = (fMode & 32) ? 'LP+BP+HP' : 'NOTCH';
+            else if (fMode & 16) modeStr = (fMode & 32) ? 'LP+BP' : 'LOWPASS';
+            else if (fMode & 64) modeStr = (fMode & 32) ? 'BP+HP' : 'HIGHPASS';
+            else if (fMode & 32) modeStr = 'BANDPASS';
+            this.cachedModeStr = modeStr;
+            if (this.cache.filtModeLabel) this.cache.filtModeLabel.textContent = modeStr;
         }
 
         // Update Live SVG Filter Response Curve (log-aligned to S-curve Hz)
@@ -478,9 +522,7 @@ export class Sid6581 extends BaseChip {
         if (routeReg & 2) filterLoad += v1;
         if (routeReg & 4) filterLoad += v2;
 
-        if (this.cache.filtBlock) {
-            this.cache.filtBlock.style.opacity = 0.30 + Math.min(0.70, filterLoad * 0.45 + (resReg / 15.0) * 0.35);
-        }
+        this.setBlockOpacity(this.cache.filtBlock, 0.30, Math.min(1.0, filterLoad * 0.64 + (resReg / 15.0) * 0.50));
 
         // Filter vs Bypass Signal Bus Flows
         this.updateBusFlow(this.cache.sigOsc1Filt, (routeReg & 1) ? v0 : 0);
@@ -501,9 +543,7 @@ export class Sid6581 extends BaseChip {
         const isDigiActive = this.digiModeType > 0;
         const masterActivity = Math.max(totalV, isDigiActive ? (masterVol4Bit / 15.0) : 0.0);
 
-        if (this.cache.vcaBlock) {
-            this.cache.vcaBlock.style.opacity = 0.40 + masterActivity * 0.60;
-        }
+        this.setBlockOpacity(this.cache.vcaBlock, 0.40, masterActivity);
         if (this.lastMasterVol !== masterVol4Bit) {
             this.lastMasterVol = masterVol4Bit;
             if (this.cache.vcaVolText) {
@@ -528,9 +568,9 @@ export class Sid6581 extends BaseChip {
             }
         }
 
-        if (this.cache.dieTempText) {
-            const tStr = `SIM:${temp}°C`;
-            if (this.cache.dieTempText.textContent !== tStr) this.cache.dieTempText.textContent = tStr;
+        if (this.lastDieTemp !== temp) {
+            this.lastDieTemp = temp;
+            if (this.cache.dieTempText) this.cache.dieTempText.textContent = `SIM:${temp}°C`;
         }
 
         this.updateBusFlow(this.cache.sigMasterOut, masterActivity);
@@ -573,67 +613,96 @@ export class Sid6581 extends BaseChip {
         this.updatePinGlow(this.cache.pinD6, (hasBusWrite && (activeData & 64)) ? 0.85 : 0.0);
         this.updatePinGlow(this.cache.pinD7, (hasBusWrite && (activeData & 128)) ? 0.85 : 0.0);
 
-        // Side Chassis Diagnostics
+        // Side Chassis Diagnostics (integer dirty-checked)
         if (this.cache.diagVals && this.cache.diagVals.length >= 4) {
-            const busTxt = this.digiModeType === 2
-                ? 'DMA DIGI'
-                : (this.digiModeType === 1
-                    ? '$D418 MOD'
-                    : (hasBusWrite ? `$D4${activeAddr.toString(16).toUpperCase().padStart(2, '0')}` : 'LOCKSTEP'));
-            if (this.cache.diagVals[1].textContent !== busTxt) this.cache.diagVals[1].textContent = busTxt;
-            if (this.cache.diagVals[2].textContent !== modeStr) this.cache.diagVals[2].textContent = modeStr;
-            const tempTxt = `${temp}°C SIM`;
-            if (this.cache.diagVals[3].textContent !== tempTxt) this.cache.diagVals[3].textContent = tempTxt;
+            const diagBusKey = this.digiModeType === 2
+                ? 0x100
+                : (this.digiModeType === 1 ? 0x101 : (hasBusWrite ? (activeAddr & 0x1F) : 0x102));
+            if (this.lastDiagBusKey !== diagBusKey) {
+                this.lastDiagBusKey = diagBusKey;
+                this.cache.diagVals[1].textContent = this.digiModeType === 2
+                    ? 'DMA DIGI'
+                    : (this.digiModeType === 1
+                        ? '$D418 MOD'
+                        : (hasBusWrite ? `$D4${activeAddr.toString(16).toUpperCase().padStart(2, '0')}` : 'LOCKSTEP'));
+            }
+            if (this.lastDiagModeBits !== modeBitsAll) {
+                this.lastDiagModeBits = modeBitsAll;
+                this.cache.diagVals[2].textContent = this.cachedModeStr;
+            }
+            if (this.lastDiagTemp !== temp) {
+                this.lastDiagTemp = temp;
+                this.cache.diagVals[3].textContent = `${temp}°C SIM`;
+            }
         }
 
         this.meter.update(vols, regs, registerWriteRate, dt);
 
         if (this.isGuideOpen()) {
-            this.updateGuideReadout(vols, regs, fhz, modeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate);
+            this.updateGuideReadout(vols, regs, fhz, this.cachedModeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate);
         }
     }
 
     updateGuideReadout(vols, regs, fhz, modeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate) {
-        const formatVoice = (v) => {
-            const ctrl = regs[v * 7 + 4];
-            const active = (vols[v] || 0) > 0.005 || (ctrl & 1) !== 0;
-            if (!active) return `${v + 1}:--`;
-            if (ctrl & 8) return `${v + 1}:TEST`;
-            let w = '';
-            if (ctrl & 16) w += 'T';
-            if (ctrl & 32) w += 'S';
-            if (ctrl & 64) w += 'P';
-            if (ctrl & 128) w += 'N';
-            return `${v + 1}:${w || '--'}`;
-        };
+        const c0 = regs[4], c1 = regs[11], c2 = regs[18];
+        const a0 = (vols[0] || 0) > 0.005 || (c0 & 1) !== 0 ? 2 : 0;
+        const a1 = (vols[1] || 0) > 0.005 || (c1 & 1) !== 0 ? 2 : 0;
+        const a2 = (vols[2] || 0) > 0.005 || (c2 & 1) !== 0 ? 2 : 0;
+        const vKey = ((c0 & 0xF9) | a0) + (((c1 & 0xF9) | a1) * 256) + (((c2 & 0xF9) | a2) * 65536);
 
-        let modeShort = modeStr;
-        if (modeStr === 'LOWPASS') modeShort = 'LP';
-        else if (modeStr === 'HIGHPASS') modeShort = 'HP';
-        else if (modeStr === 'BANDPASS') modeShort = 'BP';
-
-        let mux = '';
-        if (routeReg & 1) mux += '1';
-        if (routeReg & 2) mux += '2';
-        if (routeReg & 4) mux += '3';
-        const muxStr = mux === '123' ? 'ALL' : (mux ? `V${mux.split('').join('+')}` : 'BYP');
-        const fhzStr = fhz >= 1000 ? `${(fhz / 1000).toFixed(1)}k` : `${fhz}Hz`;
-
-        let xmod = '';
-        for (let v = 0; v < 3; v++) {
-            const ctrl = regs[v * 7 + 4];
-            if (ctrl & 2) xmod += `${xmod ? ' ' : ''}S${v + 1}`;
-            if (ctrl & 4) xmod += `${xmod ? ' ' : ''}R${v + 1}`;
+        if (this.lastGuideKeys[0] !== vKey) {
+            this.lastGuideKeys[0] = vKey;
+            const formatVoice = (v, ctrl, active) => {
+                if (!active) return `${v + 1}:--`;
+                if (ctrl & 8) return `${v + 1}:TEST`;
+                let w = '';
+                if (ctrl & 16) w += 'T';
+                if (ctrl & 32) w += 'S';
+                if (ctrl & 64) w += 'P';
+                if (ctrl & 128) w += 'N';
+                return `${v + 1}:${w || '--'}`;
+            };
+            this.setGuideCell(0, `${formatVoice(0, c0, a0)} · ${formatVoice(1, c1, a1)} · ${formatVoice(2, c2, a2)}`);
         }
 
-        const rate = Math.round(registerWriteRate || 0);
-        const rateStr = rate >= 1000 ? `${(rate / 1000).toFixed(1)}k/s` : `${rate}/s`;
-        const busTag = this.digiModeType === 2 ? 'DMA DIGI' : (this.digiModeType === 1 ? '$D418 DIGI' : rateStr);
+        const fModeNib = ((regs[24] >> 4) & 7);
+        const fKey = (fhz * 2048) + (resReg * 128) + ((routeReg & 7) * 8) + fModeNib;
+        if (this.lastGuideKeys[1] !== fKey) {
+            this.lastGuideKeys[1] = fKey;
+            let modeShort = modeStr;
+            if (modeStr === 'LOWPASS') modeShort = 'LP';
+            else if (modeStr === 'HIGHPASS') modeShort = 'HP';
+            else if (modeStr === 'BANDPASS') modeShort = 'BP';
 
-        this.setGuideCell(0, `${formatVoice(0)} · ${formatVoice(1)} · ${formatVoice(2)}`);
-        this.setGuideCell(1, modeShort === 'OFF' ? `OFF · ${muxStr}` : `${modeShort} ${fhzStr} R${resReg} · ${muxStr}`);
-        this.setGuideCell(2, `${xmod || 'XMOD:OFF'} · ${is3Off ? '3OFF:DC' : '3ON'} · ${temp}°C`);
-        this.setGuideCell(3, `VOL:${masterVol4Bit} · ${busTag}`);
+            let mux = '';
+            if (routeReg & 1) mux += '1';
+            if (routeReg & 2) mux += '2';
+            if (routeReg & 4) mux += '3';
+            const muxStr = mux === '123' ? 'ALL' : (mux ? `V${mux.split('').join('+')}` : 'BYP');
+            const fhzStr = fhz >= 1000 ? `${(fhz / 1000).toFixed(1)}k` : `${fhz}Hz`;
+            this.setGuideCell(1, modeShort === 'OFF' ? `OFF · ${muxStr}` : `${modeShort} ${fhzStr} R${resReg} · ${muxStr}`);
+        }
+
+        const xKey = ((c0 & 6) >> 1) | ((c1 & 6) << 1) | ((c2 & 6) << 3) | (is3Off ? 64 : 0) | (temp << 7);
+        if (this.lastGuideKeys[2] !== xKey) {
+            this.lastGuideKeys[2] = xKey;
+            let xmod = '';
+            for (let v = 0; v < 3; v++) {
+                const ctrl = regs[v * 7 + 4];
+                if (ctrl & 2) xmod += `${xmod ? ' ' : ''}S${v + 1}`;
+                if (ctrl & 4) xmod += `${xmod ? ' ' : ''}R${v + 1}`;
+            }
+            this.setGuideCell(2, `${xmod || 'XMOD:OFF'} · ${is3Off ? '3OFF:DC' : '3ON'} · ${temp}°C`);
+        }
+
+        const rate = Math.min(262143, Math.round(registerWriteRate || 0));
+        const bKey = (masterVol4Bit * 1048576) + (this.digiModeType * 262144) + rate;
+        if (this.lastGuideKeys[3] !== bKey) {
+            this.lastGuideKeys[3] = bKey;
+            const rateStr = rate >= 1000 ? `${(rate / 1000).toFixed(1)}k/s` : `${rate}/s`;
+            const busTag = this.digiModeType === 2 ? 'DMA DIGI' : (this.digiModeType === 1 ? '$D418 DIGI' : rateStr);
+            this.setGuideCell(3, `VOL:${masterVol4Bit} · ${busTag}`);
+        }
     }
 
     getSvg() {

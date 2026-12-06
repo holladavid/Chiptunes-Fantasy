@@ -63,6 +63,18 @@ class SIDProcessor extends AudioWorkletProcessor {
         this.diagIrqCount = 0;
         this.diagNmiCount = 0;
 
+        this.teleSamples = 0;
+        this.telePlayCalls = 0;
+        this.teleIrqCount = 0;
+        this.teleNmiCount = 0;
+        this.teleLastD418Writes = 0;
+        this.teleForceEmit = false;
+        this.teleLastSrc = '';
+        this.teleLastHzQ = -1;
+        this.teleLastLatch = -1;
+        this.teleLastD418Q = -1;
+        this.teleLastPsidHz = -1;
+
         this.port.onmessage = (e) => {
             const msg = e.data;
 
@@ -194,6 +206,18 @@ class SIDProcessor extends AudioWorkletProcessor {
         this.maxFrames = (Number.isFinite(maxFrames) && maxFrames > 0) ? maxFrames : 7500;
         this.hostPlayPending = false;
         this.cpu.frameWrapped = false; // STEP2(vbi): a frame that wrapped during init must not trigger an immediate play call
+
+        this.teleSamples = 0;
+        this.telePlayCalls = 0;
+        this.teleIrqCount = 0;
+        this.teleNmiCount = 0;
+        this.teleLastD418Writes = this.sid ? this.sid.d418Writes : 0;
+        this.teleForceEmit = true;
+        this.teleLastSrc = '';
+        this.teleLastHzQ = -1;
+        this.teleLastLatch = -1;
+        this.teleLastD418Q = -1;
+        this.teleLastPsidHz = -1;
     }
 
     process(inputs, outputs) {
@@ -263,6 +287,7 @@ class SIDProcessor extends AudioWorkletProcessor {
                             this.cpu.pc = this.playAddress;
                             this.cpuCyclesRemaining = 6 - 1;
                             this.diagInstructions++;
+                            this.telePlayCalls++;
                         } else if (this.hostPlayPending && canInterruptForeground) {
                             // Re-Entrant 50Hz Play Interrupt over active Foreground Digi Loop (Martin Galway's Arkanoid!)
                             this.hostPlayPending = false;
@@ -273,14 +298,17 @@ class SIDProcessor extends AudioWorkletProcessor {
                             this.cpu.pc = 0xFFD0; // KERNAL Re-Entrant Play Wrapper (saves A/X/Y, JSR playAddr, restores A/X/Y, RTI)
                             this.cpuCyclesRemaining = 7 - 1;
                             this.diagInstructions++;
+                            this.telePlayCalls++;
                         } else if (this.cpu.nmiAccepted) {
                             this.cpu.nmiAccepted = false;
                             this.cpu.triggerHardwareNmi();
                             this.cpuCyclesRemaining = 7 - 1;
+                            this.teleNmiCount++;
                         } else if (this.cpu.irqAccepted) {
                             this.cpu.irqAccepted = false;
                             this.cpu.triggerHardwareIrq();
                             this.cpuCyclesRemaining = 7 - 1;
+                            this.teleIrqCount++;
                         } else {
                             this.cpuCyclesRemaining = this.cpu.beginInstruction();
                             this.diagInstructions++;
@@ -378,6 +406,75 @@ class SIDProcessor extends AudioWorkletProcessor {
             this.visSamplesAccum = 0;
             this.wasAudible = isAudible;
             this.wasPlaying = this.isPlaying;
+        }
+
+        if (this.isPlaying) {
+            this.teleSamples += outL.length;
+            if (this.teleForceEmit || this.teleSamples >= sampleRate) {
+                const elapsed = this.teleForceEmit ? 0 : (this.teleSamples / sampleRate);
+                const ciaCtrlActive = (this.cpu.cia1CtrlA & 0x01) !== 0 && (this.cpu.cia1IrqMask & 0x01) !== 0;
+                const ciaActive = this.useCiaTimer || ciaCtrlActive;
+                const vicActive = (this.cpu.ram[0xD01A] & 0x01) !== 0;
+                const ciaLatch = this.cpu.cia1TimerALatch;
+                const vbiHz = this.clock / (this.cpu.cyclesPerLine * this.cpu.rasterLines);
+
+                let source = 'VBI';
+                let rateHz = vbiHz;
+
+                if (ciaActive && ciaLatch > 0) {
+                    source = 'CIA1';
+                    const ciaHz = this.clock / ciaLatch;
+                    if (!this.teleForceEmit && this.playAddress === 0 && this.teleIrqCount > 0) {
+                        const measIrq = this.teleIrqCount / elapsed;
+                        rateHz = Math.abs(measIrq - ciaHz) > Math.max(2, ciaHz * 0.1) ? measIrq : ciaHz;
+                    } else {
+                        rateHz = ciaHz;
+                    }
+                } else if (this.playAddress === 0) {
+                    source = vicActive ? 'VIC' : 'CUSTOM';
+                    rateHz = this.teleForceEmit ? vbiHz : (this.teleIrqCount / Math.max(0.01, elapsed));
+                } else if (!this.teleForceEmit && this.teleIrqCount > 10) {
+                    const measTotal = (this.telePlayCalls + this.teleIrqCount) / elapsed;
+                    if (measTotal > vbiHz * 1.15) {
+                        source = vicActive ? 'VIC' : 'IRQ';
+                        rateHz = measTotal;
+                    }
+                }
+
+                const hzQ = Math.round(rateHz * 10);
+                const deltaD418 = Math.max(0, this.sid.d418Writes - this.teleLastD418Writes);
+                this.teleLastD418Writes = this.sid.d418Writes;
+                const d418HzQ = elapsed > 0 ? Math.round((deltaD418 / elapsed) / 100) * 100 : 0;
+                const psidHz = this.cpu.psidSampleActive && this.cpu.psidSamplePeriod > 0
+                    ? Math.round(this.clock / this.cpu.psidSamplePeriod)
+                    : 0;
+
+                if (this.teleForceEmit || this.teleLastSrc !== source || this.teleLastHzQ !== hzQ ||
+                    this.teleLastLatch !== ciaLatch || this.teleLastD418Q !== d418HzQ || this.teleLastPsidHz !== psidHz) {
+                    this.teleForceEmit = false;
+                    this.teleLastSrc = source;
+                    this.teleLastHzQ = hzQ;
+                    this.teleLastLatch = ciaLatch;
+                    this.teleLastD418Q = d418HzQ;
+                    this.teleLastPsidHz = psidHz;
+                    this.port.postMessage({
+                        type: 'TRACK_TELEMETRY',
+                        system: 'c64',
+                        timerSource: source,
+                        timerHz: hzQ / 10,
+                        vbiHz: Math.round(vbiHz * 10) / 10,
+                        ciaLatch: ciaActive ? ciaLatch : 0,
+                        clockSystem: this.clockSystem,
+                        d418RateHz: d418HzQ,
+                        psidRateHz: psidHz
+                    });
+                }
+
+                this.teleSamples = 0;
+                this.telePlayCalls = 0;
+                this.teleIrqCount = 0;
+                this.teleNmiCount = 0;
+            }
         }
         return true;
     }

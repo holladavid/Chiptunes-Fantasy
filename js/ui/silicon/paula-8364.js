@@ -18,16 +18,36 @@ const CHANNELS = [
     { index: 2, output: 'R' }
 ];
 
+const CURVE_L_ON = 'M 708 122 L 735 122 Q 744 122 750 132 L 764 143';
+const CURVE_L_OFF = 'M 708 122 L 756 122 Q 761 122 764 128';
+const CURVE_R_ON = 'M 708 176 L 735 176 Q 744 176 750 186 L 764 197';
+const CURVE_R_OFF = 'M 708 176 L 756 176 Q 761 176 764 182';
+const ZOH_IDLE_L = 'M 260 105 L 352 105';
+const ZOH_IDLE_R = 'M 260 182 L 352 182';
+const FILTER_OP_ON = Array.from({ length: 16 }, (_, q) => (0.45 + (q / 15) * 0.55).toFixed(2));
+const FILTER_OP_OFF = Array.from({ length: 16 }, (_, q) => (0.30 + (q / 15) * 0.40).toFixed(2));
+
 export class Paula8364 extends BaseChip {
     constructor(container) {
         super(container);
+        this.levels = new Float32Array(4);
+        this.zohParts = new Array(8);
         this.lastFilterState = -99;
         this.lastOverrideState = -99;
         this.lastDmaMask = -1;
         this.lastVolWidths = new Int16Array([-1, -1, -1, -1]);
+        this.lastStateKeys = new Int32Array([-1, -1, -1, -1]);
+        this.lastChannelLc = new Int32Array([-1, -1, -1, -1]);
+        this.lastChannelLen = new Int32Array([-1, -1, -1, -1]);
+        this.lastChannelPer = new Int32Array([-1, -1, -1, -1]);
         this.lastFiltBarL = -1;
         this.lastFiltBarR = -1;
-        this.lastFifoText = '';
+        this.lastFifoCount = -1;
+        this.lastZohKeyL = -1;
+        this.lastZohKeyR = -1;
+        this.lastDiagChCount = -1;
+        this.lastDiagFilterOn = -1;
+        this.lastGuideKeys = [-1, -1, -1, -1];
         this.zohPhaseL = 0.0;
         this.zohPhaseR = 0.0;
         this.lastT = 0.0;
@@ -102,9 +122,18 @@ export class Paula8364 extends BaseChip {
         this.lastOverrideState = -99;
         this.lastDmaMask = -1;
         this.lastVolWidths.fill(-1);
+        this.lastStateKeys.fill(-1);
+        this.lastChannelLc.fill(-1);
+        this.lastChannelLen.fill(-1);
+        this.lastChannelPer.fill(-1);
         this.lastFiltBarL = -1;
         this.lastFiltBarR = -1;
-        this.lastFifoText = '';
+        this.lastFifoCount = -1;
+        this.lastZohKeyL = -1;
+        this.lastZohKeyR = -1;
+        this.lastDiagChCount = -1;
+        this.lastDiagFilterOn = -1;
+        this.lastGuideKeys.fill(-1);
         this.lastT = 0.0;
 
         if (this.cache.diagLbls && this.cache.diagLbls.length >= 4) {
@@ -118,32 +147,29 @@ export class Paula8364 extends BaseChip {
         }
     }
 
-    buildZohStaircasePath(x0, yMid, width, maxAmp, level, phase) {
+    buildZohStaircasePath(x0, yMid, width, amp, phase) {
         const steps = 8;
         const stepW = width / steps;
-        const amp = Math.max(1.0, Math.min(maxAmp, level * maxAmp));
-        const active = level > 0.02;
-        let d = '';
         for (let s = 0; s < steps; s++) {
             const xStart = Math.round(x0 + s * stepW);
             const xEnd = Math.round(x0 + (s + 1) * stepW);
             const sampleQuant = Math.round(Math.sin(phase + s * 0.85) * 3.0) / 3.0;
-            const y = Math.round(yMid - (active ? sampleQuant * amp : 0));
-            if (s === 0) {
-                d += `M ${xStart} ${y} L ${xEnd} ${y}`;
-            } else {
-                d += ` L ${xStart} ${y} L ${xEnd} ${y}`;
-            }
+            const y = Math.round(yMid - sampleQuant * amp);
+            this.zohParts[s] = s === 0 ? `M ${xStart} ${y} L ${xEnd} ${y}` : `L ${xStart} ${y} L ${xEnd} ${y}`;
         }
-        return d;
+        return this.zohParts.join(' ');
     }
 
-    setBlockOpacity(el, value) {
-        if (!el) return;
-        const quant = Math.round(Math.max(0, Math.min(1, value)) * 20);
-        if (el._paulaOp === quant) return;
-        el._paulaOp = quant;
-        el.style.opacity = (0.35 + (quant / 20) * 0.65).toFixed(2);
+    updateFilterStage(filter, level, filterOn) {
+        if (!filter) return;
+        const quant = Math.round(level * 15);
+        const filterKey = (filterOn ? 32 : 0) | quant;
+        if (filter._filtKey === filterKey) return;
+        filter._filtKey = filterKey;
+
+        filter.style.opacity = filterOn ? FILTER_OP_ON[quant] : FILTER_OP_OFF[quant];
+        const normLvl = quant / 15;
+        this.updateStageGlow(filter, filterOn && normLvl > 0.1 ? normLvl : 0);
     }
 
     update(vols, regs, t = 0) {
@@ -152,7 +178,10 @@ export class Paula8364 extends BaseChip {
         const dt = this.lastT === 0 ? 0.016 : Math.max(0.001, Math.min(0.1, t - this.lastT));
         this.lastT = t;
 
-        const levels = [vols[0] || 0, vols[1] || 0, vols[2] || 0, vols[3] || 0];
+        this.levels[0] = vols[0] || 0;
+        this.levels[1] = vols[1] || 0;
+        this.levels[2] = vols[2] || 0;
+        this.levels[3] = vols[3] || 0;
         const rawMask = regs[31] || regs[28] || 0;
 
         let activeChannelCount = 0;
@@ -167,7 +196,7 @@ export class Paula8364 extends BaseChip {
             const length = ((regs[offset + 2] || 0) << 8) | (regs[offset + 3] || 0);
             const period = ((regs[offset + 4] || 0) << 8) | (regs[offset + 5] || 0);
             const volume = Math.min(64, regs[offset + 6] || 0);
-            const level = levels[index];
+            const level = this.levels[index];
 
             // Fallback-safe DMA detection (works via explicit mask OR active register/level state)
             const dmaActive = ((rawMask & (1 << index)) !== 0) || (level > 0.005) || (length > 0 && volume > 0 && period > 0);
@@ -179,19 +208,23 @@ export class Paula8364 extends BaseChip {
             if (output === 'L' && period > 0) avgPeriodL = period;
             if (output === 'R' && period > 0) avgPeriodR = period;
 
-            const hz = (dmaActive && period > 0) ? Math.round(3546895 / period) : 0;
-            const freqStr = hz > 0 ? `${hz}Hz` : 'IDLE';
-
-            if (this.cache.states[i]) {
-                const stTxt = `${dmaActive ? 'DMA ON' : 'DMA OFF'} · ${freqStr}`;
-                if (this.cache.states[i].textContent !== stTxt) {
-                    this.cache.states[i].textContent = stTxt;
+            const stateKey = (dmaActive ? 0x10000 : 0) | (period & 0xFFFF);
+            if (this.lastStateKeys[i] !== stateKey) {
+                this.lastStateKeys[i] = stateKey;
+                const stateEl = this.cache.states[i];
+                if (stateEl) {
+                    const hz = (dmaActive && period > 0) ? Math.round(3546895 / period) : 0;
+                    stateEl.textContent = `${dmaActive ? 'DMA ON' : 'DMA OFF'} · ${hz > 0 ? `${hz}Hz` : 'IDLE'}`;
                 }
             }
-            if (this.cache.registers[i]) {
-                const regTxt = `LC:$${lc.toString(16).padStart(4, '0').toUpperCase()} LEN:${length} PER:${period}`;
-                if (this.cache.registers[i].textContent !== regTxt) {
-                    this.cache.registers[i].textContent = regTxt;
+
+            if (this.lastChannelLc[i] !== lc || this.lastChannelLen[i] !== length || this.lastChannelPer[i] !== period) {
+                this.lastChannelLc[i] = lc;
+                this.lastChannelLen[i] = length;
+                this.lastChannelPer[i] = period;
+                const regEl = this.cache.registers[i];
+                if (regEl) {
+                    regEl.textContent = `LC:$${lc.toString(16).padStart(4, '0').toUpperCase()} LEN:${length} PER:${period}`;
                 }
             }
 
@@ -202,7 +235,7 @@ export class Paula8364 extends BaseChip {
                 if (this.cache.volTexts[i]) this.cache.volTexts[i].textContent = `V:${volume.toString().padStart(2, '0')}`;
             }
 
-            this.setBlockOpacity(this.cache.channels[i], dmaActive ? Math.max(level, 0.35) : 0);
+            this.setBlockOpacity(this.cache.channels[i], 0.35, dmaActive ? Math.max(level, 0.35) : 0);
             this.updateBusFlow(this.cache.paths[i], level);
         }
 
@@ -219,18 +252,19 @@ export class Paula8364 extends BaseChip {
             }
         }
 
-        const outL = Math.min(1.0, (levels[0] + levels[3]) * 0.65);
-        const outR = Math.min(1.0, (levels[1] + levels[2]) * 0.65);
+        const outL = Math.min(1.0, (this.levels[0] + this.levels[3]) * 0.65);
+        const outR = Math.min(1.0, (this.levels[1] + this.levels[2]) * 0.65);
         const totalOut = Math.max(outL, outR);
 
-        this.setBlockOpacity(this.cache.mixL, outL);
-        this.setBlockOpacity(this.cache.mixR, outR);
-        this.setBlockOpacity(this.cache.coreBlock, activeChannelCount > 0 ? 0.35 + totalOut * 0.65 : 0);
+        this.setBlockOpacity(this.cache.mixL, 0.35, outL);
+        this.setBlockOpacity(this.cache.mixR, 0.35, outR);
+        this.setBlockOpacity(this.cache.coreBlock, 0.35, activeChannelCount > 0 ? 0.35 + totalOut * 0.65 : 0);
 
-        const fifoTxt = activeChannelCount > 0 ? `FIFO ${activeChannelCount}CH FETCH` : 'FIFO STANDBY';
-        if (this.lastFifoText !== fifoTxt) {
-            this.lastFifoText = fifoTxt;
-            if (this.cache.fifoStatus) this.cache.fifoStatus.textContent = fifoTxt;
+        if (this.lastFifoCount !== activeChannelCount) {
+            this.lastFifoCount = activeChannelCount;
+            if (this.cache.fifoStatus) {
+                this.cache.fifoStatus.textContent = activeChannelCount > 0 ? `FIFO ${activeChannelCount}CH FETCH` : 'FIFO STANDBY';
+            }
         }
 
         // Update live frame-rate-independent ZOH scopes centered in Left & Right MDACs
@@ -239,17 +273,25 @@ export class Paula8364 extends BaseChip {
         this.zohPhaseR = (this.zohPhaseR + (outR > 0.02 ? (600.0 / Math.max(113, avgPeriodR)) * dtScale : 0)) % (Math.PI * 2);
 
         if (this.cache.zohPathL) {
-            const zohL = this.buildZohStaircasePath(260, 105, 92, 9.5, outL, this.zohPhaseL);
-            if (this.cache.zohPathL._lastD !== zohL) {
-                this.cache.zohPathL._lastD = zohL;
-                this.cache.zohPathL.setAttribute('d', zohL);
+            const zohKeyL = outL <= 0.02
+                ? 0
+                : (Math.round(Math.max(1.0, Math.min(9.5, outL * 9.5)) * 2) << 5) | (Math.round((this.zohPhaseL / (Math.PI * 2)) * 32) & 31);
+            if (this.lastZohKeyL !== zohKeyL) {
+                this.lastZohKeyL = zohKeyL;
+                this.cache.zohPathL.setAttribute('d', zohKeyL === 0
+                    ? ZOH_IDLE_L
+                    : this.buildZohStaircasePath(260, 105, 92, Math.max(1.0, Math.min(9.5, outL * 9.5)), this.zohPhaseL));
             }
         }
         if (this.cache.zohPathR) {
-            const zohR = this.buildZohStaircasePath(260, 182, 92, 9.5, outR, this.zohPhaseR);
-            if (this.cache.zohPathR._lastD !== zohR) {
-                this.cache.zohPathR._lastD = zohR;
-                this.cache.zohPathR.setAttribute('d', zohR);
+            const zohKeyR = outR <= 0.02
+                ? 0
+                : (Math.round(Math.max(1.0, Math.min(9.5, outR * 9.5)) * 2) << 5) | (Math.round((this.zohPhaseR / (Math.PI * 2)) * 32) & 31);
+            if (this.lastZohKeyR !== zohKeyR) {
+                this.lastZohKeyR = zohKeyR;
+                this.cache.zohPathR.setAttribute('d', zohKeyR === 0
+                    ? ZOH_IDLE_R
+                    : this.buildZohStaircasePath(260, 182, 92, Math.max(1.0, Math.min(9.5, outR * 9.5)), this.zohPhaseR));
             }
         }
 
@@ -264,7 +306,7 @@ export class Paula8364 extends BaseChip {
         this.updatePinGlow(this.cache.pinDmaL, activeChannelCount > 0 ? 0.85 : 0.0);
 
         // External Amiga 500 Motherboard Filter Stage
-        this.setBlockOpacity(this.cache.rcStage, totalOut);
+        this.setBlockOpacity(this.cache.rcStage, 0.35, totalOut);
 
         const filterState = regs[29];
         const overrideState = regs[30] || 0;
@@ -281,16 +323,8 @@ export class Paula8364 extends BaseChip {
                     : `LED FILTER: BYPASS${modeSuffix}`;
             }
 
-            // Morph Filter Response Curve between 3.09kHz 12dB Butterworth Roll-Off and Flat Passband
-            const curveL = filterOn
-                ? 'M 708 122 L 735 122 Q 744 122 750 132 L 764 143'
-                : 'M 708 122 L 756 122 Q 761 122 764 128';
-            const curveR = filterOn
-                ? 'M 708 176 L 735 176 Q 744 176 750 186 L 764 197'
-                : 'M 708 176 L 756 176 Q 761 176 764 182';
-
-            if (this.cache.filtCurveL) this.cache.filtCurveL.setAttribute('d', curveL);
-            if (this.cache.filtCurveR) this.cache.filtCurveR.setAttribute('d', curveR);
+            if (this.cache.filtCurveL) this.cache.filtCurveL.setAttribute('d', filterOn ? CURVE_L_ON : CURVE_L_OFF);
+            if (this.cache.filtCurveR) this.cache.filtCurveR.setAttribute('d', filterOn ? CURVE_R_ON : CURVE_R_OFF);
         }
 
         const filtW_L = Math.round(outL * 96);
@@ -304,26 +338,21 @@ export class Paula8364 extends BaseChip {
             if (this.cache.filtBarR) this.cache.filtBarR.setAttribute('width', filtW_R);
         }
 
-        for (const [filter, level] of [[this.cache.filtL, outL], [this.cache.filtR, outR]]) {
-            if (!filter) continue;
-            const quant = Math.round(level * 15);
-            const filterKey = (filterOn ? 32 : 0) | quant;
-            if (filter._filtKey === filterKey) continue;
-            filter._filtKey = filterKey;
+        this.updateFilterStage(this.cache.filtL, outL, filterOn);
+        this.updateFilterStage(this.cache.filtR, outR, filterOn);
 
-            const normLvl = quant / 15;
-            filter.style.opacity = filterOn ? (0.45 + normLvl * 0.55).toFixed(2) : (0.30 + normLvl * 0.40).toFixed(2);
-            this.updateStageGlow(filter, filterOn && normLvl > 0.1 ? normLvl : 0);
-        }
-
-        // Side Chassis Diagnostics
+        // Side Chassis Diagnostics (integer dirty-checked)
         if (this.cache.diagVals && this.cache.diagVals.length >= 4) {
-            const dmaStr = `${activeChannelCount}/4 CH`;
-            const zohStr = activeChannelCount > 0 ? '4x ZOH' : 'STANDBY';
-            const ledStr = filterOn ? '3.09k ON' : 'BYPASS';
-            if (this.cache.diagVals[1].textContent !== dmaStr) this.cache.diagVals[1].textContent = dmaStr;
-            if (this.cache.diagVals[2].textContent !== zohStr) this.cache.diagVals[2].textContent = zohStr;
-            if (this.cache.diagVals[3].textContent !== ledStr) this.cache.diagVals[3].textContent = ledStr;
+            if (this.lastDiagChCount !== activeChannelCount) {
+                this.lastDiagChCount = activeChannelCount;
+                this.cache.diagVals[1].textContent = `${activeChannelCount}/4 CH`;
+                this.cache.diagVals[2].textContent = activeChannelCount > 0 ? '4x ZOH' : 'STANDBY';
+            }
+            const fOnBit = filterOn ? 1 : 0;
+            if (this.lastDiagFilterOn !== fOnBit) {
+                this.lastDiagFilterOn = fOnBit;
+                this.cache.diagVals[3].textContent = filterOn ? '3.09k ON' : 'BYPASS';
+            }
         }
 
         if (this.isGuideOpen()) {
@@ -340,13 +369,29 @@ export class Paula8364 extends BaseChip {
             return `CH${ch}:${hzStr}`;
         };
 
-        const zohStr = activeChannelCount > 0 ? '4× ZOH' : 'STANDBY';
-        const ovrStr = overrideState > 0 ? ' [OVR]' : '';
+        const chState = (ch) => ((dmaMask & (1 << ch)) ? (0x10000 | (((regs[ch * 7 + 4] || 0) << 8) | (regs[ch * 7 + 5] || 0))) : 0);
+        const keyL = chState(0) * 0x20000 + chState(3);
+        if (this.lastGuideKeys[0] !== keyL) {
+            this.lastGuideKeys[0] = keyL;
+            this.setGuideCell(0, `${formatChannel(0)} · ${formatChannel(3)}`);
+        }
 
-        this.setGuideCell(0, `${formatChannel(0)} · ${formatChannel(3)}`);
-        this.setGuideCell(1, `${formatChannel(1)} · ${formatChannel(2)}`);
-        this.setGuideCell(2, `${activeChannelCount}/4 CH · ${zohStr} · 3.55M`);
-        this.setGuideCell(3, `4.42k RC · ${filterOn ? 'LED 3.09k ON' : 'LED BYPASS'}${ovrStr}`);
+        const keyR = chState(1) * 0x20000 + chState(2);
+        if (this.lastGuideKeys[1] !== keyR) {
+            this.lastGuideKeys[1] = keyR;
+            this.setGuideCell(1, `${formatChannel(1)} · ${formatChannel(2)}`);
+        }
+
+        if (this.lastGuideKeys[2] !== activeChannelCount) {
+            this.lastGuideKeys[2] = activeChannelCount;
+            this.setGuideCell(2, `${activeChannelCount}/4 CH · ${activeChannelCount > 0 ? '4× ZOH' : 'STANDBY'} · 3.55M`);
+        }
+
+        const keyF = (filterOn ? 1 : 0) | (overrideState > 0 ? 2 : 0);
+        if (this.lastGuideKeys[3] !== keyF) {
+            this.lastGuideKeys[3] = keyF;
+            this.setGuideCell(3, `4.42k RC · ${filterOn ? 'LED 3.09k ON' : 'LED BYPASS'}${overrideState > 0 ? ' [OVR]' : ''}`);
+        }
     }
 
     getSvg() {

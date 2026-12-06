@@ -413,6 +413,12 @@ export function parseCoso(input, options = {}) {
             author: 'JOCHEN HIPPEL (MAD MAX)',
             comment: `HIPPEL-COSO (${counts.songs} SONG${counts.songs === 1 ? '' : 'S'}, 4 VOICES)`,
             type: 'Hippel-COSO',
+            magic: 'COSO',
+            timbreCount: counts.timbres,
+            divisionCount: counts.divisions,
+            pcmBytes: pcm.length,
+            defaultSpeed: songs[songIndex]?.speed || 0,
+            lengthIsEstimate: true,
             instrumentCount: counts.samples,
             patternCount: counts.monopatterns,
             songs: counts.songs,
@@ -432,6 +438,7 @@ export function parseCoso(input, options = {}) {
     if (sel.ticks > 0) {
         result.length = sel.ticks;
         result.lengthIsEstimate = false;
+        result.metadata.lengthIsEstimate = false;
     }
     return result;
 }

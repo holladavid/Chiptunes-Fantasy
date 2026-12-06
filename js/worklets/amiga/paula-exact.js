@@ -455,6 +455,13 @@ class PaulaProcessor extends AudioWorkletProcessor {
         this.wasAudible = false;
         this.visCounter = 0;
         this.visualView = new Float32Array(42);
+        this.effectsMask = 0;
+        this.teleLastBpm = -1;
+        this.teleLastSpeed = -1;
+        this.teleLastOrder = -1;
+        this.teleLastLed = -1;
+        this.teleLastMode = -1;
+        this.teleLastMask = -1;
         // Optionaler, standardmäßig inaktiver Messabgriff für den Offline-Harness.
         // Stufen: 0 = Paula-Summe, 1 = ZOH/vor Analog, 2 = A500-Ausgang.
         this.diagnosticTap = null;
@@ -540,6 +547,13 @@ class PaulaProcessor extends AudioWorkletProcessor {
                 this.visualView.fill(0);
                 this.visCounter = 0;
                 this.wasAudible = false;
+                this.effectsMask = 0;
+                this.teleLastBpm = -1;
+                this.teleLastSpeed = -1;
+                this.teleLastOrder = -1;
+                this.teleLastLed = -1;
+                this.teleLastMode = -1;
+                this.teleLastMask = -1;
                 this.isSequenced = false;
                 this.seqType = 'MOD';
                 this.songLength = 0;
@@ -698,6 +712,15 @@ class PaulaProcessor extends AudioWorkletProcessor {
                                  (this.seqType === 'XM' ? true : !isSampleChange);
 
             if (this.currentTick === 0) {
+                if (effect === 0x00 && param > 0) this.effectsMask |= 1;
+                else if (effect === 0x01 || effect === 0x02 || effect === 0x03 || effect === 0x05) this.effectsMask |= 2;
+                else if (effect === 0x04 || effect === 0x06 || effect === 0x07) this.effectsMask |= 4;
+                else if (effect === 0x09) this.effectsMask |= 8;
+                else if (effect === 0x0B || effect === 0x0D) this.effectsMask |= 16;
+                else if (effect === 0x0E && (param >> 4) === 0x00) this.effectsMask |= 32;
+                else if (effect === 0x0F && param >= 32 && param !== 125) this.effectsMask |= 64;
+                else if (effect === 0x0F && param > 0 && param < 32 && param !== 6) this.effectsMask |= 128;
+
                 const hasNote = (period > 0 && period !== 97);
 
                 // Tremolo, Arpeggio und Vibrato sind momentane Modulationen:
@@ -1088,6 +1111,34 @@ class PaulaProcessor extends AudioWorkletProcessor {
                 writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
 
                 this.port.postMessage(view);
+
+                const isCoso = this.seqType === 'HIPC' || this.seqType === 'COSO';
+                const teleBpm = isCoso ? 0 : this.bpm;
+                const teleSpeed = isCoso ? 0 : this.speed;
+                const teleOrder = isCoso ? 0 : this.currentOrder;
+                const teleLed = this.ledFilterOn ? 1 : 0;
+                if (this.teleLastBpm !== teleBpm || this.teleLastSpeed !== teleSpeed ||
+                    this.teleLastOrder !== teleOrder || this.teleLastLed !== teleLed ||
+                    this.teleLastMode !== this.filterModeState || this.teleLastMask !== this.effectsMask) {
+                    this.teleLastBpm = teleBpm;
+                    this.teleLastSpeed = teleSpeed;
+                    this.teleLastOrder = teleOrder;
+                    this.teleLastLed = teleLed;
+                    this.teleLastMode = this.filterModeState;
+                    this.teleLastMask = this.effectsMask;
+                    this.port.postMessage({
+                        type: 'TRACK_TELEMETRY',
+                        system: 'amiga',
+                        bpm: teleBpm,
+                        speed: teleSpeed,
+                        tickHz: isCoso ? COSO_TICK_HZ : Math.round(teleBpm * 4) / 10,
+                        order: teleOrder,
+                        songLength: this.songLength,
+                        ledFilterOn: this.ledFilterOn,
+                        filterModeState: this.filterModeState,
+                        effectsMask: this.effectsMask
+                    });
+                }
             }
             this.wasAudible = isAudible;
             this.wasPlaying = this.isPlaying;

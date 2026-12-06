@@ -102,6 +102,67 @@ function applySidTemperature(temp) {
 let activeMuseumTab = 'hardware'; // 'story' | 'hardware'
 let currentTrackMuseumData = null;
 
+const binaryLiveState = {
+    timr: '',
+    song: '',
+    pos: '',
+    filt: '',
+    techMask: 0,
+    staticBadges: [],
+    liveBadges: []
+};
+
+function escapeHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function resetBinaryLiveState() {
+    binaryLiveState.timr = '';
+    binaryLiveState.song = '';
+    binaryLiveState.pos = '';
+    binaryLiveState.filt = '';
+    binaryLiveState.techMask = 0;
+    binaryLiveState.staticBadges = [];
+    binaryLiveState.liveBadges = [];
+}
+
+function buildBinaryTechHTML() {
+    const chips = [];
+    for (const label of binaryLiveState.staticBadges) {
+        chips.push(`<span class="binary-tech-badge">${escapeHtml(label)}</span>`);
+    }
+    for (const label of binaryLiveState.liveBadges) {
+        chips.push(`<span class="binary-tech-badge is-live">${escapeHtml(label)}</span>`);
+    }
+    return chips.join('');
+}
+
+function syncBinaryAnalysisDOM(forceBadges = false) {
+    if (activeMuseumTab !== 'story' || !currentTrackMuseumData) return;
+    const info = document.getElementById('info-text');
+    if (!info) return;
+
+    const setField = (key, val) => {
+        if (!val) return;
+        const el = info.querySelector(`[data-binary-live="${key}"]`);
+        if (el && el.textContent !== val) el.textContent = val;
+    };
+
+    setField('timr', binaryLiveState.timr);
+    setField('song', binaryLiveState.song);
+    setField('pos', binaryLiveState.pos);
+    setField('filt', binaryLiveState.filt);
+
+    if (forceBadges) {
+        const row = info.querySelector('[data-binary-live="tech"]');
+        if (row) row.innerHTML = buildBinaryTechHTML();
+    }
+}
+
 let rightPanelMode = 'split'; // 'split' | 'museum' | 'chip'
 
 function updateMuseumScrollHint() {
@@ -179,10 +240,14 @@ function renderMuseumContent(scrollToTop = true) {
                         <p>Für diesen Track liegt noch kein kuratierter Museumstext vor.</p>
                    </div>`;
 
+            const techHTML = buildBinaryTechHTML();
             const binaryCardHTML = currentTrackMuseumData.gridHTML
                 ? `<details class="terminal-card museum-binary-card" open>
                         <summary class="terminal-card-header">&gt; BINARY ANALYSIS</summary>
                         <div class="terminal-grid">${currentTrackMuseumData.gridHTML}</div>
+                        ${(techHTML || currentTrackMuseumData.hasTechRow)
+                            ? `<div class="binary-tech-row" data-binary-live="tech">${techHTML}</div>`
+                            : ''}
                    </details>`
                 : '';
 
@@ -240,6 +305,10 @@ function renderMuseumContent(scrollToTop = true) {
     scrollHintBtn.addEventListener('click', () => setRightPanelMode('museum'));
     scrollHint.appendChild(scrollHintBtn);
     info.appendChild(scrollHint);
+
+    if (activeMuseumTab === 'story' && currentTrackMuseumData && !currentTrackMuseumData.errorMessage) {
+        syncBinaryAnalysisDOM(false);
+    }
 
     if (scrollToTop) info.scrollTop = 0;
     requestAnimationFrame(updateMuseumScrollHint);
@@ -744,18 +813,60 @@ function formatTotalTime() {
     return indefiniteDurationLabel(trackData) || formatTime(trackData.length);
 }
 
+let cachedTimeCurrentEl = null;
+let cachedTimeTotalEl = null;
+let cachedProgressSliderEl = null;
+let lastTimelineFrame = -1;
+let lastTimelineLength = -1;
+let lastTimelineRate = -1;
+let lastTimelineTimeText = '';
+let lastTimelineTotalText = '';
+let lastTimelineSliderPct = -1;
+let lastMediaSecond = -1;
+
 function updateTimelineUI() {
     updateNowPlayingLive();
     if (!isPlaying || !hasPlayableTrackData(trackData)) return;
-    if (!isUserDragging) {
-        document.getElementById('time-current').innerText = formatTime(lastKnownFrame);
-        document.getElementById('time-total').innerText = formatTotalTime();
-        document.getElementById('progress-slider').value = trackData.length > 0
-            ? (lastKnownFrame / trackData.length) * 100
-            : 0;
+
+    const totalFrames = trackData.length || 0;
+    const rate = getPlayerRate(trackData);
+    const frameChanged = lastTimelineFrame !== lastKnownFrame || lastTimelineLength !== totalFrames || lastTimelineRate !== rate;
+
+    if (!isUserDragging && frameChanged) {
+        lastTimelineFrame = lastKnownFrame;
+        lastTimelineLength = totalFrames;
+        lastTimelineRate = rate;
+
+        if (!cachedTimeCurrentEl) cachedTimeCurrentEl = document.getElementById('time-current');
+        if (!cachedTimeTotalEl) cachedTimeTotalEl = document.getElementById('time-total');
+        if (!cachedProgressSliderEl) cachedProgressSliderEl = document.getElementById('progress-slider');
+
+        const currentText = formatTime(lastKnownFrame);
+        if (cachedTimeCurrentEl && lastTimelineTimeText !== currentText) {
+            lastTimelineTimeText = currentText;
+            cachedTimeCurrentEl.textContent = currentText;
+        }
+
+        const totalText = formatTotalTime();
+        if (cachedTimeTotalEl && lastTimelineTotalText !== totalText) {
+            lastTimelineTotalText = totalText;
+            cachedTimeTotalEl.textContent = totalText;
+        }
+
+        const pct = totalFrames > 0 ? Math.round((lastKnownFrame / totalFrames) * 1000) / 10 : 0;
+        if (cachedProgressSliderEl && lastTimelineSliderPct !== pct) {
+            lastTimelineSliderPct = pct;
+            cachedProgressSliderEl.value = pct;
+        }
     }
-    if (trackData.length > 0) {
-        mediaSession.updatePosition(framesToSeconds(trackData.length, trackData), framesToSeconds(lastKnownFrame, trackData));
+
+    if (totalFrames > 0) {
+        const posSec = framesToSeconds(lastKnownFrame, trackData);
+        const wholeSec = posSec | 0;
+        if (lastMediaSecond !== wholeSec) {
+            lastMediaSecond = wholeSec;
+            mediaSession.updatePosition(framesToSeconds(totalFrames, trackData), posSec);
+        }
     }
 }
 
@@ -816,6 +927,11 @@ function seekBySeconds(offset) {
     return seekToSeconds((framesToSeconds(lastKnownFrame, trackData)) + offset);
 }
 
+let cachedAmigaPwrLed = null;
+let cachedAmigaLedOverride = null;
+let lastAmigaLedState = -99;
+let lastAmigaOverrideState = -99;
+
 function handleWorkletMessage(e) {
     // LAB-LOGS AUS DEM HINTERGRUND-THREAD ABFANGEN
     if (e.data && e.data.type === 'LAB_LOG') {
@@ -823,7 +939,76 @@ function handleWorkletMessage(e) {
         return;
     }
 
-    if (e.data && e.data.constructor && e.data.constructor.name === 'Float32Array') {
+    if (e.data && e.data.type === 'TRACK_TELEMETRY') {
+        const msg = e.data;
+        if (msg.system !== activeSystem) return;
+
+        if (msg.system === 'c64') {
+            const mult = msg.vbiHz > 0 ? Math.round((msg.timerHz / msg.vbiHz) * 10) / 10 : 1;
+            const multStr = mult >= 1.4 ? ` · ${Number.isInteger(mult) ? mult : mult.toFixed(1)}×` : '';
+            const latchStr = msg.ciaLatch > 0 ? ` · $${msg.ciaLatch.toString(16).toUpperCase().padStart(4, '0')}` : '';
+            binaryLiveState.timr = `${msg.timerSource} ${msg.timerHz.toFixed(1)} Hz${multStr}${latchStr}`;
+
+            let added = false;
+            const addBadge = (bit, label) => {
+                if ((binaryLiveState.techMask & bit) === 0) {
+                    binaryLiveState.techMask |= bit;
+                    binaryLiveState.liveBadges.push(label);
+                    added = true;
+                }
+            };
+            if (mult >= 1.5) addBadge(1 << 8, 'MULTI-SPEED');
+            if (msg.psidRateHz > 0) addBadge(1 << 9, `PSID ${(msg.psidRateHz / 1000).toFixed(1)}kHz`);
+            else if (msg.d418RateHz >= 500) addBadge(1 << 10, `$D418 ${(msg.d418RateHz / 1000).toFixed(1)}kHz`);
+            syncBinaryAnalysisDOM(added);
+        } else if (msg.system === 'amiga') {
+            const isCoso = msg.bpm === 0;
+            binaryLiveState.timr = isCoso
+                ? `COSO/HIP ${msg.timerHz || msg.tickHz} Hz`
+                : `${msg.bpm} BPM · ${msg.tickHz.toFixed(1)} Hz (CIA) · SPD ${msg.speed}`;
+            if (!isCoso && msg.songLength > 0) {
+                const metaPats = trackData?.metadata?.patternCount || '?';
+                binaryLiveState.pos = `POS ${String(msg.order + 1).padStart(2, '0')}/${String(msg.songLength).padStart(2, '0')} · ${metaPats} PAT`;
+            }
+            const ovrTag = msg.filterModeState > 0 ? ' [OVR]' : '';
+            binaryLiveState.filt = `4.42k RC · ${msg.ledFilterOn ? 'LED 3.09k ON' : 'LED OFF'}${ovrTag}`;
+
+            let added = false;
+            const mask = msg.effectsMask || 0;
+            const checkEff = (effBit, flagBit, label) => {
+                if ((mask & effBit) && (binaryLiveState.techMask & flagBit) === 0) {
+                    binaryLiveState.techMask |= flagBit;
+                    binaryLiveState.liveBadges.push(label);
+                    added = true;
+                }
+            };
+            checkEff(32, 1 << 0, 'LED E0x');
+            checkEff(64, 1 << 1, 'CIA BPM');
+            checkEff(128, 1 << 2, 'SPD MOD');
+            checkEff(1, 1 << 3, 'ARP 0xy');
+            checkEff(8, 1 << 4, '9xx OFFS');
+            checkEff(2, 1 << 5, 'PORTA');
+            checkEff(4, 1 << 6, 'VIB/TREM');
+            syncBinaryAnalysisDOM(added);
+        } else if (msg.system === 'atari') {
+            if (msg.isSndh) {
+                const auxStr = msg.auxActiveStr ? ` · ${msg.auxActiveStr}` : '';
+                binaryLiveState.timr = `${msg.timerSource} ${msg.timerHz.toFixed(1)} Hz${auxStr}`;
+                if (msg.auxActiveStr && (binaryLiveState.techMask & (1 << 8)) === 0) {
+                    binaryLiveState.techMask |= (1 << 8);
+                    binaryLiveState.liveBadges.push(`MFP ${msg.auxActiveStr}`);
+                    syncBinaryAnalysisDOM(true);
+                    return;
+                }
+            } else {
+                binaryLiveState.timr = `${msg.timerSource} ${msg.timerHz} Hz · ${(msg.masterClock / 1_000_000).toFixed(2)} MHz`;
+            }
+            syncBinaryAnalysisDOM(false);
+        }
+        return;
+    }
+
+    if (e.data instanceof Float32Array) {
         const view = e.data;
         const systemId = view[0];
 
@@ -868,38 +1053,90 @@ function handleWorkletMessage(e) {
             }
         }
 
-        if (systemId === 1) {
+         if (systemId === 1) {
             const ledState = Math.round(view[33]);
             const overrideState = Math.round(view[38]);
             currentChipRegs[29] = ledState;
             currentChipRegs[30] = overrideState;
             currentChipRegs[31] = Math.round(view[39] || 0);
 
-            const pwrLed = document.getElementById('amiga-led-pwr');
-            if (pwrLed) {
+            if (!cachedAmigaPwrLed || !cachedAmigaPwrLed.isConnected) {
+                cachedAmigaPwrLed = document.getElementById('amiga-led-pwr');
+                lastAmigaLedState = -99;
+            }
+            if (cachedAmigaPwrLed && lastAmigaLedState !== ledState) {
+                lastAmigaLedState = ledState;
                 if (ledState === 1) {
-                    pwrLed.classList.add('on');
-                    pwrLed.style.background = '#ff0000';
-                    pwrLed.style.boxShadow = '0 0 8px #ff0000';
+                    cachedAmigaPwrLed.classList.add('on');
+                    cachedAmigaPwrLed.style.background = '#ff0000';
+                    cachedAmigaPwrLed.style.boxShadow = '0 0 8px #ff0000';
                 } else if (ledState === 0) {
-                    pwrLed.classList.remove('on');
-                    pwrLed.style.background = '#440000';
-                    pwrLed.style.boxShadow = 'none';
+                    cachedAmigaPwrLed.classList.remove('on');
+                    cachedAmigaPwrLed.style.background = '#440000';
+                    cachedAmigaPwrLed.style.boxShadow = 'none';
                 } else {
-                    pwrLed.classList.remove('on');
-                    pwrLed.style.background = '';
-                    pwrLed.style.boxShadow = 'none';
+                    cachedAmigaPwrLed.classList.remove('on');
+                    cachedAmigaPwrLed.style.background = '';
+                    cachedAmigaPwrLed.style.boxShadow = 'none';
                 }
             }
 
-            const pwrLedOverride = document.getElementById('amiga-led-override');
-            if (pwrLedOverride) {
-                pwrLedOverride.style.display = overrideState > 0 ? 'block' : 'none';
+            if (!cachedAmigaLedOverride || !cachedAmigaLedOverride.isConnected) {
+                cachedAmigaLedOverride = document.getElementById('amiga-led-override');
+                lastAmigaOverrideState = -99;
+            }
+            const ovrFlag = overrideState > 0 ? 1 : 0;
+            if (cachedAmigaLedOverride && lastAmigaOverrideState !== ovrFlag) {
+                lastAmigaOverrideState = ovrFlag;
+                cachedAmigaLedOverride.style.display = ovrFlag ? 'block' : 'none';
             }
         }
         if (systemId === 2) {
             currentChipRegs[30] = Math.round(view[38]);
             currentChipRegs[31] = view[39];
+        }
+
+        if (isPlaying && currentTrackMuseumData) {
+            let liveMask = 0;
+            let newAdded = false;
+            const latch = (bit, label) => {
+                if ((binaryLiveState.techMask & bit) === 0) {
+                    binaryLiveState.techMask |= bit;
+                    binaryLiveState.liveBadges.push(label);
+                    newAdded = true;
+                }
+            };
+            if (systemId === 0) {
+                for (let v = 0; v < 3; v++) {
+                    const ctrl = currentChipRegs[v * 7 + 4];
+                    const wm = ctrl & 0xF0;
+                    if (wm && wm !== 0x10 && wm !== 0x20 && wm !== 0x40 && wm !== 0x80) liveMask |= 1;
+                    if (ctrl & 2) liveMask |= 2;
+                    if (ctrl & 4) liveMask |= 4;
+                }
+                if (currentChipRegs[24] & 0x80) liveMask |= 8;
+                if (currentChipRegs[25] > 2) liveMask |= 16;
+                if (currentChipRegs[26]) liveMask |= 32;
+
+                if (liveMask & 1) latch(1 << 0, 'WIRE-AND');
+                if (liveMask & 2) latch(1 << 1, 'HARD-SYNC');
+                if (liveMask & 4) latch(1 << 2, 'RING-MOD');
+                if (liveMask & 8) latch(1 << 3, '3OFF-MOD');
+                if (liveMask & 16) latch(1 << 4, '$D418 DIGI');
+                if (liveMask & 32) latch(1 << 5, 'PLAYSID DMA');
+            } else if (systemId === 2) {
+                const envPer = (currentChipRegs[12] << 8) | currentChipRegs[11];
+                const envOn = ((currentChipRegs[8] | currentChipRegs[9] | currentChipRegs[10]) & 0x10) !== 0;
+                const envHz = envPer > 0 ? (2000000 / (256 * envPer)) : 0;
+                if (envOn && envHz >= 35) liveMask |= 1;
+                if (envOn) liveMask |= 2;
+                if ((currentChipRegs[7] & 0x38) !== 0x38) liveMask |= 4;
+
+                if (liveMask & 1) latch(1 << 0, 'SYNC-BUZZER');
+                if (liveMask & 2) latch(1 << 1, '5-BIT HEG');
+                if (liveMask & 4) latch(1 << 2, '17B LFSR');
+            }
+            if (newAdded) syncBinaryAnalysisDOM(true);
         }
 
         if (isPlaying) {
@@ -1063,6 +1300,13 @@ function changeC64Subsong(subsongId) {
         syncSubsongDisplay();
 
         const meta = trackData.metadata;
+        const subBit = (meta.speedMask >> Math.min(31, Math.max(0, subsongId - 1))) & 1;
+        binaryLiveState.song = `${subsongId} / ${meta.songs || 1}`;
+        binaryLiveState.timr = `HDR: ${subBit ? 'CIA1' : (meta.clock === 'NTSC' ? 'VBI 60Hz' : 'VBI 50Hz')}`;
+        binaryLiveState.techMask = 0;
+        binaryLiveState.liveBadges = [];
+        syncBinaryAnalysisDOM(true);
+
         currentScrollerText = `+++ BOOM! SWITCHED TO SUBSONG ${subsongId} OF ${meta.songs} +++ NOW PLAYING: ${meta.name.toUpperCase()} (TRACK ${subsongId}) BY ${meta.author.toUpperCase()} +++ `;
 
         if (fsUI) {
@@ -1243,6 +1487,7 @@ async function setTheme(themeName, isBootSequence = false) {
     renderTracklist(activeSystem, { scrollToTop: true });
 
     currentTrackMuseumData = null;
+    resetBinaryLiveState();
 
     currentScrollerText = `+++ ${activeSystem.toUpperCase()} SYSTEM READY. AWAITING DATA INJECTION... +++`;
 
@@ -1631,45 +1876,99 @@ async function selectAndPlayTrack(index, system, options = {}) {
             currentTrackTitle = meta?.name || parsedFile.title || selectedSong.title;
             document.getElementById('progress-slider').disabled = !canSeekActiveTrack();
             setPlaybackState('loading', 'DECODING COMPLETE · ROUTING AUDIO BUS');
+            resetBinaryLiveState();
             let gridHTML = "";
 
             if (isAmigaSystem) {
-                gridHTML = `
-                    <span class="lbl">[TYPE]</span> <span class="val">${meta.type}</span>
-                    <span class="lbl">[CHNL]</span> <span class="val">4 DMA</span>
-                    <span class="lbl">[SIZE]</span> <span class="val">${Math.floor(meta.fileSize / 1024)} KB</span>
-                    <span class="lbl">[PATT]</span> <span class="val">${meta.patternCount}</span>
-                    <span class="lbl">[SMPL]</span> <span class="val">${meta.instrumentCount}</span>
-                    <span class="lbl">[FILT]</span> <span class="val">LED+RC</span>
-                `;
+                if (isHipcTrack(trackData)) {
+                    const pcmKb = meta.pcmBytes ? `${(meta.pcmBytes / 1024).toFixed(1)} KB PCM` : `${Math.floor(meta.fileSize / 1024)} KB`;
+                    binaryLiveState.timr = `50.0 Hz · SPD ${meta.defaultSpeed > 0 ? meta.defaultSpeed : '?'}`;
+                    binaryLiveState.filt = '4.42k RC · LED';
+                    binaryLiveState.staticBadges.push(meta.magic || 'HIPC', '68K REPLAY');
+                    gridHTML = `
+                        <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(meta.type)}</span>
+                        <span class="lbl">[CHIP]</span> <span class="val">4 DMA · ${pcmKb}</span>
+                        <span class="lbl">[DATA]</span> <span class="val">${meta.patternCount} PAT · ${meta.timbreCount || 0} TMB · ${meta.divisionCount || 0} DIV</span>
+                        <span class="lbl">[SUB ]</span> <span class="val">${currentSubsongIndex} / ${meta.songs || 1}</span>
+                        <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                        <span class="lbl">[FILT]</span> <span class="val" data-binary-live="filt">${escapeHtml(binaryLiveState.filt)}</span>
+                    `;
+                } else {
+                    const chCount = meta.numChannels || 4;
+                    const pcmKb = meta.totalSampleBytes ? `${(meta.totalSampleBytes / 1024).toFixed(1)} KB PCM` : `${Math.floor(meta.fileSize / 1024)} KB`;
+                    const bpm = meta.bpm || 125;
+                    const spd = meta.speed || 6;
+                    binaryLiveState.timr = `${bpm} BPM · ${(bpm * 0.4).toFixed(1)} Hz · SPD ${spd}`;
+                    binaryLiveState.pos = `POS 01/${String(meta.songLength || '?').padStart(2, '0')} · ${meta.patternCount} PAT`;
+                    binaryLiveState.filt = '4.42k RC · LED';
+                    if (meta.magic) binaryLiveState.staticBadges.push(meta.magic);
+                    if (meta.usesFinetune) binaryLiveState.staticBadges.push('FINETUNE');
+                    if (meta.linearFreq) binaryLiveState.staticBadges.push('LINEAR XM');
+                    gridHTML = `
+                        <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(meta.type)}</span>
+                        <span class="lbl">[CHIP]</span> <span class="val">${chCount} DMA · ${pcmKb}</span>
+                        <span class="lbl">[INST]</span> <span class="val">${meta.instrumentCount} SMPL · ${meta.loopedSampleCount || 0} LOOP</span>
+                        <span class="lbl">[STRC]</span> <span class="val" data-binary-live="pos">${escapeHtml(binaryLiveState.pos)}</span>
+                        <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                        <span class="lbl">[FILT]</span> <span class="val" data-binary-live="filt">${escapeHtml(binaryLiveState.filt)}</span>
+                    `;
+                }
             } else if (isC64System) {
+                const subBit = (meta.speedMask >> Math.min(31, Math.max(0, currentSubsongIndex - 1))) & 1;
+                const hdrRate = subBit ? 'CIA1' : (meta.clock === 'NTSC' ? 'VBI 60Hz' : 'VBI 50Hz');
+                const extraSids = meta.extraSidAddresses?.length
+                    ? ` · ${meta.sidCount}SID (@$${meta.extraSidAddresses.map(a => a.toString(16).toUpperCase()).join('/$')})`
+                    : '';
+                binaryLiveState.song = `${currentSubsongIndex} / ${meta.songs}`;
+                binaryLiveState.timr = `HDR: ${hdrRate}`;
+                binaryLiveState.staticBadges.push(meta.clock || 'PAL', meta.sidModel || '6581');
+                if (meta.isRsid) binaryLiveState.staticBadges.push('RSID');
+                if (meta.sidCount > 1) binaryLiveState.staticBadges.push(`${meta.sidCount}SID`);
                 gridHTML = `
-                    <span class="lbl">[ADDR]</span> <span class="val">${meta.loadAddress}</span>
-                    <span class="lbl">[SONG]</span> <span class="val">${meta.startSong}/${meta.songs}</span>
-                    <span class="lbl">[INIT]</span> <span class="val">${meta.initAddress}</span>
-                    <span class="lbl">[SIZE]</span> <span class="val">${Math.floor(meta.fileSize / 1024)} KB</span>
-                    <span class="lbl">[PLAY]</span> <span class="val">${meta.playAddress}</span>
-                    <span class="lbl">[FILT]</span> <span class="val">ANALOG</span>
+                    <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(meta.type)} · ${escapeHtml(meta.clock || 'PAL')}</span>
+                    <span class="lbl">[CHIP]</span> <span class="val">${escapeHtml(meta.sidModel || 'UNKNOWN')}${escapeHtml(extraSids)}</span>
+                    <span class="lbl">[MEM ]</span> <span class="val">${escapeHtml(meta.loadAddress.replace('0x', '$'))} · ${meta.codeSize ? `${(meta.codeSize / 1024).toFixed(1)} KB` : `${Math.floor(meta.fileSize / 1024)} KB`}</span>
+                    <span class="lbl">[VECT]</span> <span class="val">I:${escapeHtml(meta.initAddress.replace('0x', '$'))} P:${escapeHtml(meta.playAddress.replace('0x', '$'))}</span>
+                    <span class="lbl">[SONG]</span> <span class="val" data-binary-live="song">${escapeHtml(binaryLiveState.song)}</span>
+                    <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                    <span class="lbl">[YEAR]</span> <span class="val">${escapeHtml(meta.released || 'UNKNOWN')}</span>
                 `;
             } else if (isSndhFile) {
                 const lengthText = indefiniteDurationLabel(trackData) || `${trackData.length} F`;
+                const frmtInfo = meta.icePacked && meta.packedFileSize
+                    ? `SNDH · ICE! (${(meta.packedFileSize / 1024).toFixed(1)}→${(meta.fileSize / 1024).toFixed(1)} KB)`
+                    : `SNDH · ${meta.driverSize ? `${(meta.driverSize / 1024).toFixed(1)} KB DRV` : `${Math.floor(meta.fileSize / 1024)} KB`}`;
+                const credParts = [meta.year, meta.ripper && `RIP:${meta.ripper}`, meta.converter && `CONV:${meta.converter}`].filter(Boolean);
+                binaryLiveState.timr = `HDR ${meta.timingSource} ${meta.playerRate} Hz`;
+                if (meta.icePacked) binaryLiveState.staticBadges.push('ICE! 2.4');
+                if (meta.flags?.timers?.length) binaryLiveState.staticBadges.push(`TIMERS ${meta.flags.timers.join('·')}`);
+                if (meta.flags?.ym2149) binaryLiveState.staticBadges.push('YM2149');
+                if (meta.flags?.sfx) binaryLiveState.staticBadges.push('SFX');
                 gridHTML = `
-                    <span class="lbl">[TYPE]</span> <span class="val">SNDH · 68000</span>
-                    <span class="lbl">[CHNL]</span> <span class="val">3+1 YM</span>
-                    <span class="lbl">[LENG]</span> <span class="val">${lengthText}</span>
-                    <span class="lbl">[SUB ]</span> <span class="val">${currentSubsongIndex}/${meta.songs}</span>
-                    <span class="lbl">[RATE]</span> <span class="val">${meta.timingSource} ${meta.playerRate} Hz</span>
-                    <span class="lbl">[MIX ]</span> <span class="val">LOG-5</span>
+                    <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(frmtInfo)}</span>
+                    <span class="lbl">[CRED]</span> <span class="val">${escapeHtml(credParts.join(' · ') || '68000 NATIVE')}</span>
+                    <span class="lbl">[SUB ]</span> <span class="val">${currentSubsongIndex}/${meta.songs}${meta.subtuneName ? ` · ${escapeHtml(meta.subtuneName)}` : ''}</span>
+                    <span class="lbl">[LENG]</span> <span class="val">${escapeHtml(lengthText)} (${escapeHtml(meta.durationSource || 'UNK')})</span>
+                    <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                    <span class="lbl">[MIX ]</span> <span class="val">2.00 MHz · LOG-5</span>
                 `;
             } else {
-                const pcmText = meta.digidrumCount > 0 ? `${meta.digidrumCount} SMP` : "NONE";
+                const rate = getPlayerRate(trackData);
+                const mhz = meta.masterClock ? (meta.masterClock / 1_000_000).toFixed(2) : '2.00';
+                const digiBytes = Array.isArray(meta.digidrumSizes) ? meta.digidrumSizes.reduce((a, b) => a + b, 0) : 0;
+                const pcmText = meta.digidrumCount > 0
+                    ? `${meta.digidrumCount} SMP (${(digiBytes / 1024).toFixed(1)} KB${meta.sampleAttributes?.already4Bit ? ' · 4B' : ''})`
+                    : (meta.sampleCount > 0 ? `${meta.sampleCount} YMT SMP` : 'NONE');
+                binaryLiveState.timr = `${rate} Hz · ${mhz} MHz`;
+                if (meta.interleaved) binaryLiveState.staticBadges.push('INTERLEAVED');
+                if (meta.digidrumCount > 0) binaryLiveState.staticBadges.push('DIGIDRUMS');
                 gridHTML = `
-                    <span class="lbl">[TYPE]</span> <span class="val">${meta.type}</span>
-                    <span class="lbl">[CHNL]</span> <span class="val">3+1</span>
-                    <span class="lbl">[LENG]</span> <span class="val">${trackData.length} F</span>
-                    <span class="lbl">[P_CM]</span> <span class="val">${pcmText}</span>
-                    <span class="lbl">[RATE]</span> <span class="val">50 Hz</span>
-                    <span class="lbl">[MIX ]</span> <span class="val">LOG-5</span>
+                    <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(meta.type)}${meta.interleaved ? ' · INTLV' : ''}</span>
+                    <span class="lbl">[CLCK]</span> <span class="val">${mhz} MHz · ${meta.voices || 3}CH</span>
+                    <span class="lbl">[LENG]</span> <span class="val">${trackData.length} F · LOOP ${meta.loopFrame || 0}</span>
+                    <span class="lbl">[P_CM]</span> <span class="val">${escapeHtml(pcmText)}</span>
+                    <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                    <span class="lbl">[MIX ]</span> <span class="val">LOG-32 (-1.5dB)</span>
                 `;
             }
 
@@ -1684,7 +1983,8 @@ async function selectAndPlayTrack(index, system, options = {}) {
             currentTrackMuseumData = {
                 title: selectedSong.title,
                 composerInfo: selectedSong.composerInfo || '',
-                gridHTML
+                gridHTML,
+                hasTechRow: true
             };
             setMuseumTab(options.preserveMuseumTab ? activeMuseumTab : 'story', { scrollToTop: true });
 
@@ -1705,6 +2005,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
             setPlaybackState('error', err.message || 'UNKNOWN BINARY FORMAT ERROR');
             currentScrollerText = "+++ ERROR LOADING FILE +++ BUS HALTED +++ RETRY OR SELECT ANOTHER TRACK +++";
 
+            resetBinaryLiveState();
             currentTrackMuseumData = {
                 title: selectedSong.title,
                 errorMessage: err.message || 'Unknown binary format error.'
@@ -1712,6 +2013,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
             setMuseumTab('story', { scrollToTop: true });
         }
     } else {
+        resetBinaryLiveState();
         currentTrackMuseumData = {
             title: selectedSong.title,
             composerInfo: selectedSong.composerInfo || '',

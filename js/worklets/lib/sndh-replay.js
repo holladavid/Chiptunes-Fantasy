@@ -115,15 +115,19 @@ export class SndhMachine {
         this.exited = false;
         this.timerProgramming = null;
         this.auxiliaryTimers = [];
+        this.timerIrqCounts = new Int32Array(4);
         const acknowledgeInterrupt = this.cpu.onInterruptAcknowledge;
         this.cpu.onInterruptAcknowledge = level => {
             if (level === 6) {
                 const vector = this.bus.mfp.getInterruptVector();
                 const timer = TIMER_CHANNELS.indexOf(vector - 0x40);
-                if (timer >= 0 && this.auxiliaryTimers.includes(TIMER_SOURCES[timer])) {
-                    // Stopped drivers may install their handler during play.
-                    // Validate the current vector before every auxiliary entry.
-                    this.assertAuxiliaryTimerVector(timer);
+                if (timer >= 0) {
+                    this.timerIrqCounts[timer]++;
+                    if (this.auxiliaryTimers.includes(TIMER_SOURCES[timer])) {
+                        // Stopped drivers may install their handler during play.
+                        // Validate the current vector before every auxiliary entry.
+                        this.assertAuxiliaryTimerVector(timer);
+                    }
                 }
             }
             return acknowledgeInterrupt(level);
@@ -159,6 +163,7 @@ export class SndhMachine {
         this.exited = false;
         this.timerProgramming = null;
         this.auxiliaryTimers = [];
+        this.timerIrqCounts.fill(0);
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + this.track.data.length + 3) & ~3;
         this.gemdosAllocatedBytes = 0;
         this.gemdosAllocations.clear();
@@ -381,6 +386,7 @@ export class SndhMachine {
         this.cpu.stopped = false;
         this.cpuWaitCycles = 0;
         this.replayActive = false;
+        this.timerIrqCounts.fill(0);
         this.bus.pollInterrupts();
     }
 

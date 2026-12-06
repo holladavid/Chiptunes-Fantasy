@@ -200,6 +200,8 @@ export function initVisuals(stateGetters, callbacks) {
     document.addEventListener('fullscreenchange', resizeCanvas);
     document.addEventListener('webkitfullscreenchange', resizeCanvas);
 
+    const activeSilicon = document.getElementById('living-silicon-container');
+    const bodyClassList = document.body.classList;
     const startTime = performance.now();
     let hudCounter = 0;
     let lastDrawTime = performance.now();
@@ -331,11 +333,10 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         // 2. LIVING SILICON UPDATE (Hardware Labor Monitor)
         // =========================================================
-        const activeSilicon = document.getElementById('living-silicon-container');
-        if (activeSilicon && window.siliconVisualizerInstance && !document.body.classList.contains('archive-expanded')) {
+        if (activeSilicon && window.siliconVisualizerInstance && !bodyClassList.contains('archive-expanded')) {
             window.siliconVisualizerInstance.update(presentedVolumes, presentedRegs, t, presentedBusRate);
         }
-
+        
         // =========================================================
         // 3. CANVAS RENDER ROUTING
         // =========================================================

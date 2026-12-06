@@ -6,18 +6,25 @@
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const PIN_STDS = [1.6, 2.6, 3.6];
-const STAGE_STDS = [1.8, 2.7, 3.6];
-const WIRE_SPECS = [
-    { std: 1.4, layers: 2 },
-    { std: 2.1, layers: 3 },
-    { std: 2.8, layers: 3 }
-];
-const PACKET_SPECS = [
-    { std: 1.8, layers: 2 },
-    { std: 2.5, layers: 2 },
-    { std: 3.2, layers: 3 }
-];
+const PIN_STDS = [1.8, 3.2];
+const STAGE_STDS = [2.0, 3.4];
+const WIRE_STDS = [1.5, 2.5];
+const PACKET_STD = 2.2;
+
+const PIN_FILTER_URLS = ['', 'url(#silicon-glow-pin-1)', 'url(#silicon-glow-pin-2)'];
+const STAGE_FILTER_URLS = ['', 'url(#silicon-glow-stage-1)', 'url(#silicon-glow-stage-2)'];
+const WIRE_VB_URLS = ['', 'url(#silicon-glow-wire-vb-1)', 'url(#silicon-glow-wire-vb-2)'];
+const PACKET_VB_URL = 'url(#silicon-glow-packet-vb)';
+const STAGE_VB_URLS = ['', 'url(#silicon-glow-stage-vb-1)', 'url(#silicon-glow-stage-vb-2)'];
+
+const BUS_OPACITY_STRS = Array.from({ length: 21 }, (_, q) => Math.min(1.0, 0.25 + (q / 20) * 0.75).toFixed(2));
+const WIRE_OPACITY_STRS = Array.from({ length: 21 }, (_, q) => Math.min(0.85, 0.35 + (q / 20) * 0.50).toFixed(2));
+const BLOCK_OPACITY_TABLES = {
+    30: Array.from({ length: 21 }, (_, q) => (0.30 + (q / 20) * 0.70).toFixed(2)),
+    35: Array.from({ length: 21 }, (_, q) => (0.35 + (q / 20) * 0.65).toFixed(2)),
+    40: Array.from({ length: 21 }, (_, q) => (0.40 + (q / 20) * 0.60).toFixed(2)),
+    45: Array.from({ length: 21 }, (_, q) => (0.45 + (q / 20) * 0.55).toFixed(2))
+};
 
 function createSvgEl(tag, attrs) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -121,6 +128,17 @@ export class BaseChip {
         return pinsHTML;
     }
 
+    setBlockOpacity(el, minOp, value) {
+        if (!el) return;
+        const quant = Math.round(Math.max(0, Math.min(1, value)) * 20);
+        const minKey = Math.round(minOp * 100);
+        const key = (minKey << 5) | quant;
+        if (el._opKey === key) return;
+        el._opKey = key;
+        const table = BLOCK_OPACITY_TABLES[minKey];
+        el.style.opacity = table ? table[quant] : (minOp + (quant / 20) * (1 - minOp)).toFixed(2);
+    }
+
     ensureSvgGlowDefs(svg) {
         if (!svg) return null;
         let defs = svg.querySelector('defs');
@@ -161,13 +179,13 @@ export class BaseChip {
         };
         const boxRegion = {
             filterUnits: 'objectBoundingBox',
-            x: '-40%',
-            y: '-40%',
-            width: '180%',
-            height: '180%'
+            x: '-30%',
+            y: '-35%',
+            width: '160%',
+            height: '170%'
         };
 
-        const vbPad = Math.ceil(24 * scale);
+        const vbPad = Math.ceil(20 * scale);
         const vbRegion = {
             filterUnits: 'userSpaceOnUse',
             x: rawVbX - vbPad,
@@ -176,34 +194,28 @@ export class BaseChip {
             height: rawVbH + vbPad * 2
         };
 
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
             const tier = i + 1;
             appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i] * scale, 'silicon-glow-flood-text', '#ffffff', 1);
             appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, boxRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
             appendFloodGlowFilter(defs, `silicon-glow-stage-vb-${tier}`, vbRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
-
-            appendStrokeGlowFilter(defs, `silicon-glow-wire-${tier}`, boxRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
-            appendStrokeGlowFilter(defs, `silicon-glow-packet-${tier}`, boxRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
-
-            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_SPECS[i].std * scale, WIRE_SPECS[i].layers);
-            appendStrokeGlowFilter(defs, `silicon-glow-packet-vb-${tier}`, vbRegion, PACKET_SPECS[i].std * scale, PACKET_SPECS[i].layers);
+            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_STDS[i] * scale, 2);
         }
+        appendStrokeGlowFilter(defs, 'silicon-glow-packet-vb', vbRegion, PACKET_STD * scale, 1);
 
         svg._siliconGlowReady = true;
         return defs;
     }
 
-    getBusGlowFilterId(el, isPacket, tier) {
+    getBusGlowFilterUrls(el, isPacket) {
+        const cached = isPacket ? el._busPacketUrl : el._busWireUrls;
+        if (cached) return cached;
+
         const svg = el.ownerSVGElement;
         if (!svg) return null;
         const defs = this.ensureSvgGlowDefs(svg);
         if (!defs) return null;
 
-        if (el._busGlowIds) {
-            return el._busGlowIds[tier - 1];
-        }
-
-        const kind = isPacket ? 'packet' : 'wire';
         let bbox = null;
         try {
             bbox = el.getBBox();
@@ -212,20 +224,11 @@ export class BaseChip {
         }
 
         if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
-            return `silicon-glow-${kind}-vb-${tier}`;
-        }
-
-        if (bbox.width >= 48 && bbox.height >= 48) {
-            el._busGlowIds = [
-                `silicon-glow-${kind}-1`,
-                `silicon-glow-${kind}-2`,
-                `silicon-glow-${kind}-3`
-            ];
-            return el._busGlowIds[tier - 1];
+            return isPacket ? PACKET_VB_URL : WIRE_VB_URLS;
         }
 
         const scale = svg._glowScale || 1.0;
-        const pad = Math.ceil(16 * scale);
+        const pad = Math.ceil((isPacket ? 12 : 14) * scale);
         const rx = Math.floor(bbox.x - pad);
         const ry = Math.floor(bbox.y - pad);
         const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
@@ -240,27 +243,31 @@ export class BaseChip {
             height: rh
         };
 
-        const specs = isPacket ? PACKET_SPECS : WIRE_SPECS;
-        const ids = [];
-        for (let i = 0; i < 3; i++) {
-            const id = `silicon-glow-${kind}-u-${regionKey}-${i + 1}`;
-            appendStrokeGlowFilter(defs, id, region, specs[i].std * scale, specs[i].layers);
-            ids.push(id);
+        if (isPacket) {
+            const id = `silicon-glow-packet-u-${regionKey}`;
+            appendStrokeGlowFilter(defs, id, region, PACKET_STD * scale, 1);
+            const url = `url(#${id})`;
+            el._busPacketUrl = url;
+            return url;
         }
 
-        el._busGlowIds = ids;
-        return ids[tier - 1];
+        const urls = ['', '', ''];
+        for (let i = 0; i < 2; i++) {
+            const id = `silicon-glow-wire-u-${regionKey}-${i + 1}`;
+            appendStrokeGlowFilter(defs, id, region, WIRE_STDS[i] * scale, 2);
+            urls[i + 1] = `url(#${id})`;
+        }
+        el._busWireUrls = urls;
+        return urls;
     }
 
-    getStageGlowFilterId(el, tier) {
+    getStageGlowFilterUrls(el) {
+        if (el._stageGlowUrls) return el._stageGlowUrls;
+
         const svg = el.ownerSVGElement;
         if (!svg) return null;
         const defs = this.ensureSvgGlowDefs(svg);
         if (!defs) return null;
-
-        if (el._stageGlowIds) {
-            return el._stageGlowIds[tier - 1];
-        }
 
         let bbox = null;
         try {
@@ -270,16 +277,12 @@ export class BaseChip {
         }
 
         if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
-            return `silicon-glow-stage-vb-${tier}`;
+            return STAGE_VB_URLS;
         }
 
         if (bbox.width >= 48 && bbox.height >= 48) {
-            el._stageGlowIds = [
-                'silicon-glow-stage-1',
-                'silicon-glow-stage-2',
-                'silicon-glow-stage-3'
-            ];
-            return el._stageGlowIds[tier - 1];
+            el._stageGlowUrls = STAGE_FILTER_URLS;
+            return STAGE_FILTER_URLS;
         }
 
         const scale = svg._glowScale || 1.0;
@@ -298,24 +301,23 @@ export class BaseChip {
             height: rh
         };
 
-        const ids = [];
-        for (let i = 0; i < 3; i++) {
+        const urls = ['', '', ''];
+        for (let i = 0; i < 2; i++) {
             const id = `silicon-glow-stage-u-${regionKey}-${i + 1}`;
             appendFloodGlowFilter(defs, id, region, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
-            ids.push(id);
+            urls[i + 1] = `url(#${id})`;
         }
 
-        el._stageGlowIds = ids;
-        return ids[tier - 1];
+        el._stageGlowUrls = urls;
+        return urls;
     }
 
-    setElementSvgFilter(el, filterId) {
+    setElementSvgFilterUrl(el, filterUrl) {
         if (!el) return;
-        if (filterId) {
-            const val = `url(#${filterId})`;
-            if (el._svgFilterVal !== val) {
-                el._svgFilterVal = val;
-                el.setAttribute('filter', val);
+        if (filterUrl) {
+            if (el._svgFilterVal !== filterUrl) {
+                el._svgFilterVal = filterUrl;
+                el.setAttribute('filter', filterUrl);
             }
         } else if (el._svgFilterVal) {
             el._svgFilterVal = '';
@@ -332,12 +334,13 @@ export class BaseChip {
         if (volume <= 0.04) {
             if (el._busQuant === 0) return;
             el._busQuant = 0;
+            el._busActive = false;
             el.style.opacity = '0';
-            this.setElementSvgFilter(el, null);
+            this.setElementSvgFilterUrl(el, '');
             if (wire) {
                 wire.style.stroke = 'var(--text-color)';
                 wire.style.opacity = '0.20';
-                this.setElementSvgFilter(wire, null);
+                this.setElementSvgFilterUrl(wire, '');
             }
             return;
         }
@@ -346,18 +349,20 @@ export class BaseChip {
         if (el._busQuant === quant) return;
         el._busQuant = quant;
 
-        const norm = quant / 20;
-        const tier = quant <= 6 ? 1 : (quant <= 13 ? 2 : 3);
-
-        // 1. Traveling Discrete Energy Packet (Photon)
-        el.style.opacity = Math.min(1.0, 0.25 + norm * 0.75);
-        this.setElementSvgFilter(el, this.getBusGlowFilterId(el, true, tier));
+        // 1. Traveling Discrete Energy Packet (Photon): 1 static blur filter, opacity scales brightness
+        el.style.opacity = BUS_OPACITY_STRS[quant];
+        this.setElementSvgFilterUrl(el, this.getBusGlowFilterUrls(el, true));
 
         // 2. Base Circuit Wire Gentle Glow in System Color (C64 Blue, Amiga Orange, Atari Green)
         if (wire) {
-            wire.style.stroke = 'var(--bus-active-color)';
-            wire.style.opacity = Math.min(0.85, 0.35 + norm * 0.50);
-            this.setElementSvgFilter(wire, this.getBusGlowFilterId(wire, false, tier));
+            if (!el._busActive) {
+                el._busActive = true;
+                wire.style.stroke = 'var(--bus-active-color)';
+            }
+            wire.style.opacity = WIRE_OPACITY_STRS[quant];
+            const wireTier = quant <= 10 ? 1 : 2;
+            const wireUrls = this.getBusGlowFilterUrls(wire, false);
+            if (wireUrls) this.setElementSvgFilterUrl(wire, wireUrls[wireTier]);
         }
     }
 
@@ -368,26 +373,37 @@ export class BaseChip {
         el._pinQuant = quant;
 
         if (quant > 0) {
-            el.style.fill = 'var(--highlight-color)';
-            const tier = quant <= 3 ? 1 : (quant <= 6 ? 2 : 3);
-            this.ensureSvgGlowDefs(el.ownerSVGElement);
-            this.setElementSvgFilter(el, `silicon-glow-pin-${tier}`);
+            if (!el._pinLit) {
+                el._pinLit = true;
+                el.style.fill = 'var(--highlight-color)';
+            }
+            const tier = quant <= 5 ? 1 : 2;
+            if (el._pinTier !== tier) {
+                el._pinTier = tier;
+                this.ensureSvgGlowDefs(el.ownerSVGElement);
+                this.setElementSvgFilterUrl(el, PIN_FILTER_URLS[tier]);
+            }
         } else {
-            el.style.fill = 'var(--panel-text)';
-            this.setElementSvgFilter(el, null);
+            if (el._pinLit) {
+                el._pinLit = false;
+                el.style.fill = 'var(--panel-text)';
+            }
+            el._pinTier = 0;
+            this.setElementSvgFilterUrl(el, '');
         }
     }
 
     updateStageGlow(el, val) {
         if (!el) return;
-        const tier = val > 0.1 ? (val <= 0.4 ? 1 : (val <= 0.75 ? 2 : 3)) : 0;
+        const tier = val > 0.1 ? (val <= 0.55 ? 1 : 2) : 0;
         if (el._stageTier === tier) return;
         el._stageTier = tier;
 
         if (tier > 0) {
-            this.setElementSvgFilter(el, this.getStageGlowFilterId(el, tier));
+            const urls = this.getStageGlowFilterUrls(el);
+            if (urls) this.setElementSvgFilterUrl(el, urls[tier]);
         } else {
-            this.setElementSvgFilter(el, null);
+            this.setElementSvgFilterUrl(el, '');
         }
     }
 
@@ -474,7 +490,7 @@ export class BaseChip {
     }
 
     syncReadout() {
-        if (this.hasCustomGuideReadout) return;
+        if (this.hasCustomGuideReadout || !this.isGuideOpen()) return;
         if (!this.readoutLabels || !this.readoutValues || !this.sourceDiagLabels || !this.sourceDiagValues) return;
         for (let index = 0; index < this.readoutLabels.length; index++) {
             const label = this.sourceDiagLabels[index]?.textContent || '';

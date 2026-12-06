@@ -87,9 +87,15 @@ export async function loadSidFile(url) {
         initAddress: `0x${initAddress.toString(16).toUpperCase().padStart(4, '0')}`,
         playAddress: `0x${playAddress.toString(16).toUpperCase().padStart(4, '0')}`,
         fileSize: data.length,
+        codeSize: c64Code.length,
+        endAddress: `0x${((loadAddress + c64Code.length - 1) & 0xFFFF).toString(16).toUpperCase().padStart(4, '0')}`,
+        isRsid: magic === 'RSID',
+        speedMask: speed,
         clock: clockSystem,
+        clockFlag,
         sidModel: sidModelNames[sidModelFlag],
-        sidCount: 1 + extraSidAddresses.length
+        sidCount: 1 + extraSidAddresses.length,
+        extraSidAddresses
     };
 
     // --- 4. DYNAMISCHE SLDB-ABFRAGE (Echtzeit!) ---

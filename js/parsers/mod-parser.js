@@ -37,6 +37,9 @@ export async function loadModFile(url) {
     sampleDataOffset += (maxPattern + 1) * 1024;
 
     let loadedSamplesCount = 0;
+    let totalSampleBytes = 0;
+    let loopedSampleCount = 0;
+    let usesFinetune = false;
     let currentSampleOffset = sampleDataOffset;
 
     for (let i = 0; i < 31; i++) {
@@ -48,8 +51,6 @@ export async function loadModFile(url) {
         let loopLen = ((data[offset + 28] << 8) | data[offset + 29]) * 2;
 
         if (sampleLenBytes > 2) {
-            // === NATIVE 8-BIT INTEGERS ALS CHIP-RAM SPEICHER (Int8Array) ===
-            // Spart 75% Arbeitsspeicher und emuliert die echte R-2R Leiter-Multiplikation
             let byteData = new Int8Array(sampleLenBytes);
             for (let s = 0; s < sampleLenBytes; s++) {
                 let signedByte = data[currentSampleOffset + s];
@@ -64,6 +65,9 @@ export async function loadModFile(url) {
                 baseVolume: volume
             };
             loadedSamplesCount++;
+            totalSampleBytes += sampleLenBytes;
+            if (loopLen > 2) loopedSampleCount++;
+            if ((finetune & 0x0F) !== 0) usesFinetune = true;
             currentSampleOffset += sampleLenBytes;
         }
     }
@@ -73,6 +77,13 @@ export async function loadModFile(url) {
         author: "UNKNOWN SCENER",
         comment: `COMPACT TRACKER BINARY PATTERNS LOADED`,
         type: `ProTracker 4-Channel`,
+        magic,
+        songLength,
+        bpm: 125,
+        speed: 6,
+        totalSampleBytes,
+        loopedSampleCount,
+        usesFinetune,
         instrumentCount: loadedSamplesCount,
         patternCount: maxPattern + 1,
         fileSize: data.length
