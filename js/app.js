@@ -2318,15 +2318,42 @@ document.addEventListener('keydown', event => {
     trackSearchInput.focus();
 });
 
-document.addEventListener('keydown', event => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    const target = event.target;
-    const isTextEntry = target instanceof HTMLElement && (
+function isTextEntryTarget(target) {
+    return target instanceof HTMLElement && (
         target.isContentEditable ||
         /^(TEXTAREA|SELECT)$/.test(target.tagName) ||
         (target.tagName === 'INPUT' && !/^(range|checkbox|radio|button)$/i.test(target.type))
     );
-    if (isTextEntry) return;
+}
+
+// Leertaste = Play/Pause. Per Tastatur (Tab / Pfeil runter) angesteuerte Elemente
+// behalten ihr natives Leertasten-Verhalten, per Maus fokussierte nicht.
+let isKeyboardNavigating = false;
+let isSpaceClaimed = false;
+document.addEventListener('pointerdown', () => { isKeyboardNavigating = false; }, true);
+document.addEventListener('keydown', event => {
+    if (event.key === 'Tab' || event.key === 'ArrowDown') isKeyboardNavigating = true;
+    if (event.key !== ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTextEntryTarget(event.target)) return;
+    if (!document.getElementById('boot-screen').classList.contains('hidden')) return;
+    if (isKeyboardNavigating && event.target.closest?.('button, [role="button"], input, a[href], summary')) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    isSpaceClaimed = true;
+    if (event.repeat) return;
+    resetMouseIdleTimer();
+    requestPlayPause();
+}, true);
+document.addEventListener('keyup', event => {
+    if (event.key !== ' ' || !isSpaceClaimed) return;
+    event.preventDefault(); // verhindert den nativen Button-Klick beim Loslassen
+    isSpaceClaimed = false;
+}, true);
+
+document.addEventListener('keydown', event => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTextEntryTarget(event.target)) return;
     if (!document.getElementById('boot-screen').classList.contains('hidden')) return;
 
     const key = event.key.toLowerCase();
@@ -2350,13 +2377,15 @@ document.addEventListener('keydown', event => {
         displaySetupDialog.toggleBypass();
         return;
     }
-    if (!['f', 'm', 'l', 'a', 'c'].includes(key)) return;
+    if (!['f', 'm', 'l', 'a', 'c', 'n', 'p'].includes(key)) return;
 
     event.preventDefault();
     resetMouseIdleTimer();
     if (key === 'f') toggleFullscreen();
     else if (key === 'm') document.getElementById('btn-eco').click();
     else if (key === 'a') setRightPanelMode(rightPanelMode === 'museum' ? 'split' : 'museum');
+    else if (key === 'n') requestNextTrack();
+    else if (key === 'p') requestPreviousTrack();
     else if (key === 'c') {
         if (!isEcoMode) displaySetupDialog?.toggle();
     } else {

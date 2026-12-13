@@ -78,6 +78,8 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 | Key | Does |
 | :--- | :--- |
 | `/` | Search the tunes |
+| `Space` | Play / pause |
+| `N` / `P` | Next / previous (subsong or track) |
 | `F` | Fullscreen |
 | `A` | Museum full size |
 | `L` | Lab Mode (register view) |
