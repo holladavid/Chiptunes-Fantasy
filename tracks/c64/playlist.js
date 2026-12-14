@@ -61,6 +61,23 @@ const c64Tracks = [
     { path: 'games/creatures-2.sid',                 category: 'games',      listTitle: 'Creatures 2' },
     { path: 'games/mayhem-in-monsterland.sid',       category: 'games',      listTitle: 'Mayhem in Monsterland' },
 
+    // --- WAVE 3 — GAMES (1983–1988) ---
+    { path: 'games/forbidden-forest.sid',      category: 'games', listTitle: 'Forbidden Forest' },
+    { path: 'games/thing-on-a-spring.sid',     category: 'games', listTitle: 'Thing on a Spring' },
+    { path: 'games/yie-ar-kung-fu.sid',        category: 'games', listTitle: 'Yie Ar Kung-Fu' },
+    { path: 'games/green-beret.sid',           category: 'games', listTitle: 'Green Beret' },
+    { path: 'games/spellbound.sid',            category: 'games', listTitle: 'Spellbound' },
+    { path: 'games/warhawk.sid',               category: 'games', listTitle: 'Warhawk' },
+    { path: 'games/knucklebusters.sid',        category: 'games', listTitle: 'Knucklebusters' },
+    { path: 'games/trap.sid',                  category: 'games', listTitle: 'Trap' },
+    { path: 'games/driller.sid',               category: 'games', listTitle: 'Driller' },
+    { path: 'games/krakout.sid',               category: 'games', listTitle: 'Krakout' },
+    { path: 'games/auf-wiedersehen-monty.sid', category: 'games', listTitle: 'Auf Wiedersehen Monty' },
+    { path: 'games/barbarian.sid',             category: 'games', listTitle: 'Barbarian' },
+    { path: 'games/skate-or-die-intro.sid',    category: 'games', listTitle: 'Skate or Die – Intro' },
+    { path: 'games/times-of-lore.sid',         category: 'games', listTitle: 'Times of Lore' },
+    { path: 'games/tetris.sid',                category: 'games', listTitle: 'Tetris' },
+
     // --- MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989) ---
     { path: 'musicdisks/shades.sid',                  category: 'musicdisks', listTitle: 'Shades' },
     { path: 'musicdisks/compilation-i.sid',          category: 'musicdisks', listTitle: 'Compilation I' },

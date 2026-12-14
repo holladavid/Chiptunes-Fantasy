@@ -366,6 +366,7 @@ export function parseSNDH(input) {
     let tagCount = 0;
     let paddingBytes = 0;
     let hdnsOffset = null;
+    let driverOffset = null;
     let position = FIRST_TAG_OFFSET;
 
     while (position < data.length) {
@@ -576,14 +577,25 @@ export function parseSNDH(input) {
             continue;
         }
 
+        // Early SNDH files in the wild end their tagged header directly at the
+        // 68000 driver. Accept that layout only after both an explicit subtune
+        // declaration and explicit timing have been validated. Otherwise a
+        // corrupt tag must not silently turn arbitrary bytes into executable
+        // driver data. Branch targets are checked against this boundary below.
+        if (seen.has('##') && timingSeen && position + 2 <= data.length) {
+            driverOffset = position;
+            warnings.push(`Historischer SNDH-Treiber ohne HDNS-Headerende an Offset ${driverOffset}.`);
+            break;
+        }
+
         fail('UNKNOWN_TAG', `unbekanntes Tag "${tag}"; Länge kann nicht sicher bestimmt werden`, tagOffset);
     }
 
-    if (hdnsOffset === null) fail('MISSING_HDNS', 'HDNS-Headerende fehlt', position);
-    const driverOffset = hdnsOffset + 4;
-    if (driverOffset >= data.length) fail('EMPTY_DRIVER', 'nach HDNS fehlt der Musikdriver', driverOffset);
+    if (hdnsOffset === null && driverOffset === null) fail('MISSING_HDNS', 'HDNS-Headerende fehlt', position);
+    if (driverOffset === null) driverOffset = hdnsOffset + 4;
+    if (driverOffset >= data.length) fail('EMPTY_DRIVER', 'nach dem SNDH-Header fehlt der Musikdriver', driverOffset);
     for (const [name, target] of Object.entries(entryPoints)) {
-        if (target < driverOffset) fail('BAD_BRANCH_TARGET', `${name}-Einsprung zeigt nicht in den Musikdriver hinter HDNS`);
+        if (target < driverOffset) fail('BAD_BRANCH_TARGET', `${name}-Einsprung zeigt nicht in den Musikdriver hinter dem SNDH-Header`);
     }
     for (const table of durationTables) {
         if (table.count !== subtuneCount) {

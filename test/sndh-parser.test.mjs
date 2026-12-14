@@ -107,6 +107,18 @@ function makeHeaderOnly(tags = []) {
     return result;
 }
 
+function makeLegacySndh(tags = concatBytes('##01', 0, 'TC50', 0)) {
+    const tagBytes = concatBytes(tags);
+    const driverOffset = 16 + tagBytes.length;
+    const result = concatBytes(new Uint8Array(16), tagBytes, DRIVER);
+    result.set(text('SNDH'), 12);
+    // Keep incomplete legacy fixtures executable enough to reach the intended
+    // unknown-tag assertion instead of failing early on an odd branch target.
+    const init = driverOffset + (driverOffset & 1);
+    for (let index = 0; index < 3; index++) writeBranch(result, index * 4, init + index * 4);
+    return result;
+}
+
 function packIce30ByteLiteral(raw) {
     assert.equal(raw.length, 30);
     // One 30-byte literal run followed by three backward-read bitstream bytes.
@@ -175,6 +187,24 @@ test('ArrayBuffer input and BRA.S entry points are supported', () => {
     const arrayBuffer = fixture.buffer.slice(fixture.byteOffset, fixture.byteOffset + fixture.byteLength);
     const parsed = parseSNDH(arrayBuffer);
     assert.deepEqual(parsed.entryPoints, { init: 20, exit: 22, play: 24 });
+});
+
+test('legacy drivers without HDNS require explicit subtunes and timing', () => {
+    const parsed = parseSNDH(makeLegacySndh());
+    assert.equal(parsed.header.hdnsOffset, null);
+    assert.equal(parsed.header.driverOffset, 26);
+    assert.deepEqual(parsed.entryPoints, { init: 26, exit: 30, play: 34 });
+    assert.equal(parsed.subtuneCount, 1);
+    assert.equal(parsed.timing.frequencyHz, 50);
+    assert.equal(parsed.durations.source, 'unknown');
+    assert.ok(parsed.warnings.some(warning => warning.includes('ohne HDNS')));
+
+    assertFormatError('UNKNOWN_TAG', () => parseSNDH(makeLegacySndh(concatBytes('##01', 0))));
+    assertFormatError('UNKNOWN_TAG', () => parseSNDH(makeLegacySndh(concatBytes('TC50', 0))));
+
+    const badBranch = makeLegacySndh();
+    writeBranch(badBranch, 0, 16);
+    assertFormatError('BAD_BRANCH_TARGET', () => parseSNDH(badBranch));
 });
 
 test('all metadata strings, subtune count and default subtune are decoded', () => {

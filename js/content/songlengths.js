@@ -109,6 +109,40 @@ export const SID_SLDB = {
     // games/mayhem-in-monsterland.sid — HVSC #85 MD5 match
     "mayheminmonsterland": { lengths: [21, 154, 113, 8, 80, 30, 3, 93, 17, 54, 32, 26, 47, 39, 26, 12, 13, 63, 41, 11, 62, 58, 14, 72] },
 
+    // --- WAVE 3 — GAMES: HVSC #85 Songlengths.md5, MD5 matches ---
+    "forbiddenforest": { lengths: [
+        91.009, 9.601, 17.169, 2.7, 3.201, 1, 2.5, 4, 4,
+        1.6, 2, 1.6, 1.3, 1, 0.501, 4.8, 4.3, 10.001
+    ] },
+    "thingonaspring": { lengths: [
+        218.2, 1.543, 5.912, 1.602, 4.236, 1.922, 1.922, 0.784,
+        0.485, 3.198, 4.57, 1.263, 0.046, 9.642, 0.186, 23.627, 3.498
+    ] },
+    "yiearkungfu": { lengths: [
+        2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 13, 15, 4, 3, 5, 7, 12, 540
+    ] },
+    "greenberet": { lengths: [
+        213, 7, 36, 13, 8, 7, 11, 3, 3, 192, 10, 31, 6,
+        1, 1, 3, 1, 1, 1, 1, 1
+    ] },
+    "spellbound": { lengths: [341, 22, 10, 1, 2, 2, 1, 3, 3, 1, 2, 2, 1] },
+    "warhawk": { lengths: [264, 7, 75, 3, 1, 1, 2, 8, 18, 2, 18, 2, 1, 1, 3, 1, 2, 1] },
+    "knucklebusters": { lengths: [1002, 202, 58, 1, 1, 2, 1, 2, 5, 3, 1] },
+    "trap": { lengths: [586, 11] },
+    "driller": { lengths: [521, 621] },
+    "krakout": { lengths: [
+        170, 74, 73, 1, 2, 4, 1, 1, 1, 1, 1,
+        2, 1, 1, 1, 2, 1, 5, 1, 1, 3, 1
+    ] },
+    "aufwiedersehenmonty": { lengths: [368, 9, 9, 8, 10, 9, 9, 9, 6, 9, 8, 8, 12] },
+    "barbarian": { lengths: [377, 377, 377, 1, 1, 1, 1, 1, 1, 1, 1, 2] },
+    "skateordieintro": { lengths: [242.596] },
+    "timesoflore": { lengths: [
+        460, 42.858, 43.325, 43, 77.024, 75.477,
+        27.279, 38.613, 81.837, 79, 115.267
+    ] },
+    "tetris": { lengths: [1542] },
+
     // --- MUSICDISKS & EIGENSTÄNDIGE MUSIK (1986–1989) ---
     // musicdisks/shades.sid — HVSC #85 Songlengths.md5, MD5 c0420cd35bcef4cef55bb8cb80ef1add
     // Quelle: /MUSICIANS/H/Huelsbeck_Chris/Shades_filter_corrected.sid

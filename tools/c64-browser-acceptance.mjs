@@ -1,4 +1,4 @@
-// Real Chromium acceptance of the current 67-track C64 UI and production playback.
+// Real Chromium acceptance of the current 82-track C64 UI and production playback.
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/usr/bin/chromium \
 //     node tools/c64-browser-acceptance.mjs --report doc/verification/c64/curation-browser.json
 import { createHash } from 'node:crypto';
@@ -67,7 +67,22 @@ const representatives = [
     { path: 'games/commando.sid', query: 'games/commando.sid', text: 'Commando', museum: 'ROB HUBBARD — COMMANDO' },
     { path: 'musicdisks/shades.sid', query: 'Shades', text: 'Shades', museum: 'CHRIS HÜLSBECK — SHADES', auditionMilliseconds: 6500 },
     { path: 'demoscene/fanta-in-space.sid', query: 'Fanta in Space', text: 'Fanta in Space', museum: 'FANTA — FANTA IN SPACE' },
-    { path: 'demoscene/a-mind-is-born.sid', query: 'A Mind Is Born', text: 'A Mind Is Born', museum: 'LINUS ÅKESSON' }
+    { path: 'demoscene/a-mind-is-born.sid', query: 'A Mind Is Born', text: 'A Mind Is Born', museum: 'LINUS ÅKESSON' },
+    { path: 'games/forbidden-forest.sid', query: 'games/forbidden-forest.sid', text: 'Forbidden Forest', museum: 'PAUL NORMAN — FORBIDDEN FOREST' },
+    { path: 'games/thing-on-a-spring.sid', query: 'games/thing-on-a-spring.sid', text: 'Thing on a Spring', museum: 'ROB HUBBARD — THING ON A SPRING' },
+    { path: 'games/yie-ar-kung-fu.sid', query: 'games/yie-ar-kung-fu.sid', text: 'Yie Ar Kung-Fu', museum: 'MARTIN GALWAY — YIE AR KUNG-FU' },
+    { path: 'games/green-beret.sid', query: 'games/green-beret.sid', text: 'Green Beret', museum: 'MARTIN GALWAY — GREEN BERET' },
+    { path: 'games/spellbound.sid', query: 'games/spellbound.sid', text: 'Spellbound', museum: 'ROB HUBBARD — SPELLBOUND' },
+    { path: 'games/warhawk.sid', query: 'games/warhawk.sid', text: 'Warhawk', museum: 'ROB HUBBARD — WARHAWK' },
+    { path: 'games/knucklebusters.sid', query: 'games/knucklebusters.sid', text: 'Knucklebusters', museum: 'ROB HUBBARD — KNUCKLEBUSTERS' },
+    { path: 'games/trap.sid', query: 'games/trap.sid', text: 'Trap', museum: 'BEN DAGLISH — TRAP' },
+    { path: 'games/driller.sid', query: 'games/driller.sid', text: 'Driller', museum: 'MATT GRAY — DRILLER' },
+    { path: 'games/krakout.sid', query: 'games/krakout.sid', text: 'Krakout', museum: 'BEN DAGLISH — KRAKOUT' },
+    { path: 'games/auf-wiedersehen-monty.sid', query: 'games/auf-wiedersehen-monty.sid', text: 'Auf Wiedersehen Monty', museum: 'ROB HUBBARD & BEN DAGLISH — AUF WIEDERSEHEN MONTY' },
+    { path: 'games/barbarian.sid', query: 'games/barbarian.sid', text: 'Barbarian', museum: 'RICHARD JOSEPH — BARBARIAN' },
+    { path: 'games/skate-or-die-intro.sid', query: 'games/skate-or-die-intro.sid', text: 'Skate or Die – Intro', museum: 'ROB HUBBARD — SKATE OR DIE, INTRO', auditionMilliseconds: 6500 },
+    { path: 'games/times-of-lore.sid', query: 'games/times-of-lore.sid', text: 'Times of Lore', museum: 'MARTIN GALWAY — TIMES OF LORE' },
+    { path: 'games/tetris.sid', query: 'games/tetris.sid', text: 'Tetris', museum: 'WALLY BEBEN — TETRIS', auditionMilliseconds: 6500 }
 ];
 const runs = [];
 
@@ -151,7 +166,7 @@ try {
 
         await page.locator('#tracklist .tracklist-folder', { hasText: 'games' }).click();
         const gameTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();
-        if (gameTracks !== 50) throw new Error(`${device.name}: ${gameTracks} statt 50 Spieletitel`);
+        if (gameTracks !== 65) throw new Error(`${device.name}: ${gameTracks} statt 65 Spieletitel`);
         await page.locator('#tracklist .tracklist-navigation').click();
         await page.locator('#tracklist .tracklist-folder', { hasText: 'musicdisks' }).click();
         const musicdiskTracks = await page.locator('#tracklist li:not(.tracklist-folder):not(.tracklist-navigation)').count();

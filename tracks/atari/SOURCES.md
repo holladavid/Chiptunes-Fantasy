@@ -127,3 +127,23 @@ Auch diese fünf Dateien stammen unverändert aus dem oben fixierten offiziellen
 - *Cuddly Demos – Reset* ist die normale Datei ID 2125; die separate SID-Datei ID 5199 wurde nicht mit ihr vermischt. *Bouncing Banana* verwendet die aktuelle unkomprimierte **34.000-Byte**-Datei von 2009 mit maxYMiser-Konverter. Eine gezielt geprüfte 2025er Alternative war dagegen ICE-gepackt und wurde nicht verwendet.
 - **Goldrunner-Digi/Speech** (ID 1505) bleibt wegen `BAD_FLAG` außen vor. **Captain Blood** (ID 6102) wird kontrolliert mit `UNSUPPORTED_HARDWARE` abgelehnt, weil die Datei STE-Hardware deklariert; das Flag wurde nicht entfernt. Für den gewünschten **Wings-of-Death-Digititel** wurde keine kompatible reguläre System-SNDH-Datei nachgewiesen; die vorhandenen STFM-/STE-Suiten sind kein Ersatz und wurden nicht als `title.sndh` ausgegeben.
 - Die gezielt geprüften 2025er Alternativen der betroffenen Kandidaten waren ICE-gepackt und wurden in dieser Auswahlphase nicht übernommen. Der Parser unterstützt inzwischen begrenztes ICE! 2.4 mit maximal 3 MiB Zielgröße und strikten Rückverweisprüfungen; das allein macht historische Header oder nicht unterstützte Hardware nicht kompatibel. Weder die FLAG-Grammatik noch 68000-, MFP-, Bus- oder Worklet-Grenzen wurden zur Aufnahme dieser Dateien gelockert.
+
+## Datenquelle der vier nativen SNDH-Dateien aus Wave 3
+
+Alle vier Dateien stammen aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. *Gods* und *Speedball 2* wurden byteweise unverändert übernommen. Die beiden Demoscene-Dateien lagen als ICE!-2.4-Archive vor und wurden mit dem projekteigenen Depacker in ihren ursprünglichen SNDH-Datenstrom entpackt; nur diese entpackte Form wird ausgeliefert.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | Bytes | Subtunes · Timing · Länge | SHA-256 der Projektdatei |
+|---|---|---:|---|---|
+| `games/gods.sndh` | `Crawdaddy/Gods_Theme.sndh` | 30.310 | 1 · TA50 · FRMS 7536 | `a13684f44746857b3c3e1cd2895bf23ac563a0fbded017a21b76e94538286f6e` |
+| `games/speedball-2.sndh` | `Joseph_Richard/Speedball_2.sndh` | 224.814 | 1 · TA200 · FRMS 36381 | `dd8aa93f99441b94cff2566cffa9260a67abaf5960bb84c54c7771ca1944840f` |
+| `demoscene/xia-gritty.sndh` | `Excellence_In_Art/Gritty.sndh` ([ID 1181](https://sndh.atari.org/dl.php?ID=1181&t=l)) | 14.602 entpackt, 3.535 gepackt | 1 · TC50 · ohne Längentabelle | `7e8e22fd141ae6fa44a83a7ed3698abf314b554512e7cabe529cc70764413c4c` |
+| `demoscene/dma-sc-ucm-16-intro.sndh` | `Dma-Sc/UCM_16_Intro.sndh` | 45.098 entpackt, 11.676 gepackt | 1 · TC50 · ohne Längentabelle | `1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e` |
+
+### Legacy-Header und Prüfumfang
+
+- Bei *Gritty* und *UCM 16 Intro* folgt der 68000-Treiber direkt auf die Metadaten; ein `HDNS`-Headerende fehlt. Der Parser akzeptiert diese historische Form nur nach einer gültigen expliziten Subtune-Deklaration und Timer-Angabe und prüft alle drei Einsprünge gegen die Treibergrenze. Zufällige unbekannte Tags sowie abgeschnittene Header-only-Dateien werden weiterhin abgelehnt. Fehlende `TIME`-/`FRMS`-Werte werden nicht erfunden.
+- Alle vier Dateien bestanden Init, 200 Play-Aufrufe und Exit mit YM-Aktivität. *Gods*, *Speedball 2* und *Gritty* erzeugten in zwei unabhängigen Renders nicht stille, finite und bitidentische PCM-Ausgaben. *UCM 16 Intro* beginnt erst nach etwa 23,09 Sekunden hörbar; ein längerer Offline-Lauf über 120 Sekunden bestätigte anschließend nicht stille Ausgabe. Die kurzen zwei- und zehnsekündigen PCM-Fenster dieses einen Titels sind deshalb bewusst kein Nichtbestehen.
+- Die Museumstexte trennen Originalkomposition und konkrete Datei: Das *Gods*-SNDH nennt `Gods Theme` und `Crawdaddy`, das *Speedball-2*-SNDH nennt `Richard Joseph`. Die Nation-12-Bezüge beschreiben die jeweiligen Originalthemen und werden nicht als aus dem SNDH-Header gelesene Credits ausgegeben.
+- `Joseph_Richard/Chaos_Engine.sndh` ist im selben Archiv vorhanden, wurde aber noch nicht aufgenommen, weil der kuratierte Museumstext fehlt.
+
+Die Archivverfügbarkeit ist keine Neulizenzierung. Urheber- und Konvertierungsangaben bleiben erhalten; an den historischen Musikdateien werden keine neuen Rechte beansprucht.

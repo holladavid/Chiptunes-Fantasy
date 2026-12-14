@@ -317,6 +317,24 @@ export const atariMuseumMetadata = {
     ),
 
     // =========================================================================
+    // WAVE 3 — GAMES / NATIVE SNDH
+    // =========================================================================
+    "games/speedball-2.sndh": museum(
+        'NATION 12 — SPEEDBALL 2: BRUTAL DELUXE (1990)',
+        `Der Zukunftssport der Bitmap Brothers bekam wie <em>Gods</em> ein Thema von <strong>Nation 12</strong>. Wer vom Amiga noch den Eisverkäufer-Ruf im Ohr hat, hört hier die ST-Schwester. Die konkrete SNDH-Datei nennt <strong>Richard Joseph</strong> als Composer des ST-Replays.`,
+        `<strong>Native SNDH · 1 Subtune · TA200 · 36.381 Frames (181,905 s)</strong>. Der 68000-Replay läuft mit 200 Hz über MFP-Timer A; die Datei deklariert keine STE-DMA-Nutzung.`,
+        { label: 'Wikipedia: Speedball 2', url: 'https://en.wikipedia.org/wiki/Speedball_2:_Brutal_Deluxe' },
+        ATARI_SOURCES
+    ),
+    "games/gods.sndh": museum(
+        'NATION 12 — GODS / INTO THE WONDERFUL (1991)',
+        `Die Bitmap Brothers holten sich Pop-Prominenz ins Haus: <strong>Nation 12</strong>, das Projekt von <strong>John Foxx</strong> und <strong>Tim Simenon</strong> (Bomb the Bass), lieferte <em>Into the Wonderful</em>. Die Amiga-Fassung liegt schon in der Jukebox, der Vergleich lohnt. Der Header dieser ST-Datei trägt den Titel <code>Gods Theme</code> und nennt <strong>Crawdaddy</strong> als Composer des konkreten Replays.`,
+        `<strong>Native SNDH · 1 Subtune · TA50 · 7.536 Frames (150,72 s)</strong>. Der 68000-Replay läuft mit 50 Hz über MFP-Timer A und bewahrt die ST-Fassung zum direkten Gegenhören.`,
+        { label: 'Wikipedia: Gods', url: 'https://en.wikipedia.org/wiki/Gods_(video_game)' },
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
     // DEMOSCENE (1989–1993)
     // =========================================================================
     "demoscene/thalion-intro.ym": museum(
@@ -658,6 +676,26 @@ export const atariMuseumMetadata = {
         `<strong>Native SNDH · 1 Subtune · TC200 · Music-Mon V2.5e</strong>. Der 68000-Replay wird 200-mal pro Sekunde aufgerufen; diese Datei deklariert keine zusätzlichen MFP-Kanäle. Die schnelle Hauptrate wird im selben begrenzten Ausführungsmodell wie VBL- und 50-Hz-Titel verarbeitet.`,
         demozoo(271656, 'Do Old School Intros Possess Artistic Credibility'),
         sndh(5431, 'Zoomed!'),
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
+    // WAVE 3 — DEMOSCENE / LEGACY-SNDH
+    // =========================================================================
+    "demoscene/xia-gritty.sndh": museum(
+        'EXCELLENCE IN ART — GRITTY (1992)',
+        `<strong>Excellence in Art</strong> (XiA), das ist der Schwede <strong>Per Almered</strong>: Coder, Grafiker und Musiker in einer Person. <em>Gritty</em> stammt von 1992, als der ST seine zweite Jugend in der Demoscene erlebte.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 14.602 Bytes entpackt</strong>. Die Quelle war ein 3.535-Byte-ICE!-2.4-Archiv. Der originale 68000-Replay nutzt kein STE-DMA; diese frühe Datei besitzt weder <code>HDNS</code> noch eine Längentabelle. <!-- PRÜFEN: laut Videobeschreibung mit dem Synth „Megatizer“ für Chip-Musix-Menu #1 entstanden -->`,
+        sndh(1181, 'Gritty'),
+        demozooMusic(113698, 'Gritty'),
+        ATARI_SOURCES
+    ),
+    "demoscene/dma-sc-ucm-16-intro.sndh": museum(
+        'DMA-SC — UCM 16 INTRO (1999)',
+        `<strong>Mathieu Stempell</strong> alias <strong>Dma-Sc</strong> (Sector One, Frankreich) hält den YM2149 weit über die Spielezeit hinaus am Leben. Dieses Stück schrieb er für das Intro von <em>Undercover Magascene #16</em> der Dead Hackers Society.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 45.098 Bytes</strong>. Der originale 68000-Replay nutzt kein STE-DMA. Auch diese Legacy-Datei kommt ohne <code>HDNS</code> und Längentabelle aus; der hörbare Einstieg folgt erst nach etwa 23 Sekunden.`,
+        demozooMusic(66768, 'UCM 16 Intro'),
+        { label: 'Demozoo: Dma-Sc', url: 'https://demozoo.org/sceners/2568/' },
         ATARI_SOURCES
     )
 };

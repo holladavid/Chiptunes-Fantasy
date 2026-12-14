@@ -10,11 +10,11 @@ import { parseSNDH } from '../js/parsers/sndh-parser.js';
 const bySource = sourcePath => atariPlaylist.find(song => song.sourcePath === sourcePath);
 
 test('Every curated Atari track has a unique logical path, source and museum card', () => {
-    assert.equal(atariPlaylist.length, 115);
-    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 115);
-    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 115);
-    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 81);
-    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 34);
+    assert.equal(atariPlaylist.length, 119);
+    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 119);
+    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 119);
+    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 83);
+    assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 36);
 
     for (const song of atariPlaylist) {
         assert.ok(song.title, song.path);
@@ -42,7 +42,7 @@ test('All 100 physical YM sources parse with their documented 2 MHz clock and re
     assert.equal(frameTotal, 943_026);
 });
 
-test('All fifteen physical SNDH sources retain their verified bytes, metadata and timers', () => {
+test('All nineteen physical SNDH sources retain their verified bytes, metadata and timers', () => {
     const expected = new Map([
         ['games/jupiter-probe.sndh', { title: 'Jupiter Probe', composer: 'Rob Hubbard', subtunes: 1, rate: 50, timers: [], sha256: '617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e' }],
         ['games/dragonflight-suite.sndh', { title: 'Dragon Flight', composer: 'Mad Max', subtunes: 23, rate: 50, timers: [], sha256: '0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a' }],
@@ -58,10 +58,14 @@ test('All fifteen physical SNDH sources retain their verified bytes, metadata an
         ['demoscene/ym-rockerz/spacedisko.sndh', { title: 'SPACEDISKO', composer: 'xyce & 505', subtunes: 1, rate: 200, timers: ['A', 'B', 'D'], sha256: 'ddd56bb58637a9abc4d645aef8395a8548cb9ff115731bffd6d0fb942d54a7e3' }],
         ['demoscene/ultrasyd/bouncing-banana.sndh', { title: 'Bouncing Banana', composer: 'UltraSyd', subtunes: 1, rate: 50, timers: ['A', 'B', 'D'], sha256: '6a3cf96354bb2ca1e19b182c6d0c9ce1113b18ef451f2e220cdb529c5ded6343' }],
         ['demoscene/stniccc-2015/flash-of-the-rom.sndh', { title: 'Flash of the ROM', composer: 'gwEm', subtunes: 1, rate: 59, timers: ['A', 'B', 'D'], sha256: '14dcc7f4f5a98ae5b17c1e07f8512c0636c800973db2f3efd274e4961c9cceea' }],
-        ['demoscene/effect/zoomed.sndh', { title: 'Zoomed!', composer: 'Xrwwr', subtunes: 1, rate: 200, timers: [], sha256: 'da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8' }]
+        ['demoscene/effect/zoomed.sndh', { title: 'Zoomed!', composer: 'Xrwwr', subtunes: 1, rate: 200, timers: [], sha256: 'da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8' }],
+        ['games/gods.sndh', { title: 'Gods Theme', composer: 'Crawdaddy', subtunes: 1, rate: 50, timers: ['A'], sha256: 'a13684f44746857b3c3e1cd2895bf23ac563a0fbded017a21b76e94538286f6e' }],
+        ['games/speedball-2.sndh', { title: 'Speedball 2', composer: 'Richard Joseph', subtunes: 1, rate: 200, timers: ['A'], sha256: 'dd8aa93f99441b94cff2566cffa9260a67abaf5960bb84c54c7771ca1944840f' }],
+        ['demoscene/xia-gritty.sndh', { title: 'Gritty', composer: 'Excellence In Art', subtunes: 1, rate: 50, timers: [], duration: 'unknown', sha256: '7e8e22fd141ae6fa44a83a7ed3698abf314b554512e7cabe529cc70764413c4c' }],
+        ['demoscene/dma-sc-ucm-16-intro.sndh', { title: 'UCM 16 Intro', composer: 'DMA-SC', subtunes: 1, rate: 50, timers: [], duration: 'unknown', sha256: '1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e' }]
     ]);
     const sndhSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.sndh'));
-    assert.equal(sndhSongs.length, 15);
+    assert.equal(sndhSongs.length, 19);
     assert.deepEqual(new Set(sndhSongs.map(song => song.sourcePath)), new Set(expected.keys()));
 
     for (const song of sndhSongs) {
@@ -79,8 +83,15 @@ test('All fifteen physical SNDH sources retain their verified bytes, metadata an
         assert.deepEqual(parsed.flags.timers, wanted.timers, song.sourcePath);
         assert.equal(parsed.flags.ste, false, song.sourcePath);
         assert.equal(parsed.flags.dmaRate, null, song.sourcePath);
-        assert.equal(parsed.durations.source, 'FRMS', song.sourcePath);
-        assert.ok(parsed.subtunes.every(subtune => Number.isFinite(subtune.seconds) && !subtune.endless), song.sourcePath);
+        const durationSource = wanted.duration || 'FRMS';
+        assert.equal(parsed.durations.source, durationSource, song.sourcePath);
+        if (durationSource === 'FRMS') {
+            assert.ok(parsed.subtunes.every(subtune => Number.isFinite(subtune.seconds) && !subtune.endless), song.sourcePath);
+        } else {
+            assert.equal(parsed.header.hdnsOffset, null, song.sourcePath);
+            assert.ok(parsed.subtunes.every(subtune => subtune.seconds === null && subtune.endless === null), song.sourcePath);
+            assert.ok(parsed.warnings.some(warning => warning.includes('ohne HDNS')), song.sourcePath);
+        }
         assert.doesNotMatch(song.composerInfo, /68000-Takt exakt|cycle-accurate 68000/i, song.sourcePath);
     }
 });
