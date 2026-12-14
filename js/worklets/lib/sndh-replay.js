@@ -140,6 +140,8 @@ export class SndhMachine {
 
         this.cpu.onTrap = trapNumber => {
             if (trapNumber === 1) return this.handleGemdosTrap();
+            if (trapNumber === 13) return this.handleBiosTrap();
+            if (trapNumber === 14) return this.handleXbiosTrap();
             fail('UNSUPPORTED_TRAP', `SNDH ruft nicht unterstützten TRAP #${trapNumber} auf`);
         };
         this.restart(true);
@@ -178,9 +180,90 @@ export class SndhMachine {
         this.resetForPlayback();
     }
 
+    handleBiosTrap() {
+        const stack = this.cpu.a[7] >>> 0;
+        const functionNumber = this.bus.read(stack, 1);
+        if (functionNumber !== 5) {
+            fail('UNSUPPORTED_BIOS', `SNDH ruft nicht unterstützte BIOS-Funktion ${functionNumber} auf`);
+        }
+        // Setexc(Nummer, Vektor): liefert den alten Vektor, -1 heißt nur lesen.
+        const address = (this.bus.read(stack + 2, 1) & 0xFF) * 4;
+        const vector = this.bus.read(stack + 4, 2) >>> 0;
+        this.cpu.d[0] = this.bus.read(address, 2);
+        if (vector !== 0xFFFFFFFF) this.bus.write(address, 2, vector);
+        return true;
+    }
+
+    handleXbiosTrap() {
+        const stack = this.cpu.a[7] >>> 0;
+        const word = offset => this.bus.read(stack + offset, 1);
+        const long = offset => this.bus.read(stack + offset, 2) >>> 0;
+        const functionNumber = word(0);
+        switch (functionNumber) {
+            case 26: this.setMfpInterrupt(word(2) & 15, false); break; // Jdisint
+            case 27: this.setMfpInterrupt(word(2) & 15, true); break;  // Jenabint
+            case 28: { // Giaccess(Daten, Register): Bit 7 im Register heißt schreiben
+                const data = word(2), register = word(4);
+                this.bus.writeByte(0xFF8800, register & 0x0F);
+                if (register & 0x80) this.bus.writeByte(0xFF8802, data & 0xFF);
+                this.cpu.d[0] = this.bus.readByte(0xFF8800);
+                break;
+            }
+            case 29: this.updatePortA(word(2), 0); break;    // Offgibit: UND-Maske
+            case 30: this.updatePortA(0xFF, word(2)); break; // Ongibit: ODER-Maske
+            case 31: this.xbtimer(word(2) & 3, word(4) & 0xFF, word(6) & 0xFF, long(8)); break;
+            case 38: // Supexec: das RTS der Routine kehrt hinter den TRAP zurück
+                this.cpu.push(2, this.cpu.pc);
+                this.cpu.pc = long(2);
+                break;
+            default:
+                fail('UNSUPPORTED_XBIOS', `SNDH ruft nicht unterstützte XBIOS-Funktion ${functionNumber} auf`);
+        }
+        return true;
+    }
+
+    updatePortA(andMask, orMask) {
+        this.bus.writeByte(0xFF8800, 14);
+        this.bus.writeByte(0xFF8802, (this.bus.readByte(0xFF8800) & andMask) | orMask);
+    }
+
+    setMfpInterrupt(channel, enabled) {
+        const bit = 1 << (channel & 7);
+        for (const port of channel >= 8 ? [0x07, 0x13] : [0x09, 0x15]) {
+            const value = this.bus.readByte(0xFFFA00 | port);
+            this.bus.writeByte(0xFFFA00 | port, enabled ? value | bit : value & ~bit);
+        }
+    }
+
+    setTimerControl(timer, control) {
+        if (timer === MFP_TIMER_A) this.bus.writeByte(0xFFFA19, control);
+        else if (timer === MFP_TIMER_B) this.bus.writeByte(0xFFFA1B, control);
+        else {
+            const current = this.bus.readByte(0xFFFA1D);
+            this.bus.writeByte(0xFFFA1D, timer === MFP_TIMER_C
+                ? (current & 0x0F) | ((control & 7) << 4)
+                : (current & 0xF0) | (control & 7));
+        }
+    }
+
+    xbtimer(timer, control, data, vector) {
+        const channel = TIMER_CHANNELS[timer];
+        this.setTimerControl(timer, 0);
+        this.bus.writeByte(0xFFFA00 | [0x1F, 0x21, 0x23, 0x25][timer], data);
+        this.bus.write((0x40 + channel) * 4, 2, vector);
+        this.setMfpInterrupt(channel, true);
+        this.setTimerControl(timer, control);
+    }
+
     handleGemdosTrap() {
         const stack = this.cpu.a[7] >>> 0;
         const functionNumber = this.bus.read(stack, 1);
+        // Super: der Host läuft durchgehend im Supervisor-Modus, der Stack bleibt.
+        if (functionNumber === 0x20) {
+            const mode = this.bus.read(stack + 2, 2);
+            this.cpu.d[0] = mode === 1 ? -1 : mode === 0 ? this.cpu.a[7] : 0;
+            return true;
+        }
         if (functionNumber === 0x49) {
             const address = this.bus.read(stack + 2, 2);
             if (!this.gemdosAllocations.has(address)) {

@@ -488,6 +488,41 @@ test('unsupported traps, STOP in init and unsupported hardware fail with control
     expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(unsupported));
 });
 
+test('the digital flag alone does not block drivers that play samples through the YM', () => {
+    const track = makeSndh();
+    track.flags = { ...track.flags, digital: true };
+    assert.doesNotThrow(() => new SndhMachine(track));
+});
+
+test('XBIOS Xbtimer installs a timer handler that keeps firing', () => {
+    // PEA handler(PC); Xbtimer(A, /200, 100, handler); RTS; handler: RTE
+    const machine = new SndhMachine(makeSndh({ init: words(
+        0x487A, 26, 0x3F3C, 100, 0x3F3C, 7, 0x3F3C, 0, 0x3F3C, 31, 0x4E4E, 0x4FEF, 12, 0x4E75, 0x4E73,
+    ) }));
+    assert.equal(machine.bus.readByte(0xFFFA19) & 0x0F, 7);
+    for (let index = 0; index < 60_000; index++) machine.clockCycle();
+    assert.ok(machine.timerIrqCounts[0] > 0);
+});
+
+test('XBIOS Supexec and Giaccess, GEMDOS Super and BIOS Setexc run instead of aborting', () => {
+    const supexec = new SndhMachine(makeSndh({ init: words(
+        0x487A, 22, 0x3F3C, 38, 0x4E4E, 0x5C8F,           // Supexec(sub)
+        0x42A7, 0x3F3C, 0x20, 0x4E41, 0x5C8F, 0x4E75,     // Super(0)
+        0x3F3C, 0x88, 0x3F3C, 12, 0x3F3C, 28, 0x4E4E, 0x5C8F, 0x4E75, // sub: Giaccess(12, Register 8)
+    ) }));
+    supexec.bus.writeByte(0xFF8800, 8);
+    assert.equal(supexec.bus.readByte(0xFF8800), 12);
+
+    const setexc = new SndhMachine(makeSndh({ init: words(
+        0x2F3C, 0x1234, 0x5678, 0x3F3C, 0x20, 0x3F3C, 5, 0x4E4D, 0x508F, 0x4E75,
+    ) }));
+    assert.equal(setexc.bus.read(0x80, 2) >>> 0, 0x12345678);
+
+    expectCode('UNSUPPORTED_XBIOS', () => new SndhMachine(makeSndh({
+        init: words(0x3F3C, 99, 0x4E4E, 0x548F, 0x4E75),
+    })));
+});
+
 test('invalid subtunes, non-50/60 VBL and oversized files are rejected before playback', () => {
     const track = makeSndh();
     expectCode('INVALID_OPTION', () => new SndhMachine(track, { subtune: 2 }));
