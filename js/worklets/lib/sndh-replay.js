@@ -48,9 +48,10 @@ function requireInteger(value, minimum, maximum, label) {
 
 function assertSupportedHardware(track) {
     const flags = track.flags || {};
+    // 'digital' (FLAG g) blockiert bewusst nicht: Samples über den YM2149 brauchen
+    // nur YM und MFP-Timer. STE-Hardware und DMA-Wiedergabe werden weiter abgelehnt.
     const unsupported = [
         ['ste', 'STE-Hardware'],
-        ['digital', 'digitale Wiedergabe'],
         ['hbl', 'HBL-Timing'],
         ['lmc1992', 'LMC1992'],
         ['aga', 'Amiga/AGA'],
