@@ -532,6 +532,13 @@ test('Timer B in event-count mode fires once per visible display line', () => {
     assert.equal(machine.timerIrqCounts[1], 200);
 });
 
+test('a long sample-preparing init finishes within the default limit', () => {
+    // MOVE.L #1500000,D0; loop: SUBQ.L #1,D0; BNE.S loop; RTS (3 Millionen Befehle)
+    assert.doesNotThrow(() => new SndhMachine(makeSndh({ init: words(
+        0x203C, 0x0016, 0xE360, 0x5380, 0x66FC, 0x4E75,
+    ) })));
+});
+
 test('invalid subtunes, non-50/60 VBL and oversized files are rejected before playback', () => {
     const track = makeSndh();
     expectCode('INVALID_OPTION', () => new SndhMachine(track, { subtune: 2 }));

@@ -12,7 +12,7 @@ import { AtariAnalogFilter, StfOutputRC } from './dsp-utils.js';
 export const SNDH_LOAD_ADDRESS = 0x10000;
 export const SNDH_RAM_SIZE = 4 * 1024 * 1024;
 export const SNDH_MAX_FILE_SIZE = 3 * 1024 * 1024;
-export const SNDH_INIT_INSTRUCTION_LIMIT = 2_000_000;
+export const SNDH_INIT_INSTRUCTION_LIMIT = 20_000_000; // Init darf Samples entpacken/umrechnen
 export const SNDH_PLAY_INSTRUCTION_LIMIT = 250_000;
 export const SNDH_EXIT_INSTRUCTION_LIMIT = 2_000_000;
 export const SNDH_CPU_CLOCKS_PER_INSTRUCTION = 4;
