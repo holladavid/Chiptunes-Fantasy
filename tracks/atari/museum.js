@@ -308,6 +308,30 @@ export const atariMuseumMetadata = {
         `<strong>YM6! · 10.080 Frames (3:21,6 min) · 10 Digidrum-Blöcke</strong>. Ein absolutes Technik-Brett: Zehn eingebettete Digidrum-Blöcke befeuern das rhythmische Fundament unter Hülsbecks mitreißender Melodie – ohne zusätzliche Hardwarekanäle, rein durch hochfrequentes MFP-Timer-Timing.`,
         wiki('Turrican_II:_The_Final_Fight', 'Turrican II')
     ),
+    "games/turrican/turrican-1-suite.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN / 17-SUBTUNE-SUITE (1990)',
+        `Diese native Archivsuite bündelt die Atari-ST-Musik zu <strong>Turrican</strong> in einem originalen 68000-Replay. <strong>Chris Hülsbeck</strong> komponierte die musikalische Vorlage; <strong>Jochen Hippel (Mad Max)</strong> erstellte die ST-Fassung. Der Header nennt Mad Max als Composer sowie Grazey als Ripper und Konverter. Die Datei enthält keine Subtune-Namen; deshalb werden die 17 Stücke ausschließlich nummeriert und nicht mit erfundenen Leveltiteln versehen.`,
+        `<strong>Native SNDH · 17 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Subtune 1 umfasst 5.187 Frames (103,74 s). Die historische FLAG-/TIME-Mischform wird nur strukturell eindeutig gelesen; die Originalbytes bleiben unverändert. Alle 17 Subtunes bestanden Init, 200 Play-Aufrufe, Exit sowie zwei nicht stille, finite und bitidentische PCM-Renders.`,
+        wiki('Turrican', 'Turrican'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
+    "games/turrican/turrican-1-digital.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN / DIGITAL-SUITE (1990)',
+        `Neben der 17-teiligen Standard-Suite bewahrt das SNDH-Archiv diese separate dreiteilige <strong>Turrican-Digitaldatei</strong>. Auch hier unterscheiden wir <strong>Chris Hülsbecks Originalkomposition</strong> von <strong>Jochen Hippels Atari-ST-Fassung</strong>. Der interne Titel lautet schlicht <code>Turrican</code>; weitere Stück- oder Levelnamen sind nicht eingebettet.`,
+        `<strong>Native SNDH · 3 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Die drei exakten Längen lauten 12.051 Frames (241,02 s), 5.121 Frames (102,42 s) und 16.898 Frames (337,96 s). Trotz des Archivdateinamens wird keine STE-DMA-Hardware benötigt. Alle drei Subtunes bestanden den vollständigen Replay- und deterministischen PCM-Test.`,
+        wiki('Turrican', 'Turrican'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
+    "games/turrican/turrican-2-suite.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN II / 29-SUBTUNE-SUITE (1991)',
+        `Die große native Suite zu <strong>Turrican II: The Final Fight</strong> versammelt 29 auswählbare Subtunes des Atari-ST-Soundtracks. <strong>Chris Hülsbeck</strong> steht für die Originalkomposition, <strong>Jochen Hippel (Mad Max)</strong> für die ST-Umsetzung; Grazey wird als Ripper und Konverter genannt. Da keine Namenstabelle vorhanden ist, bleibt die Oberfläche bei den Subtune-Nummern 1 bis 29.`,
+        `<strong>Native SNDH · 29 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Subtune 1 ist mit 10.080 Frames (201,6 s) exakt so lang wie der bereits enthaltene Desert-Rocks-YM-Dump. Die historische FLAG-/TIME-Mischform wird eng begrenzt unterstützt, ohne die Datei zu verändern. Alle 29 Subtunes bestanden Init, 200 Play-Aufrufe, Exit und zwei deterministische, nicht stille PCM-Renders.`,
+        wiki('Turrican_II:_The_Final_Fight', 'Turrican II'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
     ...Object.fromEntries(
         lethalXcessDetails.map(([num, hist, tech]) => [
             `games/lethal-xcess/music-${num}.ym`,

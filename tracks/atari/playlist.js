@@ -1,5 +1,5 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (121 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (124 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
@@ -93,7 +93,10 @@ const atariTracks = [
     { path: 'games/dragonflight-suite.sndh',                    category: 'games', title: 'Dragonflight – 23-Subtune-Suite', listTitle: 'Dragonflight – SNDH-Suite' },
     ...wingsOfDeathTracks,
     { path: 'games/turrican/turrican-1-world-1-1.ym',           category: 'games', title: 'Turrican – World 1-1', listTitle: 'World 1-1' },
+    { path: 'games/turrican/turrican-1-suite.sndh',             category: 'games', title: 'Turrican – 17-Subtune-Suite', listTitle: 'Turrican – SNDH-Suite' },
+    { path: 'games/turrican/turrican-1-digital.sndh',           category: 'games', title: 'Turrican – Digital-Suite', listTitle: 'Turrican – Digital' },
     { path: 'games/turrican/turrican-2-desert-rocks.ym',        category: 'games', title: 'Turrican 2 – The Desert Rocks', listTitle: 'The Desert Rocks' },
+    { path: 'games/turrican/turrican-2-suite.sndh',             category: 'games', title: 'Turrican 2 – 29-Subtune-Suite', listTitle: 'Turrican 2 – SNDH-Suite' },
     { path: 'games/awesome.ym',                                 category: 'games', title: 'Awesome', listTitle: 'Awesome' },
     ...lethalXcessTracks,
 

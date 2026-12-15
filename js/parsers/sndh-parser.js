@@ -310,6 +310,37 @@ function applyFlag(flags, code, offset) {
     }
 }
 
+function parseLegacyFlagTimeTable(data, position, subtuneCount, flags) {
+    // Some early Mad Max/Grazey rips store the TIME words directly after FLAG,
+    // followed by compact flags without the otherwise mandatory '~'. Accept this
+    // only as a complete, self-describing structure after an explicit ## count.
+    if (position & 1) return null;
+    const tableSize = subtuneCount * 2;
+    requireBytes(data, position, tableSize, 'TRUNCATED_TABLE', 'abgeschnittene TIME-Worttabelle im historischen FLAG-Feld');
+
+    const compactStart = position + tableSize;
+    let compactEnd = compactStart;
+    while (compactEnd < data.length && data[compactEnd] !== 0) {
+        if (isKnownTagAt(data, compactEnd) || compactEnd - compactStart >= 64) return null;
+        compactEnd++;
+    }
+    if (compactEnd === compactStart || compactEnd >= data.length) return null;
+
+    const followingTag = compactEnd + 1;
+    const hasFollowingTag = isKnownTagAt(data, followingTag)
+        || ((followingTag & 1) && data[followingTag] === 0 && isKnownTagAt(data, followingTag + 1));
+    if (!hasFollowingTag) return null;
+
+    const timeSeconds = new Array(subtuneCount);
+    for (let index = 0; index < subtuneCount; index++) {
+        timeSeconds[index] = u16(data, position + index * 2);
+    }
+    for (let flagPosition = compactStart; flagPosition < compactEnd; flagPosition++) {
+        applyFlag(flags, String.fromCharCode(data[flagPosition]), flagPosition);
+    }
+    return { timeSeconds, next: followingTag };
+}
+
 function markSeen(seen, tag, offset) {
     if (seen.has(tag)) fail('DUPLICATE_TAG', `doppeltes ${tag}-Tag`, offset);
     seen.add(tag);
@@ -539,6 +570,17 @@ export function parseSNDH(input) {
         if (tag === 'FLAG') {
             markSeen(seen, tag, tagOffset);
             position += 4;
+            if (position < data.length && data[position] !== 0x7E && seen.has('##')) {
+                const legacy = parseLegacyFlagTimeTable(data, position, subtuneCount, flags);
+                if (legacy) {
+                    timeSeconds = legacy.timeSeconds;
+                    durationTables.push({ tag: 'FLAG/TIME', count: subtuneCount, offset: tagOffset });
+                    position = legacy.next;
+                    warnings.push('Historische FLAG-/TIME-Mischform mit Worttabelle und kompakten Flags ohne Tilde erkannt.');
+                    tagCount++;
+                    continue;
+                }
+            }
             if (position >= data.length || data[position] !== 0x7E) {
                 fail('BAD_FLAG', 'FLAG muss mit "~" eingeleitet werden', position);
             }

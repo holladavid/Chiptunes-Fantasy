@@ -169,4 +169,31 @@ Alle vier Dateien stammen aus dem oben fixierten offiziellen Gesamtarchiv `sndh2
 - Die zuvor integrierte SNDH-Datei **ID 2224** (`Wings of Death STFM`, neun Subtunes) enthielt den gesuchten Title-Song nicht. Ihre technische Abspielbarkeit war daher kein Identitätsnachweis; die Datei und alle Metadaten, die Subtune 1 als Titeltrack bezeichneten, wurden entfernt. Auch **ID 5521**, die separate STE-Datei, wurde weder kopiert noch aufgenommen.
 - Weitere redaktionelle Referenzen: [Demozoo zur ST-Musik](https://demozoo.org/music/114663/) und [Atarimania](https://www.atarimania.com/games/atari-st-games-wings-of-death-10849).
 
+## Turrican und Turrican II / vollständige native ST-Suiten
+
+Die drei Dateien stammen unverändert aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. Die beiden bereits vorhandenen YM-Titel `turrican-1-world-1-1.ym` und `turrican-2-desert-rocks.ym` bleiben zusätzlich erhalten; sie wurden nicht ersetzt oder neu kodiert.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | Bytes | Subtunes · Timing · Hardwareflags | SHA-256 |
+|---|---|---:|---|---|
+| `games/turrican/turrican-1-suite.sndh` | `Mad_Max/Games/Turrican.sndh` | 34.088 | 17 · TC50 · Timer A + YM2149 | `61683033f917049a2dc510c921b3a0c7669dd65763584be0b66e527c431c8366` |
+| `games/turrican/turrican-1-digital.sndh` | `Mad_Max/Games/Turrican_Digital.sndh` | 99.388 | 3 · TC50 · Timer A + YM2149 | `31f0882663d8c7317d93f1514ce8fe2a57832b92e830e7ee11be983eea76c94e` |
+| `games/turrican/turrican-2-suite.sndh` | `Mad_Max/Games/Turrican_2.sndh` | 49.816 | 29 · TC50 · Timer A + YM2149 | `6e5dd3af09050b63c544cccd458c57f0ab58a5f21b697625f688851f0c3d66c3` |
+
+Alle drei Header nennen `Mad Max`, `YEAR=1990` beziehungsweise `1991` sowie Grazey als Ripper und Konverter. Die Museumstexte trennen diese Datei-Credits von Chris Hülsbecks Originalkomposition und Jochen Hippels Atari-ST-Fassung. Keine der Dateien enthält eine Subtune-Namenstabelle; die Oberfläche verwendet deshalb nur Nummern und keine vermuteten Levelnamen.
+
+### Exakte Längentabellen
+
+Bei TC50 entsprechen 50 Frames einer Sekunde. Die folgenden Werte sind die unveränderten `FRMS`-Tabellen in Subtune-Reihenfolge:
+
+- **Turrican, 17 Subtunes:** `5187, 4352, 960, 103, 6480, 6656, 6740, 1409, 84, 2592, 5376, 7520, 7488, 4176, 1760, 94, 7424`.
+- **Turrican Digital, 3 Subtunes:** `12051, 5121, 16898`; das entspricht **241,02 s**, **102,42 s** und **337,96 s**.
+- **Turrican 2, 29 Subtunes:** `10080, 1536, 10624, 2048, 1152, 157, 157, 9728, 2496, 9216, 1152, 2688, 178, 512, 6456, 1536, 5568, 1440, 1920, 1885, 10496, 2402, 6144, 15600, 2816, 1081, 2816, 5472, 2560`.
+
+### Historische FLAG-/TIME-Mischform und Prüfumfang
+
+- Bei `Turrican.sndh` und `Turrican_2.sndh` folgen auf `FLAG` zunächst genau 17 beziehungsweise 29 Big-Endian-Worte mit Sekundenwerten, danach die kompakten, NUL-terminierten Flags `ay`, optionales Even-Padding und anschließend `FRMS`. Der Parser akzeptiert diese Mischform nur nach einer expliziten `##`-Subtune-Deklaration, bei gerader und vollständiger Worttabelle, ausschließlich bekannten Flagzeichen und einem bekannten Folge-Tag. Unbekannte Flags, abgeschnittene Tabellen, fehlende Folge-Strukturen sowie weiterhin jede beliebige Form wie `FLAGy\0` werden abgelehnt. `FRMS` hat wie bisher Vorrang vor den zusätzlich bewahrten TIME-Sekunden.
+- Alle **49 Subtunes** bestanden Parser, originalen 68000-Init, **200 Play-Aufrufe**, Exit und YM-Aktivität ohne kontrollierte Ablehnung. Für jeden Subtune erzeugten zwei unabhängige, jeweils zwei Sekunden lange Renders bei 24.000 Hz nicht stille, finite und per SHA-256 bitidentische PCM-Ausgaben. Das Audit benötigte 392.483.442 Playback-Instruktionsslots und meldete keine übersprungenen Läufe oder Fehler. Diese Prüfung ist weder ein subjektiver Hörtest noch eine Zusage für das gesamte SNDH-Archiv.
+- Zusätzlich bestanden alle **49 Subtunes** in realem headless Chromium bei **48.000 Hz** jeweils ein 900-ms-Lauf über den produktiven `sndh-exact`-AudioWorklet: finite, nicht stille Master-PCM-Ausgabe, aktive YM-Snapshots und TC50-Telemetrie ohne Wiedergabe- oder Browserfehler. Die Produktionsoberfläche lud `turrican-1-suite.sndh`, wechselte über ihre Next-Steuerung von **Subtune 1 auf 2** und zeigte `[SUB 2/17]`, eine sich verändernde PCM-Oszilloskopdarstellung sowie aktive YM2149-Kanal-, Summen- und Ausgangsstufen in Living Silicon. Der Desktop-Screenshot wurde zusätzlich sicht geprüft; es traten keine 404er auf. Auch dies ist kein Test auf physischer ST-Hardware, kein Nachweis gegen jeden möglichen Audio-Underrun und kein subjektiver Hörtest.
+- Nicht aufgenommen wurden die eigenständigen Remix-/Demoarbeiten `Cube/Super_Mega_Ultra_Turrican_Digi.sndh`, `Cube/Super_Mega_Ultra_Turrican.sndh`, `Marcer/Turricana.sndh`, `Black/Turrican_2_final_release.sndh` und `Black/Turrican_2_final_sid.sndh`. Sie werden nicht als fehlende originale Spieltracks ausgegeben.
+
 Die Archivverfügbarkeit ist keine Neulizenzierung. Urheber- und Konvertierungsangaben bleiben erhalten; an den historischen Musikdateien werden keine neuen Rechte beansprucht.
