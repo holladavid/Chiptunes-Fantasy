@@ -1,5 +1,5 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (120 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (121 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
@@ -18,6 +18,7 @@ const amberstarTracks = Array.from({ length: 20 }, (_, i) => {
 });
 
 const wingsOfDeathTracks = [
+    { path: 'games/wings-of-death/title-stfm.sndh', category: 'games', title: 'Wings of Death – Titel (Atari ST / STFM)', listTitle: 'Titel · STFM' },
     { path: 'games/wings-of-death/loader.ym', category: 'games', title: 'Wings of Death – Loader', listTitle: 'Loader' },
     ...Array.from({ length: 9 }, (_, i) => {
         const level = i + 1;

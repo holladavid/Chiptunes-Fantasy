@@ -506,6 +506,38 @@ test('Captain Blood runs its audited STF-only driver and rejects altered STE-fla
     expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(altered));
 });
 
+test('Wings of Death title uses its STFM YM/MFP replay without STE or DMA', () => {
+    const bytes = readFileSync(new URL('../tracks/atari/games/wings-of-death/title-stfm.sndh', import.meta.url));
+    const track = parseSNDH(bytes);
+    assert.equal(track.title, 'Wings of Death STFM');
+    assert.equal(track.composer, 'Mad Max');
+    assert.equal(track.defaultSubtune, 1);
+    assert.equal(track.subtuneCount, 9);
+    assert.equal(track.subtunes[0].frames, 10752);
+    assert.equal(track.subtunes[0].seconds, 215.04);
+    assert.deepEqual(track.flags.timers, ['A']);
+    assert.equal(track.flags.ste, false);
+    assert.equal(track.flags.stereo, false);
+    assert.equal(track.flags.dmaRate, null);
+
+    const transport = createSndhTrackData(track);
+    assert.equal(transport.selectedSubtune, 1);
+    assert.equal(transport.length, 10752);
+    assert.equal(transport.metadata.durationSeconds, 215.04);
+
+    const renderer = new SndhRenderer(track, { sampleRate: 48_000, length: 0, subtune: 1, autoLoop: false });
+    let peak = 0;
+    for (let index = 0; index < 9_600; index++) {
+        const value = renderer.renderSample();
+        assert.ok(Number.isFinite(value));
+        peak = Math.max(peak, Math.abs(value));
+    }
+    assert.ok(peak > 0.001, `peak=${peak}`);
+    assert.ok(renderer.machine.playCount > 0);
+    assert.deepEqual(renderer.machine.auxiliaryTimers, ['TA']);
+    renderer.dispose();
+});
+
 test('unsupported traps, STOP in init and unsupported hardware fail with controlled codes', () => {
     expectCode('UNSUPPORTED_TRAP', () => new SndhMachine(makeSndh({ init: initDriver({ trap: true }) })));
     expectCode('INIT_STOPPED', () => new SndhMachine(makeSndh({ init: initDriver({ stop: true }) })));

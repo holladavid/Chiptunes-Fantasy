@@ -274,6 +274,15 @@ export const atariMuseumMetadata = {
         sndh(2189, 'Dragon Flight'),
         ATARI_SOURCES
     ),
+    "games/wings-of-death/title-stfm.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — WINGS OF DEATH / TITEL · STFM (1990)',
+        `Eclipse Softwares und Thalions Vertikalshooter <strong>Wings of Death</strong> erhielt 1990 eine ausgefeilte digitale Titelmusik von <strong>Jochen Hippel</strong>. Dieser Eintrag verwendet ausdrücklich die <strong>STFM-Fassung für den klassischen Atari ST</strong>, nicht die separate STE-Konversion. Der SNDH-Header nennt Hippels Szenenamen <strong>Mad Max</strong> als Composer sowie Grazey als Ripper und Konverter.`,
+        `<strong>Native SNDH · Titeltrack = Subtune 1 von 9 · TC50 + Timer A · 10.752 Frames (215,04 s / 3:35,04)</strong>. <code>FLAG~ay</code> deklariert YM2149 und MFP-Timer A ohne STE-Flag und ohne DMA-Rate. Die gemessenen Buszugriffe des Titeltracks beschränken sich auf YM2149 und MFP; STE-DMA-Register werden nicht angesprochen. Der Eintrag startet mit dem Titelstück, während die übrigen acht Subtunes im unveränderten Originalcontainer erhalten bleiben. Die STE-Datei ID 5521 ist nicht enthalten.`,
+        sndh(2224, 'Wings Of Death STFM'),
+        demozooMusic(114663, 'Wings Of Death (ST)'),
+        { label: 'Atarimania: Wings of Death', url: 'https://www.atarimania.com/games/atari-st-games-wings-of-death-10849' },
+        ATARI_SOURCES
+    ),
     "games/wings-of-death/loader.ym": museum(
         'JOCHEN HIPPEL — WINGS OF DEATH / LOADER (1990)',
         `Der Startschuss zu einem der technisch beeindruckendsten Atari-ST-Spiele des Jahres 1990: Bevor <strong>Wings of Death</strong> das Feuer eröffnete, bereitete <strong>Jochen Hippels</strong> knackiger Loader die Spieler akustisch auf die kommenden Digisynth-Salven vor.`,
