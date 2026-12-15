@@ -523,6 +523,15 @@ test('XBIOS Supexec and Giaccess, GEMDOS Super and BIOS Setexc run instead of ab
     })));
 });
 
+test('Timer B in event-count mode fires once per visible display line', () => {
+    // PEA handler(PC); Xbtimer(B, Event-Count, 1, handler); RTS; handler: RTE
+    const machine = new SndhMachine(makeSndh({ init: words(
+        0x487A, 26, 0x3F3C, 1, 0x3F3C, 8, 0x3F3C, 1, 0x3F3C, 31, 0x4E4E, 0x4FEF, 12, 0x4E75, 0x4E73,
+    ) }));
+    for (let index = 0; index < 40_000; index++) machine.clockCycle(); // ein PAL-Bild
+    assert.equal(machine.timerIrqCounts[1], 200);
+});
+
 test('invalid subtunes, non-50/60 VBL and oversized files are rejected before playback', () => {
     const track = makeSndh();
     expectCode('INVALID_OPTION', () => new SndhMachine(track, { subtune: 2 }));

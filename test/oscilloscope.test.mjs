@@ -86,6 +86,30 @@ test('Oscilloscope initializes with exact backward-compatible defaults', () => {
     });
 });
 
+test('Oscilloscope captures playable SNDH with unknown duration but not an empty track', () => {
+    const outCtx = createMockCanvas().getContext();
+    const sndhGetters = createSineGetters();
+    sndhGetters.getTrackData = () => ({
+        length: 0,
+        isSndhFile: true,
+        sndh: { format: 'SNDH' },
+        metadata: { unknownDuration: true }
+    });
+    const sndhOsc = new Oscilloscope(320, 120, { createCanvas: createMockCanvas });
+
+    sndhOsc.render(outCtx, 320, 120, sndhGetters, '#55ff55', 0.016);
+    assert.equal(sndhOsc.captureCount, 1);
+    assert.ok(sndhOsc.signalRms > 0.1);
+    assert.equal(sndhOsc.hasCurrentTrace, true);
+
+    const emptyGetters = createSineGetters();
+    emptyGetters.getTrackData = () => ({ length: 0 });
+    const emptyOsc = new Oscilloscope(320, 120, { createCanvas: createMockCanvas });
+    emptyOsc.render(outCtx, 320, 120, emptyGetters, '#55ff55', 0.016);
+    assert.equal(emptyOsc.captureCount, 0);
+    assert.equal(emptyOsc.hasCurrentTrace, false);
+});
+
 test('Oscilloscope clamps numeric bounds and rejects invalid enums in setOptions', () => {
     const osc = new Oscilloscope(320, 120, { createCanvas: createMockCanvas });
 

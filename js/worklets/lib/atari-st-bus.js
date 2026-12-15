@@ -3,7 +3,7 @@
 // timing/video state used by SNDH drivers are explicit; unmapped reads float high.
 
 import { M68000 } from './m68k.js';
-import { MFP68901, MFP_CLOCK } from './mfp68901.js';
+import { MFP68901, MFP_CLOCK, MFP_TIMER_B } from './mfp68901.js';
 import { YM2149Core } from './ym2149-core.js';
 
 export const ATARI_CPU_CLOCK = 8000000;
@@ -158,6 +158,18 @@ export class AtariStBus {
 
     // Convert the 8 MHz CPU timebase to exact integer MFP ticks. The residual
     // accumulator avoids drift when CPU work is supplied in small increments.
+    // Timer B zählt im Event-Count-Modus Display Enable: eine Flanke je sichtbarer
+    // Zeile. Liefert die Zahl der Flanken, die im Bild bis `phase` vergangen sind.
+    displayEnableEdges(phase) {
+        const pal = this.region === 'PAL';
+        const cyclesPerLine = this.vblPeriod / (pal ? 313 : 263);
+        const topBorder = pal ? 63 : 34;
+        // AER Bit 3: 0 = Ende der sichtbaren Zeile, 1 = ihr Anfang.
+        const offset = this.mfp.read8(0x03) & 0x08 ? 56 : 376;
+        const lines = Math.floor((phase - offset) / cyclesPerLine) + 1 - topBorder;
+        return Math.max(0, Math.min(200, lines));
+    }
+
     advanceCpuTime(cycles) {
         if (!Number.isSafeInteger(cycles) || cycles < 0) throw new RangeError('CPU-Taktzahl muss eine nichtnegative ganze Zahl sein');
         const mfpTime = this.mfpRemainder + cycles * MFP_CLOCK;
@@ -165,12 +177,20 @@ export class AtariStBus {
         this.mfpRemainder = mfpTime % this.cpuClock;
         this.mfp.advance(mfpCycles);
 
+        const countsLines = (this.mfp.read8(0x1B) & 0x0F) === 8;
+        const edgesBefore = countsLines ? this.displayEnableEdges(this.vblPhase) : 0;
+        let frames = 0;
         const vblTime = this.vblPhase + cycles;
         if (vblTime >= this.vblPeriod) {
-            this.vblCount += Math.floor(vblTime / this.vblPeriod);
+            frames = Math.floor(vblTime / this.vblPeriod);
+            this.vblCount += frames;
             this.verticalBlankPending = true;
             this.vblPhase = vblTime % this.vblPeriod;
         } else this.vblPhase = vblTime;
+        if (countsLines) {
+            let edges = frames * 200 + this.displayEnableEdges(this.vblPhase) - edgesBefore;
+            while (edges-- > 0) this.mfp.pulse(MFP_TIMER_B);
+        }
         this.pollInterrupts();
     }
 

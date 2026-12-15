@@ -12,6 +12,8 @@
 //   osc.setOptions({ persistence: 0.85, phosphorTint: 'p31' });
 //   osc.render(ctx, width, height, stateGetters, lineColor, deltaTime);
 
+import { hasPlayableTrackData } from '../../audio/sndh-track.js';
+
 const DEFAULT_FRAME_INTERVAL = 1 / 60;
 const TRIGGER_HYSTERESIS = 0.0008;   // absolute Untergrenze; darüber gelten 8 % des Spitzenpegels
 const BLOOM_SCALE = 0.25;
@@ -1172,7 +1174,8 @@ export class Oscilloscope {
 
         const getters = stateGetters || {};
         const trackData = getters.getTrackData ? getters.getTrackData() : null;
-        const hasTrack = !!trackData && (trackData.length || 0) > 0;
+        // Unknown/endless SNDH durations use length = 0 but remain playable.
+        const hasTrack = hasPlayableTrackData(trackData);
         const isPlaying = getters.getIsPlaying ? getters.getIsPlaying() : hasTrack;
         const analyser = getters.getAnalyserNode ? getters.getAnalyserNode() : null;
         const audioCtx = getters.getAudioContext ? getters.getAudioContext() : null;
