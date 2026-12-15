@@ -57,7 +57,7 @@ A `.sid` file isn’t a recording. It’s a program, and Chiptunes Fantasy runs 
 | :--- | ---: | :--- |
 | **Commodore 64** | 82 | *Commando*, *Monty on the Run*, *Forbidden Forest*, *The Last Ninja*, *Wizball*, *Tetris*, and *A Mind Is Born* in 256 bytes |
 | **Amiga** | 83 | *Shadow of the Beast*, *Lotus III*, *Space Debris*, *Stardust Memories*, *Wings of Death*, *Amberstar* |
-| **Atari ST** | 119 | *Xenon 2*, *IK+*, *Gods*, *Speedball 2*, *Gritty*, *Wings of Death* and plenty of Mad Max |
+| **Atari ST** | 120 | *Xenon 2*, *IK+*, *Captain Blood*, *Gods*, *Speedball 2*, *Gritty*, *Wings of Death* and plenty of Mad Max |
 
 One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 

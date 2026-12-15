@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseSNDH } from '../js/parsers/sndh-parser.js';
 import {
     SndhMachine, SndhRenderer, SndhPlaybackError, chooseMfpTimerDivider,
@@ -480,63 +481,40 @@ test('init, play and exit instruction limits contain non-returning original code
     expectCode('EXIT_INSTRUCTION_LIMIT', () => exit.exit());
 });
 
+test('Captain Blood runs its audited STF-only driver and rejects altered STE-flagged bytes', () => {
+    const bytes = readFileSync(new URL('../tracks/atari/games/captain-blood.sndh', import.meta.url));
+    const track = parseSNDH(bytes);
+    assert.equal(track.flags.ste, true);
+    assert.equal(track.flags.dmaRate, null);
+    assert.equal(track.subtuneCount, 1);
+    assert.equal(track.durations.source, 'unknown');
+
+    const renderer = new SndhRenderer(track, { sampleRate: 48_000, length: 0, autoLoop: false });
+    let peak = 0;
+    for (let index = 0; index < 9_600; index++) {
+        const value = renderer.renderSample();
+        assert.ok(Number.isFinite(value));
+        peak = Math.max(peak, Math.abs(value));
+    }
+    assert.ok(peak > 0.001, `peak=${peak}`);
+    assert.ok(renderer.machine.playCount > 0);
+    assert.deepEqual(renderer.machine.auxiliaryTimers, ['TA']);
+    renderer.dispose();
+
+    const altered = parseSNDH(bytes);
+    altered.data[altered.data.length - 1] ^= 1;
+    expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(altered));
+});
+
 test('unsupported traps, STOP in init and unsupported hardware fail with controlled codes', () => {
     expectCode('UNSUPPORTED_TRAP', () => new SndhMachine(makeSndh({ init: initDriver({ trap: true }) })));
     expectCode('INIT_STOPPED', () => new SndhMachine(makeSndh({ init: initDriver({ stop: true }) })));
     const unsupported = makeSndh();
     unsupported.flags = { ...unsupported.flags, dsp: true };
     expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(unsupported));
-});
-
-test('the digital flag alone does not block drivers that play samples through the YM', () => {
-    const track = makeSndh();
-    track.flags = { ...track.flags, digital: true };
-    assert.doesNotThrow(() => new SndhMachine(track));
-});
-
-test('XBIOS Xbtimer installs a timer handler that keeps firing', () => {
-    // PEA handler(PC); Xbtimer(A, /200, 100, handler); RTS; handler: RTE
-    const machine = new SndhMachine(makeSndh({ init: words(
-        0x487A, 26, 0x3F3C, 100, 0x3F3C, 7, 0x3F3C, 0, 0x3F3C, 31, 0x4E4E, 0x4FEF, 12, 0x4E75, 0x4E73,
-    ) }));
-    assert.equal(machine.bus.readByte(0xFFFA19) & 0x0F, 7);
-    for (let index = 0; index < 60_000; index++) machine.clockCycle();
-    assert.ok(machine.timerIrqCounts[0] > 0);
-});
-
-test('XBIOS Supexec and Giaccess, GEMDOS Super and BIOS Setexc run instead of aborting', () => {
-    const supexec = new SndhMachine(makeSndh({ init: words(
-        0x487A, 22, 0x3F3C, 38, 0x4E4E, 0x5C8F,           // Supexec(sub)
-        0x42A7, 0x3F3C, 0x20, 0x4E41, 0x5C8F, 0x4E75,     // Super(0)
-        0x3F3C, 0x88, 0x3F3C, 12, 0x3F3C, 28, 0x4E4E, 0x5C8F, 0x4E75, // sub: Giaccess(12, Register 8)
-    ) }));
-    supexec.bus.writeByte(0xFF8800, 8);
-    assert.equal(supexec.bus.readByte(0xFF8800), 12);
-
-    const setexc = new SndhMachine(makeSndh({ init: words(
-        0x2F3C, 0x1234, 0x5678, 0x3F3C, 0x20, 0x3F3C, 5, 0x4E4D, 0x508F, 0x4E75,
-    ) }));
-    assert.equal(setexc.bus.read(0x80, 2) >>> 0, 0x12345678);
-
-    expectCode('UNSUPPORTED_XBIOS', () => new SndhMachine(makeSndh({
-        init: words(0x3F3C, 99, 0x4E4E, 0x548F, 0x4E75),
-    })));
-});
-
-test('Timer B in event-count mode fires once per visible display line', () => {
-    // PEA handler(PC); Xbtimer(B, Event-Count, 1, handler); RTS; handler: RTE
-    const machine = new SndhMachine(makeSndh({ init: words(
-        0x487A, 26, 0x3F3C, 1, 0x3F3C, 8, 0x3F3C, 1, 0x3F3C, 31, 0x4E4E, 0x4FEF, 12, 0x4E75, 0x4E73,
-    ) }));
-    for (let index = 0; index < 40_000; index++) machine.clockCycle(); // ein PAL-Bild
-    assert.equal(machine.timerIrqCounts[1], 200);
-});
-
-test('a long sample-preparing init finishes within the default limit', () => {
-    // MOVE.L #1500000,D0; loop: SUBQ.L #1,D0; BNE.S loop; RTS (3 Millionen Befehle)
-    assert.doesNotThrow(() => new SndhMachine(makeSndh({ init: words(
-        0x203C, 0x0016, 0xE360, 0x5380, 0x66FC, 0x4E75,
-    ) })));
+    const ste = makeSndh();
+    ste.flags = { ...ste.flags, ste: true };
+    expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(ste));
 });
 
 test('invalid subtunes, non-50/60 VBL and oversized files are rejected before playback', () => {

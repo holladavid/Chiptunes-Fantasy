@@ -10,10 +10,10 @@ import { parseSNDH } from '../js/parsers/sndh-parser.js';
 const bySource = sourcePath => atariPlaylist.find(song => song.sourcePath === sourcePath);
 
 test('Every curated Atari track has a unique logical path, source and museum card', () => {
-    assert.equal(atariPlaylist.length, 119);
-    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 119);
-    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 119);
-    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 83);
+    assert.equal(atariPlaylist.length, 120);
+    assert.equal(new Set(atariPlaylist.map(song => song.path)).size, 120);
+    assert.equal(new Set(atariPlaylist.map(song => song.sourcePath)).size, 120);
+    assert.equal(atariPlaylist.filter(song => song.category === 'games').length, 84);
     assert.equal(atariPlaylist.filter(song => song.category === 'demoscene').length, 36);
 
     for (const song of atariPlaylist) {
@@ -42,9 +42,10 @@ test('All 100 physical YM sources parse with their documented 2 MHz clock and re
     assert.equal(frameTotal, 943_026);
 });
 
-test('All nineteen physical SNDH sources retain their verified bytes, metadata and timers', () => {
+test('All twenty physical SNDH sources retain their verified bytes, metadata and timers', () => {
     const expected = new Map([
         ['games/jupiter-probe.sndh', { title: 'Jupiter Probe', composer: 'Rob Hubbard', subtunes: 1, rate: 50, timers: [], sha256: '617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e' }],
+        ['games/captain-blood.sndh', { title: 'Captain Blood', composer: 'Jean-Michel Jarre', subtunes: 1, rate: 50, timers: [], ste: true, duration: 'unknown', sha256: '2390fab34f9359f632f35cb8a057d63f1a43c729f363aa4b5c17ca5120683440' }],
         ['games/dragonflight-suite.sndh', { title: 'Dragon Flight', composer: 'Mad Max', subtunes: 23, rate: 50, timers: [], sha256: '0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a' }],
         ['games/spherical.sndh', { title: 'Spherical', composer: 'Stefan Jerowski', subtunes: 6, rate: 50, timers: [], sha256: '8d04d66d7878ba1702b6ae21391bf44b4a8ff5882bcce85f0f51d9d4248561d7' }],
         ['games/seven-gates-of-jambala.sndh', { title: 'Seven Gate of Jambala - Sid', composer: 'Mad Max', subtunes: 12, rate: 50, timers: ['A', 'B', 'D'], sha256: '9ab2bd9cbaa25325c2f8dbb5ede9c4f0f863dca24f5d4a757fc5c4743aad305f' }],
@@ -61,11 +62,11 @@ test('All nineteen physical SNDH sources retain their verified bytes, metadata a
         ['demoscene/effect/zoomed.sndh', { title: 'Zoomed!', composer: 'Xrwwr', subtunes: 1, rate: 200, timers: [], sha256: 'da0416244b337f51206d000bdfd616dda5e596b0803f2ed82d3c67f7a4dc7aa8' }],
         ['games/gods.sndh', { title: 'Gods Theme', composer: 'Crawdaddy', subtunes: 1, rate: 50, timers: ['A'], sha256: 'a13684f44746857b3c3e1cd2895bf23ac563a0fbded017a21b76e94538286f6e' }],
         ['games/speedball-2.sndh', { title: 'Speedball 2', composer: 'Richard Joseph', subtunes: 1, rate: 200, timers: ['A'], sha256: 'dd8aa93f99441b94cff2566cffa9260a67abaf5960bb84c54c7771ca1944840f' }],
-        ['demoscene/xia-gritty.sndh', { title: 'Gritty', composer: 'Excellence In Art', subtunes: 1, rate: 50, timers: [], duration: 'unknown', sha256: '7e8e22fd141ae6fa44a83a7ed3698abf314b554512e7cabe529cc70764413c4c' }],
-        ['demoscene/dma-sc-ucm-16-intro.sndh', { title: 'UCM 16 Intro', composer: 'DMA-SC', subtunes: 1, rate: 50, timers: [], duration: 'unknown', sha256: '1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e' }]
+        ['demoscene/xia-gritty.sndh', { title: 'Gritty', composer: 'Excellence In Art', subtunes: 1, rate: 50, timers: [], duration: 'unknown', legacyHeader: true, sha256: '7e8e22fd141ae6fa44a83a7ed3698abf314b554512e7cabe529cc70764413c4c' }],
+        ['demoscene/dma-sc-ucm-16-intro.sndh', { title: 'UCM 16 Intro', composer: 'DMA-SC', subtunes: 1, rate: 50, timers: [], duration: 'unknown', legacyHeader: true, sha256: '1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e' }]
     ]);
     const sndhSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.sndh'));
-    assert.equal(sndhSongs.length, 19);
+    assert.equal(sndhSongs.length, 20);
     assert.deepEqual(new Set(sndhSongs.map(song => song.sourcePath)), new Set(expected.keys()));
 
     for (const song of sndhSongs) {
@@ -81,22 +82,26 @@ test('All nineteen physical SNDH sources retain their verified bytes, metadata a
         assert.equal(parsed.defaultSubtune, 1, song.sourcePath);
         assert.equal(parsed.timing.frequencyHz, wanted.rate, song.sourcePath);
         assert.deepEqual(parsed.flags.timers, wanted.timers, song.sourcePath);
-        assert.equal(parsed.flags.ste, false, song.sourcePath);
+        assert.equal(parsed.flags.ste, wanted.ste === true, song.sourcePath);
         assert.equal(parsed.flags.dmaRate, null, song.sourcePath);
         const durationSource = wanted.duration || 'FRMS';
         assert.equal(parsed.durations.source, durationSource, song.sourcePath);
         if (durationSource === 'FRMS') {
             assert.ok(parsed.subtunes.every(subtune => Number.isFinite(subtune.seconds) && !subtune.endless), song.sourcePath);
         } else {
-            assert.equal(parsed.header.hdnsOffset, null, song.sourcePath);
+            assert.equal(parsed.header.hdnsOffset === null, wanted.legacyHeader === true, song.sourcePath);
             assert.ok(parsed.subtunes.every(subtune => subtune.seconds === null && subtune.endless === null), song.sourcePath);
-            assert.ok(parsed.warnings.some(warning => warning.includes('ohne HDNS')), song.sourcePath);
+            if (wanted.legacyHeader) assert.ok(parsed.warnings.some(warning => warning.includes('ohne HDNS')), song.sourcePath);
         }
         assert.doesNotMatch(song.composerInfo, /68000-Takt exakt|cycle-accurate 68000/i, song.sourcePath);
     }
 });
 
 test('Native SNDH museum cards retain corrected counts and exact replay rates', () => {
+    assert.match(bySource('games/captain-blood.sndh').composerInfo, /Die Arche des Captain Blood/);
+    assert.match(bySource('games/captain-blood.sndh').composerInfo, /Ethnicolor/);
+    assert.match(bySource('games/captain-blood.sndh').composerInfo, /Dauer unbekannt/);
+    assert.match(bySource('games/captain-blood.sndh').composerInfo, /ID=6102/);
     assert.match(bySource('games/killing-game-show.sndh').composerInfo, /24 Subtunes/);
     assert.match(bySource('games/a-prehistoric-tale.sndh').composerInfo, /14 Subtunes/);
     assert.match(bySource('games/frontier-elite-2.sndh').composerInfo, /4 Subtunes/);

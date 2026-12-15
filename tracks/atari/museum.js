@@ -577,6 +577,15 @@ export const atariMuseumMetadata = {
         sndh(1506, 'Jupiter Probe'),
         ATARI_SOURCES
     ),
+    "games/captain-blood.sndh": museum(
+        'JEAN-MICHEL JARRE — DIE ARCHE DES CAPTAIN BLOOD / ETHNICOLOR (1988)',
+        `ERE Informatiques und Exxos’ ungewöhnliches Science-Fiction-Abenteuer erschien zuerst auf dem Atari ST und trug in Deutschland den Titel <strong>Die Arche des Captain Blood</strong>. Seine Titelmusik ist eine reduzierte Fassung von <strong>Jean-Michel Jarres „Ethnicolor“</strong> vom Album <em>Zoolook</em> (1984), die Philippe Ulrich für das Spiel adaptierte.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · Dauer unbekannt</strong>. Grazeys Archivkonversion enthält den originalen 68000-Replay. Obwohl der Header <code>FLAG~ey</code> mit STE-Markierung trägt, greift dieser Treiber nachweislich nur auf YM2149 und MFP zu; die Ausnahme gilt ausschließlich für die unveränderte, geprüfte Archivdatei und nicht pauschal für andere STE-Titel.`,
+        wiki('Captain_Blood_(1988_video_game)', 'Captain Blood'),
+        wiki('Zoolook', 'Zoolook'),
+        sndh(6102, 'Captain Blood'),
+        ATARI_SOURCES
+    ),
     "games/killing-game-show.sndh": museum(
         'COUNT ZERO / RAY NORRISH — THE KILLING GAME SHOW (1990/91)',
         `Für Psygnosis’ <strong>The Killing Game Show</strong> übertrug <strong>Nic Alderton alias Count Zero</strong> das musikalische Material von Ray Norrish auf den Atari ST. In einem RockABIT-Interview beschreibt Alderton seinen ungewöhnlichen Arbeitsweg: erst einen eigenen YM-Synthesizer programmieren, dann jede Note als Hexdaten in den Quelltext schreiben – einen Tracker baute er nie. Die ST-Veröffentlichung wird je nach Quelle mit 1990 oder 1991 datiert; die SNDH trägt <code>YEAR=1991</code>.`,

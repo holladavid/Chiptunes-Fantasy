@@ -1,5 +1,5 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (119 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (120 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
@@ -59,6 +59,7 @@ const atariTracks = [
     { path: 'games/giana-sisters/ingame-3.ym',                  category: 'games', title: 'The Great Giana Sisters – Ingame 3', listTitle: 'Ingame 3' },
     { path: 'games/giana-sisters/bonus.ym',                     category: 'games', title: 'The Great Giana Sisters – Bonus Stage', listTitle: 'Bonus Stage' },
     { path: 'games/giana-sisters/highscore.ym',                 category: 'games', title: 'The Great Giana Sisters – Highscore', listTitle: 'Highscore' },
+    { path: 'games/captain-blood.sndh',                         category: 'games', title: 'Die Arche des Captain Blood – Titelmelodie', listTitle: 'Captain Blood – Ethnicolor' },
 
     // --- GAMES: 1989 ---
     { path: 'games/xenon-2/megablast.ym',                       category: 'games', title: 'Xenon 2 – Megablast', listTitle: 'Megablast' },

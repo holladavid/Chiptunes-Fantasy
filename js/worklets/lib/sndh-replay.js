@@ -25,6 +25,33 @@ const USER_STACK = SUPERVISOR_STACK - 0x1000;
 const CALL_SENTINEL = 0xFFFFF0;
 const TIMER_SOURCES = ['TA', 'TB', 'TC', 'TD'];
 const TIMER_CHANNELS = [13, 8, 5, 4];
+const CAPTAIN_BLOOD_FILE_SIZE = 186906;
+const CAPTAIN_BLOOD_CRC32 = 0xBAA33DF7;
+let crc32Table = null;
+
+function crc32(bytes) {
+    if (!crc32Table) {
+        crc32Table = new Uint32Array(256);
+        for (let value = 0; value < 256; value++) {
+            let entry = value;
+            for (let bit = 0; bit < 8; bit++) entry = (entry >>> 1) ^ (entry & 1 ? 0xEDB88320 : 0);
+            crc32Table[value] = entry >>> 0;
+        }
+    }
+    let crc = 0xFFFFFFFF;
+    for (const byte of bytes) crc = crc32Table[(crc ^ byte) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Grazey's Captain Blood conversion declares STE, but its measured driver uses
+// only the STF YM2149 and MFP. Admit exactly those audited original bytes; every
+// other STE declaration keeps the controlled UNSUPPORTED_HARDWARE rejection.
+function hasVerifiedStfOnlySteDeclaration(track) {
+    return track.fileSize === CAPTAIN_BLOOD_FILE_SIZE
+        && track.title === 'Captain Blood'
+        && track.composer === 'Jean-Michel Jarre'
+        && crc32(track.data) === CAPTAIN_BLOOD_CRC32;
+}
 
 export class SndhPlaybackError extends Error {
     constructor(code, message, cause = null) {
@@ -48,10 +75,12 @@ function requireInteger(value, minimum, maximum, label) {
 
 function assertSupportedHardware(track) {
     const flags = track.flags || {};
+    if (flags.ste && !hasVerifiedStfOnlySteDeclaration(track)) {
+        fail('UNSUPPORTED_HARDWARE', 'SNDH benötigt nicht unterstützte Hardware: STE-Hardware');
+    }
     // 'digital' (FLAG g) blockiert bewusst nicht: Samples über den YM2149 brauchen
-    // nur YM und MFP-Timer. STE-Hardware und DMA-Wiedergabe werden weiter abgelehnt.
+    // nur YM und MFP-Timer. Andere STE-Deklarationen und DMA bleiben abgelehnt.
     const unsupported = [
-        ['ste', 'STE-Hardware'],
         ['hbl', 'HBL-Timing'],
         ['lmc1992', 'LMC1992'],
         ['aga', 'Amiga/AGA'],
