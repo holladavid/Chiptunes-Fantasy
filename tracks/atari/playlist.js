@@ -3,6 +3,7 @@
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
+import { loadVgmFile } from '../../js/parsers/vgm-parser.js';
 import { atariMuseumMetadata } from './museum.js';
 
 // Amberstar-Dumps lagen im Archiv rückwärts nummeriert (amber-20.ym = #1 .. amber-01.ym = #20).
@@ -18,7 +19,7 @@ const amberstarTracks = Array.from({ length: 20 }, (_, i) => {
 });
 
 const wingsOfDeathTracks = [
-    { path: 'games/wings-of-death/title-stfm.sndh', category: 'games', title: 'Wings of Death – Titel (Atari ST / STFM)', listTitle: 'Titel · STFM' },
+    { path: 'games/wings-of-death/title-stfm.vgz', category: 'games', title: 'Wings of Death – Titel (Atari ST / STFM)', listTitle: 'Titel · STFM' },
     { path: 'games/wings-of-death/loader.ym', category: 'games', title: 'Wings of Death – Loader', listTitle: 'Loader' },
     ...Array.from({ length: 9 }, (_, i) => {
         const level = i + 1;
@@ -144,9 +145,10 @@ const atariTracks = [
 
 export async function loadAtariTrackFile(path) {
     const url = `tracks/atari/${path}`;
-    return path.toLowerCase().endsWith('.sndh')
-        ? await loadSndhFile(url)
-        : await loadYmFile(url);
+    const lowerPath = path.toLowerCase();
+    if (lowerPath.endsWith('.sndh')) return await loadSndhFile(url);
+    if (lowerPath.endsWith('.vgm') || lowerPath.endsWith('.vgz')) return await loadVgmFile(url);
+    return await loadYmFile(url);
 }
 
 export const atariPlaylist = atariTracks.map((track, index) => {

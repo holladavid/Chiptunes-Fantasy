@@ -274,11 +274,11 @@ export const atariMuseumMetadata = {
         sndh(2189, 'Dragon Flight'),
         ATARI_SOURCES
     ),
-    "games/wings-of-death/title-stfm.sndh": museum(
+    "games/wings-of-death/title-stfm.vgz": museum(
         'JOCHEN HIPPEL (MAD MAX) — WINGS OF DEATH / TITEL · STFM (1990)',
-        `Eclipse Softwares und Thalions Vertikalshooter <strong>Wings of Death</strong> erhielt 1990 eine ausgefeilte digitale Titelmusik von <strong>Jochen Hippel</strong>. Dieser Eintrag verwendet ausdrücklich die <strong>STFM-Fassung für den klassischen Atari ST</strong>, nicht die separate STE-Konversion. Der SNDH-Header nennt Hippels Szenenamen <strong>Mad Max</strong> als Composer sowie Grazey als Ripper und Konverter.`,
-        `<strong>Native SNDH · Titeltrack = Subtune 1 von 9 · TC50 + Timer A · 10.752 Frames (215,04 s / 3:35,04)</strong>. <code>FLAG~ay</code> deklariert YM2149 und MFP-Timer A ohne STE-Flag und ohne DMA-Rate. Die gemessenen Buszugriffe des Titeltracks beschränken sich auf YM2149 und MFP; STE-DMA-Register werden nicht angesprochen. Der Eintrag startet mit dem Titelstück, während die übrigen acht Subtunes im unveränderten Originalcontainer erhalten bleiben. Die STE-Datei ID 5521 ist nicht enthalten.`,
-        sndh(2224, 'Wings Of Death STFM'),
+        `Eclipse Softwares und Thalions Vertikalshooter <strong>Wings of Death</strong> erhielt 1990 eine ausgefeilte, mehrstimmig digitale Titelmusik von <strong>Jochen Hippel</strong>. Der hier verwendete Rip ist durch seine GD3-Metadaten ausdrücklich als <code>Title Theme</code>, <code>Wings of Death</code>, <code>Atari ST</code> und <code>Jochen Hippel</code> gekennzeichnet; GTheGuardian wird als Ersteller des Rips genannt. Er bewahrt die <strong>klassische Atari-ST-/STFM-Fassung</strong>. Der zuvor geprüfte SNDH-Rip ID 2224 enthielt dieses Titelstück nicht und wird nicht mehr verwendet; auch die separate STE-Konversion ID 5521 ist nicht enthalten.`,
+        `<strong>VGZ → VGM · YM2149 @ 2.005.311 Hz · 44.100-Hz-Ereignisstrom · 14.907.168 Samples (338,03 s / 5:38,03) · Loop bei Sample 1.255</strong>. Insgesamt 6.643.537 YM-Schreibzugriffe steuern alle drei Lautstärkekanäle digital an: R8 1.171.581×, R9 2.681.303× und R10 2.790.636×. Die hochfrequenten Registerzeitpunkte werden direkt wiedergegeben und nicht auf 50 Hz quantisiert. Der Strom enthält ausschließlich YM2149-Writes, Wartezeiten und Loop-/Endebefehle – <strong>keine STE-DMA-, DAC-, PCM-Block- oder Fremdchipbefehle</strong>.`,
+        { label: 'VGM-Rip: 02 Title Theme.vgz', url: 'https://gifx.co/music/VGM%20Rips/Atari%20ST/Wings%20of%20Death/02%20Title%20Theme.vgz' },
         demozooMusic(114663, 'Wings Of Death (ST)'),
         { label: 'Atarimania: Wings of Death', url: 'https://www.atarimania.com/games/atari-st-games-wings-of-death-10849' },
         ATARI_SOURCES

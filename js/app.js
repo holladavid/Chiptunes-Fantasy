@@ -34,7 +34,7 @@ import {
 } from './audio/playback-timing.js';
 import {
     compatibleAtariCoreEntries, createSndhTrackData, hasPlayableTrackData,
-    indefiniteDurationLabel, isSndhTrack, preferredAtariCoreIndex,
+    indefiniteDurationLabel, isSndhTrack, isVgmTrack, preferredAtariCoreIndex,
 } from './audio/sndh-track.js';
 
 let fsUI = null;
@@ -75,7 +75,8 @@ const livingSiliconCoreTitles = {
     'ym-processor': 'ATARI ST YM2149F',
     'ym-fantasy-processor': 'YM2149F FANTASY STUDIO',
     'ym-bladerunner-processor': 'YM2149F · CS-80 BLADE RUNNER',
-    'sndh-exact-processor': 'ATARI ST 68000 · SNDH'
+    'sndh-exact-processor': 'ATARI ST 68000 · SNDH',
+    'vgm-exact-processor': 'YM2149F · VGM EVENT STREAM'
 };
 let isEcoMode = false;
 let isUserDragging = false;
@@ -893,7 +894,8 @@ progressSlider.addEventListener('change', (e) => {
 });
 
 function canSeekActiveTrack() {
-    return trackData.length > 0 && !isSndhTrack(trackData) && (activeSystem === 'amiga' || activeSystem === 'atari');
+    return trackData.length > 0 && !isSndhTrack(trackData) && !isVgmTrack(trackData) &&
+        (activeSystem === 'amiga' || activeSystem === 'atari');
 }
 
 function seekToFrame(targetFrame) {
@@ -1190,11 +1192,11 @@ function handleWorkletMessage(e) {
     }
 
     if (e.data.type === 'PLAYBACK_ERROR') {
-        if (activeSystem === 'atari' && isSndhTrack(trackData)) {
+        if (activeSystem === 'atari' && (isSndhTrack(trackData) || isVgmTrack(trackData))) {
             isPlaying = false;
             channelVolumes.fill(0);
             mediaSession.setPlaybackState('paused');
-            setPlaybackState('error', `${e.data.code || 'SNDH_PLAYBACK_FAILED'} · ${e.data.message || 'SNDH-Wiedergabe angehalten'}`);
+            setPlaybackState('error', `${e.data.code || 'ATARI_PLAYBACK_FAILED'} · ${e.data.message || 'Atari-Wiedergabe angehalten'}`);
         }
         return;
     }
@@ -1363,6 +1365,19 @@ function startPlayback() {
             } else {
                 sidNode.port.postMessage({ type: 'PLAY_TRACK', track: trackData });
             }
+        }
+    } else if (isVgmTrack(trackData)) {
+        if (ymNode) {
+            const vgm = {
+                data: trackData.data,
+                dataOffset: trackData.dataOffset,
+                loopOffset: trackData.loopOffset,
+                loopSample: trackData.loopSample,
+                totalSamples: trackData.totalSamples,
+                masterClock: trackData.masterClock,
+                length: trackData.length
+            };
+            ymNode.port.postMessage({ type: 'PLAY_TRACK', track: vgm }, [vgm.data.buffer]);
         }
     } else if (isSndhTrack(trackData)) {
         if (ymNode) {
@@ -1825,6 +1840,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
             }
 
             const isSndhFile = !isC64System && !isAmigaSystem && parsedFile.format === 'SNDH';
+            const isVgmFile = !isC64System && !isAmigaSystem && parsedFile.format === 'VGM';
 
             if (isC64System) {
                 loadedAmigaSamples = null;
@@ -1841,6 +1857,8 @@ async function selectAndPlayTrack(index, system, options = {}) {
             } else {
                 if (isSndhFile) {
                     trackData = createSndhTrackData(parsedFile, options);
+                } else if (isVgmFile) {
+                    trackData = parsedFile;
                 } else if (parsedFile.isSequenced) {
                     trackData = parsedFile;
                 } else {
@@ -1860,7 +1878,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
                 } else {
                     loadedAmigaSamples = null;
                     currentSubsongIndex = isSndhFile ? trackData.selectedSubtune : 1;
-                    trackData.isYmFile = !isSndhFile;
+                    trackData.isYmFile = !isSndhFile && !isVgmFile;
                 }
             }
 
@@ -1933,6 +1951,20 @@ async function selectAndPlayTrack(index, system, options = {}) {
                     <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
                     <span class="lbl">[YEAR]</span> <span class="val">${escapeHtml(meta.released || 'UNKNOWN')}</span>
                 `;
+            } else if (isVgmFile) {
+                const packedText = meta.packedFileSize
+                    ? `${(meta.packedFileSize / 1024 / 1024).toFixed(2)}→${(meta.fileSize / 1024 / 1024).toFixed(2)} MiB`
+                    : `${(meta.fileSize / 1024 / 1024).toFixed(2)} MiB`;
+                binaryLiveState.timr = 'VGM 44.1kHz · YM CLOCK';
+                binaryLiveState.staticBadges.push('YM2149', `${meta.digitalVoices}CH DIGI`, 'NO DMA');
+                gridHTML = `
+                    <span class="lbl">[FRMT]</span> <span class="val">${escapeHtml(meta.container)} → VGM · ${escapeHtml(packedText)}</span>
+                    <span class="lbl">[CHIP]</span> <span class="val">YM2149 · ${(meta.masterClock / 1_000_000).toFixed(6)} MHz · ${meta.digitalVoices}CH DAC</span>
+                    <span class="lbl">[DATA]</span> <span class="val">${meta.writeCount.toLocaleString('de-DE')} WRITES · NO STE DMA</span>
+                    <span class="lbl">[LENG]</span> <span class="val">${trackData.length.toLocaleString('de-DE')} S · LOOP ${meta.loopFrame ?? 'NONE'}</span>
+                    <span class="lbl">[TIMR]</span> <span class="val" data-binary-live="timr">${escapeHtml(binaryLiveState.timr)}</span>
+                    <span class="lbl">[MIX ]</span> <span class="val">STFM YM · 44.1k EVENTS</span>
+                `;
             } else if (isSndhFile) {
                 const lengthText = indefiniteDurationLabel(trackData) || `${trackData.length} F`;
                 const frmtInfo = meta.icePacked && meta.packedFileSize
@@ -1976,9 +2008,11 @@ async function selectAndPlayTrack(index, system, options = {}) {
                 ? `+++ BOOM! SUCCESSFULLY DECODED AMIGA MODULE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ THIS IS PURE PROTRACKER MAGIC +++ `
                 : (isC64System
                     ? `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY PSID FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ CRANK UP THE VOLUME AND LET THE ANALOG SID FILTERS SHINE +++ `
-                    : (isSndhFile
-                        ? `+++ ORIGINAL 68000 REPLAY ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ SUBTUNE ${currentSubsongIndex}/${meta.songs} +++ ${meta.timingSource} ${meta.playerRate} HZ +++ `
-                        : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `));
+                    : (isVgmFile
+                        ? `+++ TIMESTAMPED YM2149 EVENT STREAM ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.container} / VGM +++ ${meta.digitalVoices} DIGITAL VOICES · NO STE DMA +++ `
+                        : (isSndhFile
+                            ? `+++ ORIGINAL 68000 REPLAY ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ SUBTUNE ${currentSubsongIndex}/${meta.songs} +++ ${meta.timingSource} ${meta.playerRate} HZ +++ `
+                            : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `)));
 
             currentTrackMuseumData = {
                 title: selectedSong.title,

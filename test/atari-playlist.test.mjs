@@ -27,7 +27,7 @@ test('Every curated Atari track has a unique logical path, source and museum car
 });
 
 test('All 100 physical YM sources parse with their documented 2 MHz clock and replay rate', () => {
-    const ymSongs = atariPlaylist.filter(song => !song.sourcePath.toLowerCase().endsWith('.sndh'));
+    const ymSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.ym'));
     assert.equal(ymSongs.length, 100);
     let frameTotal = 0;
     for (const song of ymSongs) {
@@ -42,9 +42,8 @@ test('All 100 physical YM sources parse with their documented 2 MHz clock and re
     assert.equal(frameTotal, 943_026);
 });
 
-test('All twenty-one physical SNDH sources retain their verified bytes, metadata and timers', () => {
+test('All twenty physical SNDH sources retain their verified bytes, metadata and timers', () => {
     const expected = new Map([
-        ['games/wings-of-death/title-stfm.sndh', { title: 'Wings of Death STFM', composer: 'Mad Max', subtunes: 9, rate: 50, timers: ['A'], titleFrames: 10752, sha256: 'c57854a49571d2fb4f2cac45acb411b87d606922db26e37f06983ed2cc1ea91b' }],
         ['games/jupiter-probe.sndh', { title: 'Jupiter Probe', composer: 'Rob Hubbard', subtunes: 1, rate: 50, timers: [], sha256: '617d7a4a67c67fc9dd92296dd73c5aceee61637b2a0b8cc35b5d223a899d382e' }],
         ['games/captain-blood.sndh', { title: 'Captain Blood', composer: 'Jean-Michel Jarre', subtunes: 1, rate: 50, timers: [], ste: true, duration: 'unknown', sha256: '2390fab34f9359f632f35cb8a057d63f1a43c729f363aa4b5c17ca5120683440' }],
         ['games/dragonflight-suite.sndh', { title: 'Dragon Flight', composer: 'Mad Max', subtunes: 23, rate: 50, timers: [], sha256: '0e0fc931c50370aa8102b3b1926c1ca07359a93f7b04316e6b2a47ccccb8039a' }],
@@ -67,7 +66,7 @@ test('All twenty-one physical SNDH sources retain their verified bytes, metadata
         ['demoscene/dma-sc-ucm-16-intro.sndh', { title: 'UCM 16 Intro', composer: 'DMA-SC', subtunes: 1, rate: 50, timers: [], duration: 'unknown', legacyHeader: true, sha256: '1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e' }]
     ]);
     const sndhSongs = atariPlaylist.filter(song => song.sourcePath.toLowerCase().endsWith('.sndh'));
-    assert.equal(sndhSongs.length, 21);
+    assert.equal(sndhSongs.length, 20);
     assert.deepEqual(new Set(sndhSongs.map(song => song.sourcePath)), new Set(expected.keys()));
 
     for (const song of sndhSongs) {
@@ -107,13 +106,6 @@ test('Native SNDH museum cards retain corrected counts and exact replay rates', 
     assert.match(bySource('games/captain-blood.sndh').composerInfo, /Ethnicolor/);
     assert.match(bySource('games/captain-blood.sndh').composerInfo, /Dauer unbekannt/);
     assert.match(bySource('games/captain-blood.sndh').composerInfo, /ID=6102/);
-    const wingsTitle = bySource('games/wings-of-death/title-stfm.sndh');
-    assert.equal(wingsTitle.listTitle, 'Titel · STFM');
-    assert.match(wingsTitle.composerInfo, /Subtune 1 von 9/);
-    assert.match(wingsTitle.composerInfo, /10\.752 Frames \(215,04 s \/ 3:35,04\)/);
-    assert.match(wingsTitle.composerInfo, /STE-DMA-Register werden nicht angesprochen/);
-    assert.match(wingsTitle.composerInfo, /ID=2224/);
-    assert.match(wingsTitle.composerInfo, /ID 5521 ist nicht enthalten/);
     assert.match(bySource('games/killing-game-show.sndh').composerInfo, /24 Subtunes/);
     assert.match(bySource('games/a-prehistoric-tale.sndh').composerInfo, /14 Subtunes/);
     assert.match(bySource('games/frontier-elite-2.sndh').composerInfo, /4 Subtunes/);
@@ -128,6 +120,20 @@ test('Native SNDH museum cards retain corrected counts and exact replay rates', 
     assert.match(bySource('demoscene/ym-rockerz/spacedisko.sndh').composerInfo, /TC200/);
     assert.match(bySource('demoscene/stniccc-2015/flash-of-the-rom.sndh').composerInfo, /TC59/);
     assert.match(bySource('demoscene/effect/zoomed.sndh').composerInfo, /TC200/);
+});
+
+test('Wings of Death museum card identifies the complete three-voice VGM title rip', () => {
+    const wingsTitle = bySource('games/wings-of-death/title-stfm.vgz');
+    assert.equal(wingsTitle.listTitle, 'Titel · STFM');
+    assert.match(wingsTitle.composerInfo, /Title Theme/);
+    assert.match(wingsTitle.composerInfo, /14\.907\.168 Samples \(338,03 s \/ 5:38,03\)/);
+    assert.match(wingsTitle.composerInfo, /6\.643\.537 YM-Schreibzugriffe/);
+    assert.match(wingsTitle.composerInfo, /R8 1\.171\.581×, R9 2\.681\.303× und R10 2\.790\.636×/);
+    assert.match(wingsTitle.composerInfo, /keine STE-DMA-, DAC-, PCM-Block- oder Fremdchipbefehle/);
+    assert.match(wingsTitle.composerInfo, /ID 2224 enthielt dieses Titelstück nicht/);
+    assert.match(wingsTitle.composerInfo, /ID 5521 ist nicht enthalten/);
+    assert.match(wingsTitle.composerInfo, /02%20Title%20Theme\.vgz/);
+    assert.doesNotMatch(wingsTitle.composerInfo, /Subtune 1 von 9|10\.752 Frames|3:35,04/);
 });
 
 test('Corrected Xenon and Syntax Terror cards follow their embedded metadata', () => {

@@ -70,6 +70,7 @@ export class Ym2149 extends BaseChip {
         this.digiHoldTimer = 0.0;
         this.activeDigiSample = 0;
         this.activeDigiVoice = 0;
+        this.activeDigiStreamMask = 0;
         this.lastT = 0.0;
     }
 
@@ -160,6 +161,7 @@ export class Ym2149 extends BaseChip {
         this.lastSqKeys.fill(-1);
         this.lastGuideKeys.fill(-1);
         this.digiHoldTimer = 0.0;
+        this.activeDigiStreamMask = 0;
         this.lastT = 0.0;
 
         if (this.cache.diagLbls && this.cache.diagLbls.length >= 4) {
@@ -382,19 +384,29 @@ export class Ym2149 extends BaseChip {
             }
         }
 
-        const isDigiActive = this.digiHoldTimer > 0;
+        const isTimerDigiActive = this.digiHoldTimer > 0;
+        const digiStreamMask = regs[16] & 0x07;
+        this.activeDigiStreamMask = digiStreamMask;
+        const isDigiActive = isTimerDigiActive || digiStreamMask !== 0;
         this.setBlockOpacity(this.cache.digiEngine, 0.45, (isDigiActive || isSyncBuzzer) ? 1.0 : 0.0);
 
-        const digiKey = (isDigiActive ? ((1 << 12) | (this.activeDigiSample << 4) | this.activeDigiVoice) : 0)
+        const digiKey = (isTimerDigiActive ? ((1 << 12) | (this.activeDigiSample << 4) | this.activeDigiVoice) : 0)
             | (isSyncBuzzer ? (1 << 13) : 0)
-            | (anyEnvActive ? (1 << 14) : 0);
+            | (anyEnvActive ? (1 << 14) : 0)
+            | (digiStreamMask << 16);
         if (this.lastDigiKey !== digiKey) {
             this.lastDigiKey = digiKey;
             if (this.cache.digiStatus) {
-                this.cache.digiStatus.textContent = isDigiActive ? `DIGI: SMP #${this.activeDigiSample.toString().padStart(2, '0')}` : 'DIGI: STANDBY';
+                const streamVoices = (digiStreamMask & 1) + ((digiStreamMask >> 1) & 1) + ((digiStreamMask >> 2) & 1);
+                this.cache.digiStatus.textContent = digiStreamMask
+                    ? `DIGI: ${streamVoices}CH VGM STREAM`
+                    : (isTimerDigiActive ? `DIGI: SMP #${this.activeDigiSample.toString().padStart(2, '0')}` : 'DIGI: STANDBY');
             }
             if (this.cache.digiTarget) {
-                this.cache.digiTarget.textContent = isDigiActive ? `INJECT -> ${VOICE_NAMES[this.activeDigiVoice]}` : 'TIMER-B: IDLE';
+                const streamTargets = CH_NAMES.filter((name, index) => (digiStreamMask & (1 << index)) !== 0).join('+');
+                this.cache.digiTarget.textContent = digiStreamMask
+                    ? `YM DAC -> ${streamTargets}`
+                    : (isTimerDigiActive ? `INJECT -> ${VOICE_NAMES[this.activeDigiVoice]}` : 'TIMER-B: IDLE');
             }
             if (this.cache.hegStatus) {
                 this.cache.hegStatus.textContent = isSyncBuzzer ? 'HEG: SYNC-BUZZER' : (anyEnvActive ? 'HEG: 5-BIT ENV' : 'HEG: FIX 4-BIT');
@@ -410,11 +422,12 @@ export class Ym2149 extends BaseChip {
         for (let i = 0; i < 3; i++) {
             const rawReg = this.volumeRegs[i];
             const lvl = this.levels[i];
-            const isHijacked = isDigiActive && this.activeDigiVoice === (i + 1);
+            const isHijacked = isTimerDigiActive && this.activeDigiVoice === (i + 1);
+            const isStreamed = (digiStreamMask & (1 << i)) !== 0;
             const v4 = rawReg & 0x0F;
             const dacModeKey = isHijacked
                 ? ((1 << 16) | this.activeDigiSample)
-                : (this.envFlags[i] ? ((1 << 15) | envStep5) : v4);
+                : (isStreamed ? ((1 << 17) | v4) : (this.envFlags[i] ? ((1 << 15) | envStep5) : v4));
 
             if (this.lastDacModeKeys[i] !== dacModeKey) {
                 this.lastDacModeKeys[i] = dacModeKey;
@@ -422,6 +435,8 @@ export class Ym2149 extends BaseChip {
                 if (valEl) {
                     if (isHijacked) {
                         valEl.textContent = `DIGI SMP #${this.activeDigiSample} (5B)`;
+                    } else if (isStreamed) {
+                        valEl.textContent = `VGM DIGI ${v4}/15`;
                     } else if (this.envFlags[i]) {
                         valEl.textContent = `ENV 5-BIT (${envStep5}/31)`;
                     } else {
@@ -444,7 +459,7 @@ export class Ym2149 extends BaseChip {
             this.updateBusFlow(this.cache.noiseSignals[i], (this.noiseEnabled[i] && noiseHigh) ? Math.max(0.25, lvl) : 0);
             this.updateBusFlow(this.cache.mixSignals[i], lvl);
             this.updateBusFlow(this.cache.envSignals[i], this.envFlags[i] ? Math.max(0.35, envelopeLevel) : 0);
-            this.updateBusFlow(this.cache.digiSignals[i], isHijacked ? Math.max(0.6, lvl) : 0);
+            this.updateBusFlow(this.cache.digiSignals[i], (isHijacked || isStreamed) ? Math.max(0.6, lvl) : 0);
             this.updateBusFlow(this.cache.outSignals[i], lvl);
             this.updateBusFlow(this.cache.boardInputs[i], lvl);
         }

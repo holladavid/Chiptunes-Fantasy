@@ -5,6 +5,10 @@ export function isSndhTrack(track) {
     return Boolean(track?.isSndhFile && track?.sndh?.format === 'SNDH');
 }
 
+export function isVgmTrack(track) {
+    return Boolean(track?.isVgmFile && track?.format === 'VGM');
+}
+
 export function hasPlayableTrackData(track) {
     return Boolean(track && (track.length > 0 || isSndhTrack(track)));
 }
@@ -63,15 +67,17 @@ export function indefiniteDurationLabel(track) {
 }
 
 export function compatibleAtariCoreEntries(cores, track) {
-    const wantsSndh = isSndhTrack(track);
+    const nativeCoreId = isVgmTrack(track) ? 'vgm-exact' : (isSndhTrack(track) ? 'sndh-exact' : null);
     return (cores || [])
         .map((core, index) => ({ core, index }))
-        .filter(({ core }) => (core.id === 'sndh-exact') === wantsSndh);
+        .filter(({ core }) => nativeCoreId
+            ? core.id === nativeCoreId
+            : core.id !== 'sndh-exact' && core.id !== 'vgm-exact');
 }
 
 export function preferredAtariCoreIndex(cores, track, preferredYmIndex = 0) {
     const entries = compatibleAtariCoreEntries(cores, track);
     if (entries.length === 0) return -1;
-    if (isSndhTrack(track)) return entries[0].index;
+    if (isSndhTrack(track) || isVgmTrack(track)) return entries[0].index;
     return entries.some(entry => entry.index === preferredYmIndex) ? preferredYmIndex : entries[0].index;
 }
