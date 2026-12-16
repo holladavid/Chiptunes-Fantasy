@@ -8,6 +8,7 @@
 // =========================================================
 
 import { CPU6502 } from '../lib/cpu6502.js';
+import { installTuneEnvironment } from '../lib/tune-environment.js';
 import { calculateWaveform8Bit } from '../lib/sid-waveforms.js';
 import { DAC_LUT_8580, PWM_LUT, RATE_COUNTER_PERIOD } from '../lib/sid-luts.js';
 import { DCBlocker } from '../lib/dsp-utils.js';
@@ -434,6 +435,7 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
     runSubsongInit(songIndex, maxFrames) {
         songIndex &= 0xFF;
         this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress, this.isRsid);
+        installTuneEnvironment(this.cpu, { loadAddress: this.loadAddr, initAddress: this.initAddress, playAddress: this.playAddress, songIndex });
 
         this.cpu.a = songIndex;
         this.cpu.x = songIndex;

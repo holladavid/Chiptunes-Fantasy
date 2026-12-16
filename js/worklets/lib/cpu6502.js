@@ -80,6 +80,8 @@ export class CPU6502 {
 
         this.rdy = true; 
         this.isBadLine = false;
+        this.extraStallCycles = 0;
+        this.sidWriteHook = null;
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1; 
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
@@ -309,6 +311,8 @@ export class CPU6502 {
 
         this.rdy = true;
         this.isBadLine = false;
+        this.extraStallCycles = 0;
+        this.sidWriteHook = null;
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1;
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
@@ -562,6 +566,7 @@ export class CPU6502 {
                     }
                 }
                 this.sid.writeReg(reg, val);
+                if (this.sidWriteHook) this.sidWriteHook(reg, val);
             }
         } else if (addr === 0xD011) {
             this.ram[0xD011] = val; 
@@ -904,6 +909,10 @@ export class CPU6502 {
                 this.rdy = false;
             } else {
                 this.rdy = true;
+            }
+            if (this.extraStallCycles > 0) { // Stückprofil: zusätzlicher DMA-Halt des VIC-II
+                this.rdy = false;
+                this.extraStallCycles--;
             }
             
             if (this.rasterCycles === 0 && this.rasterCounter === this.rasterIrqTarget) {
