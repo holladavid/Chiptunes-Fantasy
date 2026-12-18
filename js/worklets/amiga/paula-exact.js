@@ -12,6 +12,7 @@
 // - Native Jochen Hippel (COSO / HIPC) Virtual Machine Integration
 // ==========================================
 
+import { findTimelineRow } from '../lib/tracker-timeline.js';
 import { CosoVirtualMachine, COSO_TICK_HZ } from '../lib/coso-vm.js';
 import { PAL_PAULA_CLOCK } from '../lib/amiga-timing.js';
 import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
@@ -486,6 +487,9 @@ class PaulaProcessor extends AudioWorkletProcessor {
 
         this.patternDelay = 0;
         this.breakPending = false;
+        this.breakIsLoop = false;
+        this.elapsedFrames = 0;
+        this.timeline = null;
         this.breakOrder = 0;
         this.breakRow = 0;
 
@@ -600,6 +604,9 @@ class PaulaProcessor extends AudioWorkletProcessor {
                         this.bpm = msg.track.bpm || 125;
                         this.speed = msg.track.speed || 6;
                         this.numChannels = msg.track.numChannels || 4;
+                        this.timeline = msg.track.timeline || null;
+                        this.elapsedFrames = 0;
+                        this.breakIsLoop = false;
 
                         this.currentOrder = 0;
                         this.currentRow = 0;
@@ -638,26 +645,38 @@ class PaulaProcessor extends AudioWorkletProcessor {
                         // Echtes Spulen auf den Ziel-Tick (statt immer zum Songanfang zu springen)
                         if (this.cosoVM) this.cosoVM.seekToTick(targetFrame);
                     } else if (this.songLength > 0 && this.orderTable && this.patterns) {
-                        const stepSpeed = Math.max(1, this.speed || 6);
-                        let totalTicks = 0;
-                        for (let o = 0; o < this.songLength; o++) {
-                            const pat = this.patterns[this.orderTable[o]];
-                            totalTicks += (pat?.numRows || 64) * stepSpeed;
+                        if (this.timeline && this.timeline.count > 0) {
+                            // Zeile, die zur Zielzeit läuft, samt Speed und Tempo an dieser Stelle.
+                            const index = findTimelineRow(this.timeline, targetFrame);
+                            this.currentOrder = this.timeline.orders[index];
+                            this.currentRow = this.timeline.rows[index];
+                            this.currentTick = 0;
+                            this.speed = this.timeline.speeds[index];
+                            this.bpm = this.timeline.bpms[index];
+                            this.elapsedFrames = this.timeline.starts[index];
+                        } else {
+                            const stepSpeed = Math.max(1, this.speed || 6);
+                            let totalTicks = 0;
+                            for (let o = 0; o < this.songLength; o++) {
+                                const pat = this.patterns[this.orderTable[o]];
+                                totalTicks += (pat?.numRows || 64) * stepSpeed;
+                            }
+                            let remaining = totalTicks > 0 ? (targetFrame % totalTicks) : 0;
+                            let order = 0;
+                            while (order < this.songLength) {
+                                const pat = this.patterns[this.orderTable[order]];
+                                const orderTicks = (pat?.numRows || 64) * stepSpeed;
+                                if (remaining < orderTicks) break;
+                                remaining -= orderTicks;
+                                order++;
+                            }
+                            this.currentOrder = order % this.songLength;
+                            const pat = this.patterns[this.orderTable[this.currentOrder]];
+                            const rows = pat?.numRows || 64;
+                            this.currentRow = Math.min(rows - 1, Math.floor(remaining / stepSpeed));
+                            this.currentTick = remaining % stepSpeed;
+                            this.elapsedFrames = targetFrame;
                         }
-                        let remaining = totalTicks > 0 ? (targetFrame % totalTicks) : 0;
-                        let order = 0;
-                        while (order < this.songLength) {
-                            const pat = this.patterns[this.orderTable[order]];
-                            const orderTicks = (pat?.numRows || 64) * stepSpeed;
-                            if (remaining < orderTicks) break;
-                            remaining -= orderTicks;
-                            order++;
-                        }
-                        this.currentOrder = order % this.songLength;
-                        const pat = this.patterns[this.orderTable[this.currentOrder]];
-                        const rows = pat?.numRows || 64;
-                        this.currentRow = Math.min(rows - 1, Math.floor(remaining / stepSpeed));
-                        this.currentTick = remaining % stepSpeed;
                     }
                 } else if (this.trackData && this.trackData.length > 0) {
                     this.currentFrame = targetFrame % this.trackData.length;
@@ -936,11 +955,15 @@ class PaulaProcessor extends AudioWorkletProcessor {
             }
         }
 
+        // Laufzeit in 50-Hz-Frames: ein Tick dauert 125/BPM Frames, unabhängig von Speed und Sprüngen.
+        this.elapsedFrames += 125 / this.bpm;
         this.currentTick++;
         if (this.currentTick >= this.speed * (this.patternDelay + 1)) {
             this.currentTick = 0;
             this.patternDelay = 0;
             if (this.breakPending) {
+                // Ein Sprung auf dieselbe oder eine frühere Order beendet den Durchlauf (Pattern-Loops zählen nicht).
+                if (!this.breakIsLoop && (this.songLength > 0 ? (this.breakOrder % this.songLength) : 0) <= this.currentOrder) this.elapsedFrames = 0;
                 this.currentOrder = this.songLength > 0 ? (this.breakOrder % this.songLength) : 0;
                 const nextPat = this.patterns[this.orderTable[this.currentOrder]];
                 const nextRows = nextPat ? nextPat.numRows : 64;
@@ -951,6 +974,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                 if (this.currentRow >= numRows) {
                     this.currentRow = 0;
                     this.currentOrder++;
+                    if (this.currentOrder >= this.songLength) this.elapsedFrames = 0; // Ende der Order-Liste
                 }
             }
         }
@@ -1071,7 +1095,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                     if (this.seqType === 'HIPC' || this.seqType === 'COSO') {
                         currentFrameVal = this.cosoVM ? this.cosoVM.position : 0;      // Ticks im aktuellen Durchlauf (springt beim Loop auf 1)
                     } else {
-                        currentFrameVal = (this.currentOrder * 64 * this.speed + this.currentRow * this.speed + this.currentTick);
+                        currentFrameVal = Math.floor(this.elapsedFrames);
                     }
                 } else {
                     currentFrameVal = this.currentFrame;

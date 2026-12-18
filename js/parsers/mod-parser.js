@@ -4,6 +4,8 @@
 // With High-Performance Int8Array Chip RAM Allocation
 // ==========================================
 
+import { simulateTrackerPass } from '../worklets/lib/tracker-timeline.js';
+
 export async function loadModFile(url) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Datei nicht gefunden: ${url}`);
@@ -134,6 +136,8 @@ export async function loadModFile(url) {
     const defaultSpeed = 6;
     const estimatedFrames = songLength * 64 * defaultSpeed; 
 
+    const timeline = simulateTrackerPass({ orderTable, songLength, patterns: patternData, numChannels: 4, speed: defaultSpeed, bpm: 125 });
+
     return {
         isSequenced: true,
         type: 'MOD',
@@ -143,7 +147,8 @@ export async function loadModFile(url) {
         bpm: 125,
         speed: defaultSpeed,
         numChannels: 4,
-        length: estimatedFrames,
+        length: timeline ? timeline.frames : estimatedFrames,
+        timeline,
         metadata: metadata,
         samples: samples 
     };
