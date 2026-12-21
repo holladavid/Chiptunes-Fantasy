@@ -2867,6 +2867,9 @@ body.setup-open #visual-zone.user-inactive #fs-ui-bar {
     box-sizing: border-box;
     display: grid;
     grid-template-columns: 80px 1fr 80px;
+    /* Die Zeile bleibt so hoch wie das Chassis. Ohne das bestimmt das SVG-Seitenverhältnis die Zeilenhöhe
+       und Pins, Beschriftungen und Aktivitätsanzeige ragen unten heraus. */
+    grid-template-rows: minmax(0, 1fr);
     gap: 14px;
     align-items: center;
 }
@@ -3147,11 +3150,13 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
 
 /* C64 SID Activity Instrument */
 .silicon-chassis.sid-chassis {
-    grid-template-columns: 80px minmax(0, 1fr) clamp(180px, 16vw, 235px);
+    /* 92px: "0.985 MHz" (9 Zeichen à 10px) bricht in 80px um und überlappt sich. */
+    grid-template-columns: 92px minmax(0, 1fr) clamp(180px, 16vw, 235px);
     gap: 12px;
 }
 
 .silicon-chassis.sid-chassis .diag-right { display: none; }
+.silicon-chassis.sid-chassis .d-val { white-space: nowrap; }
 
 .sid-activity {
     min-width: 0;

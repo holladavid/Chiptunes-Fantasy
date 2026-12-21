@@ -15,7 +15,7 @@ export class YMVisualizer {
         this.wasPlaying = false;
     }
 
-    update(isPlaying, currentFrame, currentVisualValue, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0) {
+    update(isPlaying, currentFrame, currentVisualValue, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0, digiStreamMask = 0) {
         this.visCounter++;
         if (this.visCounter % 4 === 0) {
             const isAudible = Math.abs(currentVisualValue) > 0.001;
@@ -30,6 +30,9 @@ export class YMVisualizer {
                 for (let r = 0; r < 16; r++) {
                     view[4 + r] = regs[r];
                 }
+                // VGM-Streams melden gehaltene CPU-DAC-Aktivität getrennt von
+                // den YM5/YM6-Digidrum-Triggern in R14/R15.
+                view[20] = digiStreamMask & 0x07;
 
                 // Kanallautstärken für die Rasterbars (Index 34-36)
                 view[34] = volA;

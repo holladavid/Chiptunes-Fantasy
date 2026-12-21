@@ -274,6 +274,15 @@ export const atariMuseumMetadata = {
         sndh(2189, 'Dragon Flight'),
         ATARI_SOURCES
     ),
+    "games/wings-of-death/title-stfm.vgz": museum(
+        'JOCHEN HIPPEL (MAD MAX) — WINGS OF DEATH / TITEL · STFM (1990)',
+        `Eclipse Softwares und Thalions Vertikalshooter <strong>Wings of Death</strong> erhielt 1990 eine ausgefeilte, mehrstimmig digitale Titelmusik von <strong>Jochen Hippel</strong>. Der hier verwendete Rip ist durch seine GD3-Metadaten ausdrücklich als <code>Title Theme</code>, <code>Wings of Death</code>, <code>Atari ST</code> und <code>Jochen Hippel</code> gekennzeichnet; GTheGuardian wird als Ersteller des Rips genannt. Er bewahrt die <strong>klassische Atari-ST-/STFM-Fassung</strong>. Der zuvor geprüfte SNDH-Rip ID 2224 enthielt dieses Titelstück nicht und wird nicht mehr verwendet; auch die separate STE-Konversion ID 5521 ist nicht enthalten.`,
+        `<strong>VGZ → VGM · YM2149 @ 2.005.311 Hz · 44.100-Hz-Ereignisstrom · 14.907.168 Samples (338,03 s / 5:38,03) · Loop bei Sample 1.255</strong>. Insgesamt 6.643.537 YM-Schreibzugriffe steuern alle drei Lautstärkekanäle digital an: R8 1.171.581×, R9 2.681.303× und R10 2.790.636×. Die hochfrequenten Registerzeitpunkte werden direkt wiedergegeben und nicht auf 50 Hz quantisiert. Der Strom enthält ausschließlich YM2149-Writes, Wartezeiten und Loop-/Endebefehle – <strong>keine STE-DMA-, DAC-, PCM-Block- oder Fremdchipbefehle</strong>.`,
+        { label: 'VGM-Rip: 02 Title Theme.vgz', url: 'https://gifx.co/music/VGM%20Rips/Atari%20ST/Wings%20of%20Death/02%20Title%20Theme.vgz' },
+        demozooMusic(114663, 'Wings Of Death (ST)'),
+        { label: 'Atarimania: Wings of Death', url: 'https://www.atarimania.com/games/atari-st-games-wings-of-death-10849' },
+        ATARI_SOURCES
+    ),
     "games/wings-of-death/loader.ym": museum(
         'JOCHEN HIPPEL — WINGS OF DEATH / LOADER (1990)',
         `Der Startschuss zu einem der technisch beeindruckendsten Atari-ST-Spiele des Jahres 1990: Bevor <strong>Wings of Death</strong> das Feuer eröffnete, bereitete <strong>Jochen Hippels</strong> knackiger Loader die Spieler akustisch auf die kommenden Digisynth-Salven vor.`,
@@ -299,6 +308,30 @@ export const atariMuseumMetadata = {
         `<strong>YM6! · 10.080 Frames (3:21,6 min) · 10 Digidrum-Blöcke</strong>. Ein absolutes Technik-Brett: Zehn eingebettete Digidrum-Blöcke befeuern das rhythmische Fundament unter Hülsbecks mitreißender Melodie – ohne zusätzliche Hardwarekanäle, rein durch hochfrequentes MFP-Timer-Timing.`,
         wiki('Turrican_II:_The_Final_Fight', 'Turrican II')
     ),
+    "games/turrican/turrican-1-suite.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN / 17-SUBTUNE-SUITE (1990)',
+        `Diese native Archivsuite bündelt die Atari-ST-Musik zu <strong>Turrican</strong> in einem originalen 68000-Replay. <strong>Chris Hülsbeck</strong> komponierte die musikalische Vorlage; <strong>Jochen Hippel (Mad Max)</strong> erstellte die ST-Fassung. Der Header nennt Mad Max als Composer sowie Grazey als Ripper und Konverter. Die Datei enthält keine Subtune-Namen; deshalb werden die 17 Stücke ausschließlich nummeriert und nicht mit erfundenen Leveltiteln versehen.`,
+        `<strong>Native SNDH · 17 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Subtune 1 umfasst 5.187 Frames (103,74 s). Die historische FLAG-/TIME-Mischform wird nur strukturell eindeutig gelesen; die Originalbytes bleiben unverändert. Alle 17 Subtunes bestanden Init, 200 Play-Aufrufe, Exit sowie zwei nicht stille, finite und bitidentische PCM-Renders.`,
+        wiki('Turrican', 'Turrican'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
+    "games/turrican/turrican-1-digital.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN / DIGITAL-SUITE (1990)',
+        `Neben der 17-teiligen Standard-Suite bewahrt das SNDH-Archiv diese separate dreiteilige <strong>Turrican-Digitaldatei</strong>. Auch hier unterscheiden wir <strong>Chris Hülsbecks Originalkomposition</strong> von <strong>Jochen Hippels Atari-ST-Fassung</strong>. Der interne Titel lautet schlicht <code>Turrican</code>; weitere Stück- oder Levelnamen sind nicht eingebettet.`,
+        `<strong>Native SNDH · 3 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Die drei exakten Längen lauten 12.051 Frames (241,02 s), 5.121 Frames (102,42 s) und 16.898 Frames (337,96 s). Trotz des Archivdateinamens wird keine STE-DMA-Hardware benötigt. Alle drei Subtunes bestanden den vollständigen Replay- und deterministischen PCM-Test.`,
+        wiki('Turrican', 'Turrican'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
+    "games/turrican/turrican-2-suite.sndh": museum(
+        'JOCHEN HIPPEL (MAD MAX) — TURRICAN II / 29-SUBTUNE-SUITE (1991)',
+        `Die große native Suite zu <strong>Turrican II: The Final Fight</strong> versammelt 29 auswählbare Subtunes des Atari-ST-Soundtracks. <strong>Chris Hülsbeck</strong> steht für die Originalkomposition, <strong>Jochen Hippel (Mad Max)</strong> für die ST-Umsetzung; Grazey wird als Ripper und Konverter genannt. Da keine Namenstabelle vorhanden ist, bleibt die Oberfläche bei den Subtune-Nummern 1 bis 29.`,
+        `<strong>Native SNDH · 29 Subtunes · TC50 · Timer A + YM2149 · FRMS</strong>. Subtune 1 ist mit 10.080 Frames (201,6 s) exakt so lang wie der bereits enthaltene Desert-Rocks-YM-Dump. Die historische FLAG-/TIME-Mischform wird eng begrenzt unterstützt, ohne die Datei zu verändern. Alle 29 Subtunes bestanden Init, 200 Play-Aufrufe, Exit und zwei deterministische, nicht stille PCM-Renders.`,
+        wiki('Turrican_II:_The_Final_Fight', 'Turrican II'),
+        exotica('Jochen_Hippel', 'Jochen Hippel'),
+        ATARI_SOURCES
+    ),
     ...Object.fromEntries(
         lethalXcessDetails.map(([num, hist, tech]) => [
             `games/lethal-xcess/music-${num}.ym`,
@@ -314,6 +347,24 @@ export const atariMuseumMetadata = {
             `games/amberstar/amber-${filePad}.ym`,
             museum(`JOCHEN HIPPEL — AMBERSTAR / MUSIK #${archiveNum} (1992)`, hist, tech, exotica('Amberstar', 'Amberstar'), hol(3257, 'Amberstar'))
         ])
+    ),
+
+    // =========================================================================
+    // WAVE 3 — GAMES / NATIVE SNDH
+    // =========================================================================
+    "games/speedball-2.sndh": museum(
+        'NATION 12 — SPEEDBALL 2: BRUTAL DELUXE (1990)',
+        `Der Zukunftssport der Bitmap Brothers bekam wie <em>Gods</em> ein Thema von <strong>Nation 12</strong>. Wer vom Amiga noch den Eisverkäufer-Ruf im Ohr hat, hört hier die ST-Schwester. Die konkrete SNDH-Datei nennt <strong>Richard Joseph</strong> als Composer des ST-Replays.`,
+        `<strong>Native SNDH · 1 Subtune · TA200 · 36.381 Frames (181,905 s)</strong>. Der 68000-Replay läuft mit 200 Hz über MFP-Timer A; die Datei deklariert keine STE-DMA-Nutzung.`,
+        { label: 'Wikipedia: Speedball 2', url: 'https://en.wikipedia.org/wiki/Speedball_2:_Brutal_Deluxe' },
+        ATARI_SOURCES
+    ),
+    "games/gods.sndh": museum(
+        'NATION 12 — GODS / INTO THE WONDERFUL (1991)',
+        `Die Bitmap Brothers holten sich Pop-Prominenz ins Haus: <strong>Nation 12</strong>, das Projekt von <strong>John Foxx</strong> und <strong>Tim Simenon</strong> (Bomb the Bass), lieferte <em>Into the Wonderful</em>. Die Amiga-Fassung liegt schon in der Jukebox, der Vergleich lohnt. Der Header dieser ST-Datei trägt den Titel <code>Gods Theme</code> und nennt <strong>Crawdaddy</strong> als Composer des konkreten Replays.`,
+        `<strong>Native SNDH · 1 Subtune · TA50 · 7.536 Frames (150,72 s)</strong>. Der 68000-Replay läuft mit 50 Hz über MFP-Timer A und bewahrt die ST-Fassung zum direkten Gegenhören.`,
+        { label: 'Wikipedia: Gods', url: 'https://en.wikipedia.org/wiki/Gods_(video_game)' },
+        ATARI_SOURCES
     ),
 
     // =========================================================================
@@ -559,6 +610,15 @@ export const atariMuseumMetadata = {
         sndh(1506, 'Jupiter Probe'),
         ATARI_SOURCES
     ),
+    "games/captain-blood.sndh": museum(
+        'JEAN-MICHEL JARRE — DIE ARCHE DES CAPTAIN BLOOD / ETHNICOLOR (1988)',
+        `ERE Informatiques und Exxos’ ungewöhnliches Science-Fiction-Abenteuer erschien zuerst auf dem Atari ST und trug in Deutschland den Titel <strong>Die Arche des Captain Blood</strong>. Seine Titelmusik ist eine reduzierte Fassung von <strong>Jean-Michel Jarres „Ethnicolor“</strong> vom Album <em>Zoolook</em> (1984), die Philippe Ulrich für das Spiel adaptierte.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · Dauer unbekannt</strong>. Grazeys Archivkonversion enthält den originalen 68000-Replay. Obwohl der Header <code>FLAG~ey</code> mit STE-Markierung trägt, greift dieser Treiber nachweislich nur auf YM2149 und MFP zu; die Ausnahme gilt ausschließlich für die unveränderte, geprüfte Archivdatei und nicht pauschal für andere STE-Titel.`,
+        wiki('Captain_Blood_(1988_video_game)', 'Captain Blood'),
+        wiki('Zoolook', 'Zoolook'),
+        sndh(6102, 'Captain Blood'),
+        ATARI_SOURCES
+    ),
     "games/killing-game-show.sndh": museum(
         'COUNT ZERO / RAY NORRISH — THE KILLING GAME SHOW (1990/91)',
         `Für Psygnosis’ <strong>The Killing Game Show</strong> übertrug <strong>Nic Alderton alias Count Zero</strong> das musikalische Material von Ray Norrish auf den Atari ST. In einem RockABIT-Interview beschreibt Alderton seinen ungewöhnlichen Arbeitsweg: erst einen eigenen YM-Synthesizer programmieren, dann jede Note als Hexdaten in den Quelltext schreiben – einen Tracker baute er nie. Die ST-Veröffentlichung wird je nach Quelle mit 1990 oder 1991 datiert; die SNDH trägt <code>YEAR=1991</code>.`,
@@ -658,6 +718,26 @@ export const atariMuseumMetadata = {
         `<strong>Native SNDH · 1 Subtune · TC200 · Music-Mon V2.5e</strong>. Der 68000-Replay wird 200-mal pro Sekunde aufgerufen; diese Datei deklariert keine zusätzlichen MFP-Kanäle. Die schnelle Hauptrate wird im selben begrenzten Ausführungsmodell wie VBL- und 50-Hz-Titel verarbeitet.`,
         demozoo(271656, 'Do Old School Intros Possess Artistic Credibility'),
         sndh(5431, 'Zoomed!'),
+        ATARI_SOURCES
+    ),
+
+    // =========================================================================
+    // WAVE 3 — DEMOSCENE / LEGACY-SNDH
+    // =========================================================================
+    "demoscene/xia-gritty.sndh": museum(
+        'EXCELLENCE IN ART — GRITTY (1992)',
+        `<strong>Excellence in Art</strong> (XiA), das ist der Schwede <strong>Per Almered</strong>: Coder, Grafiker und Musiker in einer Person. <em>Gritty</em> stammt von 1992, als der ST seine zweite Jugend in der Demoscene erlebte.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 14.602 Bytes entpackt</strong>. Die Quelle war ein 3.535-Byte-ICE!-2.4-Archiv. Der originale 68000-Replay nutzt kein STE-DMA; diese frühe Datei besitzt weder <code>HDNS</code> noch eine Längentabelle. <!-- PRÜFEN: laut Videobeschreibung mit dem Synth „Megatizer“ für Chip-Musix-Menu #1 entstanden -->`,
+        sndh(1181, 'Gritty'),
+        demozooMusic(113698, 'Gritty'),
+        ATARI_SOURCES
+    ),
+    "demoscene/dma-sc-ucm-16-intro.sndh": museum(
+        'DMA-SC — UCM 16 INTRO (1999)',
+        `<strong>Mathieu Stempell</strong> alias <strong>Dma-Sc</strong> (Sector One, Frankreich) hält den YM2149 weit über die Spielezeit hinaus am Leben. Dieses Stück schrieb er für das Intro von <em>Undercover Magascene #16</em> der Dead Hackers Society.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 45.098 Bytes</strong>. Der originale 68000-Replay nutzt kein STE-DMA. Auch diese Legacy-Datei kommt ohne <code>HDNS</code> und Längentabelle aus; der hörbare Einstieg folgt erst nach etwa 23 Sekunden.`,
+        demozooMusic(66768, 'UCM 16 Intro'),
+        { label: 'Demozoo: Dma-Sc', url: 'https://demozoo.org/sceners/2568/' },
         ATARI_SOURCES
     )
 };

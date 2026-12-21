@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseSNDH } from '../js/parsers/sndh-parser.js';
 import {
     SndhMachine, SndhRenderer, SndhPlaybackError, chooseMfpTimerDivider,
@@ -480,12 +481,40 @@ test('init, play and exit instruction limits contain non-returning original code
     expectCode('EXIT_INSTRUCTION_LIMIT', () => exit.exit());
 });
 
+test('Captain Blood runs its audited STF-only driver and rejects altered STE-flagged bytes', () => {
+    const bytes = readFileSync(new URL('../tracks/atari/games/captain-blood.sndh', import.meta.url));
+    const track = parseSNDH(bytes);
+    assert.equal(track.flags.ste, true);
+    assert.equal(track.flags.dmaRate, null);
+    assert.equal(track.subtuneCount, 1);
+    assert.equal(track.durations.source, 'unknown');
+
+    const renderer = new SndhRenderer(track, { sampleRate: 48_000, length: 0, autoLoop: false });
+    let peak = 0;
+    for (let index = 0; index < 9_600; index++) {
+        const value = renderer.renderSample();
+        assert.ok(Number.isFinite(value));
+        peak = Math.max(peak, Math.abs(value));
+    }
+    assert.ok(peak > 0.001, `peak=${peak}`);
+    assert.ok(renderer.machine.playCount > 0);
+    assert.deepEqual(renderer.machine.auxiliaryTimers, ['TA']);
+    renderer.dispose();
+
+    const altered = parseSNDH(bytes);
+    altered.data[altered.data.length - 1] ^= 1;
+    expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(altered));
+});
+
 test('unsupported traps, STOP in init and unsupported hardware fail with controlled codes', () => {
     expectCode('UNSUPPORTED_TRAP', () => new SndhMachine(makeSndh({ init: initDriver({ trap: true }) })));
     expectCode('INIT_STOPPED', () => new SndhMachine(makeSndh({ init: initDriver({ stop: true }) })));
     const unsupported = makeSndh();
     unsupported.flags = { ...unsupported.flags, dsp: true };
     expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(unsupported));
+    const ste = makeSndh();
+    ste.flags = { ...ste.flags, ste: true };
+    expectCode('UNSUPPORTED_HARDWARE', () => new SndhMachine(ste));
 });
 
 test('invalid subtunes, non-50/60 VBL and oversized files are rejected before playback', () => {
@@ -533,8 +562,8 @@ test('Atari core routing is format-locked and remembers the preferred YM core', 
     assert.equal(preferredAtariCoreIndex(cores, sndh, 2), sndhIndex);
 
     const ymEntries = compatibleAtariCoreEntries(cores, { length: 100, isYmFile: true });
-    assert.equal(ymEntries.some(entry => entry.core.id === 'sndh-exact'), false);
-    assert.equal(ymEntries.length, cores.length - 1);
+    assert.equal(ymEntries.some(entry => entry.core.id === 'sndh-exact' || entry.core.id === 'vgm-exact'), false);
+    assert.equal(ymEntries.length, cores.length - 2);
     assert.equal(preferredAtariCoreIndex(cores, { isYmFile: true }, 2), 2);
     assert.equal(preferredAtariCoreIndex(cores, { isYmFile: true }, 99), 0);
     assert.equal(preferredAtariCoreIndex(cores, null, 0), 0);

@@ -1,5 +1,5 @@
 // === tracks/amiga/playlist.js ===
-// Kuratierte Amiga- & Tracker-Playlist (73 Tracks: Games, Demoscene, Tracker-XM).
+// Kuratierte Amiga- & Tracker-Playlist (83 Tracks: Games, Demoscene, Tracker-XM).
 
 import { loadModFile } from '../../js/parsers/mod-parser.js';
 import { loadXmFile } from '../../js/parsers/xm-parser.js';
@@ -80,6 +80,8 @@ const amigaTracks = [
     { path: 'games/pinball-dreams-beatbox.mod',        category: 'games', listTitle: 'Pinball Dreams – Beat Box' },
     { path: 'games/pinball-fantasies-party-land.mod',  category: 'games', listTitle: 'Pinball Fantasies – Party Land' },
     { path: 'games/project-x-bladswede.mod',           category: 'games', listTitle: 'Project-X – Bladswede Remix' },
+    { path: 'games/lotus-3-breathless.mod',         category: 'games', listTitle: 'Lotus III – Breathless' },
+    { path: 'games/jaguar-xj220-moody-breeze.mod',  category: 'games', listTitle: 'Jaguar XJ220 – Moody Breeze' },
 
     // --- GAMES: 1993 ---
     { path: 'games/cannon-fodder.mod',                 category: 'games', listTitle: 'Cannon Fodder' },
@@ -93,13 +95,21 @@ const amigaTracks = [
     { path: 'demoscene/macrocosm.mod',                 category: 'demoscene', listTitle: 'Macrocosm' },
     { path: 'demoscene/obvious-disaster.mod',          category: 'demoscene', listTitle: 'Obvious Disaster' },
     { path: 'demoscene/hysteria.mod',                  category: 'demoscene', listTitle: 'Hysteria' },
+    { path: 'demoscene/enigma-a-final-hyperbase.mod', category: 'demoscene', listTitle: 'Enigma – A Final Hyperbase' },
+    { path: 'demoscene/space-debris.mod',             category: 'demoscene', listTitle: 'Space Debris (Original 4-Ch MOD)' },
+    { path: 'demoscene/global-trash-3-v2.mod',        category: 'demoscene', listTitle: 'Hardwired – Global Trash 3 v2' },
     { path: 'demoscene/elysium.mod',                   category: 'demoscene', listTitle: 'Elysium' },
     { path: 'demoscene/guardian-dragon.mod',           category: 'demoscene', listTitle: 'Guardian Dragon' },
     { path: 'demoscene/towards-immortality.mod',       category: 'demoscene', listTitle: 'Towards Immortality' },
     { path: 'demoscene/sanctuary.mod',                 category: 'demoscene', listTitle: 'Sanctuary' },
+    { path: 'demoscene/stardust-memories.mod',        category: 'demoscene', listTitle: 'Stardust Memories' },
+    { path: 'demoscene/condom-corruption.mod',        category: 'demoscene', listTitle: 'State of the Art – Condom Corruption' },
     { path: 'demoscene/guitar-slinger.mod',            category: 'demoscene', listTitle: 'Guitar Slinger' },
     { path: 'demoscene/trans-atlantic.mod',            category: 'demoscene', listTitle: 'Trans Atlantic' },
     { path: 'demoscene/acid-injection.mod',            category: 'demoscene', listTitle: 'Acid Injection' },
+    { path: 'demoscene/desert-dream-4.mod',           category: 'demoscene', listTitle: 'Desert Dream IV' },
+    { path: 'demoscene/elekfunk.mod',                 category: 'demoscene', listTitle: 'Arte – Elekfunk!' },
+    { path: 'demoscene/physical-presence.mod',        category: 'demoscene', listTitle: 'Physical Presence' },
     { path: 'demoscene/phantazia.mod',                 category: 'demoscene', listTitle: 'Phantazia.2' },
     { path: 'demoscene/carillon.mod',                  category: 'demoscene', listTitle: 'Carillon' },
 

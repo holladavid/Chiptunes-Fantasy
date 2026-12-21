@@ -30,6 +30,24 @@ const wave2 = [
     ['demoscene/a-mind-is-born.sid', 'A Mind Is Born', 'Linus Åkesson (lft)', '2017 lft', 1, [136.527]]
 ];
 
+const wave3 = [
+    ['games/forbidden-forest.sid', 18, 1],
+    ['games/thing-on-a-spring.sid', 17, 1],
+    ['games/yie-ar-kung-fu.sid', 19, 19],
+    ['games/green-beret.sid', 21, 1],
+    ['games/spellbound.sid', 13, 1],
+    ['games/warhawk.sid', 18, 1],
+    ['games/knucklebusters.sid', 11, 2],
+    ['games/trap.sid', 2, 1],
+    ['games/driller.sid', 2, 1],
+    ['games/krakout.sid', 22, 1],
+    ['games/auf-wiedersehen-monty.sid', 13, 1],
+    ['games/barbarian.sid', 12, 1],
+    ['games/skate-or-die-intro.sid', 1, 1],
+    ['games/times-of-lore.sid', 11, 1],
+    ['games/tetris.sid', 1, 1]
+];
+
 function header(relative) {
     const bytes = source(relative);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -52,25 +70,25 @@ function header(relative) {
     };
 }
 
-test('Kuration: 67 eindeutige Einträge bleiben in ihren kuratierten Systemgruppen', () => {
-    assert.equal(c64Playlist.length, 67);
-    assert.equal(c64TrackPaths.length, 67);
-    assert.equal(new Set(c64TrackPaths).size, 67);
+test('Kuration: 82 eindeutige Einträge bleiben in ihren kuratierten Systemgruppen', () => {
+    assert.equal(c64Playlist.length, 82);
+    assert.equal(c64TrackPaths.length, 82);
+    assert.equal(new Set(c64TrackPaths).size, 82);
     assert.deepEqual(c64Playlist.map(entry => entry.path), c64TrackPaths);
     assert.ok(c64TrackPaths.every(filename => filename.endsWith('.sid')));
-    assert.equal(c64TrackPaths.filter(filename => filename.startsWith('games/')).length, 50);
+    assert.equal(c64TrackPaths.filter(filename => filename.startsWith('games/')).length, 65);
     assert.equal(c64TrackPaths.filter(filename => filename.startsWith('musicdisks/')).length, 3);
     assert.equal(c64TrackPaths.filter(filename => filename.startsWith('demoscene/')).length, 13);
     assert.deepEqual(c64TrackPaths.filter(filename => filename.startsWith('tests/')), ['tests/sid-emulation-test.sid']);
-    for (const [filename] of wave2) assert.ok(c64TrackPaths.includes(filename), filename);
+    for (const [filename] of [...wave2, ...wave3]) assert.ok(c64TrackPaths.includes(filename), filename);
     assert.equal(searchTracks(trackRegistry.c64, 'SID Emulation Test Suite')[0].song.path,
         'tests/sid-emulation-test.sid');
 });
 
 test('Kuration: jeder Titel besitzt einen eigenen strukturierten Museumstext mit sicheren Quellenlinks', () => {
-    assert.equal(Object.keys(c64MuseumMetadata).length, 67);
+    assert.equal(Object.keys(c64MuseumMetadata).length, 82);
     assert.deepEqual(Object.keys(c64MuseumMetadata).sort(), [...c64TrackPaths].sort());
-    assert.equal(new Set(Object.values(c64MuseumMetadata)).size, 67);
+    assert.equal(new Set(Object.values(c64MuseumMetadata)).size, 82);
     for (const entry of c64Playlist) {
         const museumText = c64MuseumMetadata[entry.path];
         assert.equal(entry.composerInfo, museumText);
@@ -107,6 +125,24 @@ test('Wave 2: sichtbare Titel, Autoren und Subsongzahlen folgen den gelieferten 
     assert.match(c64MuseumMetadata['demoscene/fanta-in-space.sid'], /Alexander Rotzsch/);
 });
 
+test('Wave 3: Header, Start-Subsongs, Songlängen und Quellen der 15 Neuzugänge stimmen überein', () => {
+    const documentation = source('doc/museum/c64-track-sources.md').toString();
+    for (const [filename, songs, startSong] of wave3) {
+        const sid = header(`tracks/c64/${filename}`);
+        assert.equal(sid.songs, songs, filename);
+        assert.equal(sid.startSong, startSong, filename);
+        assert.equal(SID_SLDB[normalizedKey(filename)].lengths.length, songs, filename);
+        assert.ok(documentation.includes(filename), filename);
+        assert.ok(c64MuseumMetadata[filename], filename);
+    }
+    assert.equal(header('tracks/c64/games/forbidden-forest.sid').magic, 'PSID');
+    assert.equal(header('tracks/c64/games/skate-or-die-intro.sid').magic, 'RSID');
+    assert.equal(header('tracks/c64/games/skate-or-die-intro.sid').playAddress, 0);
+    assert.equal(header('tracks/c64/games/tetris.sid').magic, 'RSID');
+    assert.equal(SID_SLDB.knucklebusters.lengths[0], 1002);
+    assert.equal(SID_SLDB.tetris.lengths[0], 1542);
+});
+
 test('Shades: Wettbewerbssieg, Soundmonitor-Geschichte und filterkorrigierte HVSC-Datei sind nachvollziehbar', () => {
     const filename = 'musicdisks/shades.sid';
     const sid = header(`tracks/c64/${filename}`);
@@ -140,7 +176,7 @@ test('Shades: Wettbewerbssieg, Soundmonitor-Geschichte und filterkorrigierte HVS
 });
 
 test('Kuration: Songlength-Schlüssel und Subsonglisten passen zu allen lokalen SID-Dateien', () => {
-    assert.equal(Object.keys(SID_SLDB).length, 66);
+    assert.equal(Object.keys(SID_SLDB).length, 81);
     for (const filename of c64TrackPaths) {
         const sid = header(`tracks/c64/${filename}`);
         assert.ok(['PSID', 'RSID'].includes(sid.magic), filename);
@@ -166,7 +202,7 @@ test('Kuration: Tracklist-Navigation bildet alle vier aktuellen C64-Gruppen ab',
     const rootEntries = getTracklistEntries(trackRegistry.c64);
     assert.deepEqual(rootEntries.map(entry => entry.name), ['games', 'musicdisks', 'demoscene', 'tests']);
     assert.ok(rootEntries.every(entry => entry.type === 'folder'));
-    const expected = { games: 50, musicdisks: 3, demoscene: 13, tests: 1 };
+    const expected = { games: 65, musicdisks: 3, demoscene: 13, tests: 1 };
     for (const folder of rootEntries) {
         const tracks = getTracklistEntries(trackRegistry.c64, folder.path);
         assert.equal(tracks.length, expected[folder.name], folder.name);
@@ -176,25 +212,25 @@ test('Kuration: Tracklist-Navigation bildet alle vier aktuellen C64-Gruppen ab',
     }
 });
 
-test('Kuration: Wave-2-Quellen und Rechtehinweis sind dokumentiert', () => {
+test('Kuration: Wave-2-/Wave-3-Quellen und Rechtehinweis sind dokumentiert', () => {
     const documentation = source('doc/museum/c64-track-sources.md').toString();
-    assert.match(documentation, /67 Einträge/);
+    assert.match(documentation, /82 Einträge/);
     assert.match(documentation, /HVSC #85/);
     assert.match(documentation, /weder Public Domain/i);
     assert.match(documentation, /F\/Fanta\/Fanta_in_Space\.sid/);
     for (const [filename] of wave2) assert.ok(documentation.includes(filename), filename);
 });
 
-test('Kuration: separate 67-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', () => {
+test('Kuration: separate 82-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', () => {
     const result = json('doc/verification/c64/curation-library-corpus.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-curation-library-v1');
     assert.equal(result.passed, true);
     assert.equal(result.engine, 'exact');
     assert.equal(result.processor, 'sid-exact-processor');
-    assert.equal(result.corpus.trackCount, 67);
-    assert.equal(result.corpus.tracks.length, 67);
+    assert.equal(result.corpus.trackCount, 82);
+    assert.equal(result.corpus.tracks.length, 82);
     assert.deepEqual(result.corpus.tracks.map(track => track.path), c64TrackPaths);
-    assert.equal(Object.values(result.corpus.formatCounts).reduce((sum, count) => sum + count, 0), 67);
+    assert.equal(Object.values(result.corpus.formatCounts).reduce((sum, count) => sum + count, 0), 82);
     assert.ok(result.corpus.tracks.every(track => track.passed && track.finite && track.audible &&
         track.deterministic && track.blockIndependent && track.restartIdentical));
     assert.deepEqual(result.corpus.silentTracks, []);
@@ -244,14 +280,29 @@ test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden'
         'games/commando.sid',
         'musicdisks/shades.sid',
         'demoscene/fanta-in-space.sid',
-        'demoscene/a-mind-is-born.sid'
+        'demoscene/a-mind-is-born.sid',
+        'games/forbidden-forest.sid',
+        'games/thing-on-a-spring.sid',
+        'games/yie-ar-kung-fu.sid',
+        'games/green-beret.sid',
+        'games/spellbound.sid',
+        'games/warhawk.sid',
+        'games/knucklebusters.sid',
+        'games/trap.sid',
+        'games/driller.sid',
+        'games/krakout.sid',
+        'games/auf-wiedersehen-monty.sid',
+        'games/barbarian.sid',
+        'games/skate-or-die-intro.sid',
+        'games/times-of-lore.sid',
+        'games/tetris.sid'
     ];
     for (const run of result.runs) {
         assert.equal(run.passed, true);
         assert.deepEqual(run.errors, []);
         assert.equal(run.rootTracks, 0);
         assert.deepEqual(run.rootFolders, ['[DIR] games/', '[DIR] musicdisks/', '[DIR] demoscene/', '[DIR] tests/']);
-        assert.equal(run.gameTracks, 50);
+        assert.equal(run.gameTracks, 65);
         assert.equal(run.musicdiskTracks, 3);
         assert.equal(run.demoTracks, 13);
         assert.equal(run.layout.documentWidth, run.layout.viewportWidth);

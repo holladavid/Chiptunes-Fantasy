@@ -16,16 +16,18 @@ Alle zehn Dateien wurden als 31-Instrumenten-MOD mit vier Paula-Kanälen validie
 |---|---|---:|---|---|
 | `games/lotus-3-breathless.mod` | `l3_cd1-breathless.mod` | 66.208 | `410cda51b776f8217321c68998b07aed6441aa304e92032c4eb1cdb868d51309` | [Archivdatei](https://modland.com/pub/modules/Protracker/Patrick%20Phelan/l3_cd1-breathless.mod) |
 | `games/jaguar-xj220-moody-breeze.mod` | `jaguar xj220 - moody breeze.mod` | 53.044 | `ff310c6cd0bb476672582b2c14bf76052eef62ad2d172ab27334861829b2d2b9` | [Archivdatei](https://modland.com/pub/modules/Protracker/Spaceman/jaguar%20xj220%20-%20moody%20breeze.mod) |
-| `demoscene/space-debris.mod` | `space debris.mod` | 347.582 | `71e1cbdc8d19fef19fdcf68021ca53e7b9e4d0cdd5266abba73dd369d70d911c` | [Archivdatei](https://modland.com/pub/modules/Protracker/Captain/space%20debris.mod) |
+| `demoscene/space-debris.mod` | `space debris.mod` | 347.582 | `71e1cbdc8d19fef19fdcf68021ca53e7b9e4d0cdd5266abba73dd369d70d911c` | [ModArchive #57925](https://modarchive.org/index.php?request=view_by_moduleid&query=57925) |
 | `demoscene/enigma-a-final-hyperbase.mod` | `the final hyperbase.mod` | 180.870 | `2dfcf41ef3a77ae7d380c76064578a233b5fbd15fee99d1daf53ffb83caf33c1` | [Archivdatei](https://modland.com/pub/modules/Protracker/Firefox/coop-Tip/the%20final%20hyperbase.mod) |
 | `demoscene/global-trash-3-v2.mod` | `global trash 3 v2.mod` | 204.728 | `48044e1150b807bd772b76ac51849ad098fc173cc5a2b26db05a83c8e444a0e3` | [Archivdatei](https://modland.com/pub/modules/Protracker/Jesper%20Kyd/global%20trash%203%20v2.mod) |
 | `demoscene/stardust-memories.mod` | `stardust memories.mod` | 153.676 | `06469c4f95b63e7035395df049eed4376198cd7a4fc4a8d649b0792e6a5a66b8` | [Archivdatei](https://modland.com/pub/modules/Protracker/Jester/stardust%20memories.mod) |
-| `demoscene/condom-corruption.mod` | `condom corruption.mod` | 230.652 | `f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14` | [Archivdatei](https://modarchive.org/index.php?request=view_by_moduleid&query=39162) |
+| `demoscene/condom-corruption.mod` | `condom corruption.mod` | 230.652 | `f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14` | [Modland](https://modland.com/pub/modules/Protracker/Travolta/condom%20corruption.mod) · [ModArchive-Metadaten #39162](https://modarchive.org/index.php?request=view_by_moduleid&query=39162) |
 | `demoscene/desert-dream-4.mod` | `desert dream iv.mod` | 197.038 | `e05fb3c9c2f35989ec083a3ef473d8e4f40740433a6cfbb3c79f272ba15b2c29` | [Archivdatei](https://modarchive.org/index.php?request=view_by_moduleid&query=36889) |
 | `demoscene/elekfunk.mod` | `elekfunk !.mod` | 224.342 | `9d7ce6b7f334f31b44f5949054e953f773784ad6470344e31387e76a3aa90ec4` | [Archivdatei](https://modland.com/pub/modules/Protracker/Moby/elekfunk%20%21.mod) |
 | `demoscene/physical-presence.mod` | `physical presence.mod` | 285.004 | `01afe3cfdb6361f5f90dc9c90ab91394aa7eb13cac080e8862c2a8ad6b584045` | [Archivdatei](https://modland.com/pub/modules/Protracker/Jogeir%20Liljedahl/physical%20presence.mod) |
 
 Die im ursprünglichen Rechercheplan genannte ModArchive-ID `42146` für *A Final Hyperbase* war nicht abrufbar und wird daher nicht als Beleg verwendet. Maßgeblich ist die tatsächlich geladene Modland-Datei mit dem eingebetteten Titel `the_final_hyperbase`. *Desert Dream IV* trägt lokal den eingebetteten Titel `desert dream-titel`; diese Abweichung ist ein Dateibefund und kein Playlist-Fehler.
+
+Bei *Space Debris* lieferte der ursprünglich notierte Modland-Pfad keinen Download; die ausgelieferte Datei stammt nachweislich aus ModArchive #57925 und besitzt den oben fixierten SHA-256. Bei *Condom Corruption* antwortete der ModArchive-Download mit einer Fehlermeldung statt MOD-Daten; die Binärdatei stammt deshalb aus Travoltas Modland-Verzeichnis, während #39162 nur als Metadatenverweis erhalten bleibt. Der Museumstext ordnet Travolta korrekt **Rune Svendsen** zu, nicht Jogeir Liljedahl.
 
 ## Neue Dateien und Download-Provenienz
 

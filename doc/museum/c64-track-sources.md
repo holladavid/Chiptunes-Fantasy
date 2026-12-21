@@ -2,7 +2,7 @@
 
 ## Umfang und Primärquellen
 
-Die recherchierte C64-Sammlung umfasst nach der Shades-Erweiterung **67 Einträge**: 66 Musikstücke und eine eigens erzeugte SID-Emulationstestdatei. Die neun Wave-2-Neuzugänge aus der **High Voltage SID Collection #85** gliedern sich in fünf Spielmusiken und vier Demoscene-Arbeiten; der spätere Neuzugang *Shades* ist ein eigenständiger Wettbewerbstitel. Die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
+Die recherchierte C64-Sammlung umfasst nach Wave 3 **82 Einträge**: 81 Musikstücke und eine eigens erzeugte SID-Emulationstestdatei. Davon entfallen 65 Einträge auf Games, drei auf Musicdisks, 13 auf Demoscene und einer auf die Testsuite. Die 15 Wave-3-Neuzugänge aus der **High Voltage SID Collection #85** erweitern ausschließlich den Spielebereich. Die Testdatei ist kein historischer Soundtrack und kein HVSC-Rip.
 
 Als Primärquellen dienten:
 
@@ -33,6 +33,30 @@ Alle Längen stammen direkt aus `C64Music/DOCUMENTS/Songlengths.md5` der HVSC #8
 | `demoscene/a-mind-is-born.sid` | [`/MUSICIANS/L/Lft/A_Mind_Is_Born.sid`](https://hvsc.brona.dk/HVSC/C64Music/MUSICIANS/L/Lft/A_Mind_Is_Born.sid) | 380 | `6d411c5f011d9a0578b8da03d6754eb13a0f1211a42c7b6d0984e2b9dd05ced4` | 2:16.527 |
 
 Bei *R-Type* lautet die vollständige HVSC-Längenliste in Sekunden: `131, 36, 26, 54, 36, 62, 31, 20, 41, 31, 36, 19, 6, 8`. *A Mind Is Born* verwendet den exakten Datenbankeintrag `136,527` Sekunden; die 256 Bytes des ursprünglichen Intros und die 380 Bytes des HVSC-SID-Containers werden im Museumstext bewusst unterschieden.
+
+## Wave 3: fünfzehn zusätzliche HVSC-Spieletitel
+
+Alle 15 Dateien wurden aus HVSC #85 übernommen. Die MD5-Werte der tatsächlich ausgelieferten Bytes wurden gegen `C64Music/DOCUMENTS/Songlengths.md5` aufgelöst; die vollständigen Subsonglisten stehen in `js/content/songlengths.js`. Die beiden zuvor offenen Pfade für *Trap* und *Barbarian* sind damit ebenfalls bestätigt.
+
+| Lokaler Pfad unter `tracks/c64/` | HVSC-#85-Pfad | Bytes | SHA-256 | MD5 |
+|---|---|---:|---|---|
+| `games/forbidden-forest.sid` | `/MUSICIANS/N/Norman_Paul/Forbidden_Forest.sid` | 3.238 | `8e16dbe5c862de7712122bff4826648acc8b73305af440c38c8761e34c87f901` | `c4fbd0b9c931ad16702c9f45e8384051` |
+| `games/thing-on-a-spring.sid` | `/MUSICIANS/H/Hubbard_Rob/Thing_on_a_Spring.sid` | 3.929 | `d5eba8f59b78fc6eaa2375d6ac394acada19003fbb7551a74632e885615e48b4` | `c92e7aacd54e495db81abae1622cf8ee` |
+| `games/yie-ar-kung-fu.sid` | `/MUSICIANS/G/Galway_Martin/Yie_Ar_Kung_Fu.sid` | 7.934 | `72b37d156005f44d9d8bd857b2ff64e388334419cab03880795ecef006e6c411` | `7c595d35bb4c06d9878d146ff1730206` |
+| `games/green-beret.sid` | `/MUSICIANS/G/Galway_Martin/Green_Beret.sid` | 12.520 | `30a4d31f638ed90e6a600e94856c1a17af1fdb5e1e71cf75bfae8bc58275d8b0` | `76d18ca5404da004b8729b06fb706cea` |
+| `games/spellbound.sid` | `/MUSICIANS/H/Hubbard_Rob/Spellbound.sid` | 4.221 | `ba8a8ad47c38611b30e6fd5ef403951707801980bc1a694b269ef2b5ec68df00` | `e709562bc609ba778be82fe561c6e7d6` |
+| `games/warhawk.sid` | `/MUSICIANS/H/Hubbard_Rob/Warhawk.sid` | 4.065 | `a940570a5fa1a0b58ab64b051f2b8250e39a39f4179bfffbf69c1e412cfb1c5d` | `312c4545d75f058f8cd0c846d5ee8157` |
+| `games/knucklebusters.sid` | `/MUSICIANS/H/Hubbard_Rob/Knucklebusters.sid` | 7.178 | `67490d1ecfa63488879d06e3cf621600b26b27aeff5518199c0c4dcc0e61e71a` | `e7c2ee739008d3d035a20d39ceefd115` |
+| `games/trap.sid` | `/MUSICIANS/D/Daglish_Ben/Trap.sid` | 4.478 | `c8954d2020bbd3b3d7dd75a6e376057e36816591042275ae864ea8ff2c034e20` | `c43379003c52b8f76fbe729b991f41e7` |
+| `games/driller.sid` | `/MUSICIANS/G/Gray_Matt/Driller.sid` | 3.438 | `ee7127188e6d4acf41503075895fd83ae3e19b37d0309219d126a2878b9031ac` | `fe11fc8b96d8540f7798f6aa9869d6ce` |
+| `games/krakout.sid` | `/MUSICIANS/D/Daglish_Ben/Krakout.sid` | 6.142 | `9521efa1982da3746b6e825f074ce7b41df37dd3760e0a83ed7468ec40a30d1c` | `8a839dc0e6c0ccfcdbc6567ff93f8851` |
+| `games/auf-wiedersehen-monty.sid` | `/MUSICIANS/H/Hubbard_Rob/Auf_Wiedersehen_Monty.sid` | 5.544 | `ff541ff1da53484d9e4a77e13541bfa853dbf4579e92c3df17e07e203a720195` | `1887c86a8a60ddbad5b904e3c1a87818` |
+| `games/barbarian.sid` | `/MUSICIANS/J/Joseph_Richard/Barbarian.sid` | 7.742 | `c4eb468aa466b34de46dedbb166a0941b10adb3f20809f7cce670ab878071e6a` | `3d9d29fcf771f605579bb4bc7bd2e799` |
+| `games/skate-or-die-intro.sid` | `/MUSICIANS/H/Hubbard_Rob/Skate_or_Die_intro.sid` | 16.847 | `96e571a5eba051c52734102e0d703b0b604e51df0ee7a0819d5d71c6287acd8c` | `7be7c5afced5be3b8243da063229e25d` |
+| `games/times-of-lore.sid` | `/MUSICIANS/G/Galway_Martin/Times_of_Lore.sid` | 13.319 | `838c3b9a8d5fb49f43e10960c0ae6ae5b3a41ad8143d97dd8d7f5e731581b797` | `70e8b10a466faa34f9d62cd5b24008c8` |
+| `games/tetris.sid` | `/MUSICIANS/B/Beben_Wally/Tetris.sid` | 13.665 | `e7dce940e69f9b637bed0d8bb185518e115bf79098af18e6a8447c0239638dc7` | `6953d3069dc804c31ea604379dba0a96` |
+
+Die Headerprüfung ergab unter anderem 18 Subsongs und NTSC bei *Forbidden Forest*, Start-Subsong 19 bei *Yie Ar Kung-Fu*, 16:42 für Subsong 1 von *Knucklebusters* sowie RSID v2 mit Play-Adresse `$0000` bei *Skate or Die – Intro*. *Tetris* ist ebenfalls RSID v2; seine HVSC-Länge von 1.542 Sekunden (25:42) wird vollständig übernommen. *Skate or Die* und *Tetris* werden deshalb ausdrücklich auf dem Exact-Core abgenommen, nicht nur als Playlist-Einträge gezählt.
 
 ## Shades: Wettbewerbssieg und dokumentierte Filterkorrektur
 

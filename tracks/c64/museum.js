@@ -411,6 +411,116 @@ export const c64MuseumMetadata = {
     ),
 
     // =========================================================================
+    // WAVE 3 — GAMES
+    // =========================================================================
+    "games/forbidden-forest.sid": museum(
+        'PAUL NORMAN — FORBIDDEN FOREST (1983)',
+        `Ein Wald voller Monster, ein Bogenschütze und Musik, die dem frühen C64 Horrorfilm-Gänsehaut beibrachte. <strong>Paul Norman</strong> lieferte sie für Cosmi, zwei Jahre bevor Rob Hubbard sein erstes Spiel vertonte.`,
+        `<strong>18 Subsongs · MOS 6581 · NTSC</strong>. Der Header meldet NTSC, der Player schaltet entsprechend den Takt um.`,
+        deepsid('/MUSICIANS/N/Norman_Paul/Forbidden_Forest.sid'),
+        csdbSid(21777, 'Forbidden Forest')
+    ),
+    "games/thing-on-a-spring.sid": museum(
+        'ROB HUBBARD — THING ON A SPRING (1985)',
+        `Hier beginnt die Legende: Die Titelmusik zu Gremlins Hüpf-Abenteuer war <strong>Rob Hubbards</strong> erstes Spielthema. Noch im selben Jahr folgten <em>Monty on the Run</em> und <em>Commando</em>.`,
+        `<strong>17 Subsongs · Hauptstück ca. 3:38</strong> in Hubbards eigenem Replay. Wer seinen Werdegang hören will, fängt hier an.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Thing_on_a_Spring.sid'),
+        { label: 'Wikipedia: Rob Hubbard', url: 'https://en.wikipedia.org/wiki/Rob_Hubbard' }
+    ),
+    "games/yie-ar-kung-fu.sid": museum(
+        'MARTIN GALWAY — YIE AR KUNG-FU (1985)',
+        `Imagine brachte Konamis Prügel-Automaten auf den C64, und <strong>Martin Galway</strong> übersetzte die Automatenmusik von <strong>Miki Higashino</strong> in SID-Sprache. In der Fan-Abstimmung zu den HVSC-Top-100 (2000) ist das Stück vertreten.`,
+        `<strong>19 Subsongs (Start 19) · Hauptstück 9:00</strong>. Ein ganzer Automatenabend in einer Datei: Gegnerwechsel und Game Over haben eigene Nummern.`,
+        deepsid('/MUSICIANS/G/Galway_Martin/Yie_Ar_Kung_Fu.sid'),
+        { label: 'SLAY Radio: Yie Ar Kung-Fu', url: 'https://www.slayradio.org/songinfo/2756' }
+    ),
+    "games/green-beret.sid": museum(
+        'MARTIN GALWAY — GREEN BERET (1986)',
+        `Die C64-Fassung von Konamis Kommando-Automaten lebt zu einem guten Teil von <strong>Martin Galways</strong> Musik. In der Fan-Abstimmung zu den HVSC-Top-100 (2000) landete sie auf Platz 22.`,
+        `<strong>21 Subsongs (Start 1) · MOS 6581 · PAL</strong> in rund 12 KB. Galway ist dafür bekannt, SID-Register mitten in der Note zu verändern, daher sein typischer Echo-Klang.`,
+        deepsid('/MUSICIANS/G/Galway_Martin/Green_Beret.sid'),
+        csdbSid(13271, 'Green Beret')
+    ),
+    "games/spellbound.sid": museum(
+        'ROB HUBBARD — SPELLBOUND (1986)',
+        `Magic Knight in einem verzauberten Schloss, erschienen auf Mastertronics Budget-Label MAD. <strong>Rob Hubbard</strong> lieferte zum kleinen Preis Musik im großen Format.`,
+        `<strong>13 Subsongs · Hauptstück 5:41</strong>. Langes Titelstück, daneben Jingles und Effekte.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Spellbound.sid')
+    ),
+    "games/warhawk.sid": museum(
+        'ROB HUBBARD — WARHAWK (1986)',
+        `Firebirds Shooter bekam eines der treibendsten <strong>Hubbard</strong>-Stücke. Der STIL-Kommentar der HVSC verrät: Es ist eine erweiterte Fassung seiner Nummer <em>Proteus</em>, ab Sekunde 18 identisch.`,
+        `<strong>PSID v2 · 18 Subsongs (Start 1) · MOS 6581 · PAL</strong>. Hauptstück 4:24, dazu viele kurze Jingles.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Warhawk.sid'),
+        { label: '6581.nl: STIL zu Warhawk', url: 'https://6581.nl/?info=please&path=C64Music%2FMUSICIANS%2FH%2FHubbard_Rob%2FWarhawk.sid' }
+    ),
+    "games/knucklebusters.sid": museum(
+        'ROB HUBBARD — KNUCKLEBUSTERS (1986)',
+        `Ein Melbourne-House-Actionspiel, das Musikfans aus einem Grund kennen: Hier steckt <strong>Rob Hubbards</strong> längste Komposition, rund 17 Minuten. Bitte Sitzfleisch mitbringen.`,
+        `<strong>11 Subsongs (Start 2) · Subsong 1: 16:42</strong> in Hubbards Replay. Das lange Stück ist der erste Subsong; die Datei startet mit dem kürzeren Titelthema auf Subsong 2.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Knucklebusters.sid'),
+        { label: 'Wikipedia: Rob Hubbard', url: 'https://en.wikipedia.org/wiki/Rob_Hubbard' }
+    ),
+    "games/trap.sid": museum(
+        'BEN DAGLISH — TRAP (1986)',
+        `Alligatas <em>Trap</em> gehört zu den Stücken, für die man <strong>Ben Daglish</strong> (1966–2018) bis heute kennt, neben <em>The Last Ninja</em> und <em>Deflektor</em>.`,
+        `<strong>2 Subsongs · 9:46 / 0:11 · MOS 6581 · PAL</strong> in gut 4 KB.`,
+        deepsid('/MUSICIANS/D/Daglish_Ben/Trap.sid'),
+        csdbSid(10359, 'Trap'),
+        { label: 'Wikipedia: Ben Daglish', url: 'https://en.wikipedia.org/wiki/Ben_Daglish' }
+    ),
+    "games/driller.sid": museum(
+        'MATT GRAY — DRILLER (1987)',
+        `Incentives <em>Driller</em> führte die Freescape-Engine ein: begehbares 3D auf einem 8-Bitter. <strong>Matt Grays</strong> Titelstück wurde selbst ein Klassiker und erreichte in der HVSC-Fan-Abstimmung 2000 Platz 54.`,
+        `<strong>2 Subsongs · 8:41 / 10:21 · MOS 6581</strong>. Zwei lange, düstere Stücke, die Geduld belohnen.`,
+        deepsid('/MUSICIANS/G/Gray_Matt/Driller.sid'),
+        csdb(138196, 'Music from Driller')
+    ),
+    "games/krakout.sid": museum(
+        'BEN DAGLISH — KRAKOUT (1987)',
+        `Gremlins Antwort auf <em>Arkanoid</em>, um 90 Grad gedreht: Der Schläger sitzt an der Seite. <strong>Ben Daglish</strong> sorgt dafür, dass das Steineklopfen Tempo hat.`,
+        `<strong>22 Subsongs (Start 1) · MOS 6581 · PAL</strong> in rund 6 KB: viel Material auf wenig Platz.`,
+        deepsid('/MUSICIANS/D/Daglish_Ben/Krakout.sid'),
+        csdbSid(10335, 'Krakout')
+    ),
+    "games/auf-wiedersehen-monty.sid": museum(
+        'ROB HUBBARD & BEN DAGLISH — AUF WIEDERSEHEN MONTY (1987)',
+        `Gipfeltreffen bei Gremlin: <strong>Hubbard</strong> besuchte für zwei Tage <strong>Daglish</strong>, heraus kam ein dramatisches Titelstück von rund sechs Minuten mit jaulender SID-„Gitarre“. Maulwurf Monty reist derweil durch Europa, um sich die griechische Insel Montos zu kaufen.`,
+        `<strong>13 Subsongs · MOS 6581 · PAL</strong>. Laut STIL ist Subsong 1 das Gemeinschaftswerk; den Rest schrieb Hubbard, einiges davon von Daglish zu Papier gebracht. An den Grenzen erklingen kurze Nationalhymnen.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Auf_Wiedersehen_Monty.sid'),
+        csdbSid(14283, 'Auf Wiedersehen Monty'),
+        { label: 'C64-Wiki', url: 'https://www.c64-wiki.com/wiki/Auf_Wiedersehen_Monty' }
+    ),
+    "games/barbarian.sid": museum(
+        'RICHARD JOSEPH — BARBARIAN (1987)',
+        `Palace verkaufte <em>Barbarian</em> mit viel Haut auf dem Cover (Maria Whittaker und Michael Van Wijk posierten) und mit rollenden Köpfen im Spiel. <strong>Richard Joseph</strong> gab dem Gemetzel eine fast feierliche Titelmusik.`,
+        `<strong>12 Subsongs · Hauptstück 6:17 · MOS 6581 · PAL</strong>. Drei SID-Stimmen mit Orchester-Ambitionen, dazu kurze Jingles und Effekte.`,
+        deepsid('/MUSICIANS/J/Joseph_Richard/Barbarian.sid'),
+        { label: 'Wikipedia: Barbarian', url: 'https://en.wikipedia.org/wiki/Barbarian:_The_Ultimate_Warrior' }
+    ),
+    "games/skate-or-die-intro.sid": museum(
+        'ROB HUBBARD — SKATE OR DIE, INTRO (1987)',
+        `Electronic Arts holte <strong>Hubbard</strong> aus England, damit er die Titelmusik schreibt, und bekam eine verzerrte E-Gitarre aus dem C64: Rock-Samples auf einem Chip, der dafür nie gedacht war.`,
+        `<strong>1 Subsong · RSID v2 · Play $0000 · Samples über das Lautstärkeregister</strong>. Der Trick lebt von einer Eigenheit des 6581, auf einem unmodifizierten 8580 geht er weitgehend verloren. Für NTSC geschrieben, Header „PAL &amp; NTSC“: Der Player spielt PAL, also etwas langsamer; den eigenen Interrupt übernimmt der Exact-Core.`,
+        deepsid('/MUSICIANS/H/Hubbard_Rob/Skate_or_Die_intro.sid'),
+        csdbSid(14349, 'Skate or Die (intro)'),
+        { label: 'C64-Wiki', url: 'https://www.c64-wiki.com/wiki/Skate_or_Die!' }
+    ),
+    "games/times-of-lore.sid": museum(
+        'MARTIN GALWAY — TIMES OF LORE (1988)',
+        `Für Origins Rollenspiel-Abenteuer tauschte <strong>Martin Galway</strong> Arcade-Krawall gegen Mittelalter: Stücke, die nach Lagerfeuer und Landstraße klingen.`,
+        `<strong>11 Subsongs · Titel 7:40</strong>. Dichter, mehrstimmig wirkender Satz aus nur drei Stimmen.`,
+        deepsid('/MUSICIANS/G/Galway_Martin/Times_of_Lore.sid')
+    ),
+    "games/tetris.sid": museum(
+        'WALLY BEBEN — TETRIS (1988)',
+        `Während die Steine fallen, spielt <strong>Wally Beben</strong> etwas ganz anderes als den späteren Game-Boy-Ohrwurm: ein düsteres, langsam wachsendes Epos von rund 26 Minuten, eine der längsten SID-Kompositionen. Die SID-Fans wählten es 2000 in die HVSC-Top-100.`,
+        `<strong>RSID v2 · 1 Subsong · 25:42 · MOS 6581</strong>. Ein einziger langer Durchlauf, ein Härtetest für jeden Player.`,
+        deepsid('/MUSICIANS/B/Beben_Wally/Tetris.sid'),
+        { label: 'C64-Wiki: Tetris', url: 'https://www.c64-wiki.com/wiki/Tetris' }
+    ),
+
+    // =========================================================================
     // WAVE 2 — GAMES
     // =========================================================================
     "games/international-karate.sid": museum(

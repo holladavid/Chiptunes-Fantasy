@@ -107,6 +107,18 @@ function makeHeaderOnly(tags = []) {
     return result;
 }
 
+function makeLegacySndh(tags = concatBytes('##01', 0, 'TC50', 0)) {
+    const tagBytes = concatBytes(tags);
+    const driverOffset = 16 + tagBytes.length;
+    const result = concatBytes(new Uint8Array(16), tagBytes, DRIVER);
+    result.set(text('SNDH'), 12);
+    // Keep incomplete legacy fixtures executable enough to reach the intended
+    // unknown-tag assertion instead of failing early on an odd branch target.
+    const init = driverOffset + (driverOffset & 1);
+    for (let index = 0; index < 3; index++) writeBranch(result, index * 4, init + index * 4);
+    return result;
+}
+
 function packIce30ByteLiteral(raw) {
     assert.equal(raw.length, 30);
     // One 30-byte literal run followed by three backward-read bitstream bytes.
@@ -175,6 +187,24 @@ test('ArrayBuffer input and BRA.S entry points are supported', () => {
     const arrayBuffer = fixture.buffer.slice(fixture.byteOffset, fixture.byteOffset + fixture.byteLength);
     const parsed = parseSNDH(arrayBuffer);
     assert.deepEqual(parsed.entryPoints, { init: 20, exit: 22, play: 24 });
+});
+
+test('legacy drivers without HDNS require explicit subtunes and timing', () => {
+    const parsed = parseSNDH(makeLegacySndh());
+    assert.equal(parsed.header.hdnsOffset, null);
+    assert.equal(parsed.header.driverOffset, 26);
+    assert.deepEqual(parsed.entryPoints, { init: 26, exit: 30, play: 34 });
+    assert.equal(parsed.subtuneCount, 1);
+    assert.equal(parsed.timing.frequencyHz, 50);
+    assert.equal(parsed.durations.source, 'unknown');
+    assert.ok(parsed.warnings.some(warning => warning.includes('ohne HDNS')));
+
+    assertFormatError('UNKNOWN_TAG', () => parseSNDH(makeLegacySndh(concatBytes('##01', 0))));
+    assertFormatError('UNKNOWN_TAG', () => parseSNDH(makeLegacySndh(concatBytes('TC50', 0))));
+
+    const badBranch = makeLegacySndh();
+    writeBranch(badBranch, 0, 16);
+    assertFormatError('BAD_BRANCH_TARGET', () => parseSNDH(badBranch));
 });
 
 test('all metadata strings, subtune count and default subtune are decoded', () => {
@@ -321,6 +351,52 @@ test('compact real-world FLAG form preserves capabilities and following tags', (
     assert.deepEqual(ste.flags.values, ['e', 'y']);
     assert.equal(ste.flags.ste, true);
     assert.equal(ste.flags.ym2149, true);
+});
+
+test('legacy FLAG/TIME mixed form keeps exact word times and compact capabilities', () => {
+    const parsed = parseSNDH(makeSndh(concatBytes(
+        '##02',
+        'FLAG', words(38, 39), cstring('ay'), 0,
+        'FRMS', longs(1900, 1950)
+    )));
+    assert.deepEqual(parsed.durations, {
+        source: 'FRMS',
+        timeSeconds: [38, 39],
+        frameCounts: [1900, 1950]
+    });
+    assert.deepEqual(parsed.flags.values, ['a', 'y']);
+    assert.deepEqual(parsed.flags.timers, ['A']);
+    assert.equal(parsed.flags.ym2149, true);
+    assert.deepEqual(parsed.subtunes.map(subtune => subtune.seconds), [38, 39]);
+    assert.ok(parsed.warnings.some(warning => warning.includes('FLAG-/TIME-Mischform')));
+});
+
+test('legacy FLAG/TIME mixed form retains strict structural rejection', async t => {
+    await t.test('explicit subtune count is required', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeSndh(concatBytes(
+            'FLAG', words(38), cstring('ay'), 0, 'FRMS', longs(1900)
+        ))));
+    });
+    await t.test('unknown legacy flag', () => {
+        assertFormatError('UNKNOWN_FLAG', () => parseSNDH(makeSndh(concatBytes(
+            '##02', 'FLAG', words(38, 39), cstring('az'), 0, 'FRMS', longs(1900, 1950)
+        ))));
+    });
+    await t.test('truncated legacy time table', () => {
+        assertFormatError('TRUNCATED_TABLE', () => parseSNDH(makeHeaderOnly(concatBytes(
+            '##02', 'FLAG', words(38)
+        ))));
+    });
+    await t.test('missing following structure', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeHeaderOnly(concatBytes(
+            '##02', 'FLAG', words(38, 39), cstring('ay')
+        ))));
+    });
+    await t.test('unknown following tag does not validate the layout', () => {
+        assertFormatError('BAD_FLAG', () => parseSNDH(makeSndh(concatBytes(
+            '##02', 'FLAG', words(38, 39), cstring('ay'), 0, 'JUNK'
+        ))));
+    });
 });
 
 test('FLAG decodes all STE/Falcon DMA rate codes', () => {

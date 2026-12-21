@@ -12,7 +12,7 @@ import { AtariAnalogFilter, StfOutputRC } from './dsp-utils.js';
 export const SNDH_LOAD_ADDRESS = 0x10000;
 export const SNDH_RAM_SIZE = 4 * 1024 * 1024;
 export const SNDH_MAX_FILE_SIZE = 3 * 1024 * 1024;
-export const SNDH_INIT_INSTRUCTION_LIMIT = 2_000_000;
+export const SNDH_INIT_INSTRUCTION_LIMIT = 20_000_000; // Init darf Samples entpacken/umrechnen
 export const SNDH_PLAY_INSTRUCTION_LIMIT = 250_000;
 export const SNDH_EXIT_INSTRUCTION_LIMIT = 2_000_000;
 export const SNDH_CPU_CLOCKS_PER_INSTRUCTION = 4;
@@ -25,6 +25,33 @@ const USER_STACK = SUPERVISOR_STACK - 0x1000;
 const CALL_SENTINEL = 0xFFFFF0;
 const TIMER_SOURCES = ['TA', 'TB', 'TC', 'TD'];
 const TIMER_CHANNELS = [13, 8, 5, 4];
+const CAPTAIN_BLOOD_FILE_SIZE = 186906;
+const CAPTAIN_BLOOD_CRC32 = 0xBAA33DF7;
+let crc32Table = null;
+
+function crc32(bytes) {
+    if (!crc32Table) {
+        crc32Table = new Uint32Array(256);
+        for (let value = 0; value < 256; value++) {
+            let entry = value;
+            for (let bit = 0; bit < 8; bit++) entry = (entry >>> 1) ^ (entry & 1 ? 0xEDB88320 : 0);
+            crc32Table[value] = entry >>> 0;
+        }
+    }
+    let crc = 0xFFFFFFFF;
+    for (const byte of bytes) crc = crc32Table[(crc ^ byte) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Grazey's Captain Blood conversion declares STE, but its measured driver uses
+// only the STF YM2149 and MFP. Admit exactly those audited original bytes; every
+// other STE declaration keeps the controlled UNSUPPORTED_HARDWARE rejection.
+function hasVerifiedStfOnlySteDeclaration(track) {
+    return track.fileSize === CAPTAIN_BLOOD_FILE_SIZE
+        && track.title === 'Captain Blood'
+        && track.composer === 'Jean-Michel Jarre'
+        && crc32(track.data) === CAPTAIN_BLOOD_CRC32;
+}
 
 export class SndhPlaybackError extends Error {
     constructor(code, message, cause = null) {
@@ -48,9 +75,12 @@ function requireInteger(value, minimum, maximum, label) {
 
 function assertSupportedHardware(track) {
     const flags = track.flags || {};
+    if (flags.ste && !hasVerifiedStfOnlySteDeclaration(track)) {
+        fail('UNSUPPORTED_HARDWARE', 'SNDH benötigt nicht unterstützte Hardware: STE-Hardware');
+    }
+    // 'digital' (FLAG g) blockiert bewusst nicht: Samples über den YM2149 brauchen
+    // nur YM und MFP-Timer. Andere STE-Deklarationen und DMA bleiben abgelehnt.
     const unsupported = [
-        ['ste', 'STE-Hardware'],
-        ['digital', 'digitale Wiedergabe'],
         ['hbl', 'HBL-Timing'],
         ['lmc1992', 'LMC1992'],
         ['aga', 'Amiga/AGA'],
@@ -139,6 +169,8 @@ export class SndhMachine {
 
         this.cpu.onTrap = trapNumber => {
             if (trapNumber === 1) return this.handleGemdosTrap();
+            if (trapNumber === 13) return this.handleBiosTrap();
+            if (trapNumber === 14) return this.handleXbiosTrap();
             fail('UNSUPPORTED_TRAP', `SNDH ruft nicht unterstützten TRAP #${trapNumber} auf`);
         };
         this.restart(true);
@@ -177,9 +209,90 @@ export class SndhMachine {
         this.resetForPlayback();
     }
 
+    handleBiosTrap() {
+        const stack = this.cpu.a[7] >>> 0;
+        const functionNumber = this.bus.read(stack, 1);
+        if (functionNumber !== 5) {
+            fail('UNSUPPORTED_BIOS', `SNDH ruft nicht unterstützte BIOS-Funktion ${functionNumber} auf`);
+        }
+        // Setexc(Nummer, Vektor): liefert den alten Vektor, -1 heißt nur lesen.
+        const address = (this.bus.read(stack + 2, 1) & 0xFF) * 4;
+        const vector = this.bus.read(stack + 4, 2) >>> 0;
+        this.cpu.d[0] = this.bus.read(address, 2);
+        if (vector !== 0xFFFFFFFF) this.bus.write(address, 2, vector);
+        return true;
+    }
+
+    handleXbiosTrap() {
+        const stack = this.cpu.a[7] >>> 0;
+        const word = offset => this.bus.read(stack + offset, 1);
+        const long = offset => this.bus.read(stack + offset, 2) >>> 0;
+        const functionNumber = word(0);
+        switch (functionNumber) {
+            case 26: this.setMfpInterrupt(word(2) & 15, false); break; // Jdisint
+            case 27: this.setMfpInterrupt(word(2) & 15, true); break;  // Jenabint
+            case 28: { // Giaccess(Daten, Register): Bit 7 im Register heißt schreiben
+                const data = word(2), register = word(4);
+                this.bus.writeByte(0xFF8800, register & 0x0F);
+                if (register & 0x80) this.bus.writeByte(0xFF8802, data & 0xFF);
+                this.cpu.d[0] = this.bus.readByte(0xFF8800);
+                break;
+            }
+            case 29: this.updatePortA(word(2), 0); break;    // Offgibit: UND-Maske
+            case 30: this.updatePortA(0xFF, word(2)); break; // Ongibit: ODER-Maske
+            case 31: this.xbtimer(word(2) & 3, word(4) & 0xFF, word(6) & 0xFF, long(8)); break;
+            case 38: // Supexec: das RTS der Routine kehrt hinter den TRAP zurück
+                this.cpu.push(2, this.cpu.pc);
+                this.cpu.pc = long(2);
+                break;
+            default:
+                fail('UNSUPPORTED_XBIOS', `SNDH ruft nicht unterstützte XBIOS-Funktion ${functionNumber} auf`);
+        }
+        return true;
+    }
+
+    updatePortA(andMask, orMask) {
+        this.bus.writeByte(0xFF8800, 14);
+        this.bus.writeByte(0xFF8802, (this.bus.readByte(0xFF8800) & andMask) | orMask);
+    }
+
+    setMfpInterrupt(channel, enabled) {
+        const bit = 1 << (channel & 7);
+        for (const port of channel >= 8 ? [0x07, 0x13] : [0x09, 0x15]) {
+            const value = this.bus.readByte(0xFFFA00 | port);
+            this.bus.writeByte(0xFFFA00 | port, enabled ? value | bit : value & ~bit);
+        }
+    }
+
+    setTimerControl(timer, control) {
+        if (timer === MFP_TIMER_A) this.bus.writeByte(0xFFFA19, control);
+        else if (timer === MFP_TIMER_B) this.bus.writeByte(0xFFFA1B, control);
+        else {
+            const current = this.bus.readByte(0xFFFA1D);
+            this.bus.writeByte(0xFFFA1D, timer === MFP_TIMER_C
+                ? (current & 0x0F) | ((control & 7) << 4)
+                : (current & 0xF0) | (control & 7));
+        }
+    }
+
+    xbtimer(timer, control, data, vector) {
+        const channel = TIMER_CHANNELS[timer];
+        this.setTimerControl(timer, 0);
+        this.bus.writeByte(0xFFFA00 | [0x1F, 0x21, 0x23, 0x25][timer], data);
+        this.bus.write((0x40 + channel) * 4, 2, vector);
+        this.setMfpInterrupt(channel, true);
+        this.setTimerControl(timer, control);
+    }
+
     handleGemdosTrap() {
         const stack = this.cpu.a[7] >>> 0;
         const functionNumber = this.bus.read(stack, 1);
+        // Super: der Host läuft durchgehend im Supervisor-Modus, der Stack bleibt.
+        if (functionNumber === 0x20) {
+            const mode = this.bus.read(stack + 2, 2);
+            this.cpu.d[0] = mode === 1 ? -1 : mode === 0 ? this.cpu.a[7] : 0;
+            return true;
+        }
         if (functionNumber === 0x49) {
             const address = this.bus.read(stack + 2, 2);
             if (!this.gemdosAllocations.has(address)) {

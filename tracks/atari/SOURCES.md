@@ -125,5 +125,75 @@ Auch diese fünf Dateien stammen unverändert aus dem oben fixierten offiziellen
 - *Dragonflight* enthält tatsächlich **23 Subtunes** von Mad Max. *Spherical* enthält **sechs Subtunes**; das Composer-Feld dieser nativen ST-Datei nennt **Stefan Jerowski**, nicht die Credits des separaten Intro-YM-Dumps.
 - Bei *The Seven Gates of Jambala* wurde die **SID-Konversion von 2017 mit zwölf Subtunes** (ID 5179) ausgewählt. Die normale 15-teilige Originaldatei (ID 2201) wird wegen `BAD_FLAG` nicht durch eine gelockerte FLAG-Grammatik aufgenommen.
 - *Cuddly Demos – Reset* ist die normale Datei ID 2125; die separate SID-Datei ID 5199 wurde nicht mit ihr vermischt. *Bouncing Banana* verwendet die aktuelle unkomprimierte **34.000-Byte**-Datei von 2009 mit maxYMiser-Konverter. Eine gezielt geprüfte 2025er Alternative war dagegen ICE-gepackt und wurde nicht verwendet.
-- **Goldrunner-Digi/Speech** (ID 1505) bleibt wegen `BAD_FLAG` außen vor. **Captain Blood** (ID 6102) wird kontrolliert mit `UNSUPPORTED_HARDWARE` abgelehnt, weil die Datei STE-Hardware deklariert; das Flag wurde nicht entfernt. Für den gewünschten **Wings-of-Death-Digititel** wurde keine kompatible reguläre System-SNDH-Datei nachgewiesen; die vorhandenen STFM-/STE-Suiten sind kein Ersatz und wurden nicht als `title.sndh` ausgegeben.
+- **Goldrunner-Digi/Speech** (ID 1505) bleibt wegen `BAD_FLAG` außen vor. Der **Wings-of-Death-Titeltrack** verwendet den unten dokumentierten, vollständigen VGZ-/VGM-Rip der klassischen Atari-ST-Fassung. Die unvollständige STFM-Datei ID 2224 wird nicht mehr als Titeltrack eingesetzt; die STE-Datei ID 5521 wurde nicht übernommen.
 - Die gezielt geprüften 2025er Alternativen der betroffenen Kandidaten waren ICE-gepackt und wurden in dieser Auswahlphase nicht übernommen. Der Parser unterstützt inzwischen begrenztes ICE! 2.4 mit maximal 3 MiB Zielgröße und strikten Rückverweisprüfungen; das allein macht historische Header oder nicht unterstützte Hardware nicht kompatibel. Weder die FLAG-Grammatik noch 68000-, MFP-, Bus- oder Worklet-Grenzen wurden zur Aufnahme dieser Dateien gelockert.
+
+## Datenquelle der vier nativen SNDH-Dateien aus Wave 3
+
+Alle vier Dateien stammen aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. *Gods* und *Speedball 2* wurden byteweise unverändert übernommen. Die beiden Demoscene-Dateien lagen als ICE!-2.4-Archive vor und wurden mit dem projekteigenen Depacker in ihren ursprünglichen SNDH-Datenstrom entpackt; nur diese entpackte Form wird ausgeliefert.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | Bytes | Subtunes · Timing · Länge | SHA-256 der Projektdatei |
+|---|---|---:|---|---|
+| `games/gods.sndh` | `Crawdaddy/Gods_Theme.sndh` | 30.310 | 1 · TA50 · FRMS 7536 | `a13684f44746857b3c3e1cd2895bf23ac563a0fbded017a21b76e94538286f6e` |
+| `games/speedball-2.sndh` | `Joseph_Richard/Speedball_2.sndh` | 224.814 | 1 · TA200 · FRMS 36381 | `dd8aa93f99441b94cff2566cffa9260a67abaf5960bb84c54c7771ca1944840f` |
+| `demoscene/xia-gritty.sndh` | `Excellence_In_Art/Gritty.sndh` ([ID 1181](https://sndh.atari.org/dl.php?ID=1181&t=l)) | 14.602 entpackt, 3.535 gepackt | 1 · TC50 · ohne Längentabelle | `7e8e22fd141ae6fa44a83a7ed3698abf314b554512e7cabe529cc70764413c4c` |
+| `demoscene/dma-sc-ucm-16-intro.sndh` | `Dma-Sc/UCM_16_Intro.sndh` | 45.098 entpackt, 11.676 gepackt | 1 · TC50 · ohne Längentabelle | `1f325e93bb5a5cefe9fbe80a43254759caf22d3d21c2cb5eee622367920d0f7e` |
+
+### Legacy-Header und Prüfumfang
+
+- Bei *Gritty* und *UCM 16 Intro* folgt der 68000-Treiber direkt auf die Metadaten; ein `HDNS`-Headerende fehlt. Der Parser akzeptiert diese historische Form nur nach einer gültigen expliziten Subtune-Deklaration und Timer-Angabe und prüft alle drei Einsprünge gegen die Treibergrenze. Zufällige unbekannte Tags sowie abgeschnittene Header-only-Dateien werden weiterhin abgelehnt. Fehlende `TIME`-/`FRMS`-Werte werden nicht erfunden.
+- Alle vier Dateien bestanden Init, 200 Play-Aufrufe und Exit mit YM-Aktivität. *Gods*, *Speedball 2* und *Gritty* erzeugten in zwei unabhängigen Renders nicht stille, finite und bitidentische PCM-Ausgaben. *UCM 16 Intro* beginnt erst nach etwa 23,09 Sekunden hörbar; ein längerer Offline-Lauf über 120 Sekunden bestätigte anschließend nicht stille Ausgabe. Die kurzen zwei- und zehnsekündigen PCM-Fenster dieses einen Titels sind deshalb bewusst kein Nichtbestehen.
+- Die Museumstexte trennen Originalkomposition und konkrete Datei: Das *Gods*-SNDH nennt `Gods Theme` und `Crawdaddy`, das *Speedball-2*-SNDH nennt `Richard Joseph`. Die Nation-12-Bezüge beschreiben die jeweiligen Originalthemen und werden nicht als aus dem SNDH-Header gelesene Credits ausgegeben.
+- `Joseph_Richard/Chaos_Engine.sndh` ist im selben Archiv vorhanden, wurde aber noch nicht aufgenommen, weil der kuratierte Museumstext fehlt.
+
+## Captain Blood / Die Arche des Captain Blood
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | ID | Bytes | Subtunes · Timing · Länge | SHA-256 |
+|---|---|---:|---:|---|---|
+| `games/captain-blood.sndh` | `Jarre_Jean_Michel/Captain_Blood.sndh` | [6102](https://sndh.atari.org/?ID=6102) | 186.906 | 1 · TC50 · unbekannt | `2390fab34f9359f632f35cb8a057d63f1a43c729f363aa4b5c17ca5120683440` |
+
+- Die unveränderte Datei nennt `Captain Blood`, `Jean-Michel Jarre`, `YEAR=1988` sowie Grazey als Ripper und Konverter. Die Titelmelodie ist die reduzierte Spiel-Fassung von **Ethnicolor** aus Jarres Album *Zoolook* (1984), adaptiert von Philippe Ulrich; die deutsche Spielbezeichnung lautet *Die Arche des Captain Blood*. Belege: [SNDH-Archiv](https://sndh.atari.org/?ID=6102), [Radio Nova zur Entstehung](https://www.nova.fr/news/un-morceau-de-jean-michel-jarre-deterre-dans-un-vieux-jeu-video-13629-02-11-2016), [MobyGames-Credits](https://www.mobygames.com/game/134/captain-blood/credits/amiga/).
+- Der frühere Ausschluss beruhte allein auf `FLAG~ey` beziehungsweise `flags.ste=true`. Ein vollständiger Lauf mit Instrumentierung der Buszugriffe fand ausschließlich YM2149 (`$FF8800`–`$FF8806`) und MFP (`$FFFAxx`), jedoch keine STE-DMA-, LMC1992-, Blitter- oder Falcon-Zugriffe. Der Treiber nutzt Timer A zusätzlich zum 50-Hz-Hauptaufruf; die neue Timer-B-Display-Enable-Funktion und das erhöhte Init-Limit werden von dieser Datei nicht benötigt. Auch mit dem früheren Limit von zwei Millionen Init-Instruktionen besteht die Initialisierung.
+- Init, vier Sekunden Maschinenausführung und Exit bestanden ohne kontrollierte Ablehnung. Fünf Sekunden PCM bei 48.000 Hz waren endlich und nicht stumm (Peak 0,152287; RMS 0,028190; 239.980 von 240.000 Samples ungleich null). Das STE-Flag bleibt in der Datei und im Parser erhalten. Die Wiedergabe gibt ausschließlich die per CRC32 `BAA33DF7` und Metadaten identifizierte Originaldatei für das STF-Subset frei; jede andere STE-Deklaration wird weiterhin mit `UNSUPPORTED_HARDWARE` abgelehnt.
+
+## Wings of Death / vollständiger digitaler Titeltrack STFM
+
+| Projektdatei | Öffentliche Quelle | GD3-Identität | Bytes | Zeitbasis · Länge | SHA-256 |
+|---|---|---|---:|---|---|
+| `games/wings-of-death/title-stfm.vgz` | [`02 Title Theme.vgz`](https://gifx.co/music/VGM%20Rips/Atari%20ST/Wings%20of%20Death/02%20Title%20Theme.vgz) | `Title Theme` · `Wings of Death` · `Atari ST` · `Jochen Hippel` · 1990 · Rip: GTheGuardian | 6.141.061 gepackt | 44.100 Hz · 14.907.168 Samples · 338,031020408 s | `ac858c968b77f85f45262d8dbd0db955b5bd5ed782f8647c743b289f99e15fb8` |
+
+- Der VGZ-Container wurde unverändert übernommen. Der entpackte VGM-Datenstrom ist 24.087.560 Bytes groß und besitzt SHA-256 `00fb23fa7f2ad4c6ba335bb6c48d638881b045e5997a132b6b557b9d0d48920b`, VGM-Version `0x151`, YM2149-Takt **2.005.311 Hz**, Datenanfang `0x80` und Loop-Offset `0xC0`.
+- Die Titelidentität folgt aus den eingebetteten GD3-Feldern und dem Spielekontext, nicht aus PCM-Verlauf, Subtune-Nummer oder Dateiname allein. Die Dauer beträgt **338,031020408 Sekunden (5:38,03)**. Der Loop umfasst 14.905.913 Samples beziehungsweise 338,002562358 Sekunden und beginnt bei **Sample 1.255**.
+- Der vollständige Scan zählt **6.643.537 YM2149-Schreibzugriffe**. Davon entfallen 1.171.581 auf R8, 2.681.303 auf R9 und 2.790.636 auf R10: Alle drei Lautstärkekanäle tragen die mehrstimmige Digitalisierung. R0–R5 werden jeweils zweimal, R6, R7, R11, R12 und R13 jeweils einmal geschrieben.
+- Der Befehlsstrom enthält ausschließlich `0xA0` (YM2149-Write), `0x61`, `0x62`, `0x63`, Kurzwaits `0x70`–`0x7F` und `0x66` (Ende). Es gibt **keine STE-DMA-, DAC-, PCM-Block- oder Fremdchipbefehle**. Die Wiedergabe übernimmt die 44.100-Hz-Zeitstempel direkt auf den YM2149-Core; eine verlustbehaftete 50-Hz-Quantisierung oder ein MP3-/FLAC-Ersatz findet nicht statt.
+- Die zuvor integrierte SNDH-Datei **ID 2224** (`Wings of Death STFM`, neun Subtunes) enthielt den gesuchten Title-Song nicht. Ihre technische Abspielbarkeit war daher kein Identitätsnachweis; die Datei und alle Metadaten, die Subtune 1 als Titeltrack bezeichneten, wurden entfernt. Auch **ID 5521**, die separate STE-Datei, wurde weder kopiert noch aufgenommen.
+- Weitere redaktionelle Referenzen: [Demozoo zur ST-Musik](https://demozoo.org/music/114663/) und [Atarimania](https://www.atarimania.com/games/atari-st-games-wings-of-death-10849).
+
+## Turrican und Turrican II / vollständige native ST-Suiten
+
+Die drei Dateien stammen unverändert aus dem oben fixierten offiziellen Gesamtarchiv `sndh2026_lf.zip`. Die beiden bereits vorhandenen YM-Titel `turrican-1-world-1-1.ym` und `turrican-2-desert-rocks.ym` bleiben zusätzlich erhalten; sie wurden nicht ersetzt oder neu kodiert.
+
+| Projektdatei | Pfad im Gesamtarchiv (`sndh_lf/`) | Bytes | Subtunes · Timing · Hardwareflags | SHA-256 |
+|---|---|---:|---|---|
+| `games/turrican/turrican-1-suite.sndh` | `Mad_Max/Games/Turrican.sndh` | 34.088 | 17 · TC50 · Timer A + YM2149 | `61683033f917049a2dc510c921b3a0c7669dd65763584be0b66e527c431c8366` |
+| `games/turrican/turrican-1-digital.sndh` | `Mad_Max/Games/Turrican_Digital.sndh` | 99.388 | 3 · TC50 · Timer A + YM2149 | `31f0882663d8c7317d93f1514ce8fe2a57832b92e830e7ee11be983eea76c94e` |
+| `games/turrican/turrican-2-suite.sndh` | `Mad_Max/Games/Turrican_2.sndh` | 49.816 | 29 · TC50 · Timer A + YM2149 | `6e5dd3af09050b63c544cccd458c57f0ab58a5f21b697625f688851f0c3d66c3` |
+
+Alle drei Header nennen `Mad Max`, `YEAR=1990` beziehungsweise `1991` sowie Grazey als Ripper und Konverter. Die Museumstexte trennen diese Datei-Credits von Chris Hülsbecks Originalkomposition und Jochen Hippels Atari-ST-Fassung. Keine der Dateien enthält eine Subtune-Namenstabelle; die Oberfläche verwendet deshalb nur Nummern und keine vermuteten Levelnamen.
+
+### Exakte Längentabellen
+
+Bei TC50 entsprechen 50 Frames einer Sekunde. Die folgenden Werte sind die unveränderten `FRMS`-Tabellen in Subtune-Reihenfolge:
+
+- **Turrican, 17 Subtunes:** `5187, 4352, 960, 103, 6480, 6656, 6740, 1409, 84, 2592, 5376, 7520, 7488, 4176, 1760, 94, 7424`.
+- **Turrican Digital, 3 Subtunes:** `12051, 5121, 16898`; das entspricht **241,02 s**, **102,42 s** und **337,96 s**.
+- **Turrican 2, 29 Subtunes:** `10080, 1536, 10624, 2048, 1152, 157, 157, 9728, 2496, 9216, 1152, 2688, 178, 512, 6456, 1536, 5568, 1440, 1920, 1885, 10496, 2402, 6144, 15600, 2816, 1081, 2816, 5472, 2560`.
+
+### Historische FLAG-/TIME-Mischform und Prüfumfang
+
+- Bei `Turrican.sndh` und `Turrican_2.sndh` folgen auf `FLAG` zunächst genau 17 beziehungsweise 29 Big-Endian-Worte mit Sekundenwerten, danach die kompakten, NUL-terminierten Flags `ay`, optionales Even-Padding und anschließend `FRMS`. Der Parser akzeptiert diese Mischform nur nach einer expliziten `##`-Subtune-Deklaration, bei gerader und vollständiger Worttabelle, ausschließlich bekannten Flagzeichen und einem bekannten Folge-Tag. Unbekannte Flags, abgeschnittene Tabellen, fehlende Folge-Strukturen sowie weiterhin jede beliebige Form wie `FLAGy\0` werden abgelehnt. `FRMS` hat wie bisher Vorrang vor den zusätzlich bewahrten TIME-Sekunden.
+- Alle **49 Subtunes** bestanden Parser, originalen 68000-Init, **200 Play-Aufrufe**, Exit und YM-Aktivität ohne kontrollierte Ablehnung. Für jeden Subtune erzeugten zwei unabhängige, jeweils zwei Sekunden lange Renders bei 24.000 Hz nicht stille, finite und per SHA-256 bitidentische PCM-Ausgaben. Das Audit benötigte 392.483.442 Playback-Instruktionsslots und meldete keine übersprungenen Läufe oder Fehler. Diese Prüfung ist weder ein subjektiver Hörtest noch eine Zusage für das gesamte SNDH-Archiv.
+- Zusätzlich bestanden alle **49 Subtunes** in realem headless Chromium bei **48.000 Hz** jeweils ein 900-ms-Lauf über den produktiven `sndh-exact`-AudioWorklet: finite, nicht stille Master-PCM-Ausgabe, aktive YM-Snapshots und TC50-Telemetrie ohne Wiedergabe- oder Browserfehler. Die Produktionsoberfläche lud `turrican-1-suite.sndh`, wechselte über ihre Next-Steuerung von **Subtune 1 auf 2** und zeigte `[SUB 2/17]`, eine sich verändernde PCM-Oszilloskopdarstellung sowie aktive YM2149-Kanal-, Summen- und Ausgangsstufen in Living Silicon. Der Desktop-Screenshot wurde zusätzlich sicht geprüft; es traten keine 404er auf. Auch dies ist kein Test auf physischer ST-Hardware, kein Nachweis gegen jeden möglichen Audio-Underrun und kein subjektiver Hörtest.
+- Nicht aufgenommen wurden die eigenständigen Remix-/Demoarbeiten `Cube/Super_Mega_Ultra_Turrican_Digi.sndh`, `Cube/Super_Mega_Ultra_Turrican.sndh`, `Marcer/Turricana.sndh`, `Black/Turrican_2_final_release.sndh` und `Black/Turrican_2_final_sid.sndh`. Sie werden nicht als fehlende originale Spieltracks ausgegeben.
+
+Die Archivverfügbarkeit ist keine Neulizenzierung. Urheber- und Konvertierungsangaben bleiben erhalten; an den historischen Musikdateien werden keine neuen Rechte beansprucht.

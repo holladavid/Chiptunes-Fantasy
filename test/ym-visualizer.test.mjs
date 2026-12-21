@@ -64,6 +64,23 @@ test('YM visualizer clamps envelope state and still reports current noise bit', 
     assert.equal(messages[0][39], 255);
 });
 
+test('YM visualizer carries the held VGM DAC mask without aliasing YM digidrum ports', () => {
+    const messages = [];
+    const visualizer = new YMVisualizer({ postMessage: view => messages.push(view.slice()) });
+    const regs = new Uint8Array(16);
+    regs[14] = 0x5A;
+    regs[15] = 0xA5;
+
+    for (let index = 0; index < 4; index++) {
+        visualizer.update(true, 99, 0.1, regs, 0.2, 0.3, 0.4, 0, 0, 0x05);
+    }
+
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0][18], 0x5A);
+    assert.equal(messages[0][19], 0xA5);
+    assert.equal(messages[0][20], 0x05);
+});
+
 test('YM pin generator positions pins on both sides of the larger die', () => {
     const chip = new BaseChip({});
     const pins = chip.generatePins(40, 70, 760, 55, 405);
@@ -123,6 +140,47 @@ test('YM display uses hardware divider behavior and shows register-driven gates'
     assert.equal(nodes.get('.ym-port-b-value').textContent, 'PB(PRT):$A5 IN');
     assert.equal(nodes.get('.ym-board-glue-txt').textContent, 'LINEAR SUM: 20%');
     assert.equal(nodes.get('.ym-board-glue-bar').attributes.width, '30');
+});
+
+test('YM display identifies a held three-voice VGM stream without inventing digidrums', () => {
+    const nodes = new Map();
+    const createNode = () => ({
+        style: {},
+        attributes: {},
+        textContent: '',
+        classList: { toggle() {} },
+        setAttribute(name, value) { this.attributes[name] = value; },
+        querySelector() { return createNode(); }
+    });
+    const container = {
+        querySelector(selector) {
+            if (!nodes.has(selector)) nodes.set(selector, createNode());
+            return nodes.get(selector);
+        },
+        querySelectorAll(selector) {
+            if (!nodes.has(selector)) nodes.set(selector, Array.from({ length: 4 }, createNode));
+            return nodes.get(selector);
+        }
+    };
+    const chip = new Ym2149(container);
+    chip.cacheDOM();
+    const regs = new Uint8Array(32);
+    regs[7] = 0x3F;
+    regs[8] = 1;
+    regs[9] = 5;
+    regs[10] = 10;
+    regs[16] = 0x07;
+    regs[30] = 1;
+
+    chip.update([0.2, 0.3, 0.4], regs, 0);
+
+    assert.equal(nodes.get('.ym-digi-status').textContent, 'DIGI: 3CH VGM STREAM');
+    assert.equal(nodes.get('.ym-digi-target').textContent, 'YM DAC -> A+B+C');
+    assert.equal(nodes.get('.ym-dac-val-a').textContent, 'VGM DIGI 1/15');
+    assert.equal(nodes.get('.ym-dac-val-b').textContent, 'VGM DIGI 5/15');
+    assert.equal(nodes.get('.ym-dac-val-c').textContent, 'VGM DIGI 10/15');
+    assert.equal(chip.activeDigiStreamMask, 0x07);
+    assert.equal(chip.activeDigiSample, 0);
 });
 
 test('YM SVG labels separated board stages and routes audio to selected package pins', () => {

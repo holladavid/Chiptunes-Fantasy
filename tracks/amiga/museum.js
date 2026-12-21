@@ -21,6 +21,7 @@ const demozooMusic = (id, label) => ({ label: `Demozoo: ${label}`, url: `https:/
 const demozooScener = (id, label) => ({ label: `Demozoo: ${label}`, url: `https://demozoo.org/sceners/${id}/` });
 const janeway = (id, label) => ({ label: `Janeway: ${label}`, url: `https://janeway.exotica.org.uk/release.php?id=${id}` });
 const hol = (id, label) => ({ label: `Hall of Light: ${label}`, url: `https://amiga.abime.net/${id}` });
+const modarchive = (id, label) => ({ label: `ModArchive: ${label}`, url: `https://modarchive.org/index.php?request=view_by_moduleid&query=${id}` });
 const pouet = (id, label) => ({ label: `Pouët: ${label}`, url: `https://www.pouet.net/prod.php?which=${id}` });
 
 export const amigaMuseumMetadata = {
@@ -523,6 +524,82 @@ export const amigaMuseumMetadata = {
         `Die ultimative Demonstration finnischer Minimalismus-Kunst: Am <strong>2. April 1996</strong> veröffentlichte <strong>Dizzy</strong> (Mitgründer der bekannten Gruppe <em>Carillon &amp; Cyberiad</em>) dieses Modul, das auf dem Aminet schlicht als <strong>12-KB-Archiv</strong> landete – ein ganzes, glockenhelles Musikstück auf dem kleinsten denkbaren Raum!`,
         `<strong>4-Kanal-MOD (<code>M.K.</code>) · 2 Orders · 2 Patterns · genau 1 Sample (27.708 Bytes)</strong>. Kein Parser-Bug, sondern pure ProTracker-Akrobatik: Über den Effektbefehl <strong><code>9xx</code> (Sample Offset)</strong> und gezielte Loop-Ausschnitte springt Dizzy mitten in das einzige 24-KB-Sample hinein – und zaubert so Bass, Glocken, Akkorde und Echo gleichzeitig aus vier Paula-Kanälen!`,
         { label: 'Aminet: Carillon', url: 'https://aminet.net/package/mods/dizzy/Carillon' }
+    ),
+
+    // =========================================================================
+    // WAVE 2 — GAMES (1992)
+    // =========================================================================
+    "games/lotus-3-breathless.mod": museum(
+        'PATRICK PHELAN — LOTUS III / BREATHLESS (1992)',
+        `Jeder der drei Teile von Magnetic Fields’ legendärer <em>Lotus</em>-Rennspieltrilogie hatte einen anderen Hauskomponisten – beim großen Finale <strong>Lotus III: The Ultimate Challenge</strong> (1992) kehrte endlich das geliebte „Autoradio“ aus Teil 1 zurück! Statt nur ein Titelthema zu hören, durfte man vor dem Rennen zwischen mehreren Stücken von <strong>Patrick Phelan</strong> wählen – allen voran das euphorische <strong>Breathless</strong> (das später zahllose Remixes inspirierte). Obendrauf bauten die Entwickler das geniale Streckengenerator-System <em>RECS</em> und ein verstecktes Minispiel namens <em>POD</em> ein.`,
+        `<strong>4-Kanal-ProTracker-MOD</strong>. Während Teil 1 und 2 noch eigene Custom-Formate nutzten, lieferte Phelan den gesamten <em>Lotus-III</em>-Score im glasklaren Standard-ProTracker-Format ab – druckvolle Synth-Bässe, treibende Hi-Hats und eingängige Lead-Linien für nächtliche Splitscreen-Duelle.`,
+        hol(929, 'Classic Lotus Trilogy')
+    ),
+    "games/jaguar-xj220-moody-breeze.mod": museum(
+        'MARTIN IVESON — JAGUAR XJ220 / MOODY BREEZE (1992)',
+        `Core Designs direkter Rivale zu <em>Lotus</em> erschien 1992 passend zum britischen Marktstart des 470.000-Pfund-Supersportwagens <strong>Jaguar XJ220</strong> – inklusive Strecken-Editor und wählbarem Ingame-Autoradio. Am Mischpult saß <strong>Martin Iveson</strong>, in der Amiga-Demoscene bereits als <strong>Nuke / Anarchy</strong> und später Mitgründer der Gruppe <em>Lemon.</em> (als <em>Spaceman</em>) gefeiert, bevor er als House-/Broken-Beat-Produzent unter dem Namen <strong>Atjazz</strong> international Karriere machte! <strong>Moody Breeze</strong> fängt diese lässige britische Club-Eleganz perfekt ein.`,
+        `<strong>4-Kanal-MOD (53.044 Bytes)</strong>. Unglaubliche Sample-Ökonomie: In gerade einmal 52 KB zaubert Iveson einen butterweichen, jazzig-funkigen Groove mit entspannten Akkord-Stabs und federnder Bassline auf vier Paula-Stimmen.`,
+        { label: 'Hall of Light: Jaguar XJ220', url: 'https://amiga.abime.net/games/view/jaguar-xj220' },
+        { label: 'Wikipedia: Jaguar XJ220', url: 'https://en.wikipedia.org/wiki/Jaguar_XJ220_(video_game)' }
+    ),
+
+    // =========================================================================
+    // WAVE 2 — DEMOSCENE (1991–1994)
+    // =========================================================================
+    "demoscene/enigma-a-final-hyperbase.mod": museum(
+        'FIREFOX & TIP / PHENOMENA — ENIGMA / A FINAL HYPERBASE (1991)',
+        `Am <strong>30. März 1991</strong> setzte die schwedische Gruppe <strong>Phenomena</strong> auf der <em>Anarchy Easter Conference</em> einen Meilenstein: Ihre Demo <strong>Enigma</strong> (1. Platz!) lief dank butterweicher 3D-Vektoren, Raytracing-Kugeln und Plasma-Effekten damals sogar als Vorführvideo auf Amiga-500-Monitoren in Computerläden. Untrennbar verbunden mit den fliegenden Würfeln ist der hypnotische, fast zehnminütige Track <strong>A Final Hyperbase</strong> (in der Szene auch als <em>Musiklinjen</em> oder <em>Hyperbased</em> bekannt) vom schwedischen Duo <strong>Firefox &amp; Tip</strong>.`,
+        `<strong>4-Kanal-ProTracker-MOD</strong>. Einer der ersten großen Demo-Tracks, die konsequent ein ganzes Acid-House-/Rave-Set innerhalb eines einzigen 4-Kanal-Moduls durchziehen – berühmt für seine charakteristischen Synth-Riffs, deren Sample-Set Jahrzehnte später noch als Hommage von Künstlern wie Dubmood zitiert wurde.`,
+        { label: 'Demozoo: Enigma', url: 'https://demozoo.org/productions/143/' },
+        { label: 'Modland: the final hyperbase.mod', url: 'https://modland.com/pub/modules/Protracker/Firefox/coop-Tip/the%20final%20hyperbase.mod' }
+    ),
+    "demoscene/space-debris.mod": museum(
+        'CAPTAIN / IMAGE — SPACE DEBRIS ORIGINAL (1991)',
+        `Hier schlägt das Herz der 4-Kanal-Tracker-Geschichte: Bevor Markus Kaarlonen später bei den <em>Poets of the Fall</em> (und für <em>Alan Wake</em> / <em>Old Gods of Asgard</em>) die Studios dieser Welt betrat, programmierte er als Finne <strong>Captain</strong> im Jahr 1991 dieses unsterbliche Amiga-Original. Alles, was auf seiner Website als Geheimrezept beschrieben ist – nahtlose <strong>Crossfade-Loops</strong>, als Einzelsamples abgespeicherte volle Akkorde und von Hand in die Pattern-Zeilen getippte Echos –, hört man hier im rohen, unverfälschten 8-Bit-Original.`,
+        `<strong>Original 4-Kanal-MOD</strong>. Im direkten Hörvergleich zum 32-Spur-XM-Remake in der <code>tracker-xm</code>-Sektion wird sofort klar, warum Paula-Puristen dieses Original vergöttern: Kein 32-Kanal-Polster, sondern messerscharfes, luftiges 4-Stimmen-Handwerk.`,
+        exotica('Captain', 'Captain'),
+        { label: 'Markus Kaarlonen: Space Debris', url: 'https://markuskaarlonen.com/space-debris' },
+        modarchive(57925, 'Space Debris (MOD)')
+    ),
+    "demoscene/global-trash-3-v2.mod": museum(
+        'JESPER KYD / THE SILENTS — HARDWIRED / GLOBAL TRASH 3 V2 (1991)',
+        `Lange bevor der Däne <strong>Jesper Kyd</strong> die düsteren Orchester- und Elektronik-Soundtracks für Blockbuster wie <em>Hitman</em>, <em>Assassin’s Creed</em> und <em>Borderlands</em> komponierte, drehte er als Teenager bei den Demoscene-Legenden <strong>The Silents</strong> auf dem Amiga voll auf. Sein treibendes, fast industrielles Techno-Epos <strong>Global Trash 3 v2</strong> (Oktober 1991) krönte im Dezember 1991 die zweidiskettige Mega-Trackmo <strong>Hardwired</strong> (von Crionics &amp; The Silents) – gewählt zur besten Trackmo seiner Zeit.`,
+        `<strong>4-Kanal-ProTracker-MOD (204.728 Bytes)</strong>. Über 200 KB kompromisslose 91er-Rave-Energie: Kyd schichtet harte Drum-Loops, schneidende Synth-Bässe und düstere Chöre so dicht übereinander, dass man dem Amiga 500 jedes Watt abnimmt.`,
+        janeway(504, 'Hardwired')
+    ),
+    "demoscene/stardust-memories.mod": museum(
+        'JESTER / SANITY — STARDUST MEMORIES (1992)',
+        `Wenn man Amiga-Fans weltweit nach ihrem absoluten Lieblings-MOD fragt, landet neben <em>Space Debris</em> und <em>Elysium</em> fast immer dieser Track von <strong>Volker Tripp (Jester)</strong> auf Platz 1! Erschienen im November 1992 in Sanity’s Kult-Trackmo <strong>World of Commodore 92</strong> (Platz 2 der Compo, programmiert u. a. von Chaos), liefert <strong>Stardust Memories</strong> knapp vier Minuten puren Synth-Pop-Zauber. Herrliches Trivia aus den internen Sample-Texten: Jester schreibt stolz <em>„all samples by me ^ except #10 by ff/pha“</em> (ein einzelnes Sample von Firefox/Phenomena!) – und druckte gleich seine Bocholter Privatadresse samt Festnetznummer für kommerzielle Musikaufträge ins Modul.`,
+        `<strong>4-Kanal-Noisetracker-/ProTracker-MOD (153.676 Bytes · ca. 3:59)</strong>. Ein Paradebeispiel für den berühmten warmen „Sanity-Sound“ der frühen 90er: federnde Bass-Grooves, kristallklare Synth-Leads und perfekt ausbalancierte 8-Bit-Samples.`,
+        { label: 'Demozoo: World of Commodore', url: 'https://demozoo.org/productions/9014/' },
+        pouet(2938, 'World of Commodore'),
+        janeway(8970, 'World of Commodore')
+    ),
+    "demoscene/condom-corruption.mod": museum(
+        'TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992)',
+        `Auf <strong>The Party 1992</strong> gewann die norwegische Gruppe <strong>Spaceballs</strong> mit <em>State of the Art</em> den Demo-Wettbewerb: tanzende Silhouetten zu Techno, später sogar auf MTV zu sehen. Die Musik des Hauptteils stammt von <strong>Travolta</strong> alias <strong>Rune Svendsen</strong>, das Intro-Stück schrieb <strong>Paal Granum</strong>.`,
+        `<strong>4-Kanal-ProTracker-MOD (230.652 Bytes)</strong>. Die Demo lebt davon, dass jede Bewegung auf dem Takt sitzt: ein guter Prüfstein für das Timing des Paula-Cores.`,
+        demozooMusic(516, 'Condom Corruption'),
+        modarchive(39162, 'Condom Corruption'),
+        exotica('State_of_the_Art', 'State of the Art')
+    ),
+    "demoscene/desert-dream-4.mod": museum(
+        'LAXITY / KEFRENS — DESERT DREAM IV (1993)',
+        `Ein echtes Stück skandinavischer Demo-Ekstase von <strong>The Gathering 1993</strong> (10. April 1993): Die dänische Gruppe <strong>Kefrens</strong> holte mit <strong>Desert Dream</strong> unter tosendem Hallenjubel den Demo-Sieg. Hinter dem Soundtrack – ebenso wie hinter seinem eigenen Music-Packer <em>Laxity Tracker</em> – steckte der dänische Coder und Musiker <strong>Laxity</strong> (Kefrens / Polka Brothers). Wichtiger Nerd-Hinweis zur Vermeidung von Verwechslungen: Dieser Amiga-Laxity ist <em>nicht</em> identisch mit dem gleichnamigen berühmten dänischen C64-SID-Musiker Laxity von Vibrants!`,
+        `<strong>4-Kanal-ProTracker-MOD</strong>. Ursprünglich für die Disk-Demo über den gepackten <em>UNIC Tracker 2</em> abgespielt und später verlustfrei in ProTracker rekonstruiert, fängt Teil 4 des Scores die schimmernde, orientalisch-elektronische Atmosphäre der Wüsten-Trackmo makellos ein.`,
+        modarchive(36889, 'Desert Dream')
+    ),
+    "demoscene/elekfunk.mod": museum(
+        'MOBY / SANITY — ARTE / ELEKFUNK! (1993)',
+        `Ende Dezember 1993 auf <strong>The Party 3</strong> erschien mit Sanity’s <strong>Arte</strong> für viele das beste Amiga-500-Single-Disk-Demo aller Zeiten – benannt nach dem deutsch-französischen TV-Kultursender, passend zur Kooperation zwischen deutschen Codern (Chaos, Mr. Pet) und dem französischen Kreativduo <strong>Ra</strong> (Grafik) und <strong>Moby</strong> (Frédéric Motte, Musik), die kurz danach zum berühmten PC-Team <em>NoooN</em> wechselten. Den Musikwettbewerb der Party gewann Mobys übermütiges Funk-Feuerwerk <strong>Elekfunk!</strong> hochverdient auf <strong>Platz 1</strong>.`,
+        `<strong>4-Kanal-ProTracker-MOD (224.342 Bytes · ca. 3:21)</strong>. Virtuose Slap-Bass-Samples, messerscharfe Bläser-Stabs und funkelnde Piano-Läufe demonstrieren eindrucksvoll, warum Moby als unangefochtener König des französischen Amiga-Funks galt.`,
+        janeway(279, 'Arte')
+    ),
+    "demoscene/physical-presence.mod": museum(
+        'JOGEIR LILJEDAHL — PHYSICAL PRESENCE (1994)',
+        `Nach seinem ProTracker-Gitarren-Streich <em>Guitar Slinger</em> (1993) bewies der Norweger <strong>Jogeir Liljedahl</strong> im Juni 1994 mit <strong>Physical Presence</strong> (veröffentlicht für <em>Virtual Dreams’</em> Amiga-AGA-Demo <strong>Love</strong>), dass selbst in der späten 94er-Ära noch ungeahnte Tiefen in vier 8-Bit-Kanälen steckten: Düster-atmosphärische Flächen treffen auf fette Breakbeats und Jogeirs typisch gefühlvolle E-Gitarren- und Synth-Soli.`,
+        `<strong>4-Kanal-ProTracker-MOD (285.004 Bytes)</strong>. Fast 285 KB meisterhaft abgemischte Samples über einen der ausgereiftesten, organischsten ProTracker-Mixes der mittleren 90er – ein würdiger Höhepunkt für die späte OCS/AGA-Übergangszeit.`,
+        demozooMusic(18671, 'Physical Presence')
     ),
 
     // =========================================================================

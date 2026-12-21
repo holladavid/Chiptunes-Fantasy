@@ -454,6 +454,28 @@ test('ST-Bus: CPU-zu-MFP-Zeitumrechnung ist ganzzahlig und ohne Restdrift', () =
     assert.equal(split.mfpRemainder, bus.mfpRemainder);
 });
 
+test('ST-Bus: Timer B zählt im Event-Modus 200 Display-Enable-Flanken pro PAL-Bild', () => {
+    const bus = new AtariStBus({ ramSize: 0x10000 });
+    bus.mfp.write8(0x17, 0x40);
+    enable(bus.mfp, 8);
+    bus.mfp.write8(0x21, 200);
+    bus.mfp.write8(0x1B, 8);
+    assert.equal(bus.displayEnableEdges(0), 0);
+    assert.equal(bus.displayEnableEdges(bus.vblPeriod), 200);
+
+    bus.advanceCpuTime(160000);
+    assert.equal(bus.vblCount, 1);
+    assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 1);
+    assert.equal(bus.mfp.counter[MFP_TIMER_B], 200);
+    bus.advanceCpuTime(160000);
+    assert.equal(bus.vblCount, 2);
+    assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 2);
+
+    bus.mfp.write8(0x1B, 0);
+    bus.advanceCpuTime(160000);
+    assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 2, 'Delay/Stop darf keine Display-Enable-Pulse erzeugen');
+});
+
 test('ST-Bus: MFP-Registerzugriffe führen die CPU-Interruptleitung sofort nach', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
     bus.advanceCpuTime(40000);

@@ -10,6 +10,7 @@
 // =========================================================
 
 import { CPU6502 } from '../lib/cpu6502.js';
+import { installTuneEnvironment } from '../lib/tune-environment.js';
 import { SIDChip } from '../lib/sid-chip.js';
 import { C64AnalogFilter } from '../lib/dsp-utils.js';
 import { SidResampler } from '../lib/sid-resampler.js';
@@ -149,6 +150,7 @@ class SIDProcessor extends AudioWorkletProcessor {
     runSubsongInit(songIndex, maxFrames) {
         songIndex &= 0xFF;
         this.cpu.reset(this.loadAddr, this.prgCode, this.initAddress, this.playAddress, this.isRsid);
+        installTuneEnvironment(this.cpu, { loadAddress: this.loadAddr, initAddress: this.initAddress, playAddress: this.playAddress, songIndex });
 
         this.cpu.a = songIndex;
         this.cpu.x = songIndex;

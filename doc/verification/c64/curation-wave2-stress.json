@@ -3,8 +3,8 @@
   "referenceStatus": "Production-worklet regression measurements; no hardware-reference or browser-dropout claim.",
   "sampleRate": 48000,
   "calibrationRandomValue": 0.5,
-  "workletSha256": "4954dd61913edb12383dbe84b1bc0dd8b9daf03573fc7a5fe7b31ea277533431",
-  "cpuSha256": "a6158b6e7b167eb03271b6e763c1fc855542c6e5742828dc5d09886667a19d88",
+  "workletSha256": "43593d10cf3c32ee457b7bf8394cbaabb7e4be1eb1b6177d9ee4fb6e97543f5e",
+  "cpuSha256": "f83880dfed03fbb672de1d310d251f1edfe4816d098a722b2fd9319bffd4bf9d",
   "tracks": [
     {
       "path": "demoscene/fanta-in-space.sid",

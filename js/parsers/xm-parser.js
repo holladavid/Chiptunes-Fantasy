@@ -1,3 +1,4 @@
+import { simulateTrackerPass } from '../worklets/lib/tracker-timeline.js';
 // === js/parsers/xm-parser.js ===
 // ==========================================
 // FASTTRACKER II (.XM) COMPACT BINARY PARSER
@@ -193,6 +194,8 @@ export async function loadXmFile(url) {
     const estSpeed = defaultSpeed > 0 ? defaultSpeed : 6;
     const estBpm = defaultTempo > 0 ? defaultTempo : 125;
 
+    const timeline = simulateTrackerPass({ orderTable, songLength, patterns, numChannels, speed: estSpeed, bpm: estBpm });
+
     return {
         isSequenced: true,
         type: 'XM',
@@ -203,7 +206,8 @@ export async function loadXmFile(url) {
         bpm: estBpm,
         speed: estSpeed,
         numChannels: numChannels,
-        length: songLength * 64 * estSpeed,
+        length: timeline ? timeline.frames : songLength * 64 * estSpeed,
+        timeline,
         metadata: {
             name: songName || "UNTITLED XM TRACK",
             author: trackerName,

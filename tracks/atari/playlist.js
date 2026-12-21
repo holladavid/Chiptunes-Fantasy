@@ -1,8 +1,9 @@
 // === tracks/atari/playlist.js ===
-// Atari ST YM2149 Jukebox Playlist Registry (110 Tracks: Games & Demoscene).
+// Atari ST YM2149 Jukebox Playlist Registry (124 Tracks: Games & Demoscene).
 
 import { loadYmFile } from '../../js/parsers/ym-parser.js';
 import { loadSndhFile } from '../../js/parsers/sndh-parser.js';
+import { loadVgmFile } from '../../js/parsers/vgm-parser.js';
 import { atariMuseumMetadata } from './museum.js';
 
 // Amberstar-Dumps lagen im Archiv rückwärts nummeriert (amber-20.ym = #1 .. amber-01.ym = #20).
@@ -18,6 +19,7 @@ const amberstarTracks = Array.from({ length: 20 }, (_, i) => {
 });
 
 const wingsOfDeathTracks = [
+    { path: 'games/wings-of-death/title-stfm.vgz', category: 'games', title: 'Wings of Death – Titel (Atari ST / STFM)', listTitle: 'Titel · STFM' },
     { path: 'games/wings-of-death/loader.ym', category: 'games', title: 'Wings of Death – Loader', listTitle: 'Loader' },
     ...Array.from({ length: 9 }, (_, i) => {
         const level = i + 1;
@@ -59,6 +61,7 @@ const atariTracks = [
     { path: 'games/giana-sisters/ingame-3.ym',                  category: 'games', title: 'The Great Giana Sisters – Ingame 3', listTitle: 'Ingame 3' },
     { path: 'games/giana-sisters/bonus.ym',                     category: 'games', title: 'The Great Giana Sisters – Bonus Stage', listTitle: 'Bonus Stage' },
     { path: 'games/giana-sisters/highscore.ym',                 category: 'games', title: 'The Great Giana Sisters – Highscore', listTitle: 'Highscore' },
+    { path: 'games/captain-blood.sndh',                         category: 'games', title: 'Die Arche des Captain Blood – Titelmelodie', listTitle: 'Captain Blood – Ethnicolor' },
 
     // --- GAMES: 1989 ---
     { path: 'games/xenon-2/megablast.ym',                       category: 'games', title: 'Xenon 2 – Megablast', listTitle: 'Megablast' },
@@ -75,6 +78,8 @@ const atariTracks = [
     { path: 'games/led-storm/led-storm-1.ym',                   category: 'games', title: 'LED Storm – Archivfassung 1', listTitle: 'Archivfassung 1' },
 
     // --- GAMES: 1990–1991 ---
+    { path: 'games/speedball-2.sndh',                           category: 'games', title: 'Speedball 2 – Brutal Deluxe', listTitle: 'Speedball 2' },
+    { path: 'games/gods.sndh',                                  category: 'games', title: 'Gods – Into the Wonderful', listTitle: 'Gods' },
     { path: 'games/killing-game-show.sndh',                     category: 'games', title: 'The Killing Game Show – 24 Subtunes', listTitle: 'The Killing Game Show' },
     { path: 'games/a-prehistoric-tale.sndh',                    category: 'games', title: 'A Prehistoric Tale – SID-Suite', listTitle: 'A Prehistoric Tale – SID' },
     { path: 'games/seven-gates-of-jambala.sndh',                category: 'games', title: 'The Seven Gates of Jambala – SID-Suite', listTitle: 'Seven Gates of Jambala – SID' },
@@ -88,7 +93,10 @@ const atariTracks = [
     { path: 'games/dragonflight-suite.sndh',                    category: 'games', title: 'Dragonflight – 23-Subtune-Suite', listTitle: 'Dragonflight – SNDH-Suite' },
     ...wingsOfDeathTracks,
     { path: 'games/turrican/turrican-1-world-1-1.ym',           category: 'games', title: 'Turrican – World 1-1', listTitle: 'World 1-1' },
+    { path: 'games/turrican/turrican-1-suite.sndh',             category: 'games', title: 'Turrican – 17-Subtune-Suite', listTitle: 'Turrican – SNDH-Suite' },
+    { path: 'games/turrican/turrican-1-digital.sndh',           category: 'games', title: 'Turrican – Digital-Suite', listTitle: 'Turrican – Digital' },
     { path: 'games/turrican/turrican-2-desert-rocks.ym',        category: 'games', title: 'Turrican 2 – The Desert Rocks', listTitle: 'The Desert Rocks' },
+    { path: 'games/turrican/turrican-2-suite.sndh',             category: 'games', title: 'Turrican 2 – 29-Subtune-Suite', listTitle: 'Turrican 2 – SNDH-Suite' },
     { path: 'games/awesome.ym',                                 category: 'games', title: 'Awesome', listTitle: 'Awesome' },
     ...lethalXcessTracks,
 
@@ -129,7 +137,9 @@ const atariTracks = [
     { path: 'demoscene/cuddly-demos/reset.sndh',                category: 'demoscene', title: 'Cuddly Demos – Reset', listTitle: 'Cuddly Demos – Reset' },
     { path: 'demoscene/ooh-crikey/outer-mongolia.sndh',         category: 'demoscene', title: 'Ooh Crikey – There Aren’t Any Sheep in Outer Mongolia', listTitle: 'Ooh Crikey – Outer Mongolia' },
     { path: 'demoscene/overlanders/singing-green-frog.sndh',    category: 'demoscene', title: 'Jess / The Overlanders – The Singing Green Frog', listTitle: 'Jess – The Singing Green Frog' },
+    { path: 'demoscene/xia-gritty.sndh',                        category: 'demoscene', title: 'Excellence in Art – Gritty', listTitle: 'XiA – Gritty' },
     { path: 'demoscene/cream/150-mph-sid.sndh',                 category: 'demoscene', title: 'Tao / Cream – 150 MPH (STMYGM2)', listTitle: 'Tao – 150 MPH (STMYGM2)' },
+    { path: 'demoscene/dma-sc-ucm-16-intro.sndh',               category: 'demoscene', title: 'Dma-Sc – UCM 16 Intro', listTitle: 'Dma-Sc – UCM 16 Intro' },
     { path: 'demoscene/ym-rockerz/spacedisko.sndh',             category: 'demoscene', title: '505 & xyce – Spacedisko', listTitle: '505 & xyce – Spacedisko' },
     { path: 'demoscene/ultrasyd/bouncing-banana.sndh',          category: 'demoscene', title: 'UltraSyd – Bouncing Banana', listTitle: 'UltraSyd – Bouncing Banana' },
     { path: 'demoscene/stniccc-2015/flash-of-the-rom.sndh',     category: 'demoscene', title: 'gwEm – Flash of the ROM', listTitle: 'gwEm – Flash of the ROM' },
@@ -138,9 +148,10 @@ const atariTracks = [
 
 export async function loadAtariTrackFile(path) {
     const url = `tracks/atari/${path}`;
-    return path.toLowerCase().endsWith('.sndh')
-        ? await loadSndhFile(url)
-        : await loadYmFile(url);
+    const lowerPath = path.toLowerCase();
+    if (lowerPath.endsWith('.sndh')) return await loadSndhFile(url);
+    if (lowerPath.endsWith('.vgm') || lowerPath.endsWith('.vgz')) return await loadVgmFile(url);
+    return await loadYmFile(url);
 }
 
 export const atariPlaylist = atariTracks.map((track, index) => {
