@@ -45,10 +45,11 @@ test('Paula pin numbers and output traces use the package pin geometry', () => {
     const { visualizer } = createVisualizer();
     const svg = visualizer.getSvg();
 
-    assert.match(svg, /class="silicon-pin pin-paula-32" x="340\.375" y="8"/);
-    assert.match(svg, /class="silicon-pin pin-paula-33" x="321\.625" y="8"/);
-    assert.match(svg, /d="M 344\.375 61 L 344\.375 8 L 344\.375 -14 L 528 -14 L 528 74 L 558 74/);
-    assert.match(svg, /d="M 360 171 L 368 171 L 368 53 L 348\.375 53 A 4 4 0 0 0 340\.375 53 L 325\.625 53 L 325\.625 8/);
-    assert.match(svg, /PIN 32 · AUDL · 12dB/);
-    assert.match(svg, /PIN 33 · AUDR · 12dB/);
+    // DIP-48: Audio liegt an Pin 31 (AUDA, links) und Pin 30 (AUDB, rechts).
+    assert.match(svg, /class="silicon-pin pin-paula-31" x="359\.125" y="8"/);
+    assert.match(svg, /class="silicon-pin pin-paula-30" x="377\.875" y="8"/);
+    assert.match(svg, /d="M 360 77 L 363\.125 77 L 363\.125 8 L 363\.125 -14 L 528 -14 L 528 74 L 558 74/);
+    assert.match(svg, /d="M 360 171 L 369 171 L 369 54 L 381\.875 54 L 381\.875 8 L 381\.875 -28/);
+    assert.match(svg, /PIN 31 · AUDA \(L\) · 12dB/);
+    assert.match(svg, /PIN 30 · AUDB \(R\) · 12dB/);
 });

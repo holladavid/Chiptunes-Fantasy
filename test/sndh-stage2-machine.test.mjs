@@ -210,17 +210,20 @@ test('68000: Interruptmaske, Autovektor, Exceptionframe und RTE', () => {
     const cpu = rawCpu([0x4E71, 0x4E71, 0x4E75]);
     putRaw(cpu, 0x2000, [0x7001, 0x4E73]);            // MOVEQ #1,D0 ; RTE
     rawVector(cpu, 30, 0x2000);                       // Level-6-Autovektor
-    cpu.sr = 0x0600;
+    const supervisorSp = cpu.a[7];
+    cpu.sr = 0x0600;                                  // User-Modus: A7 ist jetzt der USP
     cpu.requestInterrupt(6);
     cpu.step();
     assert.equal(cpu.pc, 0x1002);                     // maskiert: NOP läuft normal
     assert.equal(cpu.pendingInterruptLevel, 6);
 
     cpu.sr = 0x8500;                                  // Trace + Maske 5 im alten SR
-    const sp = cpu.a[7];
+    const userSp = cpu.a[7];
     cpu.step();                                       // Exceptioneintritt vor nächstem Opcode
     assert.equal(cpu.pc, 0x2000);
-    assert.equal(cpu.a[7], sp - 6);
+    // Seit v1.7.2 wie echte 68000: der Frame liegt auf dem Supervisor-Stack, der USP bleibt unberührt.
+    assert.equal(cpu.a[7], supervisorSp - 6);
+    assert.equal(cpu.usp, userSp);
     assert.equal(cpu.read(cpu.a[7] + 2, 2), 0x1002); // vollständiger PC
     assert.equal(cpu.read(cpu.a[7], 1), 0x8500);     // SR liegt über dem PC
     assert.equal(cpu.sr & 0xA700, 0x2600);            // Supervisor, Trace aus, Maske 6
@@ -229,7 +232,7 @@ test('68000: Interruptmaske, Autovektor, Exceptionframe und RTE', () => {
     assert.equal(cpu.d[0], 1);
     cpu.step();                                       // RTE
     assert.equal(cpu.pc, 0x1002);
-    assert.equal(cpu.a[7], sp);
+    assert.equal(cpu.a[7], userSp);                   // RTE stellt SR und damit den User-Stack wieder her
     assert.equal(cpu.sr, 0x8500);
 });
 
@@ -511,8 +514,9 @@ test('ST-Bus: MFP-Level 6 wird vor VBL-Level 4 bedient; beide Handler kehren per
     busWords(bus, 0x2000, [0x7001, 0x4E73]);         // MFP: MOVEQ #1,D0 ; RTE
     busWords(bus, 0x2100, [0x7202, 0x4E73]);         // VBL: MOVEQ #2,D1 ; RTE
     bus.cpu.pc = 0x1000;
-    bus.cpu.a[7] = 0x8000;
-    bus.cpu.sr = 0;
+    bus.cpu.a[7] = 0x8000;                           // Supervisor-Stack für die Exception-Frames
+    bus.cpu.sr = 0;                                  // User-Modus: A7 wird zum USP
+    bus.cpu.a[7] = 0x6000;                           // der User-Stack bleibt von den Handlern unberührt
 
     bus.pulseVbl();
     bus.advanceCpuTime(40000);                        // ein Timer-C-Timeout, keine zusätzliche VBL
@@ -537,7 +541,8 @@ test('ST-Bus: MFP-Level 6 wird vor VBL-Level 4 bedient; beide Handler kehren per
     assert.equal(bus.cpu.d[1], 2);
     assert.equal(bus.cpu.pc, 0x1000);
     assert.equal(bus.cpu.sr, 0);
-    assert.equal(bus.cpu.a[7], 0x8000);
+    assert.equal(bus.cpu.a[7], 0x6000);
+    assert.equal(bus.cpu.usp, 0x8000);               // Supervisor-Stack nach beiden RTE wieder auf Anfang
 });
 
 test('ST-Bus: 68000 RESET setzt Peripherie zurück, aber nicht das RAM', () => {

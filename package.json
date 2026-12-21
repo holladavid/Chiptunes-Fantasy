@@ -1,0 +1,13 @@
+{
+  "name": "chiptunes-fantasy",
+  "private": true,
+  "description": "Chiptunes Fantasy: browser music disk for C64, Amiga and Atari ST. No build step; this file only provides the test scripts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\" \"tools/*.test.mjs\"",
+    "test:release": "node --test \"test/*.test.mjs\" \"tools/*.test.mjs\""
+  }
+}

@@ -196,7 +196,9 @@ test('Wings of Death VGZ retains verified identity, bytes, writes and ST-only co
     const playlistEntry = atariPlaylist.find(song => song.sourcePath === 'games/wings-of-death/title-stfm.vgz');
     assert.ok(playlistEntry);
     assert.equal(atariPlaylist.filter(song => /\.vg[zm]$/i.test(song.sourcePath)).length, 1);
-    assert.equal(existsSync(new URL('../tracks/atari/games/wings-of-death/title-stfm.sndh', import.meta.url)), false);
+    // Das SNDH-Original liegt seit v1.7.4 als Referenz neben dem VGZ, ist aber nicht in der Playlist.
+    assert.equal(existsSync(new URL('../tracks/atari/games/wings-of-death/title-stfm.sndh', import.meta.url)), true);
+    assert.equal(atariPlaylist.some(song => /title-stfm\.sndh$/i.test(song.sourcePath)), false);
 
     assert.equal(parsed.metadata.name, 'Title Theme');
     assert.equal(parsed.metadata.game, 'Wings of Death');

@@ -48,7 +48,9 @@ test('C64 tension ignores the SID write rate in the unused fourth channel slot',
 
     monitor.update(Float32Array.from([0.6, 0.8, 1.0, 1500]), 0.05, null);
 
-    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.8) < 1e-6);
+    // TrackMonitor glättet den Anstieg zeitbasiert (Attack 20/s).
+    const attack = 1 - Math.exp(-20 * 0.05);
+    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.8 * attack) < 1e-6);
     assert.equal(monitor.dynamics.channelSmooth[3], 0);
 });
 
@@ -59,8 +61,9 @@ test('Amiga tension continues to include all four physical channels', () => {
 
     monitor.update(Float32Array.from([0.25, 0.5, 0.75, 1.0]), 0.05, null);
 
-    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.625) < 1e-6);
-    assert.equal(monitor.dynamics.channelSmooth[3], 1);
+    const attack = 1 - Math.exp(-20 * 0.05);
+    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.625 * attack) < 1e-6);
+    assert.ok(Math.abs(monitor.dynamics.channelSmooth[3] - attack) < 1e-6);
 });
 
 test('Moderate songs expose playing and buildup before reaching overdrive', () => {

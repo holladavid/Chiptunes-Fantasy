@@ -44,14 +44,25 @@ const normalize = filename => filename.split(path.sep).join('/').replace(/^\.\//
 const fileBytes = filename => readFileSync(path.resolve(AMIGA_HARNESS_ROOT, filename));
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
+// Die historischen Phasenberichte (doc/verification/amiga) nennen noch die Namen
+// von vor der Neuordnung von tracks/amiga. Die Dateien wurden nur umbenannt
+// (SHA-256 identisch mit den Berichten), deshalb werden die Berichte nicht editiert.
+const LEGACY_TRACK_PATHS = Object.freeze({
+    'wings-of-death/Wings_Of_Death-Level_1.hipc': 'games/wings-of-death/level-1.hipc',
+    'wings-of-death/Wings_Of_Death-Title.hip': 'games/wings-of-death/title.hip',
+    'GSLINGER.MOD': 'demoscene/guitar-slinger.mod',
+    'space_debris.xm': 'tracker-xm/space-debris.xm'
+});
+
 export async function loadAmigaTrack(input, song = null) {
-    const relative = normalize(path.isAbsolute(input) ? path.relative(AMIGA_HARNESS_ROOT, input) : input);
+    const requested = normalize(path.isAbsolute(input) ? path.relative(AMIGA_HARNESS_ROOT, input) : input);
+    const relative = LEGACY_TRACK_PATHS[requested] ?? requested;
     const playlistMatches = amigaPlaylist.filter(entry => entry.path === relative || path.basename(entry.path) === path.basename(relative));
     if (playlistMatches.length > 1) throw new Error(`Dateiname ist in der Playlist mehrdeutig: ${input}`);
     const options = {};
     if (song !== null && song !== undefined) options.song = Number(song);
     if (relative.toLowerCase().startsWith('amberstar/') || relative.toLowerCase().includes('/amberstar/')) {
-        options.sampleBankUrl = 'tracks/amiga/amberstar/hipc.samp';
+        options.sampleBankUrl = 'tracks/amiga/games/amberstar/hipc.samp';
         options.replayerOptions = { envSpec: true };
     }
     let track;

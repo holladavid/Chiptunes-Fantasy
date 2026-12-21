@@ -15,11 +15,11 @@ import {
 } from '../js/parsers/hipc-parser.js';
 import { CosoVirtualMachine } from '../js/worklets/lib/coso-vm.js';
 
-const L1 = 'Wings_Of_Death-Level_1.hipc';
-const L2 = 'Wings_Of_Death-Level_2.hipc';
-const TITLE = 'Wings_Of_Death-Title.hip';
+const L1 = 'level-1.hipc';
+const L2 = 'level-2.hipc';
+const TITLE = 'title.hip';
 const { fx, has } = createAmigaFixtureResolver([
-    L1, L2, TITLE, 'amberstar/Gwens_Lament.hipc', 'amberstar/hipc.samp'
+    L1, L2, TITLE, 'amberstar/gwens-lament.hipc', 'amberstar/hipc.samp'
 ]);
 const load = (n) => new Uint8Array(readFileSync(fx(n)));
 
@@ -28,13 +28,13 @@ test('Amberstar: gemeinsame externe Samplebank wird beim Laden eingebunden', asy
     globalThis.fetch = async (url) => {
         const fixture = url === 'samplebank'
             ? fx('amberstar/hipc.samp')
-            : fx('amberstar/Gwens_Lament.hipc');
+            : fx('amberstar/gwens-lament.hipc');
         const bytes = Uint8Array.from(readFileSync(fixture));
         return { ok: true, arrayBuffer: async () => bytes.buffer };
     };
 
     try {
-        const mod = await loadHipcFile('amberstar/Gwens_Lament.hipc', {
+        const mod = await loadHipcFile('amberstar/gwens-lament.hipc', {
             sampleBankUrl: 'samplebank',
             replayerOptions: { envSpec: true }
         });

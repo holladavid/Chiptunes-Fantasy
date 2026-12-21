@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 import {
     encodeYMWav,
@@ -43,10 +43,16 @@ test('YM synthetic corpus matches the reviewed Phase 4 raw/trace/WAV hashes', ()
         const harness = render(testCase);
         const expected = baseline.cases[testCase.name];
         assert.ok(expected, `missing baseline for ${testCase.name}`);
+        // Neu pinnen nach gewollten DSP-Änderungen: UPDATE_BASELINE=1 node --test test/ym-core.test.mjs
+        if (process.env.UPDATE_BASELINE) Object.assign(expected, {
+            rawSha256: sha256(harness.raw), traceSha256: hashTrace(harness.trace),
+            wavSha256: sha256(encodeYMWav(harness.raw, harness.clock))
+        });
         assert.equal(sha256(harness.raw), expected.rawSha256, `${testCase.name}: raw output`);
         assert.equal(hashTrace(harness.trace), expected.traceSha256, `${testCase.name}: state trace`);
         assert.equal(sha256(encodeYMWav(harness.raw, harness.clock)), expected.wavSha256, `${testCase.name}: WAV`);
     }
+    if (process.env.UPDATE_BASELINE) writeFileSync(new URL('./fixtures/ym-baseline.json', import.meta.url), `${JSON.stringify(baseline, null, 2)}\n`);
 });
 
 test('two offline runs are bit-identical', () => {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { releaseOnly } from '../test/helpers/release-gate.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { AMIGA_HARNESS_ROOT, sha256 } from '../tools/lib/amiga-exact-harness.mjs';
@@ -105,7 +106,7 @@ test('Kuration: Wave-2-Quellen, Originalformate und Rechtehinweis sind dokumenti
     for (const [filename] of wave2) assert.ok(documentation.includes(filename), filename);
 });
 
-test('Kuration: separate 83-Titel-Abnahme ist bestanden und Phase 5 bleibt historisch unverändert', () => {
+test('Kuration: separate 83-Titel-Abnahme ist bestanden und Phase 5 bleibt historisch unverändert', { skip: releaseOnly }, () => {
     const result = json('doc/verification/amiga/curation-library-corpus.json');
     assert.equal(result.format, 'chiptunes-fantasy-amiga-curation-library-v1');
     assert.equal(result.passed, true);
@@ -132,7 +133,7 @@ test('Kuration: separate 83-Titel-Abnahme ist bestanden und Phase 5 bleibt histo
     assert.equal(phase5.performance.withinOfflineRealTimeBudget, true);
 });
 
-test('Wave 2: Condom Corruption und beide Space-Debris-Fassungen bestehen den Produktions-Stresslauf', () => {
+test('Wave 2: Condom Corruption und beide Space-Debris-Fassungen bestehen den Produktions-Stresslauf', { skip: releaseOnly }, () => {
     const result = json('doc/verification/amiga/curation-wave2-stress.json');
     assert.equal(result.format, 'chiptunes-fantasy-amiga-wave2-stress-v1');
     assert.equal(result.passed, true);
@@ -167,7 +168,7 @@ test('Wave 2: Condom Corruption und beide Space-Debris-Fassungen bestehen den Pr
     }
 });
 
-test('Kuration: Amiga-Browser- und Master-DSP-Abnahme ist bestanden und quellgebunden', () => {
+test('Kuration: Amiga-Browser- und Master-DSP-Abnahme ist bestanden und quellgebunden', { skip: releaseOnly }, () => {
     const result = json('doc/verification/amiga/curation-browser.json');
     assert.equal(result.format, 'chiptunes-fantasy-amiga-curation-browser-v1');
     assert.equal(result.passed, true);

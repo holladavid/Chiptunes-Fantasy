@@ -68,7 +68,7 @@ const lastWriteAt = (frame, register) => {
 };
 
 test('SID emulation image is reproducible and its sweep layout matches the curated duration', () => {
-    const onDisk = readFileSync(new URL('../tracks/c64/SID_Emulation_Test.sid', import.meta.url));
+    const onDisk = readFileSync(new URL('../tracks/c64/tests/sid-emulation-test.sid', import.meta.url));
     assert.ok(sidImage.equals(onDisk));
     assert.equal(sidImage.toString('ascii', 0, 4), 'PSID');
     assert.equal(sidImage.readUInt16BE(4), 2);

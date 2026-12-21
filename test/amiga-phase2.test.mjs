@@ -13,8 +13,8 @@ import {
     digitalTapHashes, sha256
 } from '../tools/lib/amiga-exact-harness.mjs';
 
-const L1 = 'wings-of-death/Wings_Of_Death-Level_1.hipc';
-const HIP = 'wings-of-death/Wings_Of_Death-Title.hip';
+const L1 = 'games/wings-of-death/level-1.hipc';
+const HIP = 'games/wings-of-death/title.hip';
 
 class TimingChannel {
     constructor() {

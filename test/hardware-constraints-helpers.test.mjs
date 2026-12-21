@@ -43,6 +43,7 @@ test('createXorshift32 ist deterministisch, vermeidet Null-Lock und respektiert 
         seqB.push(fB);
         const r = rngA.int(7);
         assert.ok(r >= 0 && r < 7 && Number.isInteger(r));
+        rngB.int(7); // beide Generatoren müssen gleich viele Werte ziehen
     }
     assert.deepEqual(seqA, seqB);
 

@@ -62,10 +62,10 @@ for (const [index, entry] of amigaPlaylist.entries()) {
 }
 
 const representatives = [
-    { name: 'level1', input: 'wings-of-death/Wings_Of_Death-Level_1.hipc' },
-    { name: 'hip68k', input: 'wings-of-death/Wings_Of_Death-Title.hip' },
-    { name: 'mod', input: 'ELYSIUM.MOD' },
-    { name: 'xm', input: 'space_debris.xm' }
+    { name: 'level1', input: 'games/wings-of-death/level-1.hipc' },
+    { name: 'hip68k', input: 'games/wings-of-death/title.hip' },
+    { name: 'mod', input: 'demoscene/elysium.mod' },
+    { name: 'xm', input: 'tracker-xm/space-debris.xm' }
 ];
 const sampleRates = [];
 for (const item of representatives) {

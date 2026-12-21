@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT = join(ROOT, 'tracks/c64/SID_Emulation_Test.sid');
+const OUTPUT = join(ROOT, 'tracks/c64/tests/sid-emulation-test.sid');
 const LOAD_ADDRESS = 0x1000;
 const SID_CLOCK = 985248;
 const FRAME_RATE = 50;

@@ -151,9 +151,9 @@ test('FFT logarithmic bin ranges stay ordered and inside the analyser buffer', (
     renderFftAtRate(fft, fixture, 1280, 480, 2, 1 / 60);
 
     for (let i = 0; i < fft.barCount; i++) {
-        assert.ok(fft.binRanges[i] >= 1);
-        assert.ok(fft.binRanges[i] < fft.binRanges[i + 1]);
-        assert.ok(fft.binRanges[i + 1] <= fixture.getters.getAnalyserNode().frequencyBinCount);
+        assert.ok(fft.exactBinRanges[i] >= 1);
+        assert.ok(fft.exactBinRanges[i] < fft.exactBinRanges[i + 1]);
+        assert.ok(fft.exactBinRanges[i + 1] <= fixture.getters.getAnalyserNode().frequencyBinCount);
     }
 });
 
@@ -194,7 +194,7 @@ test('FFT keeps its cached grid instance and handles zero-sized frames', () => {
     assert.equal(fft.height, 296);
 });
 
-test('Oscilloscope burns only new sweep segments and never self-copies a surface', () => {
+test('Oscilloscope leaves a phosphor trace and never self-copies a surface', () => {
     const fixture = createFixture();
     const osc = new Oscilloscope(1280, 480);
     const ctx = new FakeCanvas().getContext('2d');
@@ -204,11 +204,11 @@ test('Oscilloscope burns only new sweep segments and never self-copies a surface
 
     assert.equal(osc.offscreenCtx.selfDrawImageCalls, 0);
     assert.equal(osc.memoryCtx.selfDrawImageCalls, 0);
-    assert.ok(osc.offscreenCtx.strokeCalls > 0);
-    assert.ok(osc.offscreenCtx.strokeCalls <= 120 * 4);
+    assert.ok(osc.captureCount > 0);
+    assert.equal(osc.hasMemory, true);
 });
 
-test('Oscilloscope captures real PCM windows at the same rate at 30, 60 and 120 Hz', () => {
+test('Oscilloscope captures PCM once per step and caps fast displays at about 60 Hz', () => {
     function countCaptures(frames, dt) {
         const fixture = createFixture();
         const osc = new Oscilloscope(640, 320);
@@ -222,9 +222,9 @@ test('Oscilloscope captures real PCM windows at the same rate at 30, 60 and 120 
         return fixture.timeReadCount;
     }
 
-    assert.equal(countCaptures(120, 1 / 120), 32);
-    assert.equal(countCaptures(60, 1 / 60), 32);
-    assert.equal(countCaptures(30, 1 / 30), 32);
+    assert.equal(countCaptures(120, 1 / 120), 60);
+    assert.equal(countCaptures(60, 1 / 60), 60);
+    assert.equal(countCaptures(30, 1 / 30), 30);
 });
 
 test('Oscilloscope removes DC and locks to an interpolated rising zero crossing', () => {
@@ -233,13 +233,14 @@ test('Oscilloscope removes DC and locks to an interpolated rising zero crossing'
     const osc = new Oscilloscope(640, 320);
     const analyser = fixture.getters.getAnalyserNode();
     osc.configureAnalyser(analyser, fixture.getters.getAudioContext());
-    osc.startSweep(analyser);
+    osc.captureWaveform(analyser);
 
     assert.equal(osc.triggered, true);
     assert.ok(osc.triggerPosition > 0 && !Number.isInteger(osc.triggerPosition));
     const mean = osc.timeDomainData.reduce((sum, value) => sum + value, 0) / osc.timeDomainData.length;
     assert.ok(Math.abs(mean) < 1e-7);
-    assert.ok(Math.abs(osc.timeDomainData[Math.floor(osc.triggerPosition)]) < 0.1);
+    // Getriggert wird auf dem tiefpassgefilterten Signal (HF-Reject), nicht auf den Rohdaten.
+    assert.ok(Math.abs(osc.triggerFilterBuf[Math.floor(osc.triggerPosition)]) < 0.1);
 });
 
 test('Oscilloscope min/max raster preserves single-sample impulses', () => {
@@ -248,72 +249,17 @@ test('Oscilloscope min/max raster preserves single-sample impulses', () => {
     const osc = new Oscilloscope(1280, 480);
     const analyser = fixture.getters.getAnalyserNode();
     osc.configureAnalyser(analyser, fixture.getters.getAudioContext());
-    osc.startSweep(analyser);
+    osc.setOptions({ triggerMode: 'free' }); // Fenster beginnt bei Sample 0
+    osc.captureWaveform(analyser);
 
-    const column = Math.floor(500 / osc.windowSampleCount * osc.offscreen.width);
-    assert.ok(osc.columnMax[column] > 0.9);
-    assert.ok(osc.columnMin[column] < -0.9);
-    assert.ok(osc.columnBottom[column] - osc.columnTop[column] > osc.offscreen.height * 0.7);
+    // Volle Auflösung: die beiden Impuls-Samples dürfen in benachbarten Spalten liegen.
+    const up = Math.floor(500 / osc.windowSampleCount * osc.offscreen.width);
+    const down = Math.floor(501 / osc.windowSampleCount * osc.offscreen.width);
+    assert.ok(osc.columnMax[up] > 0.9);
+    assert.ok(osc.columnMin[down] < -0.9);
+    assert.ok(Math.max(osc.columnBottom[up], osc.columnBottom[down])
+        - Math.min(osc.columnTop[up], osc.columnTop[down]) > osc.offscreen.height * 0.7);
     assert.ok(new Set(osc.columnMid).size <= 160);
-});
-
-test('Oscilloscope sweeps left to right and completes full PCM traces at the same rate', () => {
-    function runSweep(frames, dt) {
-        const fixture = createFixture();
-        const osc = new Oscilloscope(1280, 480);
-        const ctx = new FakeCanvas().getContext('2d');
-        let completed = 0;
-        let previousX = -1;
-        let previousElapsed = 0;
-        const complete = osc.completeSweep.bind(osc);
-        osc.completeSweep = (...args) => {
-            completed++;
-            complete(...args);
-        };
-        for (let i = 0; i < frames; i++) {
-            osc.render(ctx, 1280, 480, fixture.getters, '#6c5eb5', dt);
-            if (osc.sweepActive) {
-                if (osc.sweepElapsed >= previousElapsed && previousX >= 0) {
-                    assert.ok(osc.beamX >= previousX, 'beam moved backwards during a sweep');
-                }
-                previousX = osc.beamX;
-                previousElapsed = osc.sweepElapsed;
-            } else {
-                previousX = -1;
-                previousElapsed = 0;
-            }
-        }
-        assert.ok(osc.hasMemory);
-        return completed;
-    }
-
-    assert.equal(runSweep(120, 1 / 120), 31);
-    assert.equal(runSweep(60, 1 / 60), 31);
-    assert.equal(runSweep(30, 1 / 30), 31);
-});
-
-test('Oscilloscope keeps a dim reference trace and decays it by elapsed time', () => {
-    const fixture = createFixture();
-    const osc = new Oscilloscope(960, 360);
-    const ctx = new FakeCanvas().getContext('2d');
-    for (let i = 0; i < 30; i++) {
-        osc.render(ctx, 960, 360, fixture.getters, '#6c5eb5', 1 / 60);
-    }
-    assert.ok(osc.hasMemory);
-    assert.ok(osc.getMemoryAlpha() > 0.25);
-
-    fixture.setPlaying(false);
-    for (let i = 0; i < 9; i++) {
-        osc.render(ctx, 960, 360, fixture.getters, '#6c5eb5', 1 / 60);
-    }
-    const remainingAlpha = osc.getMemoryAlpha();
-    assert.ok(remainingAlpha > 0.01 && remainingAlpha < 0.3);
-
-    for (let i = 0; i < 4; i++) {
-        osc.render(ctx, 960, 360, fixture.getters, '#6c5eb5', 0.1);
-    }
-    assert.equal(osc.getMemoryAlpha(), 0);
-    assert.equal(osc.sweepActive, false);
 });
 
 test('Oscilloscope uses a bounded spark pool and survives clear and resize', () => {
@@ -332,10 +278,10 @@ test('Oscilloscope uses a bounded spark pool and survives clear and resize', () 
     osc.render(ctx, 390, 296, fixture.getters, '#6c5eb5', 1 / 60);
     assert.equal(osc.width, 390);
     assert.equal(osc.height, 296);
-    assert.equal(osc.offscreen.width, 195);
-    assert.equal(osc.offscreen.height, 148);
-    assert.equal(osc.memory.width, 195);
-    assert.equal(osc.memory.height, 148);
+    assert.equal(osc.offscreen.width, 390); // volle Auflösung
+    assert.equal(osc.offscreen.height, 296);
+    assert.equal(osc.memory.width, 390);
+    assert.equal(osc.memory.height, 296);
 
     osc.clear();
     assert.equal(osc.sweepActive, false);

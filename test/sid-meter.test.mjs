@@ -32,8 +32,8 @@ test('SID activity markup contains three 16-segment meters and a 48-column bus h
     const meter = new SidMeter();
     const html = meter.getHTML();
 
-    assert.equal((html.match(/class="sid-meter-segment"/g) || []).length, 48);
-    assert.equal((html.match(/class="sid-bus-history-bar"/g) || []).length, 48);
+    assert.equal((html.match(/class="sid-meter-segment[ "]/g) || []).length, 48);
+    assert.equal((html.match(/class="sid-bus-history-bar[ "]/g) || []).length, 48);
     assert.equal((html.match(/class="sid-meter-gate"/g) || []).length, 3);
     assert.match(html, /ENVELOPE \/ GATE/);
     assert.match(html, /REG WR\/S · LOG/);

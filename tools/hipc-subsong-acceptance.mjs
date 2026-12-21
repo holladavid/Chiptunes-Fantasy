@@ -118,7 +118,7 @@ try {
         await page.waitForFunction(() => !document.body.classList.contains('system-transitioning'));
         await page.selectOption('#core-selector', String(configuration.core));
         await page.waitForFunction(() => document.querySelectorAll('#tracklist li').length > 0);
-        await page.locator('#track-search').fill('Wings_Of_Death-Level_1');
+        await page.locator('#track-search').fill('wings-of-death/level-1');
         await page.locator('#tracklist li[data-track-index]', { hasText: 'Level 1 – Over the Trees' }).click();
 
         await waitForSubsong(page, 1, '03:35');

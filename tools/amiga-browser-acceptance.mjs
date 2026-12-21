@@ -133,10 +133,10 @@ const viewports = [
     { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 ];
 const inputs = [
-    'wings-of-death/Wings_Of_Death-Level_1.hipc',
-    'wings-of-death/Wings_Of_Death-Title.hip',
-    'ELYSIUM.MOD',
-    'space_debris.xm'
+    'games/wings-of-death/level-1.hipc',
+    'games/wings-of-death/title.hip',
+    'demoscene/elysium.mod',
+    'tracker-xm/space-debris.xm'
 ];
 const engineRuns = [];
 const uiRuns = [];
@@ -154,7 +154,7 @@ function expectedCycles(result) {
     }
     // ELYSIUM.MOD starts with ProTracker E01: the song itself bypasses the
     // LED filter. Mode 0 must restore this track-authored state after cycling.
-    const trackLed = result.path === 'ELYSIUM.MOD' ? 0 : 1;
+    const trackLed = result.path === 'demoscene/elysium.mod' ? 0 : 1;
     return { initialMode: 0, initialLed: trackLed, modes: [1, 2, 0], leds: [1, 0, trackLed] };
 }
 

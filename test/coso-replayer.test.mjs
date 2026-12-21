@@ -16,8 +16,8 @@ import { parseCoso } from '../js/parsers/hipc-parser.js';
 import { CosoReplayer, REG, COSO_PERIODS, cosoSongTicks } from '../js/worklets/lib/coso-replayer.js';
 import { buildCoso, WAVE32, SMP0, IDLE_PATTERN } from './helpers/coso-builder.mjs';
 
-const L1 = 'Wings_Of_Death-Level_1.hipc';
-const L2 = 'Wings_Of_Death-Level_2.hipc';
+const L1 = 'level-1.hipc';
+const L2 = 'level-2.hipc';
 const { fx, has } = createAmigaFixtureResolver([L1, L2]);
 
 // ---------- Synthetik-Helfer ----------
@@ -322,7 +322,7 @@ test('waveChange mit triggerRestart:true: Note-Trigger startet die DMA in jedem 
 // =========================================================
 // Dragonflight Title Tune (zweites COSO-Modul, andere Opcodes)
 // =========================================================
-const DF = 'dragonflight_titletune.HIPC';
+const DF = 'titletune.hipc';
 test('Dragonflight: Parser ohne Warnungen, Alias-Timbre 3 erkannt, Songlänge 22880 Ticks (Speed 5)', { skip: !has(DF) }, () => {
     const mod = loadMod(DF);
     assert.deepEqual(mod.warnings, []);
@@ -468,14 +468,14 @@ test('seek(): Zustand nach dem Spulen ist bitgleich zu einem durchgehenden Lauf 
     }
 });
 
-for (const [file, song, ticks] of [[L1, 0, 10752], [L1, 1, 384], [L2, 0, 8000], ['dragonflight_titletune.HIPC', 0, 22880]]) {
+for (const [file, song, ticks] of [[L1, 0, 10752], [L1, 1, 384], [L2, 0, 8000], ['titletune.hipc', 0, 22880]]) {
     test(`Original-Laufzeit ${file} Song ${song} = ${ticks} Ticks (${(ticks / 50).toFixed(2)} s)`, { skip: !has(file) }, () => {
         assert.deepEqual(cosoSongTicks(loadMod(file, song), song), { ticks, complete: true });
     });
 }
 
-test('seek(): auf echten Daten bitgleich zu einem durchgehenden Lauf (Dragonflight, 5 Ziele)', { skip: !has('dragonflight_titletune.HIPC') }, () => {
-    const mod = loadMod('dragonflight_titletune.HIPC');
+test('seek(): auf echten Daten bitgleich zu einem durchgehenden Lauf (Dragonflight, 5 Ziele)', { skip: !has('titletune.hipc') }, () => {
+    const mod = loadMod('titletune.hipc');
     const a = new CosoReplayer(mod), b = new CosoReplayer(mod);
     for (const target of [1, 777, 5000, 12345, 22879]) {
         b.seek(target); a.reset(); for (let i = 0; i < target; i++) a.tick();

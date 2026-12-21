@@ -1,0 +1,43 @@
+{
+  "purpose": "Regression pins for Paula Exact digital taps (phase 3 parameters) and A500 taps (phase 4 parameters); re-pinned after v1.6.3 (XM constant-power panning, one-shot low byte, 20 kHz FIR). Regenerate with node tools/rebaseline-paula.mjs",
+  "phase3": {
+    "mod": {
+      "paula": "ee7244e49785b1f75df3399926b7cea349ba395fefc81fcb3dc8f72d8576560e",
+      "zoh": "8ec81db2aa844259a3ca2abe90e82cfdbab55342e5d128e488b4443f63ae5939"
+    },
+    "xm": {
+      "paula": "627196d17f755eceb2ed3f8a311357051e2246073942b035399bd99b58510501",
+      "zoh": "27e007e2db0b538292a2444d94e8005fcd33bce07c6e4cae6b68b174a440aebc"
+    },
+    "level1": {
+      "paula": "42522e05c3238b7e26201e11a541e37ae1cb193c2a340932ddc457ef94c43c3b",
+      "zoh": "16cc273bb5e462b7dadbc4c03c0fde08b94aef10551f6f6da6f35c92dddb41bb"
+    },
+    "hip68k": {
+      "paula": "2d6ec3bcd1509f08f2728aa04affc99250f5600df5483e6103840450312eece5",
+      "zoh": "0ab3b1c0b7e8da773626439aa097b7e256284539f3a59cca48fc5c5ac28371ac"
+    }
+  },
+  "phase4": {
+    "mod": {
+      "paula": "ee7244e49785b1f75df3399926b7cea349ba395fefc81fcb3dc8f72d8576560e",
+      "zoh": "8ec81db2aa844259a3ca2abe90e82cfdbab55342e5d128e488b4443f63ae5939",
+      "a500": "619be7a344e7bff38d0c22d7716ad16a2b25b06f3609268d70a73da551411fb6"
+    },
+    "xm": {
+      "paula": "627196d17f755eceb2ed3f8a311357051e2246073942b035399bd99b58510501",
+      "zoh": "27e007e2db0b538292a2444d94e8005fcd33bce07c6e4cae6b68b174a440aebc",
+      "a500": "ccd3d288a38c8831c517749624d0496970f11a52467f6fb60b5bd892335bf657"
+    },
+    "level1": {
+      "paula": "42522e05c3238b7e26201e11a541e37ae1cb193c2a340932ddc457ef94c43c3b",
+      "zoh": "16cc273bb5e462b7dadbc4c03c0fde08b94aef10551f6f6da6f35c92dddb41bb",
+      "a500": "a1868a24a3cc3d63f434826adc04a817d025631c649a017482944199b7dfd65d"
+    },
+    "hip68k": {
+      "paula": "2d6ec3bcd1509f08f2728aa04affc99250f5600df5483e6103840450312eece5",
+      "zoh": "0ab3b1c0b7e8da773626439aa097b7e256284539f3a59cca48fc5c5ac28371ac",
+      "a500": "b701601f09425ac152c00e2731b0c11d556b7db2a4c1d411d839162576b261ce"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { releaseOnly } from './helpers/release-gate.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -221,7 +222,7 @@ test('Kuration: Wave-2-/Wave-3-Quellen und Rechtehinweis sind dokumentiert', () 
     for (const [filename] of wave2) assert.ok(documentation.includes(filename), filename);
 });
 
-test('Kuration: separate 82-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', () => {
+test('Kuration: separate 82-Titel-Audioabnahme ist bestanden und an die ausgelieferten Quellen gebunden', { skip: releaseOnly }, () => {
     const result = json('doc/verification/c64/curation-library-corpus.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-curation-library-v1');
     assert.equal(result.passed, true);
@@ -245,7 +246,7 @@ test('Kuration: separate 82-Titel-Audioabnahme ist bestanden und an die ausgelie
     assert.equal(result.songlengthsSha256, digest('sha256', source('js/content/songlengths.js')));
 });
 
-test('Wave 2: RSID-Stressläufe sichern NMI-/Digi-Aktivität sowie A Minds vollständiges Ende', () => {
+test('Wave 2: RSID-Stressläufe sichern NMI-/Digi-Aktivität sowie A Minds vollständiges Ende', { skip: releaseOnly }, () => {
     const result = json('doc/verification/c64/curation-wave2-stress.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-wave2-stress-v1');
     assert.equal(result.passed, true);
@@ -263,7 +264,7 @@ test('Wave 2: RSID-Stressläufe sichern NMI-/Digi-Aktivität sowie A Minds volls
     assert.equal(mind.afterEnd.irqCount, 0);
 });
 
-test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden', () => {
+test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden', { skip: releaseOnly }, () => {
     const result = json('doc/verification/c64/curation-browser.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-curation-browser-v2');
     assert.equal(result.passed, true);

@@ -200,7 +200,11 @@ test('MFP Timer C interrupt executes original play routine at exact 200 Hz', () 
     const track = makeSndh({ tags: [timerTag('TC', 200)] });
     const machine = new SndhMachine(track, { length: 0 });
     const cycles = runFrames(machine, 4);
-    assert.ok(cycles >= 40_000 - 10 && cycles <= 40_000 + 20, String(cycles));
+    // Konstanter Startversatz von 40 Takten (Anlauf des ersten Timeouts) ist erlaubt,
+    // die Rate selbst muss exakt 200 Hz sein: 40 weitere Frames dauern genau 400.000 Takte.
+    assert.ok(cycles >= 40_000 - 10 && cycles <= 40_000 + 100, String(cycles));
+    const later = new SndhMachine(track, { length: 0 });
+    assert.equal(runFrames(later, 44) - cycles, 400_000);
     assert.equal(machine.timerProgramming.channel, 5);
     assert.equal(machine.timerProgramming.vector, 0x45);
     assert.equal(machine.bus.mfp.read8(0x1D) >>> 4, 5);
@@ -337,21 +341,21 @@ test('stopped Timer A with an invalid handler is rejected before interrupt entry
     assert.equal(machine.bus.read(0x206, 1), 0);
 });
 
-test('undeclared auxiliary Timer A remains stopped and masked', () => {
+test('runtime-programmed auxiliary Timer A is preserved and serviced', () => {
+    // Seit v1.7.2 bleiben gültig geroutete Hilfs-Timer erhalten, auch ohne Header-Deklaration.
     const machine = new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50)],
         init: auxiliaryTimerAInit(),
     }), { length: 0 });
-    assert.deepEqual(machine.auxiliaryTimers, []);
-    assert.equal(machine.bus.mfp.control[0], 0);
-    assert.equal(machine.bus.mfp.read8(0x07) & 0x20, 0);
-    assert.equal(machine.bus.mfp.read8(0x13) & 0x20, 0);
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    assert.notEqual(machine.bus.mfp.control[0], 0);
+    assert.equal(machine.bus.mfp.read8(0x07) & 0x20, 0x20);
+    assert.equal(machine.bus.mfp.read8(0x13) & 0x20, 0x20);
     runFrames(machine, 2);
     assert.equal(machine.bus.read(0x204, 1), 2);
-    assert.equal(machine.bus.read(0x206, 1), 0);
+    assert.ok(machine.bus.read(0x206, 1) > 0);
     machine.exit();
 });
-
 test('active auxiliary timer rejects a handler outside bounded SNDH RAM', () => {
     expectCode('INVALID_REPLAY_VECTOR', () => new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50), timerAFlags],
@@ -452,17 +456,21 @@ test('renderer deterministically repeats a synthetic original-code render', () =
     assert.deepEqual(render(), render());
 });
 
-test('finite renderer loops by executing exit and init again without inventing duration', () => {
+test('finite renderer loops by executing exit and restarting init without inventing duration', () => {
     const track = makeSndh({ tags: [timerTag('TC', 200), bytes('FRMS', longs(2))] });
     const renderer = new SndhRenderer(track, { sampleRate: 24_000, length: 2, autoLoop: true });
-    const firstMachine = renderer.machine;
-    for (let index = 0; index < 1024 && renderer.machine === firstMachine; index++) renderer.renderSample();
-    assert.notEqual(renderer.machine, firstMachine);
-    assert.equal(firstMachine.exited, true);
-    assert.equal(renderer.machine.currentFrame < 2, true);
+    const machine = renderer.machine;
+    const events = [];
+    const { exit, restart } = machine;
+    machine.exit = (...args) => { events.push('exit'); return exit.apply(machine, args); };
+    machine.restart = (...args) => { events.push('restart'); return restart.apply(machine, args); };
+    for (let index = 0; index < 1024 && !events.includes('restart'); index++) renderer.renderSample();
+    // Seit v1.7.2 startet der Renderer in-place neu und verwendet das 4-MiB-RAM weiter.
+    assert.deepEqual(events, ['exit', 'restart']);
+    assert.equal(renderer.machine, machine);
+    assert.equal(machine.currentFrame < 2, true);
     renderer.dispose();
 });
-
 test('init, play and exit instruction limits contain non-returning original code', () => {
     expectCode('INIT_INSTRUCTION_LIMIT', () => new SndhMachine(
         makeSndh({ init: initDriver({ infinite: true }) }), { initInstructionLimit: 100 }

@@ -97,7 +97,12 @@ test('1-2. Smoke, Idle, Numerik, oberer Himmel geschont & Leben ohne Audio', () 
     assert.notDeepEqual(c1.rects, c2.rects);
 });
 
-test('3. Determinismus ueber 200 Frames', () => {
+test('3. Determinismus ueber 200 Frames', (t) => {
+    // Der Effekt senkt seine Qualität adaptiv, wenn ein Frame länger als 16 ms rechnet. Auf einem
+    // ausgelasteten Rechner (CI) würde das die beiden Läufe unterschiedlich beeinflussen.
+    const realNow = performance.now;
+    performance.now = () => 0;
+    t.after(() => { performance.now = realNow; });
     const a = new AmigaVoxelHills();
     const b = new AmigaVoxelHills();
     for (let i = 0; i < 200; i++) {
