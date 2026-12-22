@@ -4,7 +4,7 @@
 
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.1 — Three Pillars Edition + Historisches Vorspiel) · „Von Nerds für Nerds“**  
+> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -588,6 +588,134 @@ In den neunziger Jahren schob eine zweite Welle europäischer Demoscene-Komponis
 * **Tao (*Frank Seemann / Cream*), Jess (*The Overlanders*), AN Cool (*TCB*), Lap (*NeXT*) & 505 (*Checkpoint*):** Perfektionierten die vier großen MFP-Künste: **Digidrums** (4-Bit-PCM ins Lautstärkeregister), **SID-Voice** & **Sinus-SID** (hochfrequentes Ein-/Ausschalten eines Kanals für echte Pulsweitenmodulation, wie in Jess’ *A Sixties Slow* mit bis zu 13 aktiven MFP-Frequenzen belegt) und **Sync-Buzzer** (periodisches Neustarten der 5-Bit-Hardware-Hüllkurve in `R13` als brummender vierter Oszillator).
 
 Dass wir diese flüchtigen Timer-Kunstwerke heute noch in voller Pracht hören können, verdankt die Welt dem französischen Coder **Arnaud Carré (*Leonard / Oxygene*)** [[35]](#quellen). Weil bloße 50-Hz-Registerdumps wie `YM3!` alle hochfrequenten MFP-Tricks verloren hätten, entwarf Carré ab 1995 für seinen Player **ST-Sound** die erweiterten Formate **`YM5!`** und **`YM6!`**: Sie speichern neben dem 16-Byte-Registerstrom auch eingebettete Digidrum-Blöcke sowie zwei dedizierte MFP-Effektslots — und sicherten so dem unterschätzten Atari-ST-Chip sein zweites Leben im Internet-Zeitalter.
+
+---
+
+## 12a. Zugabe A: Die vergessenen Großmeister der drei Säulen — Vom Schlafzimmer-Porsche bis zur 256-Byte-Demo
+
+In den Kapiteln 7 bis 12 haben die bekanntesten Stimmen von Commodore 64, Amiga und Atari ST ihren Auftritt gehabt. Doch keine Biographie der drei Heimcomputer-Chips wäre ehrlich ohne jene Virtuosen, Tüftler und Minimalisten, die oft knapp hinter den allergrößten Schlagzeilen arbeiteten — und das klangliche Gedächtnis ganzer Generationen ebenso tief prägten.
+
+### Die sechs Wege in den Chip (Werkzeug-Landkarte)
+
+Bevor die Porträts beginnen, lohnt ein schneller Blick auf den erstaunlich bunten Werkzeugkasten unserer Komponistinnen und Komponisten — sowohl in dieser Zugabe als auch im anschließenden Blick auf die Weltbühne:
+
+```text
+  [1] Kopf & Hex-Monitor     ──► Hubbard, Galway, Martin Walker (eigener Player!)
+  [2] Klavier → Code         ──► Reyn Ouwehand, Johannes Bjerregaard, Koji Kondo
+  [3] Electrosound → Tracker ──► Barry Leitch (OctaMED), Tim Wright, Purple Motion (ST3)
+  [4] Hardware-Sampler → MOD ──► David Whittaker (M1), Patrick Phelan (MS-20), Uematsu (Organ)
+  [5] Hex-Wave-Sequencing    ──► David Wise (Korg Wavestation -> 64 KB BRR-HEX)
+  [6] Algorithmisch / Maus   ──► Laurie Spiegel (Music Mouse: Mac, Amiga, Atari ST)
+```
+
+---
+
+### Fred Gray *(C64 · MOS 6581 SID)*
+
+> **Steckbrief:** geboren 1957 (Großbritannien) · Imagine Software, Odin, Ocean · *Werkzeug:* eigener 6502-Musiktreiber · *Hörtipps:* ***Shadowfire***, ***Mutants***, ***Nodes of Yesod***, ***Madballs***, ***Frankie Goes to Hollywood***
+
+Nach dem Einstieg auf dem `VIC-20` wurde **Fred Gray** bei Imagine Software praktisch zur Ein-Mann-Musikabteilung — bis zu dem Punkt, an dem die Direktoren ihre junge Belegschaft nach überlieferter Erinnerung abends zu Cocktails in schillernde Clubs ausführten. [[57]](#quellen) Nach Imagines Konkurs ging Gray zu Ocean und arbeitete eng mit Denton Designs in Liverpool zusammen. Während *Shadowfire* (1985) den rauen frühen `6581`-Dramatik-Ton prägte, zeigte ***Mutants*** (1987) seine experimentelle Seite mit *Tubular-Bells*-Anklängen; seine persönliche Lieblingsarbeit blieb jedoch das herrlich verspielte *Madballs* — und Sammler jagen noch heute der raren Audiokassette zur *Frankie-Goes-to-Hollywood*-Umsetzung hinterher. [[57]](#quellen)
+
+Die schönste Anekdote über den Alltag der frühen Bedroom-Coder stammt von Gray selbst: *„Ich arbeitete in den frühen Morgenstunden in einem winzigen Schlafzimmer. Einmal schrieb ich ein Jazzstück namens `4am` — ja, du hast es erraten, ich schrieb es um vier Uhr morgens. Das Beste waren die schicken Autos, die vor meiner Tür vorfuhren — Porsches und ähnliches. Ich glaube, die Nachbarn dachten, ich sei ein Drogenbaron!“* [[57]](#quellen)
+
+### Martin Walker *(C64 · MOS 6581 SID)*
+
+> **Steckbrief:** Großbritannien · Radaringenieur → Atari UK → Thalamus · *Werkzeug:* selbst programmierter Musikplayer & Editor · *Hörtipps:* ***Hunter’s Moon*** (1987), ***Armalyte*** (1988), ***Citadel*** (1989)
+
+**Martin Walker** brachte das perfekte Bastler-Gepäck mit: Schon als Schüler lötete er sich seine erste E-Gitarre samt Effektgeräten vom Taschengeld zusammen, studierte Elektronik, arbeitete als **Radaringenieur** und Hi-Fi-Techniker, lernte auf einem `ZX81` BASIC und auf einem `Atari 400` Assembler — bevor er als Trainer bei Atari UK entlassen wurde und sich als C64-Spieleentwickler selbstständig machte. [[58]](#quellen)
+
+Berühmt wurde er mit einer Serie ungewöhnlicher Eigenproduktionen wie *Hunter’s Moon* (1987), dessen eigenwillige `SID`-Effekte für viele Spieler verblüffend **sprachähnlich** klangen. [[58]](#quellen) Als Thalamus ihm 1988 den Auftrag für den Shooter-Klassiker ***Armalyte*** erteilte, konnte er endlich seinen eigenen, schlanken Musikplayer samt Editor bauen — das Ergebnis war ein messerscharfer, fast technoartiger C64-Puls, der ihn nach *Citadel* (1989) für über zwanzig weitere Spiele (darunter die C64-Fassungen von *Dragon Breed*, *SWIV* und *Speedball II*) als Vollzeit-Komponist auslastete. Und noch im Frühjahr **2018** setzte sich Walker nach über 25 Jahren Pause wieder an seinen alten C64-Treiber und programmierte selbstständig neue Techniken wie *Varispeed Multiplexing* und *Sample & Hold PWM* hinein! [[58]](#quellen)
+
+### Reyn Ouwehand & Johannes Bjerregaard *(C64 · MOS 6581/8580 SID)*
+
+> **Steckbrief:** Katwijk aan Zee (Niederlande) / Dänemark · *Maniacs of Noise* · *Hörtipps:* ***Last Ninja 3*** (Intro), ***Flimbo’s Quest*** (1990), ***Sweet*** (1988), Album ***Nexus 6581*** (2000)
+
+Kaum ein Duo verkörpert die *musikalische* Reife der späten C64-Jahre so schön wie der Niederländer **Reyn Ouwehand** (geb. 1973) und der Däne **Johannes Bjerregaard**:
+
+* **Johannes Bjerregaard** war ein hochbegabter **Jazzpianist mit absolutem Gehör**, der als Teenager eine Platte von **Art Tatum** entdeckte und sich rettungslos in den Jazz verliebte. Im Oktober 1988 wurde er das erste Nicht-Gründungsmitglied der *Maniacs of Noise* — Stücke wie ***Sweet*** (1988) und ***Flimbo’s Quest*** (1990, Levels & Ending) klingen auf drei nackten SID-Stimmen federnd, harmonisch raffiniert und unverwechselbar menschlich. [[59]](#quellen)
+* **Reyn Ouwehand** lernte klassisches Klavier und Studioelektronik, lieferte für *Flimbo’s Quest* den legendären Loader- und Intro-Teil sowie 1991 den filmischen Soundtrack zu ***Last Ninja 3*** — und schlug anschließend eine Traum-Brücke ins 21. Jahrhundert: Sein bahnbrechendes Remix-Album ***Nexus 6581*** (2000, mit echten Live-Bläsern und Gitarren!) würdigte erstmals auch unbekanntere Demoscene-SIDs auf CD, und heute betreibt er sein Tonstudio tatsächlich in einer **umgebauten ehemaligen Kirche**, aus der er gelegentlich *„Sunday Service“* für das Webradio SLAY Radio sendet! [[59]](#quellen)
+
+### Linus Åkesson / *lft* *(C64 · MOS 6581/8580 — Moderne Extreme)*
+
+> **Steckbrief:** Lund (Schweden) · 3LN / Kryo · *Werkzeug:* 6502-Assembler von Hand · *Hörtipp:* ***A Mind Is Born*** (2017, **256 Bytes**)
+
+Manchmal entsteht der größte Beweis für die Zeitlosigkeit einer Architektur nicht 1985, sondern dreißig Jahre später. Auf der Demoparty *Revision 2017* reichte der schwedische Programmierer und Musiker **Linus Åkesson (*lft*)** in Ermangelung einer eigenen Kategorie ein C64-Intro in der *Oldskool-4K-Intro*-Konkurrenz ein — und holte den **1. Platz** mit einem Programm, das **exakt 256 Bytes** groß ist (als reine `.sid`-Datei mit Header: `325 Bytes`)! [[60]](#quellen)
+
+Auf einem Viertel Kilobyte entfaltet ***A Mind Is Born*** über 64 Takte im 4/4-Takt bei `112,5 BPM` (gesteuert von einem `60-Hz`-Timer-Interrupt) eine komplette hypnotische Elektro-Komposition samt synchronisierter Bildschirmgrafik: **Stimme 1** wechselt zwischen Kick-Drum und Basslinie, **Stimme 2** spielt die sich schrittweise entwickelnde Melodie (von Dreieck über Sägezahn bis Hard-Sync), und **Stimme 3** erzeugt einen Drone-Teppich, der **auf jedem Schlag abgeduckt wird** — echtes *Side-Chain-Ducking* auf einem Achtbit-Rechner von 1982! Um anschaulich zu machen, wie winzig 256 Bytes wirklich sind, schenkte ein Freund Åkesson zum Geburtstag einmal genau diese Demo — **als vollständigen Hexcode aus Zuckerguss auf einem Kuchen**! [[60]](#quellen)
+
+### Barry Leitch *(Amiga · Paula — sowie C64 & SNES)*
+
+> **Steckbrief:** geboren 1970 in Paisley (Schottland) · Imagitec, Ocean, Origin · *Werkzeug:* *Electrosound 64* → *OctaMED* / *NoiseTracker* · *Hörtipps:* ***Lotus Turbo Challenge 2*** (1991), ***Top Gear*** (SNES), ***HeroQuest***, *Horizon Chase Turbo*
+
+Seinen ersten C64-Soundtrack (*I.C.U.P.S.*, komponiert in *Electrosound 64*) verkaufte **Barry Leitch** mit zarten **15 Jahren** — nachdem er englische Publisher unermüdlich mit Disketten und Anrufen bombardiert hatte, bis endlich einer nachgab. [[61]](#quellen) Die Presse zerriss das Debüt prompt, doch Leitch ließ sich nicht abschütteln: Ab 1988, als die Zieltreiber mächtiger, aber unbedienbarer wurden, komponierte er auf **einem** C64 einfach weiter im vertrauten *Electrosound* und stellte sich den späteren Klang der Zielroutine bloß im Kopf vor! [[61]](#quellen)
+
+Auf dem Amiga (mit *OctaMED* und *NoiseTracker*, gespeist aus klassischen *Soundtracker*-Samples) sowie kurz darauf auf dem SNES schuf er über 400 Soundtracks — allen voran ***Lotus Turbo Challenge 2*** (1991) und ***Top Gear*** (das besonders in Brasilien einen derartigen Kultstatus erreichte, dass das brasilianische Studio Aquiris ihn Jahrzehnte später für die Hommage *Horizon Chase* zurückholte!). Seine Erlebnisse aus der britischen Frühzeit bringen die Knappheit der Ära herrlich auf den Punkt: Bei Ocean hatte jeder Komponist kaum mehr als *einen* Synthesizer — *„also kam ich früh ins Büro und klaute die Synths der anderen Kollegen, damit ich sie für den Tag in meinem Zimmer hatte“* —, bis er in den USA bei Origin Systems ankam und plötzlich vor Gerätschaften im Wert von 30.000 bis 40.000 Dollar stand! Ab dem Jahr 2000 entwarf er zwischenzeitlich sogar Musik und Geräusche für **Fisher-Price-Spielzeug**. [[61]](#quellen)
+
+### Tim Wright / *CoLD SToRAGE* *(Amiga · Paula — Brücke zur PlayStation)*
+
+> **Steckbrief:** geboren 1967 (Großbritannien) · Psygnosis / SCE Studio Liverpool · *Hörtipps:* ***Shadow of the Beast II*** (1990), ***Lemmings***, ***Agony*** (1992), ***WipEout*** (1995)
+
+Ende der achtziger Jahre programmierte **Tim Wright** tagsüber noch im Auftrag von Littlewoods/Index und schrieb nebenbei Demomusiken — bis sein Stück *„Puggs in Space“* ihn direkt auf den Radar von **Psygnosis** in Liverpool katapultierte. [[62]](#quellen) Gemeinsam mit seinem jüngeren Bruder **Lee** (der ihm viele der Amiga-Abspielroutinen programmierte) trat Wright bei ***Shadow of the Beast II*** (1990) und *III* in David Whittakers gewaltige Fußstapfen und veredelte Klassiker wie ***Lemmings*** (*Dance of the Little Swans*, *Dance of the Reed Flutes*), *Leander* und ***Agony*** (1992). [[62]](#quellen)
+
+1995 katapultierte ihn der Wechsel in Sonys PlayStation-Ära endgültig in die Popkultur: Unter dem Namen ***CoLD SToRAGE*** verschmolz er bei ***WipEout*** (*„Cold Comfort“*) und *WipEout 2097* britischen Big Beat und Techno zu jenem Hochgeschwindigkeits-Soundtrack, der Videospiele über Nacht clubtauglich machte. Später entwickelte er für die PlayStation die Erfolgs-Baukästen *Music* und *Music 2000* — und vereinte 2009 seine beiden Leidenschaften Musik und Astronomie in einem einzigartigen Experiment: Für das Album ***Project Moonbounce 2009*** strahlte er Audiosignale ins All, ließ sie **an der Mondoberfläche reflektieren** und mischte das zurückgekehrte Echo in seine Kompositionen! [[62]](#quellen)
+
+### Vier stille Brückenbauer zwischen Amiga und Atari ST
+
+* **Patrick Phelan *(Amiga · Paula / Atari ST MIDI)*:** Mit elf bekam er einen `VIC-20`, mit dreizehn einen **`Korg MS-20`** samt Patchfeld, später C64 und **Atari ST** — wegen der eingebauten MIDI-Buchsen! Bei Gremlin Graphics lieferte er 1992 mit ***Lotus III: The Ultimate Challenge*** (*Breathless*, *Metal Machine*, *Space Ninja*, *Miami Ice*, *Shamrip*) eines der mitreißendsten Autoradio-Soundtracks der Amiga-Geschichte ab, gefolgt von *Zool* und *Utopia*. [[63]](#quellen)
+* **Philippe Ulrich *(Atari ST · YM2149F / Exxos)*:** Als Designer und Musiker des französischen Kultstudios **ERE Informatique / Exxos** zog er sich 1987 gemeinsam mit Programmierer **Didier Bouchon** in die Wälder von *Forêt des Landes* zurück, um ***L’Arche du Captain Blood*** bis Weihnachten fertigzustellen. Die unheimliche Titelmusik ist eine reduzierte **`8-Bit-Mono-19-kHz`-Abtastung von Jean-Michel Jarres *„Ethnicolor“*** (*Zoolook*, 1984) — und nur die **Atari-ST-Originalfassung** besitzt den kompletten Satz der fremdartigen Alien-Sprachsamples! (Später wirkte Ulrich auch an Cryos *Dune* von 1992 mit.) [[64]](#quellen)
+* **Matthias Steinwachs *(Amiga & Atari ST)*:** Zu seinem ersten bezahlten Spieletitel (*Window Wizard*, 1990, `1.500 DM`) kam er, weil ein Freund auf der CeBIT in Hannover damit prahlte, einen Amiga-Musiker zu kennen — *ohne dass Steinwachs davon wusste*! Bei **Thalion** konvertierte er Jochen Hippels *Amberstar* auf den Amiga und schuf mit ***Airbus A320*** (1991; auf ausdrückliche Pink-Floyd-Bestellung von Thalion-Chef Fritz Kamincke — obwohl Steinwachs stolz betont, *nie eine einzige Pink-Floyd-Platte besessen zu haben*!), ***Lionheart*** (1992), ***No Second Prize*** (1992; ST-Portierung durch **Gunnar „Big Alec“ Gaubatz**) und ***Ambermoon*** (1993, *„He is Sailing“*) einige der emotionalsten Scores der 16-Bit-Ära. [[65]](#quellen)
+* **Gareth „gwEm“ Morris *(Atari ST · Modernes Werkzeug)*:** Als ab **2001** kaum noch neue Tools für den Yamaha-Chip erschienen, startete der Brite im Umfeld der *YM Rockerz* 2005 gemeinsam mit *Dma-Sc* den Tracker **`maxYMiser`** — bis heute das Maß aller Dinge für moderne Atari-ST/STE-Kompositionen (inkl. MIDI und STE-DMA-Mischung), flankiert vom `MusicMon2`-inspirierten PC-Plugin **`ymVST`** (2003, bewusst mit grob 16-stufig quantisierten Hüllkurven statt „unechter“ Drehregler) und dem DJ-Tool `STj`. [[66]](#quellen)
+
+---
+
+## 12b. Zugabe B: Weltbühne der Soundchips — Vom Famicom-Ohrwurm bis zur Voyager-Schallplatte
+
+Wer im *Vorspiel* den Blick über die drei europäischen Heimcomputer hinausgeworfen hat, begegnet denselben Ur-Fragen unter völlig anderen Flaggen: **Wie presst man eine ganze Welt in winzigen Speicher, wenn man in Kyoto, Tokio, New York oder Helsinki sitzt?**
+
+### Koji Kondo *(Ricoh 2A03 · Sony SPC700 · N64)*
+
+> **Steckbrief:** Nintendo (ab 1984) · *Werkzeug:* kleines Keyboard, frühe Ausbildung an Yamaha *Electone* & `CS-30` · *Hörtipps:* ***Super Mario Bros.*** (*Ground Theme*, 1985), *The Legend of Zelda* (1986), *Super Mario World* (1990)
+
+Schon in der Highschool bekam **Koji Kondo** von seinen Eltern einen halbmodularen **`Yamaha CS-30`** mit zwei VCOs, zwei resonanten Filtern und 8-Step-Sequenzer geschenkt — doch eigentlich hatte er an der *Osaka School of Arts* zunächst Soundeffekte und Tontechnik im Blick. [[67]](#quellen)
+
+Dass er Musikgeschichte schrieb, lag an seinem eisernen Prinzip, **Musik als Teil der Spielsteuerung** zu denken. Am ***Ground Theme*** (*Welt 1-1*) von ***Super Mario Bros.*** (1985, eines von nur sechs Stücken auf dem winzigen Modul) arbeitete er nach eigener Aussage am allerlängsten: Jede Fassung wurde ins laufende Spiel eingebaut — und wenn der Rhythmus nicht exakt zu Marios Sprüngen passte oder mit den Soundeffekten kollidierte, **warf Kondo sie sofort in den Müll**. Inspiriert von **Latin-Grooves** und dem 1984er Stück *„Sister Marian“* der japanischen Fusion-Band **T-Square**, entstand eine synkopierte Swing-Melodie in C-Dur bei `100 BPM`, die am **12. April 2023** als **allererstes Videospielstück überhaupt** ins **National Recording Registry der US Library of Congress** aufgenommen wurde! [[67]](#quellen)
+
+### Nobuo Uematsu *(2A03 · SPC700 · PlayStation SPU)*
+
+> **Steckbrief:** geboren 1959 in Kōchi (Japan) · Square (1986–2004), *The Black Mages*, *Dog Ear Records* · *Hörtipps:* ***Final Fantasy VI — „Dancing Mad“*** (1994), *FF VII — „One-Winged Angel“* (1997)
+
+Kaum eine Biographie räumt so charmant mit dem Mythos des Akademikers auf wie die von **Nobuo Uematsu**: Er studierte an der Kanagawa University **Englisch**, erhielt **keinen einzigen formellen Klavierunterricht** und brachte sich das Spielen ab elf oder zwölf Jahren selbst bei — mit **Elton John** und **Emerson, Lake & Palmer** als größten Vorbildern! [[68]](#quellen) Als ihn 1985 in einem **Musik-Verleihladen** eine Square-Mitarbeiterin fragte, ob er nebenbei ein paar Spielemusiken schreiben wolle, nahm er das als willkommenes Taschengeld an. Zwei Jahre später rettete ***Final Fantasy*** (1987) Square vor dem Bankrott — und Uematsu wurde für die britische *Classic FM Hall of Fame* zum „Beethoven der Videospielmusik“. [[68]](#quellen)
+
+Seinen kühnsten Streich auf dem engen `64-KB`-`SPC700` des Super Nintendo lieferte er 1994 in ***Final Fantasy VI*** ab: ***„Dancing Mad“*** (das Finale gegen den wahnsinnigen Bösewicht Kefka) sprengte alle damaligen Speichergrenzen — ein **viersätziges Werk von fast achtzehn Minuten Gesamtlänge (`~17:41`)**, das barocke Pfeifenorgel-Fugen im Geiste Bachs mit treibendem Progressive Rock verknüpfte! Ab 2002 stellte er sich mit der Rockband ***The Black Mages*** selbst wieder an die Orgel. [[68]](#quellen)
+
+### Yasunori Mitsuda *(Sony SPC700 · PlayStation SPU)*
+
+> **Steckbrief:** Square (ab 1992) · *Debüt:* ***Chrono Trigger*** (SNES, 1995) · *Hörtipps:* *„Corridors of Time“*, *„Secret of the Forest“*, *„Frog’s Theme“*
+
+Eine der dramatischsten Entstehungsgeschichten der 16-Bit-Ära begann mit einem verzweifelten Ultimatum: **Yasunori Mitsuda** hatte bei Square bis dahin nur Soundeffekte programmiert (u. a. für *Final Fantasy V* und *Secret of Mana*). Frustriert darüber, nie selbst komponieren zu dürfen — und unzufrieden mit seinem Gehalt —, drohte er Square-Chef **Hironobu Sakaguchi** mit Kündigung. Sakaguchis legendär lässige Antwort: Er gab dem Neuling die Musik zum neuen Großprojekt ***Chrono Trigger*** (*„Vielleicht steigt dann ja dein Gehalt.“*). [[69]](#quellen)
+
+Mitsuda stürzte sich ein ganzes Jahr lang besessen in den `SPC700` — mit fatalem Preis: Erst zerstörte ein **Festplattencrash rund vierzig unfertige Stücke**, und schließlich landete Mitsuda vor lauter Überarbeitung mit **Magengeschwüren im Krankenhaus**. In der Not sprang ausgerechnet **Nobuo Uematsu** ein und steuerte **zehn Stücke** bei (plus eines von **Noriko Matsueda**, arrangiert von Uematsu). Das fertige Ergebnis füllte 1995 bei seiner CD-Veröffentlichung **drei komplette Discs mit 64 Tracks (`2:39:52`)** — und als Mitsuda kurz vor Release erstmals das fertige Spielende sah, weinte er vor Erleichterung! [[69]](#quellen)
+
+### Pionierinnen des Siliziums: Laurie Spiegel, Kinuyo Yamashita & Manami Matsumae
+
+Dass die Geschichte der elektronischen Computermusik von Anfang an maßgeblich von Frauen geprägt wurde, verschwand lange hinter winzigen Spielhallen-Credits, geschlechtsneutralen Pseudonymen und vergessenen Systemen:
+
+* **Laurie Spiegel *(Bell Labs · Mac, Amiga & Atari ST — „Music Mouse“, 1986)*:** In den siebziger Jahren entwickelte sie direkt an den **Bell Laboratories** im Umfeld von **Max Mathews** (siehe *Vorspiel*) algorithmische Musiksysteme; eine ihrer Realisierungen auf dem computer-gesteuerten Modularsynthesizer (*The Expanding Universe*) flog sogar auf der **Golden Record der Voyager-Raumsonde** ins tiefe All! Im Januar **1986** veröffentlichte sie **`Music Mouse — An Intelligent Instrument`** — zuerst für den Apple Macintosh, bald darauf auch für **Atari ST und Commodore Amiga**! Eine Hand lag auf der Tastatur, die andere auf der Maus (Spiegel bevorzugte einen Trackball): Die Software übernahm komplexe Stimmführungs- und Harmonielehre in Echtzeit, sodass man mit freien Mausbewegungen sofort mehrstimmig improvisieren und komponieren konnte. Die Software lief über *Mac OS 9* hinweg bis 2021 — und feierte im Jahr **2026** durch **Eventide** eine offizielle Wiedergeburt! [[70]](#quellen)
+* **Kinuyo Yamashita *(Konami · Ricoh 2A03 — „Castlevania“, 1986)*:** Als eine der ersten festangestellten Videospiel-Komponistinnen Japans schrieb sie gemeinsam mit **Satoe Terashima** den gotischen Rock-Meilenstein ***Castlevania*** (*Akumajou Dracula*, 1986; u. a. *„Wicked Child“*, *„Heart of Fire“*) — im NES-Abspann allerdings versteckt hinter dem augenzwinkernden Pseudonym **„James Banana“**, einer Verbeugung vor *James Bernard*, dem Komponisten des Hammer-*Dracula*-Films von 1958! [[71]](#quellen)
+* **Manami Matsumae & Capcoms Pionier-Team *(Ricoh 2A03 & Arcade)*:** Fast das gesamte frühe Soundteam von Capcom bestand in den achtziger Jahren aus brillanten Komponistinnen — darunter **Ayako Mori** (*Ghosts ’n Goblins*, 1985), **Tamayo Kawamoto** (*Ghouls ’n Ghosts*, 1988), **Harumi Fujita**, **Yoko Shimomura** (*Street Fighter II*, 1991) und allen voran **Manami Matsumae** (*Mega Man*, 1987, oft unter *Chanchacorin Manami* gelistet). Dass viele westliche Fans erst Jahrzehnte später die wahren Namen hinter den japanischen Aliasen erfuhren, lag schlicht an den knappen Speicherplätzen für Abspannlisten und der Team-Kultur der frühen Spielhallen. [[71]](#quellen)
+
+### David Wise *(Sony SPC700 — „Donkey Kong Country“, 1994)*
+
+> **Steckbrief:** geboren ca. 1967 in Leicester (England) · Rare · *Hörtipps:* ***„Aquatic Ambience“*** (*Donkey Kong Country*, 1994), *Stickerbush Symphony* (*DKC 2*)
+
+Wenn ein einzelnes Stück das Maximum aus den **`64 KB` BRR-RAM** des Super Nintendo herauspresste, dann **David Wises** Unterwasser-Meditation ***„Aquatic Ambience“*** (1994) — sein allererstes Werk als festangestellter Rare-Komponist, das er später als *„Teil eines Heilungsprozesses“* beschrieb. [[72]](#quellen) Inspiriert vom *Wave-Sequencing* des **Korg Wavestation** (der bis zu 255 Einzelwellenformen nahtlos ineinander überblenden kann), stand Wise vor einer Wand: Für lange, schwebende Filter-Flächen fehlte im SNES schlicht der Speicher. Also nahm er einzelne Wellenformen bei unterschiedlichen Frequenzen auf und **tippte die Anweisungen einzeln als HEX-Code von Hand ein** — **fünf volle Wochen** lang für ein einziges Stück! In *Donkey Kong Country 2* trieb er dasselbe Verfahren mit einem *Roland Juno-2* noch weiter auf die Spitze. [[72]](#quellen)
+
+### Die PC-Tracker-Generation: Future Crew, Brandon & van den Bos
+
+Und während Ende der neunziger Jahre im Mainstream längst CD-Audio lief, überlebte der Geist von Karsten Obarskis *Ultimate Soundtracker* (Kapitel 11) im PC-Format weiter:
+
+* **Sami „Psi“ Tammilehto, Purple Motion & Skaven *(Future Crew · `Scream Tracker 3` & `GUS`)*:** Tammilehto programmierte mit **`Scream Tracker 3`** (`S3M`, bis zu 99 8-Bit-Samples und effektiv **25 Kanäle: 16 PCM + 9 OPL2/3-FM gleichzeitig!**) das Werkzeug, mit dem **Purple Motion** die beiden `S3M`-Module für das legendäre ***Second Reality*** (1993) baute — **mit einem hinterhältigen Demo-Trick:** In `MUSIC0` (*„UnreaL ][ – The 2ND Reality“*) versteckt sich hinter der offiziellen Endemarke (`255 "---"`) noch eine geheime Fortsetzungs-Sequenz, an die die Demo direkt hinspringt, während gewöhnliche Player vorher anhalten! [[73]](#quellen)
+* **Alexander Brandon & Michiel van den Bos *(Impulse Tracker `.it` · Unreal & Deus Ex)*:** Noch 1998 (*Unreal*) und 2000 (***Deus Ex***, gemeinsam mit Dan Gardopee) verzichteten diese Meister der späten PC-Ära bewusst auf starre MP3-Streams und setzten auf dynamische **`Impulse-Tracker`-Module (`.it`)** — sobald der Spieler aus einem Gespräch in einen Feuerkampf geriet, sprang die Engine blitzschnell von ruhigen Ambient-Schleifen auf treibende Techno- und Jazz-Action um (*„UNATCO“*, *„The Synapse“*, *„Main Title“*)! [[73]](#quellen)
 
 ---
 
@@ -1943,9 +2071,9 @@ Jede Messung gegen `libresidfp`, `UADE`, `ST-Sound` oder `Hatari` bleibt dabei g
 
 ---
 
-# Anhang E: Kompakte Hörliste zum Vorspiel (1951–1999+)
+# Anhang E: Kompakte Hörliste zum Vorspiel & den Zugaben (1951–2017)
 
-Wer das **Vorspiel** nicht nur lesen, sondern mit Kopfhörern nachvollziehen möchte, findet hier eine kuratierte Reise durch alle Epochen und Exoten — vom ersten Röhren-Marsch bis zum programmierbaren N64-Microcode. **Hörtipp für Nerds:** Am spannendsten wird die Liste, wenn man verwandte Paare direkt hintereinander anhört (z. B. *Phantasy Star* PSG vs. FM, *Akumajou Densetsu* `VRC6` vs. westliches *Castlevania III*, oder *Doom* `OPL2` vs. `Roland SC-55`).
+Wer das **Vorspiel** und die **Komponisten-Zugaben (`12a` & `12b`)** nicht nur lesen, sondern mit Kopfhörern nachvollziehen möchte, findet hier eine kuratierte Reise durch alle Epochen und Exoten — vom ersten Röhren-Marsch bis zur 256-Byte-SID-Demo. **Hörtipp für Nerds:** Am spannendsten wird die Liste, wenn man verwandte Paare direkt hintereinander anhört (z. B. *Phantasy Star* PSG vs. FM, *Akumajou Densetsu* `VRC6` vs. westliches *Castlevania III*, oder *Doom* `OPL2` vs. `Roland SC-55`).
 
 | # | Jahr | System & Chip | Spiel / Werk & Referenztrack | Komponist(en) | Worauf beim Hören achten? |
 |---:|---:|---|---|---|---|
@@ -1977,6 +2105,18 @@ Wer das **Vorspiel** nicht nur lesen, sondern mit Kopfhörern nachvollziehen mö
 | **26** | 1996 | `Yamaha YM2610 OPNB` | ***Metal Slug*** — *„Main Theme (Stage 1)“* & *„Assault Theme (Stage 3)“* | Takushi Hiyamuta | 4 FM + 3 SSG + 7 ADPCM-Kanäle in der Spielhalle: orchestrale Wucht mit Saxophon-Solo. [[53]](#quellen) |
 | **27** | 1999 | `SGI RCP / RSP` (`N64`) | ***Resident Evil 2*** *(N64, Dolby Surround)* | C. Hülsbeck, R. Stember, T. Engel | Zwei PlayStation-CDs per Factor-5-Microcode auf ein 64-MB-Modul — inkl. Dolby Surround! [[55]](#quellen) |
 | **28** | 1999 | `Toshiba T6W28` (`NGPC`) | ***Faselei!*** — *Main Theme* | Yoshitaka Hirota & Kazumi Mitome | Stereo-Dual-`SN76489A` plus 6-Bit-DACs — sogar echter Gesang aus dem SNK-Taschenformat! [[55]](#quellen) |
+| **29** | 1985–87 | `MOS 6581 SID` (`C64`) | ***Shadowfire*** & ***Mutants*** | Fred Gray | Frühe `6581`-Dramatik, *Tubular-Bells*-Atmosphäre und schräg-experimenteller Charme. [[57]](#quellen) |
+| **30** | 1987/88 | `MOS 6581 SID` (`C64`) | ***Hunter’s Moon*** & ***Armalyte*** *(Title)* | Martin Walker | Sprachähnliche Jagd-Effekte und ein eigener Player, der *Armalyte* Techno-Druck verleiht. [[58]](#quellen) |
+| **31** | 1988/90 | `MOS 6581 SID` (`C64`) | ***Sweet*** & ***Flimbo’s Quest*** *(Levels / Loading)* | J. Bjerregaard & R. Ouwehand | Jazzpianist-Harmonien (*Art Tatum*-Schule!) im Wechsel mit Ouwehands Loader-Ohrwurm. [[59]](#quellen) |
+| **32** | 2017 | `MOS 6581/8580 SID` | ***A Mind Is Born*** *(256-Byte-Intro)* | Linus Åkesson (*lft*) | Side-Chain-Ducking, Kick, Bass, Melodie & Grafik in **exakt 256 Bytes** (`.prg`)! [[60]](#quellen) |
+| **33** | 1991/92 | `MOS 8364 Paula` (`Amiga`) | ***Lotus Turbo Challenge 2*** & ***Lotus III*** (*„Miami Ice“*) | Barry Leitch / Patrick Phelan | Zwei unsterbliche *Gremlin*-Raser-Soundtracks — *OctaMED/NoiseTracker* vs. *MS-20*-Schule. [[61]](#quellen) [[63]](#quellen) |
+| **34** | 1990/95 | `Paula` / `PS1` | ***Shadow of the Beast II*** & ***WipEout*** (*„Cold Comfort“*) | Tim Wright (*CoLD SToRAGE*) | Vom düsteren Amiga-Sequel bis zur Geburtsstunde des futuristischen Club-Big-Beat. [[62]](#quellen) |
+| **35** | 1992/93 | `Paula` (`Amiga`) | ***Ambermoon*** — *„He is Sailing“* & ***Lionheart*** | Matthias Steinwachs | Orchestrale Pathos-Schule bei Thalion (inkl. *Amberstar*- und *No Second Prize*-Brücke zum ST). [[65]](#quellen) |
+| **36** | 1986 | `Mac / Amiga / Atari ST` | ***Music Mouse*** *(Algorithmische Demo / 1987 TV-Live)* | Laurie Spiegel | Echtzeit-Komposition mit Maus und Tastatur — von Bell Labs / *Voyager* bis ins *Eventide*-Reboot 2026! [[70]](#quellen) |
+| **37** | 1985–87 | `Ricoh 2A03` (`NES`) | ***Super Mario Bros.*** (*„Ground Theme“*), ***Castlevania*** & ***Mega Man*** | Koji Kondo / Kinuyo Yamashita / Manami Matsumae | Drei historische NES-Grundsteine: Latin-Swing (*Library of Congress!*), *„James Banana“*-Gothic & Capcom-Pop. [[67]](#quellen) [[71]](#quellen) |
+| **38** | 1994 | `Sony SPC700` (`SNES`) | ***Final Fantasy VI*** — *„Dancing Mad“* (~17:41) | Nobuo Uematsu | Viersätzige Orgelsinfonie trifft Prog-Rock — unmögliche Großform in `64 KB` BRR-RAM. [[68]](#quellen) |
+| **39** | 1994/95 | `Sony SPC700` (`SNES`) | ***Donkey Kong Country*** (*„Aquatic Ambience“*) & ***Chrono Trigger*** (*„Corridors of Time“*) | David Wise / Yasunori Mitsuda | Fünf Wochen HEX-Wave-Sequencing gegen Mitsudas unsterbliches RPG-Debüt voller Kreuzrhythmen. [[69]](#quellen) [[72]](#quellen) |
+| **40** | 1998/00 | `PC` (`.S3M` / `.IT`) | ***Second Reality*** (*MUSIC0*) & ***Deus Ex*** (*„UNATCO“* / *„The Synapse“*) | Purple Motion / A. Brandon & M. van den Bos | Versteckte Tracker-Sequenz hinter `255 "---"` in `ST3` & dynamische `Impulse-Tracker`-Action. [[73]](#quellen) |
 
 > **Kleiner Vergleichs-Tipp für das eigene Labor:** Lade nach dieser Hörliste im Museum von *Chiptunes Fantasy* direkt nacheinander **Rob Hubbards *Commando* (C64 `6581`)**, **Jesters *Elysium* (Amiga `Paula`)** und **Jochen Hippels *Wings of Death* (Atari ST `YM2149F`)** — der klangliche Sprung zwischen den drei Säulen wird dann mit einem Schlag physisch spürbar.
 
@@ -2160,6 +2300,40 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
 
 56. **Johan Kotlinski (`littlesounddj.com` / Intense Tech Interview 2020) & tildearrow (`github.com/tildearrow/furnace`):** *Little Sound Dj (`LSDj`, ab 6. Juli 2000)* & *Furnace Tracker (ab 2021, 60+ Soundchips)*.
 
+57. **Remix64 / Eurogamer / C64-Wiki / Wikipedia:** *Fred Gray* (Interview mit Neil Carr 2001, *Shadowfire*, *Mutants*, *Madballs*, `4am`-Anekdote).
+
+58. **Commodore Format Archive / Adafruit Blog (2018):** *Martin Walker* (*Hunter’s Moon*, *Armalyte*, eigener C64-Player & 2018-Comeback mit *Varispeed Multiplexing*).
+
+59. **VGMPF / Remix64 / TranSByte / Wikipedia:** *Johannes Bjerregaard* (*Sweet*, *Flimbo’s Quest*, Art-Tatum-Jazz, *Maniacs of Noise*) & *Reyn Ouwehand* (*Last Ninja 3*, *Nexus 6581*, *The Blithe, The Blend & The Bizarre*, Tonstudio in einer ehemaligen Kirche).
+
+60. **Linus Åkesson (`linusakesson.net/scene/a-mind-is-born/`) / Demozoo / Hackaday:** *A Mind Is Born* (256-Byte-C64-Intro, Revision 2017, 1. Platz *Oldskool 4K Intro*, Kuchen-Hexcode-Anekdote).
+
+61. **VGMPF / Retro Video Gamer (2019) / RETURN-Interview (2021):** *Barry Leitch* (*I.C.U.P.S.* mit 15 Jahren in *Electrosound 64*, *Lotus Turbo Challenge 2*, *Top Gear*, *Horizon Chase*, *Ocean*-Synth-Anekdote, Fisher-Price).
+
+62. **Wikipedia / MusicBrainz / VGMdb / Culture Games:** *Tim Wright (`CoLD SToRAGE`)* (*Puggs in Space*, *Shadow of the Beast II/III*, *Lemmings*, *Agony*, *WipEout*, *Music 2000*, *Project Moonbounce 2009*).
+
+63. **Wikipedia / VGMPF / VGMdb:** *Patrick „Pat“ Phelan* (*VIC-20*, `Korg MS-20`, *Atari ST MIDI*, *Lotus III: The Ultimate Challenge*, *Zool*, *Utopia*).
+
+64. **Wikipedia / Den of Geek / Lilura1:** *Philippe Ulrich & Didier Bouchon (`Exxos` / ERE Informatique)* — *L’Arche du Captain Blood* (1988, *Forêt des Landes*, Jean-Michel Jarres *„Ethnicolor“* `8-Bit Mono 19 kHz`).
+
+65. **VGMPF / Project Firestart Interview:** *Matthias Steinwachs* (*Window Wizard*, *Airbus A320* / Pink-Floyd-Wunsch, *Lionheart*, *No Second Prize*, *Amberstar*, *Ambermoon*).
+
+66. **RockABIT Micromusic / AtariCrypt / preromanbritain.com:** *Gareth „gwEm“ Morris* (*YM Rockerz*, `maxYMiser` 2005 mit *Dma-Sc*, `ymVST` 2003, `STj`).
+
+67. **Library of Congress (*National Recording Registry*, 12. April 2023) / Wikipedia / Equipboard (`shmuplations`):** *Koji Kondo* (`Yamaha CS-30`, *Super Mario Bros. Ground Theme*, T-Square *„Sister Marian“*).
+
+68. **Wikipedia / The Line of Best Fit (2020):** *Nobuo Uematsu* (Kōchi, Autodidakt, Elton John & ELP, Square 1986, *Final Fantasy VI: „Dancing Mad“* 1994, *The Black Mages*).
+
+69. **Wikipedia / The Greatest Game Music:** *Yasunori Mitsuda* (*Chrono Trigger* 1995, Ultimatum an Hironobu Sakaguchi, Festplattencrash ~40 Tracks, Magengeschwüre, 10 Tracks von Nobuo Uematsu + *Noriko Matsueda*, 3-CD-OSV).
+
+70. **Sound On Sound / Eventide (2026) / Gearnews (Februar 2026):** *Laurie Spiegel* (*Bell Labs*, *Voyager Golden Record*, *Music Mouse* Januar 1986 für Mac, Atari ST & Amiga, Eventide-Reboot 2026).
+
+71. **Tufts University (*Hidden Behind the Screen*) / Square Enix Interview / FUSION Magazine:** *Kinuyo Yamashita* (*Castlevania* 1986 mit Satoe Terashima als *„James Banana“*), *Manami Matsumae* (*Mega Man* 1987), *Ayako Mori*, *Tamayo Kawamoto* & Capcoms frühes Soundteam.
+
+72. **VGMPF / Square Enix Interview (2010) / Sweetwater InSync:** *David Wise* (*Donkey Kong Country: „Aquatic Ambience“* 1994, *Korg Wavestation*, fünf Wochen HEX-Wave-Sequencing).
+
+73. **Wikipedia / secondreality1993.com / pc2000s Interview:** *Sami „Psi“ Tammilehto* (`Scream Tracker 3`, 25 effektive Kanäle, versteckte `255 "---"`-Sequenz in *Second Reality* 1993) sowie *Alexander Brandon & Michiel van den Bos* (`Impulse Tracker`, *Unreal* 1998, *Deus Ex* 2000).
+
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.1 (Three Pillars Edition + Historisches Vorspiel · Chiptunes Fantasy v1.6.9–v1.7.3) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7, Epilog, Anhänge A–E sowie 56 verifizierte Quellen).*
+*Stand dieses Buches: Erweiterungsausgabe v2.2 (Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben · Chiptunes Fantasy v1.6.9–v1.7.3) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a & 12b, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 73 verifizierte Quellen).*
