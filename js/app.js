@@ -5,7 +5,7 @@
 import { FullscreenUI } from './ui/fullscreen-ui.js';
 import { DisplaySetupDialog } from './ui/display-setup-dialog.js';
 import { displaySettings } from './visuals/display-settings.js';
-import { buildNowPlayingModel, NowPlayingConsole } from './ui/now-playing-console.js';
+import { buildNowPlayingModel, NowPlayingConsole, resolveTrackTitle } from './ui/now-playing-console.js';
 import { getTracklistEntries, searchTracks, trackRegistry } from '../tracks/index.js';
 import { systemDescriptions } from './content/museum.js';
 import { chipCheatSheets } from './content/cheatsheets.js';
@@ -1265,7 +1265,7 @@ function syncMediaSessionTrack(selectedSong) {
     if (!selectedSong || !hasPlayableTrackData(trackData)) return;
 
     const metadata = trackData.metadata;
-    let title = metadata?.name || selectedSong.title;
+    let title = resolveTrackTitle(metadata?.name, selectedSong);
     const artist = metadata?.author || '';
 
     if ((activeSystem === 'c64' && trackData.isSidFile) || isLoadedHipcTrack() || isLoadedSndhTrack()) {
@@ -1309,12 +1309,13 @@ function changeC64Subsong(subsongId) {
         binaryLiveState.liveBadges = [];
         syncBinaryAnalysisDOM(true);
 
-        currentScrollerText = `+++ BOOM! SWITCHED TO SUBSONG ${subsongId} OF ${meta.songs} +++ NOW PLAYING: ${meta.name.toUpperCase()} (TRACK ${subsongId}) BY ${meta.author.toUpperCase()} +++ `;
+        currentTrackTitle = resolveTrackTitle(meta.name, trackRegistry[activeSystem][currentTrackIndex]);
+
+        currentScrollerText = `+++ BOOM! SWITCHED TO SUBSONG ${subsongId} OF ${meta.songs} +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} (TRACK ${subsongId}) BY ${meta.author.toUpperCase()} +++ `;
 
         if (fsUI) {
-            fsUI.updateTrack(`${meta.name.toUpperCase()} [SUB ${subsongId}/${meta.songs}]`);
+            fsUI.updateTrack(`${currentTrackTitle.toUpperCase()} [SUB ${subsongId}/${meta.songs}]`);
         }
-        currentTrackTitle = meta.name || currentTrackTitle;
         setPlaybackState(
             isPlaying ? 'playing' : 'paused',
             isPlaying ? `SUB ${subsongId}/${meta.songs} · ${getActiveCoreName()}` : 'POSITION PRESERVED · BUS STANDBY'
@@ -1891,7 +1892,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
             if (isLoadedHipcTrack() || isLoadedSndhTrack()) trackData.metadata.currentSubsong = currentSubsongIndex;
             syncSubsongDisplay();
             const meta = trackData.metadata || parsedFile.metadata || {};
-            currentTrackTitle = meta?.name || parsedFile.title || selectedSong.title;
+            currentTrackTitle = resolveTrackTitle(meta?.name || parsedFile.title, selectedSong);
             document.getElementById('progress-slider').disabled = !canSeekActiveTrack();
             setPlaybackState('loading', 'DECODING COMPLETE · ROUTING AUDIO BUS');
             resetBinaryLiveState();
@@ -2005,14 +2006,14 @@ async function selectAndPlayTrack(index, system, options = {}) {
             }
 
             currentScrollerText = isAmigaSystem
-                ? `+++ BOOM! SUCCESSFULLY DECODED AMIGA MODULE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ THIS IS PURE PROTRACKER MAGIC +++ `
+                ? `+++ BOOM! SUCCESSFULLY DECODED AMIGA MODULE +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ THIS IS PURE PROTRACKER MAGIC +++ `
                 : (isC64System
-                    ? `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY PSID FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ CRANK UP THE VOLUME AND LET THE ANALOG SID FILTERS SHINE +++ `
+                    ? `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY PSID FILE +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.type} +++ CRANK UP THE VOLUME AND LET THE ANALOG SID FILTERS SHINE +++ `
                     : (isVgmFile
-                        ? `+++ TIMESTAMPED YM2149 EVENT STREAM ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.container} / VGM +++ ${meta.digitalVoices} DIGITAL VOICES · NO STE DMA +++ `
+                        ? `+++ TIMESTAMPED YM2149 EVENT STREAM ACTIVE +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} BY ${meta.author.toUpperCase()} +++ FORMAT: ${meta.container} / VGM +++ ${meta.digitalVoices} DIGITAL VOICES · NO STE DMA +++ `
                         : (isSndhFile
-                            ? `+++ ORIGINAL 68000 REPLAY ACTIVE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ SUBTUNE ${currentSubsongIndex}/${meta.songs} +++ ${meta.timingSource} ${meta.playerRate} HZ +++ `
-                            : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${meta.name.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `)));
+                            ? `+++ ORIGINAL 68000 REPLAY ACTIVE +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} BY ${meta.author.toUpperCase()} +++ SUBTUNE ${currentSubsongIndex}/${meta.songs} +++ ${meta.timingSource} ${meta.playerRate} HZ +++ `
+                            : `+++ BOOM! SUCCESSFULLY CRACKED OPEN BINARY FILE +++ NOW PLAYING: ${currentTrackTitle.toUpperCase()} BY ${meta.author.toUpperCase()} +++ COMMENT ALONG THE RIDE: ${meta.comment.toUpperCase() || "NO COMMENT"} +++ CRANK UP THE GAIN AND LET THE YM2149 MELT YOUR SPEAKERS +++ `)));
 
             currentTrackMuseumData = {
                 title: selectedSong.title,

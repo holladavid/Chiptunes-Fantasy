@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { parseYM } from '../js/parsers/ym-parser.js';
 
@@ -219,7 +220,7 @@ test('invalid signatures, headers, ranges and truncated sections are rejected', 
 });
 
 test('all 100 corpus files parse with their documented clock, rate and loop points', () => {
-    const root = new URL('../tracks/atari/', import.meta.url).pathname;
+    const root = fileURLToPath(new URL('../tracks/atari/', import.meta.url));
     const files = readdirSync(root, { recursive: true }).filter(name => /\.ym$/i.test(name));
     assert.equal(files.length, 100);
     let nonzeroLoops = 0;
