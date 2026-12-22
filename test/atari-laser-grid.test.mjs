@@ -88,7 +88,7 @@ test('1. AtariLaserGrid is registered exclusively as an Atari floor with exact m
     assert.equal(entry.metadata.isExclusive, false);
 });
 
-test('2. Strict horizon contract, 9-bit palette, <= 6 colors/scanline and vanishing point', { todo: 'Verdacht: Zeile 123 nutzt 7 Farben (Limit 6 pro Scanline)' }, () => {
+test('2. Strict horizon contract, 9-bit palette, <= 6 colors/scanline and vanishing point', () => {
     const dse = new AtariLaserGrid();
     const w = 355, h = 200;
     const horizon = Math.floor(h * 0.55); // 110
@@ -112,7 +112,13 @@ test('2. Strict horizon contract, 9-bit palette, <= 6 colors/scanline and vanish
         if (y < horizon) {
             assert.equal(ctx.scanlineColors[y].size, 0, `row ${y} above horizon must be empty`);
         } else {
-            assert.ok(ctx.scanlineColors[y].size <= 6, `row ${y} used ${ctx.scanlineColors[y].size} colors (>6)`);
+            // Gezählt wird, was nach dem Übermalen sichtbar bleibt (Painter-Reihenfolge).
+            const row = new Array(w);
+            for (const op of ctx.ops) {
+                if (y >= op.y && y < op.y + op.h) row.fill(op.color, Math.max(0, op.x), Math.min(w, op.x + op.w));
+            }
+            const visible = new Set(row.filter(Boolean)).size;
+            assert.ok(visible <= 6, `row ${y} shows ${visible} colors (>6)`);
         }
     }
 

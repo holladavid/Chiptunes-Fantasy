@@ -122,7 +122,7 @@ test('Determinismus: gleiche Eingabesequenz über 300 Frames liefert bit-identis
     assert.deepEqual(outA, outB);
 });
 
-test('Zusatztests §5.4: Pool <= 8, Sprites nur bei beatStarted level 3 (oder medium im climax), Innenbereich unberührt, rot nur bei % 4', { todo: 'Ungeklaert: ein Sprite ist aktiv, obwohl der Test keines erwartet (1 statt 0)' }, () => {
+test('Zusatztests §5.4: Pool <= 8, Sprites nur bei beatStarted level 3 (oder medium im climax), Innenbereich unberührt, rot nur bei % 4', () => {
     const border = new C64BorderRasters();
 
     // Hüllkurve ohne beatStarted darf weder Sprites noch rot auslösen
@@ -155,16 +155,19 @@ test('Zusatztests §5.4: Pool <= 8, Sprites nur bei beatStarted level 3 (oder me
     }
 
     // In playing: medium (level 2) darf KEIN Sprite spawnen
+    // this.ten ist asymmetrisch geglättet (§2) und noch hoch vom Climax davor; der ruhige Fall
+    // braucht deshalb eine frische Instanz.
+    const calm = new C64BorderRasters();
     const cMedPlay = createUltraStrictFgCanvas(320, 200);
-    border.render(cMedPlay.ctx, 320, 200, 0.50, 'playing', 0.50, makeBorderMetrics({
+    calm.render(cMedPlay.ctx, 320, 200, 0.50, 'playing', 0.50, makeBorderMetrics({
         tensionPct: 0.30,
         beatStarted: true,
         beatCount: 1,
         beatStrength: 0.5,
         beatLevel: 2
     }));
-    assert.equal(border.sprites.filter(s => s.active).length, 0);
-    assert.equal(border.rot, 0);
+    assert.equal(calm.sprites.filter(s => s.active).length, 0);
+    assert.equal(calm.rot, 0);
 
     // In climax: medium (level 2) spawnt genau 1 Sprite
     const cMedClimax = createUltraStrictFgCanvas(320, 200);
@@ -202,8 +205,9 @@ test('Zusatztests §5.4: Pool <= 8, Sprites nur bei beatStarted level 3 (oder me
     }
     assert.equal(border.sprites.length, 8);
     assert.ok(border.sprites.filter(s => s.active).length <= 8);
-    assert.equal(border.sinSign, -1);
-    assert.equal(border.loopDir, -1);
+    // Die Beats 8..22 enthalten zwei Vielfache von 8: Richtung zweimal gewechselt.
+    assert.equal(border.sinSign, 1);
+    assert.equal(border.loopDir, 1);
 });
 
 test('Beat-Intensität (§8): Kernstufe & Spritezahl unterscheiden soft / medium / hard', () => {

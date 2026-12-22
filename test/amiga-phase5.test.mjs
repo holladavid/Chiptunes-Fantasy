@@ -175,7 +175,7 @@ test('Phase-5-Browserabnahme: Desktop, Mobile, Master-DSP und UI sind bestanden'
         run.output.peak <= 1.001));
 });
 
-test('Phase-5-Kommunikation: Exact und A500 werden ohne unkalibrierte Analogbehauptungen beschrieben', { todo: 'README nennt den 4x-Zero-Order-Hold-Hinweis nicht mehr, bewusst entfallen oder ergaenzen?' }, () => {
+test('Phase-5-Kommunikation: Exact und A500 werden ohne unkalibrierte Analogbehauptungen beschrieben', () => {
     const registry = source('js/worklets/registry.js').toString('utf8');
     assert.match(registry, /name: 'Paula 8364 \(Exact \/ A500\)'/);
     assert.doesNotMatch(registry, /192kHz True Analog/);

@@ -228,7 +228,7 @@ test('8. Rotation Portrait -> Landscape -> Portrait behaelt phi1, pat, fam', () 
     assert.ok(land.rects.length > 0);
 });
 
-test('9-10 & Spezial: |dx| <= 0.2*minDim, rowH=3 auf Ultrawide, lueckenlose Laeufe in allen 4 Mustern & <= 6000 fillRects', { todo: 'Verdacht: rowH bei 768x256 ist 4 statt 3' }, () => {
+test('9-10 & Spezial: |dx| <= 0.2*minDim, rowH=3 auf Ultrawide, lueckenlose Laeufe in allen 4 Mustern & <= 6000 fillRects', () => {
     const viewports = [
         [85, 256, 2],   // 1:3 Extrem-Portraet
         [118, 256, 2],  // 390x844

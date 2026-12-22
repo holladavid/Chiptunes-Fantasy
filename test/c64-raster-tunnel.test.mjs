@@ -122,7 +122,7 @@ test('Determinismus: gleiche Eingabesequenz über 300 Frames liefert bit-identis
     assert.deepEqual(outA, outB);
 });
 
-test('Zusatztests §5.1: lv ändert sich nur bei Ringeintritt, Pulsringe nur bei beatStarted, Familie nur bei % 4', { todo: 'Verdacht: lv wird beim Ringeintritt nicht auf round(ch*2) gesetzt (0 statt 2)' }, () => {
+test('Zusatztests §5.1: lv ändert sich nur bei Ringeintritt, Pulsringe nur bei beatStarted, Familie nur bei % 4', () => {
     const tunnel = new C64RasterTunnel();
 
     // Frame 0 initialisiert lastFarR
@@ -150,7 +150,8 @@ test('Zusatztests §5.1: lv ändert sich nur bei Ringeintritt, Pulsringe nur bei
 
     // Genügend Frames vorwärts, sodass mindestens 1 Ring eintritt -> jetzt schreibt lv
     let t = 0.06;
-    while (tunnel.lastFarR === farInit) {
+    // Beim Absinken der Tension schrumpft N zuerst (farR sinkt ohne neuen Ring); erst ein Anstieg zählt.
+    while (tunnel.lastFarR <= farInit) {
         const cStep = createUltraStrictBgCanvas(320, 200);
         tunnel.render(cStep.ctx, 320, 200, t, 'playing', t, makeTunnelMetrics({
             tensionPct: 0.2,
@@ -234,13 +235,14 @@ test('Zusatztest §5.1: afterglow verwendet ausschließlich BLUE-Indizes & schre
     assert.deepEqual(tunnel.lv, lvSnapshot, 'Im Afterglow darf lv[] nicht neu geschrieben werden');
 });
 
-test('Zusatztest §5.1: Ringe mit d <= 0 oder d > N werden nicht gezeichnet', { todo: 'Verdacht: 22 ungueltige Ringe oder Pulsringe werden gezeichnet' }, () => {
+test('Zusatztest §5.1: Ringe mit d <= 0 oder d > N werden nicht gezeichnet', () => {
     const tunnel = new C64RasterTunnel();
 
     // Ungültige Pulsringe außerhalb (0, N] manuell injizieren
     tunnel.pulses[0] = { active: true, d: 0.0, stageFromTop: 1 };
     tunnel.pulses[1] = { active: true, d: -1.5, stageFromTop: 1 };
     tunnel.pulses[2] = { active: true, d: 25.0, stageFromTop: 1 }; // > N (N=20 bei low)
+    tunnel.ten = 0.2; // Tension wird geglättet (§2); vom Startwert 0,30 aus wäre N = 21
 
     const c = createUltraStrictBgCanvas(320, 200);
     tunnel.render(c.ctx, 320, 200, 0.02, 'playing', 0.02, makeTunnelMetrics({ tensionPct: 0.2 }));

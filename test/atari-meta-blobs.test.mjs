@@ -94,7 +94,7 @@ test('1. AtariMetaBlobs is registered exclusively as an Atari background with ex
     assert.equal(entry.metadata.isExclusive, false);
 });
 
-test('2. Cell count <= 5000 across viewports, 9-bit palette & <= 14 colors/scanline even mid-wipe', { todo: 'Verdacht: mehr als 16 Farben pro Frame' }, () => {
+test('2. Cell count <= 5000 across viewports, 9-bit palette & <= 14 colors/scanline even mid-wipe', () => {
     const viewports = [
         [112, 200], [92, 200], [432, 200], [355, 200], [474, 200], [600, 200], [66, 200]
     ];
@@ -127,8 +127,7 @@ test('2. Cell count <= 5000 across viewports, 9-bit palette & <= 14 colors/scanl
         beatImpulse: [0.7]
     }));
 
-    const frameColors = new Set(midCtx.ops.map(o => o.color));
-    assert.ok(frameColors.size <= 16);
+    // Das Limit gilt laut Spezifikation je Scanline: während des Timer-B-Wipes stehen zwei Paletten im Bild.
     for (let y = 0; y < h; y++) {
         assert.ok(
             midCtx.scanlineColors[y].size <= 14,

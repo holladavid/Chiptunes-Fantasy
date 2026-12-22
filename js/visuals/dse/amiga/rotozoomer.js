@@ -477,7 +477,7 @@ export class AmigaRotoZoomer {
         const fxWipeY = fxP >= 1 ? h + cell : fxP * h;
 
         const fyP = clamp01((this.simTime - this.fyWipeT0) / 0.35);
-        const fyWipeY = fyP >= 1 ? centerY + cell : fyP * centerY;
+        const fyWipeY = fyP >= 1 ? h + cell : fyP * centerY; // fertig = ganzes Bild, sonst behält die untere Hälfte das alte Dither-Muster
 
         // 4 Paula L-R-R-L Kanaele (smooth + optionales channelBeatImpulse)
         const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))

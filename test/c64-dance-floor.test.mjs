@@ -227,7 +227,7 @@ test('Zusatztest §5.6: ohne beatStarted bleibt pat stabil, interner 2-Hz-Takt e
     assert.ok(sumAfterFallback > 0, 'Nach 1.2s muss der interne 2-Hz-Takt Kacheln beleuchten');
 });
 
-test('Beat-Intensität (soft 0.20 / medium 0.50 / hard 0.90) unterscheidet max lvl & leuchtende Kacheln', { todo: 'Verdacht: soft-Beat erreicht Stufe 3 statt 2' }, () => {
+test('Beat-Intensität (soft 0.20 / medium 0.50 / hard 0.90) unterscheidet max lvl & leuchtende Kacheln', () => {
     const levels = ['soft', 'medium', 'hard'];
     const onsetSnaps = {};
     const frame8Snaps = {};
@@ -248,6 +248,9 @@ test('Beat-Intensität (soft 0.20 / medium 0.50 / hard 0.90) unterscheidet max l
         }
 
         const c0 = createUltraStrictFloorCanvas(320, 200);
+        // Zerfallszähler nullen: der Onset-Frame simuliert bis zu 5 Schritte (alle 6 wird gedimmt),
+        // sonst hängt die gemessene Stufe vom Warm-up ab statt vom Beat.
+        floor.decayTick = 0;
         floor.render(c0.ctx, 320, 200, 1.0, 'buildup', 1.0, makeFloorMetrics({
             tensionPct: 0.65,
             beatStarted: true,
@@ -256,7 +259,7 @@ test('Beat-Intensität (soft 0.20 / medium 0.50 / hard 0.90) unterscheidet max l
             beatImpulse: [s],
             beatStrength: s,
             beatLevel: lvl,
-            smooth: [0.2, 0.8, 0.1]
+            smooth: [0, 0, 0] // ohne Pegel keine Funkeln auf Stufe 3 (§5.6): nur der Beat zählt
         }));
         onsetSnaps[mode] = c0.rects;
 

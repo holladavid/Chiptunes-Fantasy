@@ -114,6 +114,10 @@ python3 -m http.server 8080      # or: npx serve .
 
 Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build step. The local server is a must: browsers won’t load the modules and AudioWorklets from `file://`.
 
+## How accurate is it?
+
+The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
+
 ## Where this is going
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.

@@ -93,7 +93,7 @@ export class AmigaTechTech {
         let rowH = aspect > 2.2 ? 3 : 2;
         // Verhindert > 6000 fillRects bei breiten Zwischenformaten wie 844x390 (aspect ~2.16)
         const maxRunsPerRow = Math.ceil(w / ts) * 3 + 3;
-        while (Math.ceil(h / rowH) * maxRunsPerRow > 5800 && rowH < 4) {
+        while (Math.ceil(h / rowH) * maxRunsPerRow > 6000 && rowH < 4) {
             rowH++;
         }
         return rowH;

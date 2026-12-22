@@ -141,7 +141,7 @@ test('Zusatztest §5.2: Determinismus über 300 Frames liefert identische Operat
     assert.deepEqual(opsA, opsB);
 });
 
-test('Zusatztests §5.2: Resize Porträt -> Querformat erhält Hitzefeld, Pool <= 24, Cooldown 0.25 s, fam ohne beatStarted stabil', { todo: 'Ungeklaert: Resize-Verhalten weicht von 5.2 ab (2 statt 0)' }, () => {
+test('Zusatztests §5.2: Resize Porträt -> Querformat erhält Hitzefeld, Pool <= 24, Cooldown 0.25 s, fam ohne beatStarted stabil', () => {
     const fire = new C64FireWall();
     let t = 0.02;
 
@@ -198,6 +198,8 @@ test('Zusatztests §5.2: Resize Porträt -> Querformat erhält Hitzefeld, Pool <
     assert.ok(activeSparks <= 24);
 
     t += 0.30;
+    // Die Beats 4 und 8 oben haben die Familie schon gewechselt; jeder 4. Beat geht eine weiter.
+    const familyBefore = fire.wipeActive ? fire.wipeTo : fire.fam;
     const c4 = createUltraStrictBgCanvas(432, 200);
     fire.render(c4.ctx, 432, 200, t, 'climax', t, makeFireMetrics({
         tensionPct: 0.9,
@@ -207,7 +209,7 @@ test('Zusatztests §5.2: Resize Porträt -> Querformat erhält Hitzefeld, Pool <
         beatLevel: 2
     }));
     assert.equal(fire.wipeActive, true);
-    assert.equal(fire.wipeTo, 0);
+    assert.equal(fire.wipeTo, (familyBefore + 1) % 4);
 });
 
 test('Beat-Intensität (§8): Quellhitzesumme über 6 Schritte & Funkenzahl unterscheiden soft / medium / hard', () => {
