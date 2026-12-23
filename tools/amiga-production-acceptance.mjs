@@ -34,8 +34,12 @@ const render = (track, rate, duration, options = {}) => renderExact(createExactP
 });
 const sourceHash = relative => sha256(readFileSync(path.join(AMIGA_HARNESS_ROOT, relative)));
 
+// Phase 5 misst bewusst denselben 45-Titel-Korpus mit dem aktuellen Code; die später kuratierten
+// Titel deckt tools/amiga-library-acceptance.mjs ab.
+const phase5Paths = new Set(JSON.parse(readFileSync(path.join(AMIGA_HARNESS_ROOT, 'doc/verification/amiga/phase5-corpus-tracks.json'), 'utf8')).tracks);
+const corpusEntries = amigaPlaylist.filter(entry => phase5Paths.has(entry.path));
 const tracks = [];
-for (const [index, entry] of amigaPlaylist.entries()) {
+for (const [index, entry] of corpusEntries.entries()) {
     const loaded = await loadAmigaTrack(entry.path);
     const first = render(loaded.track, 48000, seconds);
     const repeated = render(loaded.track, 48000, seconds);
@@ -58,7 +62,7 @@ for (const [index, entry] of amigaPlaylist.entries()) {
     };
     record.passed = record.deterministic && record.blockIndependent && record.restartIdentical && record.finite;
     tracks.push(record);
-    console.log(`[${index + 1}/${amigaPlaylist.length}] ${entry.path}: ${record.passed ? 'PASS' : 'FAIL'}`);
+    console.log(`[${index + 1}/${corpusEntries.length}] ${entry.path}: ${record.passed ? 'PASS' : 'FAIL'}`);
 }
 
 const representatives = [

@@ -3,7 +3,7 @@
 Keine Abhängigkeiten, kein Build. Node 22 oder neuer.
 
 - `npm test` führt alle Tests in `test/` und `tools/*.test.mjs` aus (auch in der CI, siehe `.github/workflows/test.yml`).
-- `npm run test:release` führt zusätzlich die Release-Abnahmen aus. Sie binden Berichte in `doc/verification` an die SHA-256-Werte der Quelldateien und sind deshalb bei `npm test` übersprungen. Vor dem Tag: Abnahme-Tools unter `tools/*-acceptance.mjs` neu laufen lassen, dann `npm run test:release`.
+- `npm run test:release` führt zusätzlich die Release-Abnahmen aus. Sie binden Berichte in `doc/verification` an die SHA-256-Werte der Quelldateien und sind deshalb bei `npm test` übersprungen. Vor dem Tag: Abnahme-Tools unter `tools/*-acceptance.mjs` neu laufen lassen, dann `npm run precache` und `npm run test:release`. Die Browser-Abnahmen brauchen Zugriff auf Google Fonts, sonst zählen sie die fehlgeschlagene Anfrage als Fehler.
 
 ## Offline-Cache (Service Worker)
 

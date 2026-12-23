@@ -51,6 +51,8 @@ A `.sid` file isn’t a recording. It’s a program, and Chiptunes Fantasy runs 
 - **Amiga:** ProTracker modules and Jochen Hippel’s drivers are replayed through an emulated Paula. A few XM remakes have sneaked in, too.
 - **Atari ST:** SNDH files run their original 68000 replay routines. YM files play recorded register writes into an emulated YM2149, digidrums, SID voice and Sync-Buzzer included. VGM/VGZ files retain their 44.1 kHz event timing for high-rate YM2149 register streams, including the three-voice digital title theme from *Wings of Death*; no STE DMA path is used.
 
+Once visited, the player also works offline: the app is cached right away, every tune after you have played it once.
+
 ## On the disk
 
 | Machine | Entries | A taste |

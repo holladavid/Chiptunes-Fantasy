@@ -2,7 +2,7 @@
   "format": "chiptunes-fantasy-amiga-wave2-stress-v1",
   "referenceStatus": "Offline production-worklet regression before master DSP; no hardware/UADE or browser-clipping claim.",
   "sampleRate": 48000,
-  "workletSha256": "65b7ebf39ec9886d70f58de29caed31530d6d720cbdd0409e4c7b1671b558d88",
+  "workletSha256": "4125928123e256948ec8884c0063a16c8f82320e260b1b799aab0d8906b29e51",
   "playlistSha256": "8a28eb3c46512dc12b01c045a683b0ff780ad83d94348b7761a46369006744b9",
   "condomCorruption": {
     "path": "demoscene/condom-corruption.mod",

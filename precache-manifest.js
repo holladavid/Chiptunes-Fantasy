@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '77023b709df6';
+self.PRECACHE_REVISION = 'd6a2ae0c16db';
 self.PRECACHE_FILES = [
     './',
     'assets/icons/apple-touch-icon.png',
