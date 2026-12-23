@@ -1,11 +1,11 @@
 {
   "format": "chiptunes-fantasy-amiga-phase5-browser-v1",
   "referenceStatus": "Real headless Chromium production playback; no hardware/UADE, physical-device or underrun-proof claim.",
-  "browser": "151.0.7922.108",
-  "chromiumPath": "/usr/bin/chromium",
-  "workletSha256": "44e1a470617a36b7a4f8ab8e5def97bd67028b82152fb31c47325f7f46c6a364",
-  "audioControllerSha256": "45f90571dd3282e7606df6ae05ac38083f2a870ca3d304da7e428b5ac830e987",
-  "registrySha256": "f435a766372cfa646c923e3993375928504f6c4b0908734486528fcd415b44f9",
+  "browser": "159.0.8154.107",
+  "chromiumPath": "Playwright default",
+  "workletSha256": "4125928123e256948ec8884c0063a16c8f82320e260b1b799aab0d8906b29e51",
+  "audioControllerSha256": "39a86db7fd6b53be60c6efa40084159e57a1a03ba3e7963c5c9d95c1d98da470",
+  "registrySha256": "f999e1820b55c588ba3e671caa146e18be6561d3a8e7305c6b07295167184566",
   "playMilliseconds": 600,
   "engineRuns": [
     {
@@ -13,7 +13,7 @@
       "sampleRate": 44100,
       "tracks": [
         {
-          "path": "wings-of-death/Wings_Of_Death-Level_1.hipc",
+          "path": "games/wings-of-death/level-1.hipc",
           "type": "HIPC",
           "contextRate": 44100,
           "contextState": "running",
@@ -23,8 +23,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.6916038990020752,
-            "rms": 0.286130274504693,
+            "peak": 0.31590592861175537,
+            "rms": 0.13099590462536442,
             "nonFinite": 0
           },
           "cycles": [
@@ -53,7 +53,7 @@
           "passed": true
         },
         {
-          "path": "wings-of-death/Wings_Of_Death-Title.hip",
+          "path": "games/wings-of-death/title.hip",
           "type": "HIPC",
           "contextRate": 44100,
           "contextState": "running",
@@ -63,8 +63,8 @@
             "dmaMask": 13
           },
           "output": {
-            "peak": 0.2346278578042984,
-            "rms": 0.07549363485338899,
+            "peak": 0.10355591773986816,
+            "rms": 0.031498668230058924,
             "nonFinite": 0
           },
           "cycles": [
@@ -93,7 +93,7 @@
           "passed": true
         },
         {
-          "path": "ELYSIUM.MOD",
+          "path": "demoscene/elysium.mod",
           "type": "MOD",
           "contextRate": 44100,
           "contextState": "running",
@@ -103,8 +103,8 @@
             "dmaMask": 14
           },
           "output": {
-            "peak": 0.38567209243774414,
-            "rms": 0.09119291709578549,
+            "peak": 0.2608194947242737,
+            "rms": 0.05934787641499713,
             "nonFinite": 0
           },
           "cycles": [
@@ -133,7 +133,7 @@
           "passed": true
         },
         {
-          "path": "space_debris.xm",
+          "path": "tracker-xm/space-debris.xm",
           "type": "XM",
           "contextRate": 44100,
           "contextState": "running",
@@ -143,8 +143,8 @@
             "dmaMask": 0
           },
           "output": {
-            "peak": 0.01145133189857006,
-            "rms": 0.0036215158412319457,
+            "peak": 0.003622040618211031,
+            "rms": 0.0011390117206596464,
             "nonFinite": 0
           },
           "cycles": [
@@ -181,7 +181,7 @@
       "sampleRate": 48000,
       "tracks": [
         {
-          "path": "wings-of-death/Wings_Of_Death-Level_1.hipc",
+          "path": "games/wings-of-death/level-1.hipc",
           "type": "HIPC",
           "contextRate": 48000,
           "contextState": "running",
@@ -191,8 +191,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.6913833618164062,
-            "rms": 0.31152189203279246,
+            "peak": 0.3161836266517639,
+            "rms": 0.12841810766300266,
             "nonFinite": 0
           },
           "cycles": [
@@ -221,7 +221,7 @@
           "passed": true
         },
         {
-          "path": "wings-of-death/Wings_Of_Death-Title.hip",
+          "path": "games/wings-of-death/title.hip",
           "type": "HIPC",
           "contextRate": 48000,
           "contextState": "running",
@@ -231,8 +231,8 @@
             "dmaMask": 13
           },
           "output": {
-            "peak": 0.23467212915420532,
-            "rms": 0.07682970283172098,
+            "peak": 0.10354460030794144,
+            "rms": 0.03427219747674146,
             "nonFinite": 0
           },
           "cycles": [
@@ -261,7 +261,7 @@
           "passed": true
         },
         {
-          "path": "ELYSIUM.MOD",
+          "path": "demoscene/elysium.mod",
           "type": "MOD",
           "contextRate": 48000,
           "contextState": "running",
@@ -271,8 +271,8 @@
             "dmaMask": 12
           },
           "output": {
-            "peak": 0.30649593472480774,
-            "rms": 0.08048425500953393,
+            "peak": 0.259912371635437,
+            "rms": 0.05238300929591194,
             "nonFinite": 0
           },
           "cycles": [
@@ -301,7 +301,7 @@
           "passed": true
         },
         {
-          "path": "space_debris.xm",
+          "path": "tracker-xm/space-debris.xm",
           "type": "XM",
           "contextRate": 48000,
           "contextState": "running",
@@ -311,8 +311,8 @@
             "dmaMask": 0
           },
           "output": {
-            "peak": 0.011456247419118881,
-            "rms": 0.0038091376561936495,
+            "peak": 0.003629158716648817,
+            "rms": 0.00118378566555084,
             "nonFinite": 0
           },
           "cycles": [
@@ -349,7 +349,7 @@
       "sampleRate": 44100,
       "tracks": [
         {
-          "path": "wings-of-death/Wings_Of_Death-Level_1.hipc",
+          "path": "games/wings-of-death/level-1.hipc",
           "type": "HIPC",
           "contextRate": 44100,
           "contextState": "running",
@@ -359,8 +359,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.6916207075119019,
-            "rms": 0.30990799429985094,
+            "peak": 0.31590592861175537,
+            "rms": 0.130537632080512,
             "nonFinite": 0
           },
           "cycles": [
@@ -389,7 +389,7 @@
           "passed": true
         },
         {
-          "path": "wings-of-death/Wings_Of_Death-Title.hip",
+          "path": "games/wings-of-death/title.hip",
           "type": "HIPC",
           "contextRate": 44100,
           "contextState": "running",
@@ -399,8 +399,8 @@
             "dmaMask": 13
           },
           "output": {
-            "peak": 0.2346278578042984,
-            "rms": 0.0759359592149162,
+            "peak": 0.10355591773986816,
+            "rms": 0.03400440614789696,
             "nonFinite": 0
           },
           "cycles": [
@@ -429,7 +429,7 @@
           "passed": true
         },
         {
-          "path": "ELYSIUM.MOD",
+          "path": "demoscene/elysium.mod",
           "type": "MOD",
           "contextRate": 44100,
           "contextState": "running",
@@ -439,8 +439,8 @@
             "dmaMask": 14
           },
           "output": {
-            "peak": 0.38567209243774414,
-            "rms": 0.09119291709578549,
+            "peak": 0.2608194947242737,
+            "rms": 0.05934787641499713,
             "nonFinite": 0
           },
           "cycles": [
@@ -469,7 +469,7 @@
           "passed": true
         },
         {
-          "path": "space_debris.xm",
+          "path": "tracker-xm/space-debris.xm",
           "type": "XM",
           "contextRate": 44100,
           "contextState": "running",
@@ -479,8 +479,8 @@
             "dmaMask": 0
           },
           "output": {
-            "peak": 0.01046376209706068,
-            "rms": 0.0033523109617795478,
+            "peak": 0.003622040618211031,
+            "rms": 0.0011342077051149913,
             "nonFinite": 0
           },
           "cycles": [
@@ -517,7 +517,7 @@
       "sampleRate": 48000,
       "tracks": [
         {
-          "path": "wings-of-death/Wings_Of_Death-Level_1.hipc",
+          "path": "games/wings-of-death/level-1.hipc",
           "type": "HIPC",
           "contextRate": 48000,
           "contextState": "running",
@@ -527,8 +527,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.6913833618164062,
-            "rms": 0.32522722163560835,
+            "peak": 0.3161836266517639,
+            "rms": 0.12891705214664506,
             "nonFinite": 0
           },
           "cycles": [
@@ -557,7 +557,7 @@
           "passed": true
         },
         {
-          "path": "wings-of-death/Wings_Of_Death-Title.hip",
+          "path": "games/wings-of-death/title.hip",
           "type": "HIPC",
           "contextRate": 48000,
           "contextState": "running",
@@ -567,8 +567,8 @@
             "dmaMask": 13
           },
           "output": {
-            "peak": 0.23467212915420532,
-            "rms": 0.0761950813575613,
+            "peak": 0.10354460030794144,
+            "rms": 0.033956449216486134,
             "nonFinite": 0
           },
           "cycles": [
@@ -597,18 +597,18 @@
           "passed": true
         },
         {
-          "path": "ELYSIUM.MOD",
+          "path": "demoscene/elysium.mod",
           "type": "MOD",
           "contextRate": 48000,
           "contextState": "running",
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 12
           },
           "output": {
-            "peak": 0.28625577688217163,
-            "rms": 0.07420759024751225,
+            "peak": 0.259912371635437,
+            "rms": 0.050434223420058516,
             "nonFinite": 0
           },
           "cycles": [
@@ -637,7 +637,7 @@
           "passed": true
         },
         {
-          "path": "space_debris.xm",
+          "path": "tracker-xm/space-debris.xm",
           "type": "XM",
           "contextRate": 48000,
           "contextState": "running",
@@ -647,8 +647,8 @@
             "dmaMask": 0
           },
           "output": {
-            "peak": 0.011456247419118881,
-            "rms": 0.003720583608322372,
+            "peak": 0.003629158716648817,
+            "rms": 0.0012519411388323442,
             "nonFinite": 0
           },
           "cycles": [
@@ -686,11 +686,11 @@
       "device": "desktop",
       "contextState": "running",
       "sampleRate": 44100,
-      "core": "Paula 8364 (Exact / A500) ................. CPU:[####]",
-      "activeTrack": "ELYSIUM",
+      "core": "Paula 8364 (Exact / A500) · CPU:[####]",
+      "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.4199698567390442,
-        "rms": 0.11860324074212904,
+        "peak": 0.31256982684135437,
+        "rms": 0.08755617922957182,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -710,11 +710,11 @@
       "device": "mobile",
       "contextState": "running",
       "sampleRate": 44100,
-      "core": "Paula 8364 (Exact / A500) ................. CPU:[####]",
-      "activeTrack": "ELYSIUM",
+      "core": "Paula 8364 (Exact / A500) · CPU:[####]",
+      "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.5262322425842285,
-        "rms": 0.18815039613579565,
+        "peak": 0.31256982684135437,
+        "rms": 0.08755617922957182,
         "nonFinite": 0
       },
       "ledExists": true,

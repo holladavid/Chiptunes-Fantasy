@@ -89,7 +89,7 @@ test('LimitBar grades the C64 raster border and Amiga sweep by impulse strength'
 
     const amigaResponses = [0.2, 0.5, 0.9].map(strength => renderIntensity('amiga', strength));
     const sweepWidths = amigaResponses.map(response =>
-        response.ctx.rects.find(rect => rect.color === '#ffffff').width);
+        response.ctx.rects.find(rect => rect.color === '#aaeeff').width); // Sweep-Schulter (12-Bit)
     assert.deepEqual(sweepWidths, [10, 12, 16]);
 });
 
@@ -115,14 +115,22 @@ test('LimitBar uses the legacy beat envelope when impulse metrics are absent', (
 });
 
 test('LimitBar impulse rendering does not depend on a new beat event', () => {
+    // Ein neuer Beat dreht absichtlich die Farbphase weiter. Danach dürfen Nachkling-Frames mit
+    // gleichem Impuls aber keine eigene Reaktion mehr auslösen.
     for (const system of ['c64', 'amiga', 'atari']) {
-        const onset = renderIntensity(system, 0.5, { beatStarted: true });
-        const decay = renderIntensity(system, 0.5, { beatStarted: false, beat: [0.5, 0, 0, 0] });
-        assert.equal(decay.ctx.hash, onset.ctx.hash,
-            `${system} retained impulse values must not trigger a separate response`);
+        const { bar, ctx: onset } = renderIntensity(system, 0.5);
+        const decay = createContext();
+        bar.render(decay, 320, 200, 1, 'climax', 3, createMetrics(system, {
+            beat: [0.5, 0, 0, 0],
+            beatImpulse: [0.5],
+            beatStrength: 0.5,
+            beatStarted: false,
+            beatCount: 1,
+            tensionPct: 1
+        }));
+        assert.equal(decay.hash, onset.hash, `${system} retained impulse values must not trigger a separate response`);
     }
 });
-
 test('LimitBar remains deterministic across systems and macro states', () => {
     for (const system of ['c64', 'amiga', 'atari']) {
         const first = new LimitBar();

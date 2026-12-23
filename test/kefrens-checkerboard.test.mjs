@@ -218,15 +218,18 @@ test('Responsive Viewports & Rotation (Portrait -> Landscape -> Portrait auf der
         dse.render(c.ctx, w, h, t, 'buildup', t, makeTestMetrics({ tensionPct: 0.7 }));
 
         const horizon = Math.floor(h * 0.55);
-        // Prüfen, ob jede Scanline ab y = horizon bis h - 1 vollständig von 0 bis w abgedeckt ist
-        const coveredWidthByRow = new Map();
+        // Prüfen, ob jede Scanline ab y = horizon bis h - 1 vollständig von 0 bis w abgedeckt ist.
+        // Gezählt wird die Vereinigung: übereinander gemalte Rechtecke zählen nicht doppelt.
         for (const r of c.rects) {
             assertAmiga12BitHex(r.fillStyle);
             assert.ok(r.y >= horizon, `Darf nicht über Horizont ${horizon} zeichnen (y=${r.y})`);
-            coveredWidthByRow.set(r.y, (coveredWidthByRow.get(r.y) || 0) + r.w);
         }
         for (let y = horizon; y < h; y++) {
-            assert.equal(coveredWidthByRow.get(y), w, `Scanline ${y} bei ${w}x${h} muss lückenlos sein`);
+            const row = new Uint8Array(w);
+            for (const r of c.rects) {
+                if (y >= r.y && y < r.y + r.h) row.fill(1, Math.max(0, r.x), Math.min(w, r.x + r.w));
+            }
+            assert.equal(row.reduce((sum, v) => sum + v, 0), w, `Scanline ${y} bei ${w}x${h} muss lückenlos sein`);
         }
         t += 0.04;
     }

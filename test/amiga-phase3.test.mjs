@@ -67,6 +67,9 @@ function digitalFrame(track) {
     };
 }
 
+// Regressionsanker nach v1.6.3 (node tools/rebaseline-paula.mjs); die Phasenberichte bleiben historisch.
+const PAULA_BASELINE = JSON.parse(readFileSync(new URL('./fixtures/paula-exact-baseline.json', import.meta.url), 'utf8'));
+
 test('MOD: Arpeggio läuft auf den Folgeticks und kehrt im Zyklus zur Basisperiode zurück', () => {
     const track = makeTrack();
     setCell(track, 0, 0, { note: 428, sample: 1, effect: 0x00, param: 0x47 });
@@ -205,8 +208,10 @@ test('XM: Sample-, Effekt- und Volume-Column-Panning steuern die Stereomischung'
     const center = makeTrack('XM');
     setCell(center, 0, 0, { note: 49, sample: 1 });
     const centerFrame = digitalFrame(center);
-    assert.ok(Math.abs(centerFrame.left / centerFrame.right - 127 / 128) < 1e-6);
-    assert.ok(Math.abs(centerFrame.right / rightFrame.right - 128 / 255) < 1e-6);
+    // Seit v1.6.3 Constant-Power-Panning: L = cos(p·π/2), R = sin(p·π/2).
+    const centerPan = 128 / 255 * Math.PI / 2;
+    assert.ok(Math.abs(centerFrame.left / centerFrame.right - Math.cos(centerPan) / Math.sin(centerPan)) < 1e-6);
+    assert.ok(Math.abs(centerFrame.right / rightFrame.right - Math.sin(centerPan)) < 1e-6);
 
     const effect = makeTrack('XM');
     setCell(effect, 0, 0, { note: 49, sample: 1, effect: 0x08, param: 0 });
@@ -268,10 +273,10 @@ test('XM: variable Patternlängen steuern den Zeilen- und Orderwechsel', () => {
 });
 
 for (const item of [
-    { name: 'level1', input: 'wings-of-death/Wings_Of_Death-Level_1.hipc', phase2: true, seconds: 1 },
-    { name: 'hip68k', input: 'wings-of-death/Wings_Of_Death-Title.hip', phase2: true, seconds: 1 },
-    { name: 'mod', input: 'GSLINGER.MOD', phase2: false, seconds: 5 },
-    { name: 'xm', input: 'space_debris.xm', phase2: false, seconds: 1 }
+    { name: 'level1', input: 'games/wings-of-death/level-1.hipc', phase2: true, seconds: 1 },
+    { name: 'hip68k', input: 'games/wings-of-death/title.hip', phase2: true, seconds: 1 },
+    { name: 'mod', input: 'demoscene/guitar-slinger.mod', phase2: false, seconds: 5 },
+    { name: 'xm', input: 'tracker-xm/space-debris.xm', phase2: false, seconds: 1 }
 ]) {
     test(`Phase-3-Exact ${item.name}: digitale Regression und historische Provenienz`, async () => {
         const report = JSON.parse(readFileSync(path.join(
@@ -285,7 +290,7 @@ for (const item of [
             seconds: report.seconds, outputRate: report.sampleRate, blockSize: report.blockSize
         });
         assert.equal(nonFiniteSamples(run), 0);
-        assert.deepEqual(digitalTapHashes(run), digitalTapHashes(report.runs[0]));
+        assert.deepEqual(digitalTapHashes(run), PAULA_BASELINE.phase3[item.name]);
         assert.equal(report.deterministic, true);
         assert.equal(report.blockComparison.bitIdentical, true);
         assert.equal(report.restartComparison.bitIdenticalToFreshWorklet, true);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 
 const processors = new Map();
 globalThis.sampleRate = 48000;
@@ -78,9 +78,13 @@ test('ym-exact production output matches the reviewed Phase 5 baseline', async (
         const track = await loadYmFile(testCase.path);
         const processor = new Processor();
         startTrack(processor, track);
-        assert.equal(renderBlocks(processor), testCase.sha256, testCase.path);
+        const actual = renderBlocks(processor);
+        // Neu pinnen nach gewollten DSP-Änderungen: UPDATE_BASELINE=1 node --test test/ym-exact.test.mjs
+        if (process.env.UPDATE_BASELINE) testCase.sha256 = actual;
+        assert.equal(actual, testCase.sha256, testCase.path);
         assert.ok(processor.core instanceof Object);
     }
+    if (process.env.UPDATE_BASELINE) writeFileSync(new URL('../test/fixtures/ym-production-baseline.json', import.meta.url), `${JSON.stringify(baseline, null, 2)}\n`);
 });
 
 test('restarting a track is bit-identical to a fresh worklet', async () => {

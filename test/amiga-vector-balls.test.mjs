@@ -6,6 +6,7 @@ import { dseRegistry } from '../js/visuals/dse/registry.js';
 
 function createStrictFakeCanvas(width, height) {
     const rects = [];
+    const blits = [];
     let currentStyle = '#000000';
 
     const ctx = {
@@ -26,10 +27,43 @@ function createStrictFakeCanvas(width, height) {
             assert.ok(x >= 0 && x + w <= width, `x+w (${x}+${w}) > ${width}`);
             assert.ok(y >= 0 && y + h <= height, `y+h (${y}+${h}) > ${height}`);
             rects.push({ x, y, w, h, fillStyle: currentStyle });
+        },
+        drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh) {
+            assert.ok([sx, sy, sw, sh, dx, dy].every(Number.isInteger));
+            assert.ok(dw === sw && dh === sh, '1:1-Blit ohne Skalierung');
+            assert.ok(dx >= 0 && dy >= 0 && dx + dw <= width && dy + dh <= height);
+            blits.push({ sx, sy, dx, dy, w: dw, h: dh });
         }
     };
-    return { ctx, rects };
+    return { ctx, rects, blits };
 }
+
+// Pixelgenauer Ersatz für Haupt- und Offscreen-Canvas (null = transparent).
+function createPixelCanvas(width, height) {
+    const canvas = { width, height, pixels: new Array(width * height).fill(null), blits: 0 };
+    let style = '#000000';
+    canvas.context = {
+        get fillStyle() { return style; },
+        set fillStyle(value) { style = String(value); },
+        fillRect(x, y, w, h) {
+            for (let yy = y; yy < y + h; yy++) canvas.pixels.fill(style, yy * width + x, yy * width + x + w);
+        },
+        drawImage(source, sx, sy, sw, sh, dx, dy) {
+            canvas.blits++;
+            for (let yy = 0; yy < sh; yy++) {
+                for (let xx = 0; xx < sw; xx++) {
+                    const color = source.pixels[(sy + yy) * source.width + sx + xx];
+                    if (color !== null) canvas.pixels[(dy + yy) * width + dx + xx] = color;
+                }
+            }
+        }
+    };
+    return canvas;
+}
+const createSurface = (width, height) => {
+    const canvas = createPixelCanvas(width, height);
+    return { canvas, context: canvas.context };
+};
 
 function assertAmiga12BitHex(hex) {
     assert.match(hex, /^#[0-9a-fA-F]{6}$/, `Erwartet #RRGGBB, erhalten: ${hex}`);
@@ -256,7 +290,7 @@ test('9-10 & Spezial: r in 2..14, Ghosts nur bei ten > 0.70, Tiefensortierung & 
     ];
 
     for (const [w, h] of viewports) {
-        const dse = new AmigaVectorBalls();
+        const dse = new AmigaVectorBalls({ createSurface }); // wie im Browser: Sprite-Atlas
         let lastC = null;
         for (let i = 0; i < 60; i++) {
             lastC = createStrictFakeCanvas(w, h);
@@ -271,6 +305,11 @@ test('9-10 & Spezial: r in 2..14, Ghosts nur bei ten > 0.70, Tiefensortierung & 
         assert.ok(dse.lastMinR >= 2 && dse.lastMaxR <= 14, `r muss in 2..14 liegen (${dse.lastMinR}..${dse.lastMaxR})`);
         assert.equal(dse.lastOrderSorted, true, 'Z-Sortierung muss streng monoton bleiben');
         assert.ok(lastC.rects.length <= 5000, `fillRect (${lastC.rects.length}) > 5000 bei ${w}x${h}`);
+        assert.ok(lastC.blits.length > 0 && lastC.blits.length <= 36 * 3, `drawImage (${lastC.blits.length}) bei ${w}x${h}`);
+
+        const atlasColors = new Set(dse.atlas.canvas.pixels.filter(Boolean));
+        atlasColors.forEach(assertAmiga12BitHex);
+        assert.ok(atlasColors.size <= 25, `Sprite-Atlas <= 25 Farben (${atlasColors.size})`);
 
         const pal = new Set();
         for (const r of lastC.rects) {
@@ -281,25 +320,27 @@ test('9-10 & Spezial: r in 2..14, Ghosts nur bei ten > 0.70, Tiefensortierung & 
     }
 });
 
-test('Spezial: Kugel i nutzt Rampe von Kanal i % 4', () => {
-    // Hard-Beat mit isoliertem Kanal 2 (JADE) hebt nur Kugeln mit i % 4 === 2 auf Stufe 5
-    const dse = new AmigaVectorBalls();
-    const c = createStrictFakeCanvas(455, 256);
-    dse.render(c.ctx, 455, 256, 0.02, 'playing', 1.0, makeMetrics({
-        beatStarted: true,
-        beatCount: 1,
-        beatStrength: 0.9,
-        beatLevel: 3,
-        smooth: [0, 0, 1, 0]
-    }));
+test('Spezial: Kugel i nutzt Rampe von Kanal i % 4, nur der lauteste Kanal flasht als ganze Kugel in Stufe 5', () => {
+    // Stufe 5 ist auch der Glanzpunkt der normalen Schattierung; der Hard-Flash färbt zusätzlich
+    // die ganze Kugel des lautesten Kanals. Deshalb vergleichen wir zwei Renderings, die sich nur
+    // im lautesten Kanal unterscheiden (Positionen und Radien bleiben praktisch gleich).
+    const render = (smooth) => {
+        const dse = new AmigaVectorBalls();
+        const c = createStrictFakeCanvas(455, 256);
+        dse.render(c.ctx, 455, 256, 0.02, 'playing', 1.0, makeMetrics({
+            beatStarted: true, beatCount: 1, beatStrength: 0.9, beatLevel: 3, smooth
+        }));
+        const stage5 = (ch) => c.rects.filter((r) => r.fillStyle === RAMPS[CH_RAMPS[ch]][5]).length;
+        return { dse, stage5 };
+    };
+    const jadeLoudest = render([0.999, 0.999, 1, 0.999]);
+    const channel0Loudest = render([1, 0.999, 0.999, 0.999]);
 
-    assert.equal(dse.hardFlashCh, 2);
-    const jadeTop = RAMPS[CH_RAMPS[2]][5];
-    const otherTops = new Set([RAMPS[CH_RAMPS[0]][5], RAMPS[CH_RAMPS[1]][5], RAMPS[CH_RAMPS[3]][5]]);
-    assert.ok(c.rects.some((r) => r.fillStyle === jadeTop), 'Kugeln i % 4 === 2 muessen JADE Stufe 5 zeichnen');
-    assert.ok(!c.rects.some((r) => otherTops.has(r.fillStyle)), 'Andere Kanal-Rampen duerfen nicht in Stufe 5 geflasht sein');
+    assert.equal(jadeLoudest.dse.hardFlashCh, 2);
+    assert.equal(channel0Loudest.dse.hardFlashCh, 0);
+    assert.ok(jadeLoudest.stage5(2) > channel0Loudest.stage5(2), 'Kugeln i % 4 === 2 muessen JADE Stufe 5 zeichnen');
+    assert.ok(channel0Loudest.stage5(0) > jadeLoudest.stage5(0), 'Der Flash folgt dem lautesten Kanal');
 });
-
 test('11. Registry-Metadaten von AmigaVectorBalls sind korrekt', () => {
     const entry = dseRegistry.find((e) => e.Class === AmigaVectorBalls);
     assert.ok(entry, 'AmigaVectorBalls muss in registry.js registriert sein');
@@ -308,4 +349,26 @@ test('11. Registry-Metadaten von AmigaVectorBalls sind korrekt', () => {
     assert.equal(entry.metadata.weight, 11);
     assert.equal(entry.metadata.duration, 15.0);
     assert.equal(entry.metadata.climaxHold, 15.0);
+});
+
+test('Sprite-Atlas zeichnet pixelgleich zum Template-Pfad', () => {
+    for (const [w, h] of [[118, 256], [455, 256]]) {
+        const templates = new AmigaVectorBalls(); // in Node ohne Canvas: Template-Pfad
+        const sprites = new AmigaVectorBalls({ createSurface });
+        let blits = 0;
+        for (let i = 0; i < 48; i++) {
+            const t = 0.02 * (i + 1);
+            const metrics = makeMetrics({
+                tensionPct: 0.95, smooth: [0.9, 0.5, 0.7, 0.3], beatImpulse: [0.6],
+                beatStarted: i % 12 === 0, beatCount: Math.floor(i / 12) + 1, beatStrength: 0.9, beatLevel: 3
+            });
+            const a = createPixelCanvas(w, h);
+            const b = createPixelCanvas(w, h);
+            templates.render(a.context, w, h, t, 'climax', t, metrics);
+            sprites.render(b.context, w, h, t, 'climax', t, metrics);
+            assert.deepEqual(b.pixels, a.pixels, `Frame ${i} bei ${w}x${h}`);
+            blits += b.blits;
+        }
+        assert.ok(blits > 0, 'der Sprite-Pfad muss benutzt worden sein');
+    }
 });

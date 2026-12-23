@@ -181,9 +181,40 @@ function buildBallTemplates() {
 const FORMATIONS = buildFormations();
 const BALL_TEMPLATES = buildBallTemplates();
 
+// Sprite-Atlas: jede Kombination aus Rampe, Stufenverschiebung und Radius wird einmal gezeichnet,
+// danach kostet eine Kugel nur noch ein drawImage (wie Blitter-Bobs auf dem Amiga).
+const RAMP_NAMES = Object.freeze(Object.keys(RAMPS));
+const MIN_SHIFT = -4; // Ghost -3 plus Tiefe -1
+const MAX_SHIFT = 1;
+const FLASH_VARIANT = MAX_SHIFT - MIN_SHIFT + 1;
+const SPRITE_VARIANTS = FLASH_VARIANT + 1;
+const SPRITE_CELL = 2 * MAX_R + 1;
+const SPRITE_X = new Int16Array(MAX_R + 1);
+for (let r = MIN_R + 1; r <= MAX_R; r++) SPRITE_X[r] = SPRITE_X[r - 1] + 2 * (r - 1) + 1;
+const ATLAS_WIDTH = SPRITE_X[MAX_R] + SPRITE_CELL;
+const ATLAS_HEIGHT = RAMP_NAMES.length * SPRITE_VARIANTS * SPRITE_CELL;
+
+function createAtlasSurface(width, height) {
+    let canvas = null;
+    if (typeof OffscreenCanvas !== 'undefined') {
+        canvas = new OffscreenCanvas(width, height);
+    } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+    }
+    const context = canvas?.getContext?.('2d');
+    return context ? { canvas, context } : null;
+}
+
 export class AmigaVectorBalls {
-    constructor() {
+    constructor({ createSurface = createAtlasSurface } = {}) {
         this.name = 'Amiga Vector Balls';
+
+        // Ein Atlas je Instanz. Er hängt nur von Konstanten ab und wird nie invalidiert;
+        // ohne Canvas (Node) zeichnet der Effekt direkt aus den Templates.
+        this.atlas = createSurface(ATLAS_WIDTH, ATLAS_HEIGHT);
+        this.spriteRowReady = new Uint8Array(RAMP_NAMES.length * SPRITE_VARIANTS);
 
         // Zeit- und Zustandsverfolgung
         this.lastT = null;
@@ -292,6 +323,44 @@ export class AmigaVectorBalls {
             }
             ctx.fillRect(cx0, py, cw, 1);
         }
+    }
+
+    _paintSpriteRow(row) {
+        const ramp = RAMPS[RAMP_NAMES[Math.floor(row / SPRITE_VARIANTS)]];
+        const variant = row % SPRITE_VARIANTS;
+        const flash = variant === FLASH_VARIANT;
+        const shift = flash ? 0 : variant + MIN_SHIFT;
+        for (let r = MIN_R; r <= MAX_R; r++) {
+            this._drawBallTemplate(
+                this.atlas.context, SPRITE_X[r] + r, row * SPRITE_CELL + r, r,
+                ramp, shift, flash, 0, ATLAS_WIDTH, ATLAS_HEIGHT
+            );
+        }
+        this.spriteRowReady[row] = 1;
+    }
+
+    _drawBall(ctx, sx, sy, r, rampName, depthShift, forceLevel5, ghostShift, w, h) {
+        if (!this.atlas) {
+            this._drawBallTemplate(ctx, sx, sy, r, RAMPS[rampName], depthShift, forceLevel5, ghostShift, w, h);
+            return;
+        }
+        const radius = r < MIN_R ? MIN_R : (r > MAX_R ? MAX_R : r);
+        const variant = forceLevel5 ? FLASH_VARIANT : depthShift + ghostShift - MIN_SHIFT;
+        const row = RAMP_NAMES.indexOf(rampName) * SPRITE_VARIANTS + variant;
+        if (!this.spriteRowReady[row]) this._paintSpriteRow(row);
+
+        // Auf den Retro-Puffer zuschneiden, wie es der Template-Pfad tut.
+        let dx = sx - radius;
+        let dy = sy - radius;
+        let ax = SPRITE_X[radius];
+        let ay = row * SPRITE_CELL;
+        let sw = 2 * radius + 1;
+        let sh = sw;
+        if (dx < 0) { ax -= dx; sw += dx; dx = 0; }
+        if (dy < 0) { ay -= dy; sh += dy; dy = 0; }
+        if (dx + sw > w) sw = w - dx;
+        if (dy + sh > h) sh = h - dy;
+        if (sw > 0 && sh > 0) ctx.drawImage(this.atlas.canvas, ax, ay, sw, sh, dx, dy, sw, sh);
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
@@ -624,16 +693,15 @@ export class AmigaVectorBalls {
                 const coolEff = useNewRamp ? this.coolCurr : this.coolPrev;
                 const chIdx = i & 3;
                 const rampName = coolEff ? COOL[chIdx] : CH_RAMPS[(chIdx + rotEff) & 3];
-                const ramp = RAMPS[rampName];
 
                 if (showGhosts) {
                     if (groups === 1) {
                         const g4Idx = (g * GHOST_RING + ghostLag4) * MAX_SLOTS + i;
                         if (this.ghostValid[g4Idx]) {
                             const gr4 = Math.max(MIN_R, Math.round(this.ghostPos[g4Idx * 3 + 2] * 0.6));
-                            this._drawBallTemplate(
+                            this._drawBall(
                                 ctx, this.ghostPos[g4Idx * 3], this.ghostPos[g4Idx * 3 + 1],
-                                gr4, ramp, depthShift, false, -3, w, h
+                                gr4, rampName, depthShift, false, -3, w, h
                             );
                             this.lastGhostsDrawn++;
                         }
@@ -641,9 +709,9 @@ export class AmigaVectorBalls {
                     const g2Idx = (g * GHOST_RING + ghostLag2) * MAX_SLOTS + i;
                     if (this.ghostValid[g2Idx]) {
                         const gr2 = Math.max(MIN_R, Math.round(this.ghostPos[g2Idx * 3 + 2] * 0.8));
-                        this._drawBallTemplate(
+                        this._drawBall(
                             ctx, this.ghostPos[g2Idx * 3], this.ghostPos[g2Idx * 3 + 1],
-                            gr2, ramp, depthShift, false, -2, w, h
+                            gr2, rampName, depthShift, false, -2, w, h
                         );
                         this.lastGhostsDrawn++;
                     }
@@ -651,9 +719,9 @@ export class AmigaVectorBalls {
 
                 const isHardFlash = hardFlash && chIdx === this.hardFlashCh;
                 if (isHardFlash) this.lastHardFlashBalls++;
-                this._drawBallTemplate(
+                this._drawBall(
                     ctx, this.projX[i], this.projY[i], this.projR[i],
-                    ramp, depthShift, isHardFlash, 0, w, h
+                    rampName, depthShift, isHardFlash, 0, w, h
                 );
             }
         }

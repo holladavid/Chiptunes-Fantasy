@@ -23,12 +23,12 @@ const representatives = [
     {
         name: 'HIP68K / original 68000 player',
         input: 'games/wings-of-death/title.hip',
-        referencePath: 'wings-of-death/Wings_Of_Death-Title.hip'
+        referencePath: 'games/wings-of-death/title.hip'
     },
     {
         name: 'COSO / HIPC production control',
         input: 'games/wings-of-death/level-1.hipc',
-        referencePath: 'wings-of-death/Wings_Of_Death-Level_1.hipc'
+        referencePath: 'games/wings-of-death/level-1.hipc'
     }
 ];
 

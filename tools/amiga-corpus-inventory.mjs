@@ -148,7 +148,7 @@ function classifyWarning(trackPath, warning) {
     if (/abgeschnitten|TRUNCATED|PCM-Bank.*aufgefüllt/i.test(warning)) {
         return ['defect', 'Struktur- oder Integritätswarnung; vor einer Referenzbewertung beheben.'];
     }
-    const verifiedWings = /Wings_Of_Death-Level_[12]\.hipc$/i.test(trackPath);
+    const verifiedWings = /wings-of-death\/level-[12]\.hipc$/i.test(trackPath);
     if (verifiedWings && /Instrument.*ohne Terminator/i.test(warning)) {
         return ['confirmed-benign', 'Für Level 1/2 ist das Weiterlaufen dieser 64-Byte-Wellenprogramme bereits gegen UADE belegt.'];
     }

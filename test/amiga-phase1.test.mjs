@@ -8,10 +8,10 @@ import {
 } from '../tools/lib/amiga-exact-harness.mjs';
 
 const CASES = [
-    { name: 'level1', input: 'wings-of-death/Wings_Of_Death-Level_1.hipc', seconds: 1 },
-    { name: 'hip68k', input: 'wings-of-death/Wings_Of_Death-Title.hip', seconds: 1 },
-    { name: 'mod', input: 'GSLINGER.MOD', seconds: 5 },
-    { name: 'xm', input: 'space_debris.xm', seconds: 1 }
+    { name: 'level1', input: 'games/wings-of-death/level-1.hipc', seconds: 1 },
+    { name: 'hip68k', input: 'games/wings-of-death/title.hip', seconds: 1 },
+    { name: 'mod', input: 'demoscene/guitar-slinger.mod', seconds: 5 },
+    { name: 'xm', input: 'tracker-xm/space-debris.xm', seconds: 1 }
 ];
 
 function loadPaulaChannel() {

@@ -15,8 +15,8 @@ import { CosoVirtualMachine, CHIP_BASE, SILENCE_LC } from '../js/worklets/lib/co
 import { CosoReplayer, REG } from '../js/worklets/lib/coso-replayer.js';
 import { buildCoso, WAVE32, SMP0, IDLE_PATTERN } from './helpers/coso-builder.mjs';
 
-const L1Name = 'Wings_Of_Death-Level_1.hipc';
-const L2Name = 'Wings_Of_Death-Level_2.hipc';
+const L1Name = 'level-1.hipc';
+const L2Name = 'level-2.hipc';
 const { fx } = createAmigaFixtureResolver([L1Name, L2Name]);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const paulaPath = process.env.PAULA_EXACT || path.join(repoRoot, 'js', 'worklets', 'amiga', 'paula-exact.js');

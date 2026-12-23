@@ -301,12 +301,26 @@ test('Symmetrie-Audit: keine Strudel-Glitches an vertikaler/horizontaler Bildsch
         const halfCheckH = Math.min(centerY, h - centerY);
         let t = 0.02;
 
+        // Die Spiegelung (kMode 1) schaltet erst mit einem Beat ein, sonst nach 0,8 s, und wird dann
+        // eingeblendet. Während dieses ersten Wechsels kann das Bild nicht symmetrisch sein.
+        for (let i = 0; i < 40; i++) {
+            const c = createStrictFakeCanvas(w, h);
+            dse.render(c.ctx, w, h, t, 'buildup', t, makeTestMetrics({
+                tensionPct: 0.65,
+                smooth: [0.5, 0.5, 0.5, 0.5]
+            }));
+            t += 0.04;
+        }
+
         // 1) Einzug in buildup (fx = 1 -> 2-Wege-Spiegelung) inkl. Wipe-Zwischenframes
         for (let i = 0; i < 30; i++) {
             const c = createStrictFakeCanvas(w, h);
             dse.render(c.ctx, w, h, t, 'buildup', t, makeTestMetrics({
                 tensionPct: 0.65,
-                smooth: [0.5, 0.5, 0.5, 0.5]
+                smooth: [0.5, 0.5, 0.5, 0.5],
+                // Beats 4 und 8 lösen Textur- und Farb-Wipes aus, die ebenfalls symmetrisch bleiben müssen.
+                ...(i === 5 ? { beatStarted: true, beatCount: 4, beatStrength: 0.5, beatLevel: 2 } : {}),
+                ...(i === 15 ? { beatStarted: true, beatCount: 8, beatStrength: 0.9, beatLevel: 3 } : {})
             }));
             const grid = assertFullCoverageAndScanlineBudget(w, h, c.rects, 16);
 
@@ -325,7 +339,8 @@ test('Symmetrie-Audit: keine Strudel-Glitches an vertikaler/horizontaler Bildsch
         }
 
         // 2) Übergang in climax (fx = 1, fy = 1 -> 4-Wege-Spiegelung) inkl. Wipe & Settled
-        for (let i = 0; i < 20; i++) {
+        // Die Tension steigt geglättet, erst danach wartet fy auf einen Beat oder 0,8 s und blendet ein.
+        for (let i = 0; i < 40; i++) {
             const c = createStrictFakeCanvas(w, h);
             dse.render(c.ctx, w, h, t, 'climax', t, makeTestMetrics({
                 tensionPct: 0.95,
@@ -344,7 +359,7 @@ test('Symmetrie-Audit: keine Strudel-Glitches an vertikaler/horizontaler Bildsch
                 }
             }
 
-            if (i >= 15) {
+            if (i >= 35) {
                 for (let ky = 0; ky < halfCheckH; ky++) {
                     const topRow = grid[centerY - 1 - ky];
                     const botRow = grid[centerY + ky];

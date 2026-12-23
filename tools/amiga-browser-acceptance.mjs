@@ -133,10 +133,10 @@ const viewports = [
     { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 ];
 const inputs = [
-    'wings-of-death/Wings_Of_Death-Level_1.hipc',
-    'wings-of-death/Wings_Of_Death-Title.hip',
-    'ELYSIUM.MOD',
-    'space_debris.xm'
+    'games/wings-of-death/level-1.hipc',
+    'games/wings-of-death/title.hip',
+    'demoscene/elysium.mod',
+    'tracker-xm/space-debris.xm'
 ];
 const engineRuns = [];
 const uiRuns = [];
@@ -154,7 +154,7 @@ function expectedCycles(result) {
     }
     // ELYSIUM.MOD starts with ProTracker E01: the song itself bypasses the
     // LED filter. Mode 0 must restore this track-authored state after cycling.
-    const trackLed = result.path === 'ELYSIUM.MOD' ? 0 : 1;
+    const trackLed = result.path === 'demoscene/elysium.mod' ? 0 : 1;
     return { initialMode: 0, initialLed: trackLed, modes: [1, 2, 0], leds: [1, 0, trackLed] };
 }
 
@@ -223,7 +223,11 @@ try {
             throw new Error('Paula-Worklet wurde nicht initialisiert');
         });
         await page.click('.tab-btn[data-theme="theme-amiga"]');
-        await page.locator('#tracklist li', { hasText: 'ELYSIUM' }).click();
+        // Die Trackliste ist seit der Ordnerstruktur verschachtelt; wie die anderen Abnahmen über die Suche wählen.
+        // 'tracker-xm' gibt es nur auf dem Amiga: erst dann hat der Tab-Wechsel das Suchfeld zurückgesetzt.
+        await page.locator('#tracklist .tracklist-folder', { hasText: 'tracker-xm' }).waitFor({ timeout: 30000 });
+        await page.locator('#track-search').fill('demoscene/elysium.mod');
+        await page.locator('#tracklist li[title$=" · demoscene/elysium.mod"]').click();
         await page.waitForTimeout(Math.max(1200, playMilliseconds));
         const state = await page.evaluate(async () => {
             const { getAudioContext, getAnalyserNode } = await import('/js/audio/audio-controller.js');
@@ -264,7 +268,7 @@ try {
             state.filterBefore.mode === 0 && state.filterBefore.led === 0 &&
             state.filterAfter.mode === 1 && state.filterAfter.led === 1;
         const passed = state.contextState === 'running' && state.core.includes('Exact / A500') &&
-            state.activeTrack?.includes('ELYSIUM') && state.output.nonFinite === 0 &&
+            /elysium\.mod/i.test(state.activeTrack ?? '') && state.output.nonFinite === 0 &&
             state.output.rms > 1e-5 && state.output.peak <= 1.001 && state.ledExists &&
             state.filterCycleMatches && errors.length === 0;
         uiRuns.push({ device: device.name, ...state, errors, passed });

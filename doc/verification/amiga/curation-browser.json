@@ -1,10 +1,10 @@
 {
   "format": "chiptunes-fantasy-amiga-curation-browser-v1",
   "referenceStatus": "Real headless Chromium production playback and master DSP; no physical-device or underrun-proof claim.",
-  "browser": "151.0.7922.108",
-  "chromiumPath": "/usr/bin/chromium",
+  "browser": "159.0.8154.107",
+  "chromiumPath": "Playwright default",
   "playMilliseconds": 1600,
-  "workletSha256": "65b7ebf39ec9886d70f58de29caed31530d6d720cbdd0409e4c7b1671b558d88",
+  "workletSha256": "4125928123e256948ec8884c0063a16c8f82320e260b1b799aab0d8906b29e51",
   "audioControllerSha256": "39a86db7fd6b53be60c6efa40084159e57a1a03ba3e7963c5c9d95c1d98da470",
   "playlistSha256": "8a28eb3c46512dc12b01c045a683b0ff780ad83d94348b7761a46369006744b9",
   "museumSha256": "7e3cd6c8cce8c75fbe3dd53c3f1580e76098390e3a5dce80ee10ecbe22120baf",
@@ -21,7 +21,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.21174736332958527,
+            "rms": 0.2134689176647211,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -40,7 +40,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35702890157699585,
-            "rms": 0.11207335373517872,
+            "rms": 0.1126133631631004,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -86,7 +86,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.621096134185791,
-            "rms": 0.2123513054713044,
+            "rms": 0.2306744783660228,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -151,7 +151,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.20783419803350414,
+            "rms": 0.2134689176647211,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -170,7 +170,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35702890157699585,
-            "rms": 0.11262752407125884,
+            "rms": 0.11096054419346219,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -189,7 +189,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015694625675678253,
-            "rms": 0.005002740900807061,
+            "rms": 0.004789174433937124,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -216,7 +216,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.621096134185791,
-            "rms": 0.21495698039711247,
+            "rms": 0.22513341906104717,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -254,7 +254,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015691785141825676,
-            "rms": 0.004737235420112509,
+            "rms": 0.0047492035126394955,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.6110181212425232,
-        "rms": 0.20866998475360182,
+        "peak": 0.47012338042259216,
+        "rms": 0.1320285645707905,
         "nonFinite": 0
       },
       "viewportWidth": 1280,
@@ -295,8 +295,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.6110181212425232,
-        "rms": 0.20934764195375913,
+        "peak": 0.3985123038291931,
+        "rms": 0.12481049120413842,
         "nonFinite": 0
       },
       "viewportWidth": 390,

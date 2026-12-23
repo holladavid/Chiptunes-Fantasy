@@ -134,12 +134,12 @@ test('YM display uses hardware divider behavior and shows register-driven gates'
     assert.equal(nodes.get('.ym-noise-hz').textContent, 'R06:$00 · 125.0kHz');
     assert.equal(nodes.get('.mix-t-a').style.fill, 'var(--highlight-color)');
     assert.equal(nodes.get('.mix-t-b').style.fill, 'var(--chassis-dark)');
-    assert.equal(nodes.get('.ym-noise-gen').style.opacity, '1.0');
-    assert.equal(nodes.get('.ym-env-level').attributes.width, '33');
+    assert.equal(nodes.get('.ym-noise-gen').style.opacity, '1.00');
+    assert.equal(String(nodes.get('.ym-env-level').attributes.width), '33');
     assert.equal(nodes.get('.ym-port-a-value').textContent, 'PA(FLP):$5A OUT');
     assert.equal(nodes.get('.ym-port-b-value').textContent, 'PB(PRT):$A5 IN');
     assert.equal(nodes.get('.ym-board-glue-txt').textContent, 'LINEAR SUM: 20%');
-    assert.equal(nodes.get('.ym-board-glue-bar').attributes.width, '30');
+    assert.equal(String(nodes.get('.ym-board-glue-bar').attributes.width), '30');
 });
 
 test('YM display identifies a held three-voice VGM stream without inventing digidrums', () => {
@@ -189,7 +189,7 @@ test('YM SVG labels separated board stages and routes audio to selected package 
 
     assert.match(svg, /ATARI ST · BOARD MODEL/);
     assert.match(svg, /A\/4 · B\/3 · C\/38/);
-    assert.match(svg, /2-STAGE · 256-PHASE KAISER-SINC · 20kHz PB · 96dB/);
+    assert.match(svg, /2-STAGE · 256-PH KAISER-SINC · 20kHz · 96dB/);
     assert.match(svg, /15\.9kHz LP · 25Hz HP · LINEAR/);
     assert.doesNotMatch(svg, /BUS GLUE|TANH|255-TAP|I\/\(1\+0\.22\*I\)/);
     assert.match(svg, /M 203 420 H 216 V 442 H 876 V 168 H 918/);

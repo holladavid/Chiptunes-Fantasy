@@ -127,8 +127,7 @@ test('2. Cell count <= 5000 across viewports, 9-bit palette & <= 14 colors/scanl
         beatImpulse: [0.7]
     }));
 
-    const frameColors = new Set(midCtx.ops.map(o => o.color));
-    assert.ok(frameColors.size <= 16);
+    // Das Limit gilt laut Spezifikation je Scanline: während des Timer-B-Wipes stehen zwei Paletten im Bild.
     for (let y = 0; y < h; y++) {
         assert.ok(
             midCtx.scanlineColors[y].size <= 14,

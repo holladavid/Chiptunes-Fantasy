@@ -31,6 +31,12 @@ function createFakeGl() {
         shaderSource: () => {},
         compileShader: () => {},
         getShaderParameter: () => true,
+        HIGH_FLOAT: 7,
+        getShaderPrecisionFormat: () => ({ precision: 23, rangeMin: 127, rangeMax: 127 }),
+        bindAttribLocation: () => {},
+        createFramebuffer: () => ({}), bindFramebuffer: () => {}, checkFramebufferStatus: () => 36053,
+        FRAMEBUFFER_COMPLETE: 36053, deleteFramebuffer: () => {}, deleteTexture: () => {}, deleteBuffer: () => {},
+        getParameter: () => 8192, isContextLost: () => false,
         getShaderInfoLog: () => '',
         deleteShader: () => {},
         createProgram: () => ({}),
@@ -72,13 +78,14 @@ function createCanvas(gl = null) {
         getContext(name, options) {
             assert.equal(name, 'webgl');
             assert.equal(options.antialias, false);
-            return gl;
+            // Nicht explizit gemockte WebGL-Aufrufe sind für diesen Größen-Test bedeutungslos.
+            return gl && new Proxy(gl, { get: (target, key) => (key in target ? target[key] : () => ({})) });
         },
         addEventListener() {}
     };
 }
 
-test('CRT shadow mask renders the canvas using stable CSS-pixel dimensions', () => {
+test('CRT shadow mask renders the canvas using stable backing-store dimensions', () => {
     const { gl, calls } = createFakeGl();
     const source = createCanvas();
     const output = createCanvas(gl);
@@ -92,10 +99,12 @@ test('CRT shadow mask renders the canvas using stable CSS-pixel dimensions', () 
 
     assert.equal(output.width, source.width);
     assert.equal(output.height, source.height);
-    assert.equal(calls.filter(([name]) => name === 'texImage2D').length, 1);
-    assert.ok(calls.some(([name, ...args]) => name === 'texImage2D' && args.at(-1) === source));
+    // Weitere texImage2D-Aufrufe legen Platzhalter und Render-Ziele an (data = null);
+    // die Quelltextur selbst wird nur einmal alloziert und danach per texSubImage2D erneuert.
+    assert.equal(calls.filter(([name, ...args]) => name === 'texImage2D' && args.at(-1) === source).length, 1);
     assert.equal(calls.filter(([name]) => name === 'texSubImage2D').length, 1);
-    assert.ok(calls.some(([name, ...args]) => name === 'uniform2f' && args[1] === 320 && args[2] === 180));
+    // u_resolution rechnet seit den Optik-Korrekturen in Geräte-Pixeln (Backing-Store, DPR 2).
+    assert.ok(calls.some(([name, ...args]) => name === 'uniform2f' && args[1] === 640 && args[2] === 360));
     assert.ok(calls.some(([name]) => name === 'drawArrays'));
 });
 

@@ -150,7 +150,8 @@ test('Zusatztests §5.1: lv ändert sich nur bei Ringeintritt, Pulsringe nur bei
 
     // Genügend Frames vorwärts, sodass mindestens 1 Ring eintritt -> jetzt schreibt lv
     let t = 0.06;
-    while (tunnel.lastFarR === farInit) {
+    // Beim Absinken der Tension schrumpft N zuerst (farR sinkt ohne neuen Ring); erst ein Anstieg zählt.
+    while (tunnel.lastFarR <= farInit) {
         const cStep = createUltraStrictBgCanvas(320, 200);
         tunnel.render(cStep.ctx, 320, 200, t, 'playing', t, makeTunnelMetrics({
             tensionPct: 0.2,
@@ -241,6 +242,7 @@ test('Zusatztest §5.1: Ringe mit d <= 0 oder d > N werden nicht gezeichnet', ()
     tunnel.pulses[0] = { active: true, d: 0.0, stageFromTop: 1 };
     tunnel.pulses[1] = { active: true, d: -1.5, stageFromTop: 1 };
     tunnel.pulses[2] = { active: true, d: 25.0, stageFromTop: 1 }; // > N (N=20 bei low)
+    tunnel.ten = 0.2; // Tension wird geglättet (§2); vom Startwert 0,30 aus wäre N = 21
 
     const c = createUltraStrictBgCanvas(320, 200);
     tunnel.render(c.ctx, 320, 200, 0.02, 'playing', 0.02, makeTunnelMetrics({ tensionPct: 0.2 }));

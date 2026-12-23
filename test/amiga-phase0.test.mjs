@@ -13,13 +13,13 @@ const readJson = relative => JSON.parse(readFileSync(path.join(AMIGA_HARNESS_ROO
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 test('Amiga-Fixtures: rekursive Projektstruktur und flacher externer Bestand', () => {
-    const nested = createAmigaFixtureResolver(['Wings_Of_Death-Level_1.hipc']);
-    assert.ok(nested.fx('Wings_Of_Death-Level_1.hipc').endsWith(path.join('wings-of-death', 'Wings_Of_Death-Level_1.hipc')));
+    const nested = createAmigaFixtureResolver(['level-1.hipc']);
+    assert.ok(nested.fx('level-1.hipc').endsWith(path.join('wings-of-death', 'level-1.hipc')));
 
     const flat = mkdtempSync(path.join(tmpdir(), 'amiga-flat-fixtures-'));
-    writeFileSync(path.join(flat, 'Wings_Of_Death-Level_1.hipc'), 'fixture');
-    const resolver = createAmigaFixtureResolver(['Wings_Of_Death-Level_1.hipc'], flat);
-    assert.equal(resolver.fx('Wings_Of_Death-Level_1.hipc'), path.join(flat, 'Wings_Of_Death-Level_1.hipc'));
+    writeFileSync(path.join(flat, 'level-1.hipc'), 'fixture');
+    const resolver = createAmigaFixtureResolver(['level-1.hipc'], flat);
+    assert.equal(resolver.fx('level-1.hipc'), path.join(flat, 'level-1.hipc'));
 });
 
 test('Amiga-Fixtures: fehlende Pflichtdatei und mehrdeutiger Dateiname sind laute Fehler', () => {

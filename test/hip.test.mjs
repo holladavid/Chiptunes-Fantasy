@@ -15,7 +15,7 @@ import { HipVirtualMachine, hipLayout, hipEntryPoints, HIP_BASE } from '../js/wo
 import { CosoVirtualMachine } from '../js/worklets/lib/coso-vm.js';
 import { createRunner } from '../tools/m68k/hip-oracle.mjs';
 
-const titleName = 'Wings_Of_Death-Title.hip';
+const titleName = 'title.hip';
 const { fx } = createAmigaFixtureResolver([titleName]);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const amiga = (n) => path.join(repoRoot, 'js', 'worklets', 'amiga', n);

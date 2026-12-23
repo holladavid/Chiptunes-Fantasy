@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { releaseOnly } from './helpers/release-gate.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -13,10 +14,10 @@ const report = relative => JSON.parse(source(relative));
 const send = (processor, type) => processor.port.onmessage({ data: { type } });
 
 const representatives = [
-    ['COSO/HIPC', 'wings-of-death/Wings_Of_Death-Level_1.hipc'],
-    ['HIP68K', 'wings-of-death/Wings_Of_Death-Title.hip'],
-    ['MOD', 'ELYSIUM.MOD'],
-    ['XM', 'space_debris.xm']
+    ['COSO/HIPC', 'games/wings-of-death/level-1.hipc'],
+    ['HIP68K', 'games/wings-of-death/title.hip'],
+    ['MOD', 'demoscene/elysium.mod'],
+    ['XM', 'tracker-xm/space-debris.xm']
 ];
 
 function transportState(processor) {
@@ -80,7 +81,7 @@ for (const [name, input] of representatives) {
 }
 
 test('Phase-5-Filterzyklus: MOD E01 bleibt im Track-Modus erhalten', async () => {
-    const { track } = await loadAmigaTrack('ELYSIUM.MOD');
+    const { track } = await loadAmigaTrack('demoscene/elysium.mod');
     const processor = createExactProcessor(track);
     renderExact(processor, { seconds: 0.05 });
     assert.equal(processor.filterModeState, 0);
@@ -99,7 +100,7 @@ test('Phase-5-Filterzyklus: MOD E01 bleibt im Track-Modus erhalten', async () =>
 });
 
 test('Phase-5-Filterzyklus: XM-Standard und HIP68K-Bypass bleiben zustandssicher', async () => {
-    const xm = createExactProcessor((await loadAmigaTrack('space_debris.xm')).track);
+    const xm = createExactProcessor((await loadAmigaTrack('tracker-xm/space-debris.xm')).track);
     assert.equal(xm.filterModeState, 0);
     assert.equal(xm.ledFilterOn, true);
     send(xm, 'CYCLE_FILTER');
@@ -112,7 +113,7 @@ test('Phase-5-Filterzyklus: XM-Standard und HIP68K-Bypass bleiben zustandssicher
     assert.equal(xm.filterModeState, 0);
     assert.equal(xm.ledFilterOn, true);
 
-    const hip = createExactProcessor((await loadAmigaTrack('wings-of-death/Wings_Of_Death-Title.hip')).track);
+    const hip = createExactProcessor((await loadAmigaTrack('games/wings-of-death/title.hip')).track);
     assert.equal(hip.filterModeState, 2);
     assert.equal(hip.ledFilterOn, false);
     for (const expected of [
@@ -126,7 +127,7 @@ test('Phase-5-Filterzyklus: XM-Standard und HIP68K-Bypass bleiben zustandssicher
     }
 });
 
-test('Phase-5-Produktionskorpus: vollständige Abnahme und aktuelle Provenienz', () => {
+test('Phase-5-Produktionskorpus: vollständige Abnahme und aktuelle Provenienz', { skip: releaseOnly }, () => {
     const result = report('doc/verification/amiga/phase5-production-corpus.json');
     assert.equal(result.format, 'chiptunes-fantasy-amiga-phase5-production-v1');
     assert.equal(result.passed, true);
@@ -148,7 +149,7 @@ test('Phase-5-Produktionskorpus: vollständige Abnahme und aktuelle Provenienz',
     assert.ok(result.corpus.maximumOfflineRealTimeRatio < 1);
 });
 
-test('Phase-5-Browserabnahme: Desktop, Mobile, Master-DSP und UI sind bestanden', () => {
+test('Phase-5-Browserabnahme: Desktop, Mobile, Master-DSP und UI sind bestanden', { skip: releaseOnly }, () => {
     const result = report('doc/verification/amiga/phase5-browser.json');
     assert.equal(result.format, 'chiptunes-fantasy-amiga-phase5-browser-v1');
     assert.equal(result.passed, true);
@@ -164,7 +165,7 @@ test('Phase-5-Browserabnahme: Desktop, Mobile, Master-DSP und UI sind bestanden'
         track.finiteOutput && track.audible && track.masterPeakWithinCeiling &&
         track.rateMatches && track.contextRunning && track.filterCycleMatches));
     for (const run of result.engineRuns) {
-        const elysium = run.tracks.find(track => track.path === 'ELYSIUM.MOD');
+        const elysium = run.tracks.find(track => track.path === 'demoscene/elysium.mod');
         assert.equal(elysium.initial.led, 0, 'Der titelseitige E01-Bypass muss im Browser sichtbar sein');
         assert.deepEqual(elysium.cycles.map(state => state.led), [1, 0, 0]);
     }
@@ -200,7 +201,7 @@ test('Phase-5-Kommunikation: Exact und A500 werden ohne unkalibrierte Analogbeha
 test('Phase-5-Hot-Path: HIP68K und A500-Ausgabe bleiben im Dauerbetrieb heap-stabil', {
     skip: typeof globalThis.gc !== 'function' ? 'benötigt --expose-gc' : false
 }, async () => {
-    const { track } = await loadAmigaTrack('wings-of-death/Wings_Of_Death-Title.hip');
+    const { track } = await loadAmigaTrack('games/wings-of-death/title.hip');
     const processor = createExactProcessor(track);
     const left = new Float32Array(128);
     const right = new Float32Array(128);

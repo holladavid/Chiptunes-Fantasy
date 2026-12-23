@@ -4,7 +4,7 @@
 
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.0 — Three Pillars Edition) · „Von Nerds für Nerds“**  
+> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -38,7 +38,322 @@ Dieses fehlende Gehäuse schufen erst die Musiker mit ihrem Programmcode — und
 * Der **Amiga (Paula)** bricht radikal mit der Wellenform-Synthese und setzt auf **4-kanaliges PCM-Sample-DMA** im Duett mit dem Coprozessor-Bus.
 * Der **Atari ST (YM2149F)** wirkt auf dem Papier wie ein Anachronismus — ein klassischer **taktgetriebener 8-Bit-PSG** neben einer schnellen 68000-CPU —, den erst die Demoszene mit Timer-Interrupts zum Sprechen, Dröhnen und Flüstern brachte.
 
-Darum singen nicht nur der SID, sondern mit ihm auch Paula und der Yamaha **zweimal**: das erste Mal auf den warm werdenden Hauptplatinen der achtziger Jahre, das zweite Mal als Echtzeit-Rekonstruktion im Browser.
+Darum singen nicht nur der SID, sondern mit ihm auch Paula und der Yamaha **zweimal**: das erste Mal auf den warm werdenden Hauptplatinen der achtziger Jahre, das zweite Mal als Echtzeit-Rekonstruktion im Browser. Zuvor spannen wir jedoch im folgenden **Vorspiel** den großen Stammbaum auf — von australischen Elektronenröhren über Spielhallen, japanische PCs und PC-Steckplätze bis an die Schwelle der 32-Bit-Ära.
+
+---
+
+# Vorspiel: Der Stammbaum des Siliziums — Von Röhrenpulsen zur Echtzeit-Synthese (1951–1996+)
+
+*Warum ein Rechner von 1985 wie eine Rockgitarre schreien, ein zweiter wie eine Heimorgel quäken und ein dritter wie ein ganzes Orchester atmen konnte — ein Streifzug durch viereinhalb Jahrzehnte Soundchip-Geschichte, von australischen Elektronenröhren über Spielhallen, japanische Wohnzimmercomputer und PC-Steckplätze bis zur Rückkehr der alten Chips auf die moderne Bühne.*
+
+---
+
+Wer zum ersten Mal die Musik der achtziger und frühen neunziger Jahre im direkten Vergleich hört, begegnet einem merkwürdigen Rätsel. Warum klingt ein **Commodore 64** (1982) wie ein knurrender Analog-Synthesizer, ein **ZX Spectrum** aus demselben Jahr wie ein gezähmter Rasierapparat, ein **Nintendo NES** (1983) wie eine knackige Pop-Combo, ein **Sega Mega Drive** (1988) wie eine metallische Techno-Maschine und ein **IBM PC** von 1986 noch immer wie eine verirrte Eieruhr — obwohl sie alle mit nahezu identischer Halbleiter-Physik arbeiteten?
+
+Die Antwort liegt nicht im Talent der Komponisten, sondern in einem stillen Wettrüsten auf den Hauptplatinen: **Speicherpreis pro Kilobyte, Busbreite, Taktquelle — und die Frage, ob ein Musiker oder ein I/O-Ingenieur den Zeichenstift hielt.** Bevor im Ersten Teil dieses Buches unsere drei Hauptdarsteller — **MOS 6581/8580 SID**, **MOS 8364 Paula** und **Yamaha YM2149F** — auf die Bühne treten, lohnt ein weiter Blick nach links und rechts. Denn keiner von ihnen fiel vom Himmel. Jeder sitzt auf einem Ast eines verzweigten Stammbaums, in dem sich Biographien, Zufälle, verweigerte Professuren, abgeschliffene Chip-Beschriftungen und gebrochene Firmenbündnisse auf verblüffende Weise kreuzen.
+
+```mermaid
+flowchart TD
+    A["1951: CSIRAC (Röhren-Pulse, kein DAC)"] --> B["1957: Bell Labs MUSIC I (Erster DAC)"]
+    B --> C["1972-1975: Pong & Gun Fight (TTL / Logik)"]
+    C --> D["1978: Space Invaders (Diskret + TI SN76477)"]
+
+    D --> P1["PSG & 1-BIT-FAMILIE"]
+    D --> H1["HYBRID & SUBTRAKTIV"]
+    D --> W1["WAVETABLE & PCM-DMA"]
+    D --> F1["FM-SYNTHESE"]
+
+    P1 --> P2["1977: Atari TIA (J. Miner)"]
+    P2 --> P3["1978: GI AY-3-8910 / 1979: TI SN76489 & Atari POKEY"]
+    P3 --> P4["1982: ZX Spectrum 1-Bit / IBM 8253 / RealSound"]
+    P3 --> P5["1984: MOS TED (C16/+4) · 1985: Yamaha YM2149F ★"]
+    P3 --> P6["1998: Neo Geo Pocket T6W28 (Stereo-SN76489)"]
+
+    H1 --> H2["1981: MOS 6581 SID ★ (B. Yannes, C64 & C128)"]
+    H2 --> H3["1986: Ensoniq ES5503 DOC (Apple IIGS)"]
+    H3 --> H4["1992: Gravis UltraSound GF1 (OTTO-Linie)"]
+
+    W1 --> W2["1980: Namco WSG (Pac-Man / Rally-X)"]
+    W2 --> W3["1983: Ricoh 2A03 (NES) · 1987: Konami SCC / HuC6280"]
+    W2 --> W4["1985: MOS 8364 Paula ★ (Miner & Keller, Amiga)"]
+    W3 --> W5["1989: Game Boy DMG APU · 1990: Sony SPC700 (SNES)"]
+    W4 --> W6["1992: Capcom QSound · 1994: Saturn SCSP / PS1 SPU / AWE32"]
+    W5 --> W7["1996: N64 RCP/RSP (Software-Audio, Factor 5)"]
+
+    F1 --> F2["1967/73: Chowning → Yamaha · 1983: DX7 / YM2151 (OPM)"]
+    F2 --> F3["1984: Sharp X1 (CZ-8BS1) · 1986: Out Run · 1987: X68000"]
+    F2 --> F4["OPN: YM2203 (PC-88) → YM2608 → YM2610 → YM2612 (MD)"]
+    F2 --> F5["OPL: YM3812 (AdLib / SB) → YMF262 (OPL3)"]
+
+    style H2 fill:#2c3e50,stroke:#f39c12,stroke-width:3px,color:#fff
+    style W4 fill:#2c3e50,stroke:#f39c12,stroke-width:3px,color:#fff
+    style P5 fill:#2c3e50,stroke:#f39c12,stroke-width:3px,color:#fff
+```
+
+Die drei mit einem Stern (`★`) markierten Stationen sind die Helden dieses Buches — doch die Reise zu ihnen (und weit über sie hinaus) zeigt, dass jede Generation dieselbe Frage neu erfand: **Wie verwandelt man Strom, Takt und endlichen Speicher in Gefühl?**
+
+---
+
+## V.1 Bevor es Soundchips gab: Röhrenpulse, diskrete Logik & sprechendes Silizium (1951–1978)
+
+### Das absolute Gehör vor der Elektronenröhre (`CSIRAC`, 1951)
+
+Am Anfang stand kein Synthesizer, sondern ein Fehlermelde-Lautsprecher. Im Radiophysics Laboratory im australischen Sydney hatten **Trevor Pearcey** und **Maston Beard** ab Ende der vierziger Jahre den **CSIR Mk1** (später **CSIRAC**) gebaut — einen raumfüllenden Röhrenrechner, den vierten speicherprogrammierbaren Computer der Welt. Direkt in die Bedienkonsole war ein simpler **Rola-5C-Lautsprecher** geschraubt, eigentlich nur dazu gedacht, die Operatoren durch ein kurzes Knacken zu warnen, wenn ein Programm endete oder in eine Schleife geriet. [[43]](#quellen)
+
+Dass diese Maschine überhaupt sang, verdankt die Musikgeschichte einem glücklichen Zufall: **Geoff Hill**, der erste Programmierer des CSIRAC, kam aus einer zutiefst musikalischen Familie — Mutter Musiklehrerin, Schwester Musikerin — und besaß das **absolute Gehör**. Hill schickte keine Audiodaten an einen Wandler (einen solchen gab es noch gar nicht), sondern feuerte rohe Taktpulse direkt vom Datenbus der Maschine auf den Lautsprecher. Wenn die Programmschleifen schlampig getaktet waren, röchelte der Apparat nur zufälliges Geblubber; Hill hingegen zählte die Instruktionszyklen von Hand ab, bis ein sauberer Ton stand. Auf Australiens erster Computertagung im Sommer 1951 spielte der kolossale Doppelgaragen-Koloss live vor staunendem Publikum den Regimentsmarsch ***„Colonel Bogey“*** — gefolgt von Melodien wie *„The Bonnie Banks o’ Loch Lomond“* und *„Auld Lang Syne“*. Es hat keine originale Aufnahme überlebt, doch **Paul Doornbusch** rekonstruierte die Lochstreifenmusik Jahrzehnte später exakt — und kurz darauf nahm die BBC in Manchester bereits den britischen *Ferranti Mark 1* auf Tonband auf, die älteste erhaltene Aufnahme eines musizierenden Computers. [[43]](#quellen)
+
+Den eigentlichen ingenieurwissenschaftlichen Urknall aber setzte 1957 **Max Mathews** in den Bell Laboratories: Auf einem Großrechner vom Typ `IBM 704` schrieb er **`MUSIC I`** und speiste Zahlenfolgen erstmals durch einen echten **Digital-Analog-Wandler (DAC)** in einen Lautsprecher. [[43]](#quellen) Zwischen diesem Moment und dem ersten Heimcomputer-Soundchip lagen kaum zwanzig Jahre.
+
+### Die diskrete Spielhalle und das UFO auf dem `SN76477` (1972–1978)
+
+In den frühen Spielhallen der siebziger Jahre kostete ein eigener Soundprozessor zu viel. *Pong* (1972) besaß keinen Soundchip — seine drei charakteristischen „Bips“ entstanden aus schlichten Spannungsspitzen seiner TTL-Logik. **Tomohiro Nishikados** *Western Gun* (1975; von Midway in den USA unter Verwendung eines Intel-8080-Mikroprozessors als ***Gun Fight*** adaptiert) gilt als Wegbereiter dieser neuen Software-Ära: *Gun Fight* inspirierte Nishikado direkt dazu, für sein nächstes Spiel eine eigene Intel-8080-Hardware samt Entwicklungswerkzeugen zu entwerfen. [[44]](#quellen)
+
+Das Ergebnis erschien 1978 und fegte durch Japan wie ein Orkan: ***Space Invaders***. Sein unerbittlich pulsierender, immer schneller werdender Vier-Ton-Marsch — vielleicht das erste berühmte Beispiel *adaptiver* Videospielmusik — veranlasst bis heute unzählige Rückblicke, *Space Invaders* den „ersten Soundchip“ zuzuschreiben. Ein Blick auf die echte Platine korrigiert das Bild: [[44]](#quellen)
+
+```text
+  Intel 8080 CPU
+    ├──► Latch OUT 3 (Bit-Schalter) ──► [Diskrete Analogschaltung]  ──► Marsch, Schuss, Explosion
+    └──► Latch OUT 5 (Bit-Schalter) ──► [TI SN76477 Hybrid-Chip]    ──► Fliegende Untertasse (UFO)
+```
+
+Bis heute ist auf den originalen Taito-Platinen die diskrete Analogsektion für Bassmarsch, Laserschuss und Treffer identisch ausgeführt; Texas Instruments’ komplexer Analog-/Logik-Hybrid **`SN76477`** — eigentlich ein halber Analog-Synthesizer in einem 28-Pin-Gehäuse, dessen Klang per externen Widerständen und Kondensatoren „verdrahtet“ wurde — erlebte hier seinen ersten großen Mainstream-Einsatz vor allem für den schwirrenden Ton der roten **fliegenden Untertasse**. [[44]](#quellen)
+
+Fast zeitgleich, ebenfalls 1978 bei Texas Instruments, betrat eine völlig andere Silizium-Art die Bühne: **`TMC0280` / `TMS5100`**, der erste in sich geschlossene **LPC-Sprachsynthesizer-Chip** für das Lernspielzeug *Speak & Spell*. Das kleine Team um **Larry Brantingham, Paul S. Breedlove, Richard H. Wiggins und Gene A. Frantz** goss ein zehnstufiges Gitterfilter (*Linear Predictive Coding*) auf einen einzigen Baustein — plötzlich konnte ein Taschenrechner mit rauer Roboterstimme buchstabieren, und seine Nachfolger (`TMS5220`) brachten kurz darauf Spielhallen-Automaten und Flipper zum Sprechen. [[46]](#quellen)
+
+---
+
+## V.2 Die Pionier-Konsolen, der Krieg der PSGs & die Kunst des Nichts (1977–1988)
+
+### Jay Miner übt in Sunnyvale: `TIA` (1977) und `POKEY` (1979)
+
+Wer die Vorgeschichte des Amiga-Chips *Paula* (Kapitel 4) verstehen will, muss acht Jahre zurück nach Kalifornien blicken. 1977 entwarf **Jay Miner** (gemeinsam mit **Steve Mayer, Ron Milner und Joe Decuir**) für die Spielekonsole **Atari 2600 (VCS)** den Grafik- und Soundbaustein **`TIA`** (*Television Interface Adaptor*). Weil **null Byte Video-RAM** in der Konsole steckten, musste der Programmierer jedes einzelne Fernsehbild Zeile für Zeile in Echtzeit zeichnen — und die zwei Tonkanäle des TIA mussten sich zwischen diesen knappen Pausen mit einer winzigen Auswahl an schiefen Polynom-Frequenzteilern begnügen. Manche Töne der zwölfstufigen Tonleiter existierten schlicht nicht; ganze Spielesoundtracks klangen charmant „verstimmt“, weil der Chip zwischen zwei benachbarten Teilerwerten wählen musste. [[45]](#quellen)
+
+Nur zwei Jahre später, für die Heimcomputer **Atari 400 und 800** (1979), übernahm **Doug Neubauer** die Rolle des Klangarchitekten — und schuf den legendären **`POKEY`** (*„POts and KEYs“*), ein 40-poliges Multifunktionswunder, das Tastaturabfrage, Poti-Eingänge, serielle Ein-/Ausgabe und Zufallszahlen in einem Baustein bündelte. „Nebenbei“ besaß er vier Timer, die *„im Rückwärtsgang“* als **vier unabhängige Audiokanäle** arbeiteten: Sie ließen sich zu hochpräzisen **16-Bit-Tonhöhen** oder knarzenden **Hochpassfiltern** koppeln, und in doppelter oder vierfacher Bestückung donnerten sie bald in Stereo durch Ataris Vektor-Spielhallen wie ***Tempest*** und ***Star Wars***. Das Schönste an der POKEY-Geschichte aber ist Neubauer selbst: Im selben Halbjahr 1979, während die Hardware gerade zusammenlief, programmierte der Chip-Entwerfer im Alleingang in **8 KB ROM und 8 KB RAM** ein echtes 3D-Weltraumspiel, das seinem Chip alles entlockte — ***Star Raiders***, den Urahn aller Weltraum-Simulationen. [[45]](#quellen) Und **Roy Glover** setzte dem Baustein 1983 mit dem beschwingten *M.U.L.E.*-Thema (das später auch auf den C64 portiert wurde) ein Ohrwurm-Denkmal. [[45]](#quellen)
+
+### Die beiden Volksempfänger: `GI AY-3-8910` (1978) & `TI SN76489` (1979)
+
+Auf der Weltbühne der frühen achtziger Jahre teilten sich zwei spottbillige **PSG-Chips (*Programmable Sound Generators*)** fast den gesamten Markt auf:
+
+1. **General Instrument `AY-3-8910` / `-8912` (1978):** Eigentlich als Begleitbaustein für GIs 16-Bit-Prozessor `CP1610` oder die `PIC1650`-Familie erdacht, eroberte dieser 3-Stimmen-Chip mit seinem Rauschkanal, seiner *einen* gemeinsamen 16-Stufen-Hüllkurve und zwei 8-Bit-I/O-Ports eine schier unglaubliche Geräteparade: die Konsolen **Intellivision** und **Vectrex**, die Heimcomputer **Amstrad CPC**, **Oric-1**, **MSX**, **ZX Spectrum 128** sowie die **Mockingboard**-Erweiterungskarte für den **Apple II** — und Bally-Flipper! In den Spielhallen setzte Konami 1983 bei ***Gyruss*** (gestaltet von Yoshiki Okamoto, der kurz darauf zu Capcom wechselte, um *1942* und *Street Fighter II* zu prägen) dem Chip ein irrwitziges Denkmal: Gleich **fünf `AY-3-8910` plus ein DAC**, zwei Z80, ein 6809 und ein 8039 donnerten in echtem diskreten Stereo eine rasende Rock-Bearbeitung von **Johann Sebastian Bachs *Toccata und Fuge in d-Moll* (`BWV 565`)** durch den Raum! [[46]](#quellen) Und genau diesen `AY-3-8910` lizenzierte **Yamaha** wenig später mit schaltbarem Taktteiler und doppelt so feiner **32-Stufen-Hüllkurve** als **`YM2149F`** — den dritten Hauptdarsteller unseres Buches im Atari ST (Kapitel 5 & 17). [[29]](#quellen)
+2. **Texas Instruments `SN76489` (1979):** Ursprünglich für den eigenen `TI-99/4A` entworfen (`TMS9919` / `SN94624`), wanderte der schlichte 16-Pin-PSG (3 Rechteckstimmen, 1 Rauschkanal, 16 Lautstärkestufen, keinerlei Hardware-Hüllkurve) in den britischen **BBC Micro**, die **ColecoVision**, den **IBM PCjr** und **Tandy 1000** sowie als integrierter VDP-Klon ins **Sega Master System** (etwa **Tokuhiko „Bo“ Uwabos** *Phantasy Star*, 1987), den **Game Gear** (mit Stereo-Schaltregister!) und als sekundärer Begleitchip sogar ins **Sega Mega Drive**. [[46]](#quellen)
+
+### Commodores Seitensprünge: `VIC`, `TED` — und der vergessene `Commodore 128`
+
+Selbst innerhalb von Commodore blieb der `6581` nicht allein. Im Vorgänger **VIC-20** steckte der Video-und-Audio-Kombi-Chip **`VIC` (`6560/6561`)** mit drei Tonstimmen und Rauschen; und 1984 setzte Commodore bei den glücklosen Büro-Ablegern **C16 und Plus/4** auf den Sparkommissar **`TED` (`7360/8360`)** — nur zwei dürre Rechteckkanäle (einer wahlweise Rauschen) und ein herber Rückschritt gegenüber dem Brotkasten. [[46]](#quellen)
+
+Umso tragikomischer wirkt Commodores letzter 8-Bit-Rechner, der **Commodore 128** (1985, maßgeblich entworfen von Bil Herd, Dave Haynie und Frank Palaia). Er schleppte zwei CPUs (`MOS 8502` mit 1–2 MHz und `Zilog Z80` mit 4 MHz), 128 KB RAM und einen 80-Zeichen-RGBI-Chip mit sich herum — und bekam endlich jenes **`BASIC 7.0`**, nach dem sich C64-Käufer seit 1982 die Finger geleckt hatten: mit den eingebauten Befehlen **`SOUND`, `ENVELOPE`, `VOL`, `TEMPO`, `PLAY` und `FILTER`**! Nur kam dieses Geschenk drei Jahre zu spät: Die Spielemacher schalteten die Maschine fast immer sofort in den C64-Kompatibilitätsmodus, und im Inneren saß weiterhin **ein einziger SID** — ein `6581` in den Kunststoff-Modellen (`C128` / `C128D`) bzw. ein nicht direkt austauschbarer `+9V`-`8580` im späteren Metallgehäuse des **`C128DCR`**. [[46]](#quellen) Ein einziges Rollenspiel zeigte, was der C128 im Hintergrund wirklich hätte leisten können: **Origin Systems’ *Ultima V: Warriors of Destiny* (1988)** — auf dem C64 aus Speichermangel komplett stumm, schaltete es im nativen **Commodore-128-Modus** den gesamten SID-Soundtrack von **Kenneth W. Arnold** frei! [[46]](#quellen)
+
+### Die Kunst des Nichts: `ZX Spectrum` 1-Bit & `Access RealSound` (1982–1988)
+
+Dass Musik zur Not überhaupt keinen Soundchip braucht, bewiesen zwei radikale Minimal-Welten:
+
+* **Der `ZX Spectrum 48K` (1982):** Besaß exakt **einen einzigen 1-Bit-Piezo-Ausgang** — nur Strom an oder Strom aus, kein Lautstärkeregister, keine zweite Stimme. Trotzdem machte ein blutjunger Brite namens **Tim Follin** genau daraus ein Wunder: In den Titelmusiken zu ***Chronos*** (1987) und ***Agent X II*** (1987) mischte seine Z80-Routine mehrere virtuelle Stimmen in Software zu rasenden Impulsfolgen zusammen — auf einem nackten Spectrum 48K erklingen schwebende Mehrstimmigkeit, Schlagzeug und sogar scheinbare Lautstärkefades! (Auf dem `ZX Spectrum 128` reichte Follin in *Agent X II* sogar lässig die Snare-Drums an den eingebauten `AY`-Chip weiter.) [[48]](#quellen)
+* **Der IBM PC (`Intel 8253`) & `Access RealSound` (1988):** Auch der Ur-PC von 1981 konnte nur über seinen Systemtimer (`Intel 8253`) piepsen. Ende der achtziger Jahre reichte das **Steve Witzel** bei **Access Software** — er meldete eine verblüffend elegante **6-Bit-PCM-Technik per Pulsweitenmodulation** zum US-Patent (`US5054086 A`) an: **`RealSound`**! Statt auf teure Soundkarten zu warten, ließ der Treiber Kanal 0 des Timerchips (`PIT 0`) im gewünschten Sample-Takt feuern und lud bei jedem Interrupt den aktuellen 6-Bit-Lautstärkewert in den **One-Shot-Modus von `PIT 2`**, der direkt am Lautsprecher-Gatter hing. Je höher der Samplewert, desto länger blieb die Membran unter Spannung: [[47]](#quellen)
+
+```text
+  PIT 0 (Sample-Takt, z.B. 8 kHz):   │       │       │       │       │
+                                     ▼       ▼       ▼       ▼       ▼
+  PIT 2 (One-Shot PWM -> Speaker):  ┌───┐   ┌─┐     ┌─────┐ ┌──┐    ┌────┐
+                                    │   │   │ │     │     │ │  │    │    │
+                                  ──┘   └───┘ └─────┘     └─┘  └────┘    └──
+  Träge Lautsprechermembran glättet:  ~~~~ mittlerer ~~~ kleiner ~~~~ großer Pegel
+                                          Hub             Hub         Hub
+```
+
+In ***World Class Leader Board*** (1988), ***Echelon*** (1988), ***Mean Streets*** (1989), ***Links*** (1990) sowie lizenziert in Legend Entertainments *Spellcasting 101–301* und *Companions of Xanth* (1993) sprachen und sangen PCs plötzlich aus dem blanken Gehäuseblech — bis fallende Soundkartenpreise das Kunststück überflüssig machten. [[47]](#quellen)
+
+---
+
+## V.3 Jenseits der Rechteckwelle: 32-Byte-Wavetables, Modul-Cheating & Bob Yannes’ zweiter Streich (1980–1989)
+
+Während europäische Heimcomputer noch um Rechteckwellen feilschten, schlugen japanische Arcade- und Konsolen-Ingenieure ab 1980 eine ganz andere Abkürzung ein: Statt teure analoge Filter zu bauen, legten sie **winzige 32-Sample-Wellenformen in kleinen Speichern (`Wavetable`)** ab und tasteten sie variabel ab.
+
+### Von `Namco WSG` (1980) zum `Ricoh 2A03` im NES (1983)
+
+Den Auftakt machten **Namco**-Automaten mit dem **`WSG`** (*Waveform Sound Generator*): In ***Pac-Man*** (1980), ***Rally-X*** (1980, von **Toshio Kai**) und ***Galaga*** (1981) lasen drei Kanäle frei wählbare 4-Bit-Wellenformen aus PROM-Speicher aus — weicher, runder und melodischer als jeder starre Rechteck-Piepser. 1984 setzte **Junko Ozawa** diesem Baustein mit ***The Tower of Druaga*** ein Denkmal, bei dem Designer Masanobu Endo nach eigener Darstellung sogar ein Spiel erst um ihr Musikstück herum entwarf. [[52]](#quellen)
+
+1983 goss Nintendo dann zusammen mit Ricoh das wohl einflussreichste 8-Bit-Audio-Paket der Weltgeschichte ins **Famicom / NES**: den **`Ricoh 2A03`** (NTSC) bzw. **`2A07`** (PAL). Direkt neben einem abgewandelten 6502-Prozessorkern saßen fünf eigenwillige Stimmen: **zwei Pulskanäle** (vier schaltbare Tastverhältnisse), **ein gestufter Dreieckskanal** (als satter Bass ohne Lautstärkeregister!), **ein Rauschkanal** — und **ein 1-Bit-DPCM-Samplekanal** (Delta-Modulation auf einem 7-Bit-DAC). Selbst die Spielhalle borgte sich diesen Chip aus: *Donkey Kong 3* (1983) verbaute kurzerhand *zwei* `2A03`-CPUs. Komponisten wie **Yukio Kaneoka**, **Koji Kondo** (*Super Mario Bros.*, 1985), **Hirokazu „Hip“ Tanaka** (der in *Metroid* von 1986 keine fröhlichen Jingles, sondern bedrohliche Alien-Minimalmusik komponierte), **Naoki Kodaka** (der in Sunsofts *Journey to Silius* von 1990 — einem geplatzten *Terminator*-Lizenzspiel — knallende DPCM-Bässe zündete) und **Tim Follin** (*Solstice*, 1990, *Silver Surfer*) formten daraus ein klangliches Weltkulturerbe. [[48]](#quellen)
+
+### Der Trick im Steckmodul: `Konami SCC` (MSX) und `VRC6` (Famicom)
+
+Weil die japanischen Steckmodulschächte des **MSX** und des **Famicom (60 Pins)** analoge Audio-Rückführleitungen besaßen, kamen die Entwickler auf eine hinreißend freche Idee: **Reicht der Soundchip im Rechner nicht, löten wir einfach einen neuen *ins Spielmodul*!**
+
+* **MSX — `Konami SCC` (`K051649` / `SCC+ K052539`):** Konamis *Sound Creative Chip* schenkte dem ohnehin musikalischen MSX (der schon einen `AY-3-8910` trug) **fünf zusätzliche 32-Byte-/8-Bit-Wavetable-Kanäle** — direkt aus dem Cartridge-Slot! (Beim Ur-`SCC` teilten sich Kanal 4 und 5 ein Wellenform-RAM; erst `SCC+` trennte sie vollständig.) Legendäre Soundtracks wie ***Nemesis 2 / Gradius 2***, ***Salamander***, ***Space Manbow*** (1989; u. a. Tsuyoshi Sekito, Yuji Takenouchi, Michiru Yamane und Yuko Kurahashi), ***Snatcher*** (1988) und ***Metal Gear 2: Solid Snake*** (1990; *„Theme of Solid Snake“*, *„Frequency 140.85“*, *„Zanzibar Breeze“*) verwandelten den 8-Bit-Rechner in eine kleine Fusion-Band. [[48]](#quellen)
+* **Famicom vs. NES — Der tragische 72-Pin-Schnitt (`Konami VRC6`):** Das japanische Original von *Castlevania III*, ***Akumajou Densetsu*** (1989; u. a. Hidenori Maezawa, Yoshinori Sasaki, Jun Funahashi und Yukie Morimoto), brachte im Modul den **`Konami VRC6`** mit: zwei zusätzliche Pulskanäle (8 Tastverhältnisse) und eine **schneidende Sägezahnwelle**! Doch als Nintendo das westliche NES auf **72 Pins** (samt `10NES`-Kopierschutzchip) umbaute, **strich Nintendo die analogen Audio-Pins aus dem Modulschacht** und verbannte sie an den kaum genutzten Expansion-Port am Geräteboden. Die Folge: Konami baute die westliche Version auf Nintendos `MMC5`-Mapper um, und westliche Spieler hörten jahrelang eine spürbar abgespeckte Fassung — während Sammler heute mit umgelöteten Adaptern den verlorenen Sägezahn retten! [[48]](#quellen)
+
+Ähnlich konsequent setzte 1987 **Hudson Softs `HuC6280`** in der **PC Engine / TurboGrafx-16** gleich auf **sechs 5-Bit-Wavetable-Kanäle**, während Nintendos tragbarer Megahit **Game Boy (`DMG-CPU B`, 1989)** vier Kanäle inklusive eines frei programmierbaren Wave-RAM-Kanals (Kanal 3) mit Hirokazu Tanakas kompaktem Soundtreiber ins Kinderzimmer brachte. Selbst hier verbarg sich ein berühmter Silizium-Kobold: Auf dem klassischen `DMG`-Game-Boy **beschädigt ein erneutes Antriggern von Kanal 3 genau einen Takt vor dem Auslesen die ersten vier Bytes des Wave-RAMs** — ein Hardware-Bug, der erst im *Game Boy Color* verschwand und heute Emulatoren wie *SameBoy* bis aufs Einzelbit beschäftigt! [[49]](#quellen)
+
+### Bob Yannes’ zweiter Streich: `Ensoniq ES5503 DOC` (*Apple IIGS*, 1986)
+
+Und was machte eigentlich **Bob Yannes**, nachdem er Commodore und seinen `6581` verlassen hatte? Gemeinsam mit Albert Charpentier, Charles Winterble und Bruce Crockett gründete er **Ensoniq** — und konstruierte ohne den fünfmonatigen C64-Zeitdruck seinen lang erträumten polyphonen Traumchip: den **`ES5503 DOC` (*Digital Oscillator Chip*)**. [[50]](#quellen)
+
+Er trieb die legendären Sampler-Synthesizer ***Mirage***, ***ESQ-1*** und ***SQ-80*** an — und ab dem **15. September 1986** auch einen Heimcomputer, der in Europa oft im Schatten von Amiga und Atari ST übersehen wurde: den **Apple IIGS** (*„Graphics and Sound“*)! Der `ES5503` arbeitete mit **32 zeitgemultiplexten Phasenakkumulator-Oszillatoren** und **`64 KB` eigenem Sound-RAM**; Apples Systemsoftware paarte sie zu **16 Stimmen** (wovon ein Paar fest als Interrupt-Taktgeber reserviert blieb, also **15 echte Stereo-Stimmen** — *MIDISynth* bündelte sogar vier Oszillatoren pro Note für sieben überfette Stimmen!). [[50]](#quellen) In Spielen wie Doug Fultons ***Zany Golf*** (1988) klang dieser Außenseiter schon 1986 verblüffend rund — und ein ferner Enkel dieser Ensoniq-Linie sollte sechs Jahre später die PC-Demoszene sprengen.
+
+---
+
+## V.4 Das Yamaha-FM-Imperium: Vom verweigerten Professorenstuhl ins Mega Drive (1967–1992)
+
+### Der Mann, den Stanford nicht behalten wollte (John Chowning)
+
+Eine der schönsten Anekdoten der gesamten Musiktechnik beginnt im Herbst **1967** im *Artificial Intelligence Laboratory* der Universität Stanford. Inspiriert von einem *Science*-Artikel von Max Mathews aus dem November 1963 — der ihn noch lachend warnte, bloß *„nicht die Lochkarten fallen zu lassen“* — spielte der junge Musik-Doktorand **John Chowning** mit digitalem Vibrato herum. Als er Geschwindigkeit und Tiefe der Tonhöhenschwankung weit über 20 Hertz in den hörbaren Bereich schob, verschwand das Wackeln: Stattdessen entstanden schimmernde Glocken, drahtige Blechbläser und glasige E-Pianos aus nur **zwei simplen Sinuswellen** — die **Frequenzmodulations-Synthese (FM)**. [[51]](#quellen)
+
+Stanford hielt Chownings Computermusik 1972 für *„zu abgedreht“* (*too out there*) und **verweigerte ihm die Lebenszeit-Professur (*Tenure*)**. Zum Glück reichte er sein Patent ein, das die Universität ab 1973 an **Yamaha** lizenzierte. Chownings „zu abgedrehte“ Gleichung spülte Stanford über **22 Millionen US-Dollar** in die Kasse, verwandelte Yamaha in einen Halbleiter-Giganten — und schenkte der Welt 1983 den **`DX7`** sowie eine ganze Armada bezahlbarer FM-Soundchips! Im März **2026**, im Alter von 91 Jahren, nahm Chowning dafür einen **Technical Grammy** entgegen. [[51]](#quellen)
+
+### `YM2151 OPM` (1983): *Out Run*, *Sharp X1* und die kaputte Produktions-ROM
+
+Noch im selben Jahr wie der `DX7` lieferte Yamaha mit dem **`YM2151` (`OPM`)** den ersten großen Ein-Chip-Stereo-FM-Synthesizer für Spielhallen und japanische Computer: **8 Kanäle × 4 Operatoren** (gepaart mit einem externen `YM3012`-DAC). [[52]](#quellen)
+
+* **Sega *Out Run* (1986):** Yu Suzukis sonniges *„Driving Game“* koppelte den `YM2151` mit **`SegaPCM` (`15,625 kHz`)**. **Hiroshi Kawaguchi** schrieb dazu drei Titel, die der Spieler vor Fahrtantritt wie im **Autoradio** wählen durfte — ***„Magical Sound Shower“***, ***„Passing Breeze“*** und ***„Splash Wave“*** (plus ***„Last Wave“*** für die Highscore-Liste). Eine wunderbare Nerd-Enthüllung lieferte Jahre später die Aufnahme der *20th-Anniversary*-CD direkt vom echten Spielhallen-Board: Komponist **Manabu Namiki** und Kawaguchi stutzten, weil irgendetwas „schräg“ klang — bis sich herausstellte, dass **eines der Serien-ROMs des originalen *Out Run*-Automaten tatsächlich defekte Wellendaten** ausgeliefert hatte! [[52]](#quellen)
+* **Japanische Traumrechner — `Sharp X1` (`CZ-8BS1`) & `X68000`:** In Japan wurde der `YM2151` sogar zum Schreibtisch-Klangstandard. Der feine **Sharp `X1` / `X1 turbo`** kombinierte seinen internen `AY-3-8910` über die FM-Steckkarte **`CZ-8BS1`** direkt mit einem **`YM2151`** — und der legendäre **`Sharp X68000`** (1987) setzte neben denselben `YM2151` noch einen ADPCM-Sprach-/Samplebaustein (`OKIM6258`), sodass Arcade-Konvertierungen im Kinderzimmer wie das Münzgerät klangen. [[52]](#quellen)
+
+### Die `OPN`-Dynastie: Wie Yuzo Koshiro mit einem Walkman Geschichte schrieb
+
+Besonders genial verband Yamaha in der **`OPN`-Serie** seine 4-Operator-FM-Kanäle einfach mit einem eingebauten **`YM2149`/SSG-Kern** — der Geist unseres Atari-ST-Chips lebte hier mitten in Japan weiter!
+
+* **`YM2203` (`OPN`, NEC `PC-8801mkIISR`):** 3× 4-Op-FM + 3 SSG-Kanäle. Ein gewisser **Yuzo Koshiro** — geboren 1967, seit dem dritten Lebensjahr von seiner Mutter Tomo am Klavier trainiert und als Kind drei Jahre lang in Improvisation unterrichtet von einem damals noch unbekannten Filmkomponisten namens **Joe Hisaishi** (später weltberühmt durch *Studio Ghibli*!) — besaß anfangs nur einen stummen Ur-`PC-88`, weil der neue `mkIISR` unerschwingliche **`250.000 Yen`** kostete. Also schlich sich der Schüler mit einem **Walkman** in die Spielhalle, nahm Junko Ozawas Musik von *The Tower of Druaga* direkt vom Lautsprecher ab und tippte sie bei einem Klassenkameraden auf dessen `88SR` nach! Unter dem Pseudonym **`YK-2`** veröffentlichte er seine Songs im *Microcomputer Basic Magazine*, wo ihn die Leser ehrfurchtsvoll den **„PSG God“** tauften, schrieb seinen eigenen FM-Treiber **`MUCOM88`** — und wurde mit 18 Jahren bei **Nihon Falcom** eingestellt, wo er mit **Mieko Ishikawa** den unsterblichen Soundtrack zu ***Ys: Ancient Ys Vanished Omen*** (1987; *„First Step Towards Wars“*, *„Beat of the Terror“*) erschuf! [[52]](#quellen)
+* **`YM2608` (`OPNA`) & `YM2610` (`OPNB`, SNK *Neo Geo*, 1990):** Die großen Brüder wuchsen auf 6 FM-Kanäle + ADPCM an. Im **Neo Geo** (`YM2610`, betrieben an `8 MHz` mit externem `YM3016`-DAC und einer eigenen `Z80`-Sound-CPU) vereinte Yamaha **4 FM-Kanäle + 3 SSG + 6 feste `18,5-kHz`-ADPCM-A-Kanäle (12 Bit aus 4 Bit) + 1 variablen `ADPCM-B`-Kanal (16 Bit bis `55,5 kHz`)** — genug Feuerkraft für **Takushi Hiyamutas** jazzig-explosives ***Metal Slug*** (1996) und *The King of Fighters*! (Die Taito-Variante `YM2610B` legte sogar noch zwei FM-Kanäle auf 6 drauf.) [[53]](#quellen)
+* **`YM2612` (`OPN2`, Sega *Mega Drive / Genesis*, 1988):** Um Kosten zu sparen, strich Sega beim `OPNA` das SSG (im Videochip `VDP` saß ohnehin ein `SN76489`-Klon für Master-System-Abwärtskompatibilität!) und das ADPCM (Kanal 6 ließ sich stattdessen manuell als 8-Bit-PCM-DAC füttern). Vor allem aber sparte Yamaha den externen DAC ein und integrierte eine eigene Wandlerstufe — deren **9-Bit-Quantisierung (die oberen 9 Bit der 14-Bit-Operatoren) und markanter Spannungssprung zwischen `-1` und `0` („Ladder Effect“)** bei leisen Pegeln und Ausklängen eine raue, metallische Übernahmeverzerrung erzeugte! [[53]](#quellen) Genau diese „Unsauberkeit“ verlieh **Masato Nakamuras** *Sonic the Hedgehog* (*„Green Hill Zone“*, 1991; Nakamura schrieb die Melodien parallel zu einem Album seiner J-Pop-Band *Dreams Come True*!) und **Yuzo Koshiros & Motohiro Kawashimas** von Tokios Nachtclubs inspiriertem ***Streets of Rage 2*** (1992; *„Go Straight“* — Detroit-Techno und House aus einer Konsole!) ihren unverwechselbaren Biss. [[53]](#quellen)
+
+---
+
+## V.5 Die großen PC-Soundkriege: Abgeschliffene Chip-Namen, *iMUSE* & der Kampf um den ISA-Slot (1987–1994)
+
+Auf dem IBM PC tobte ab 1987 innerhalb von nur sieben Jahren ein gnadenloser Formatkrieg um die freien 8- und 16-Bit-ISA-Steckplätze:
+
+```mermaid
+timeline
+    title Die 7-jährigen PC-Soundkriege (1987–1994)
+    1987 : AdLib (YM3812 OPL2, Mono, $388/$389)
+         : Creative Game Blaster (2× Philips SAA1099)
+         : Roland MT-32 (LA-Synthese, Luxus-MIDI)
+    1988 : Access RealSound (6-Bit PWM auf PC-Speaker)
+         : Sierra King's Quest IV (AdLib-Durchbruch!)
+    1989 : Sound Blaster 1.0 (OPL2 + 8-Bit PCM + Gameport)
+    1991 : LucasArts iMUSE (Monkey Island 2)
+    1992 : YMF262 OPL3 (SB Pro 2.0 / SB16)
+         : Gravis UltraSound GF1 (32-Ch RAM, Ensoniq OTTO)
+    1993 : Doom (SC-55 MIDI vs. OPL2) · Second Reality (GUS)
+    1994 : Sound Blaster AWE32 (E-mu EMU8000, SoundFont, SIMMs)
+```
+
+### Der kanadische Professor und die abgeschliffene Chip-Nummer (`AdLib`, 1987)
+
+Die Rettung des stummen IBM PC begann in Quebec: **Martin Prevel**, ein ehemaliger Musikprofessor und Vize-Dekan der Université Laval, gründete **Ad Lib, Inc.** und brachte 1987 die **`AdLib Music Synthesizer Card`** auf den Markt — im Kern kaum mehr als ein **`Yamaha YM3812` (`OPL2`, 9× 2-Op-FM oder 6 Melodie + 5 Rhythmus, Mono, Ports `$388/$389`)** mit Standard-Logik für den 8-Bit-ISA-Bus. Ein köstliches Detail auf frühen Revisionen: **Ad Lib schliff die Yamaha-Beschriftung auf dem `YM3812` schlicht ab**, damit die Konkurrenz nicht einfach abschaute — ein Trick, der bald aufflog, weil die Karte ohnehin nur aus Katalogbauteilen bestand! [[54]](#quellen) Den Durchbruch erkämpfte 1988 **Sierra On-Lines *King’s Quest IV: The Perils of Rosella*** (mit rund 40 Minuten Musik von Filmkomponist **William Goldstein**). [[54]](#quellen)
+
+**Creative Labs** hatte zunächst mit dem **`Game Blaster` (`C/MS`)** auf zwei **`Philips SAA1099`** (Stereo-Rechteckwellen — denselben Chip nutzte auch das britische **`SAM Coupé`**) gesetzt und gegen AdLibs FM verloren. Im November 1989 schlug Creative mit der **`Sound Blaster 1.0`** (`CT1320`, Codename *Killer Card*) vernichtend zurück: Sie war **100 % AdLib-kompatibel** (derselbe `YM3812`), ergänzte aber **einen eigenen 8-Bit-PCM-Kanal** für echte Sprache und Explosionen sowie einen **Joystick-/MIDI-Port**, der auf PCs einen knappen ISA-Steckplatz sparte! [[54]](#quellen) AdLibs verspätete Antwort — die edle `AdLib Gold 1000` mit **`YMF262 OPL3`** und 12-Bit-PCM, aber *ohne* Sound-Blaster-Kompatibilität — riss die Firma 1992 in die Insolvenz. Der `OPL3` (18× 2-Op oder 6× 4-Op + 6× 2-Op, 8 Wellenformen, LCR-Stereo) setzte sich dennoch durch — in der `Sound Blaster Pro 2.0` und `Sound Blaster 16`, auch wenn viele Spiele weiter für die neun Stimmen des alten `OPL2` schrieben. [[54]](#quellen)
+
+### Luxus-Klasse `MT-32`, LucasArts’ *iMUSE* und der große *Doom*-Irrtum
+
+Während die Masse auf `OPL2` lauschte, träumten PC-Spieler mit großem Geldbeutel von Rolands externem MIDI-Modul **`MT-32`** (`LA-Synthese`, kombiniert mit kurzen Anschlag-Samples) — veredelt 1990/91 durch LucasArts: Aus Ärger darüber, wie starr die Musik in *The Secret of Monkey Island* lief, erfanden die Komponisten **Michael Land** und **Peter McConnell** (im Verbund mit **Clint Bajakian**) für ***Monkey Island 2: LeChuck’s Revenge*** (1991) die patentierte Engine **`iMUSE` (*Interactive Music Streaming Engine*)**. McConnell verglich sie treffend mit einem **Orchestergraben (*„pit orchestra“*)**: Sie passt Übergänge live an die Geschwindigkeit des jeweiligen PCs an. Spaziert Guybrush Threepwood in ***Woodtick*** von einem Haus ins nächste, schaltet `iMUSE` taktsynchron ganze Instrumentengruppen um und blendet nahtlos zwischen Variationen desselben Themas! [[54]](#quellen) Und ein Jahr später demonstrierten **Frank Klepacki, Paul Mudra und Dwight Okahara** in Westwood Studios’ Echtzeitstrategie-Urknall ***Dune II*** (1992) den riesigen Klangspagat zwischen `AdLib`, `MT-32` und `SC-55`. [[54]](#quellen)
+
+Und hier wartet einer der größten Irrtümer der Spielegeschichte: Wer 1993 ***Doom*** spielte, prägte sich **Bobby Princes** Heavy-Metal-Riffs (*„At Doom’s Gate“*) meist über den kratzigen `OPL2`-Synthesizer seiner Sound Blaster ein. In Wahrheit aber **komponierte Prince den Soundtrack auf einem General-MIDI-Modul, dem `Roland Sound Canvas SC-55`** — die `DMX`-Soundbibliothek rechnete die Noten für den Großteil der DOS-Spieler erst zur Laufzeit notdürftig auf FM herunter! [[54]](#quellen)
+
+### Die Enkel des SID auf der ISA-Karte: `Gravis UltraSound` (1992) & `AWE32` (1994)
+
+1992 geschah schließlich das Unglaubliche — **Amiga-Denken zog in den PC ein**. Die kanadische Firma **Advanced Gravis** entwickelte mit **Forte Technologies** den **`GF1`** (gefertigt von ICS als `ICS11614`): ein direkter Abkömmling von **Ensoniqs `OTTO` (`ES5506`)** und damit ein geistiger Nachfahre von Bob Yannes’ C64- und Apple-IIGS-Architektur! [[54]](#quellen) Auf der **`Gravis UltraSound` (`GUS`)** landeten Samples direkt in eigenem Karten-RAM und wurden von bis zu **32 Hardware-Stimmen** ohne CPU-Last zusammengemischt (**14 Stimmen bei `44,1 kHz` bis 32 Stimmen bei `19,2 kHz`**)! Zwar verpasste die `GUS` mangels nativer Spieleunterstützung den kommerziellen Sieg über Creative — doch die **PC-Demoszene** erhob sie in den Olymp, angeführt von **Future Crews *Second Reality*** (*Assembly ’93*, **Purple Motion & Skaven** in *Scream Tracker 3*)! [[54]](#quellen)
+
+Creatives finale Antwort im März **1994** war ein 356 mm langer Koloss: die **`Sound Blaster AWE32`**, ausgerüstet mit dem **`EMU8000`** — entworfen vom legendären Sampler-Pionier **Dave Rossum** bei **E-mu Systems** (mit `1 MB` General-MIDI-ROM, `0,5 MB` Onboard-DRAM, erweiterbar über 30-Pin-SIMMs, 32 Sample-Kanälen und **`SoundFont`**-Unterstützung). [[54]](#quellen) Danach hatten CD-ROMs bald genug Platz für fertige WAV- und MP3-Aufnahmen: Der alte Traum der Echtzeit-Synthesekarte starb langsam am eigenen Überfluss.
+
+---
+
+## V.6 Die Reifeprüfung des Samplings & der programmierbare Abschied vom Soundchip (1990–1999)
+
+### Der Opernbariton rettet einen Rebellen: `Sony SPC700` (SNES, 1990) & `PlayStation SPU` (1994)
+
+Die dramatischste Personalgeschichte der Konsolen-Ära begann im Kinderzimmer eines Sony-Ingenieurs namens **Ken Kutaragi**: Als er seine Tochter auf einem Nintendo *Famicom* spielen hörte, fand er den Klang furchtbar. Ohne offiziellen Auftrag seiner Vorgesetzten entwarf Kutaragi im Geheimen für Nintendo den revolutionären Sound-Coprozessor des **Super Nintendo (`SNES`)**: den **`SPC700` / `S-SMP` + `S-DSP`** — ein komplett von der Haupt-CPU entkoppeltes System mit **8 ADPCM/BRR-Kanälen (`32 kHz`), 16-Bit-DSP, Hardware-Echo und exakt `64 KB` Sound-RAM**. Als Sonys Führungsetage die geheime Arbeit entdeckte, wollte sie Kutaragi auf der Stelle feuern — doch **Sony-Präsident Norio Ohga, ein ausgebildeter ehemaliger Opernbariton**, hörte sich den Klang des `SPC700` an, erkannte sofort das Genie und nahm Kutaragi unter seinen persönlichen Schutz! [[55]](#quellen) Mit Komponisten wie **Koji Kondo** (*Super Mario World*), **Kenji Yamamoto & Minako Hamano** (*Super Metroid*, 1994; *„Lower Norfair“*, *„Lower Brinstar“*), **David Wise** (*Donkey Kong Country*) und einmal mehr **Tim & Geoff Follin** (*Plok!*, 1993; *„Beach / A Line in the Sand“*) bewies der Chip, was aus winzigen 64 KB komprimierten BRR-Samples und einem edlen Echo-Puffer herauszuholen war. [[55]](#quellen)
+
+Und als Nintendo im **Juni 1991 auf der CES in Chicago** Sony öffentlich düpierte — Stunden nach Sonys Präsentation des gemeinsamen CD-Add-ons *„Play Station“* verkündete Nintendo einen Konkurrenzdeal mit Philips —, gab Ohga Kutaragi freie Hand für eine eigene Konsole: die **Sony PlayStation (1994)**! Ihr Herzstück im Tonbereich war die **`SPU` (*Sound Processing Unit*)** mit **24 ADPCM-Kanälen bei `44,1 kHz`, `512 KB` RAM und Hardware-Hall**. Und ihr berühmtester Ton? Der legendäre **Start-Akkord von Takafumi Fujisawa** (Frühling 1994) ist *keine* CD-Aufnahme — er wird **bei jedem Einschalten live im Firmware-Sequencer auf allen 24 SPU-Stimmen gleichzeitig** aus nur **drei winzigen ADPCM-Samples** zusammengemischt! [[55]](#quellen)
+
+### Spielhallen-3D & zwei gegensätzliche 32-Bit-Philosophien: `QSound` vs. `Sega Saturn SCSP`
+
+Kurz vor der PlayStation hatte **Capcom** in der Spielhalle (`CPS-1.5` 1992 / `CPS-2` 1993, u. a. *Super Street Fighter II* und *Turbo*, mit Musik von **Yoko Shimomura, Isao Abe und Syun Nishigaki**) mit **`QSound` (`DL-1425`)** gezeigt, was ein schneller DSP leisten kann: Ein **`AT&T DSP16A`**, gepaart mit einem `TDA1543`-Dual-16-Bit-I2S-DAC und einem `TC9185P`-Lautstärkeregler, mischte **16 PCM-Kanäle** in patentiertem 3D-Stereo-Raumklang. [[55]](#quellen)
+
+Und Sega setzte im **Sega Saturn (1994)** — sowie seinen engen Arcade-Verwandten **`ST-V`, `Model 2` und `Model 3`** — auf ein echtes Monster aus dem Hause Yamaha: den **`SCSP` (`YMF292-F`, `22,58 MHz`)**, dirigiert von einem eigenen **`Motorola 68EC000`**! Ein kurzer Strukturvergleich zeigt, wie grundverschieden Saturn (etwa **Yoshitaka Azumas** *Panzer Dragoon: „Flight“*, 1995) und PlayStation denselben `512 KB`-RAM nutzten: [[55]](#quellen)
+
+```text
+  SEGA SATURN — Yamaha SCSP (YMF292-F)           SONY PLAYSTATION — SPU
+  ─────────────────────────────────────          ───────────────────────────
+  32 Generatoren (frei konfigurierbar:           24 feste ADPCM-Kanäle
+     8-/16-Bit PCM ODER FM — sogar alle 32          (Hardware-Dekompression,
+     verkoppelt zu 1 Mega-FM-Stimme!)                44,1 kHz, 16 Bit)
+  512 KB RAM — KEINE ADPCM-Kompression!          512 KB RAM — komprimiertes ADPCM!
+  FH-1 DSP (128 Schritte, 16 Presets)            Integrierter Hardware-Reverb
+  Steuer-CPU: eigener 68EC000                    Gesteuert vom R3000A-Bus
+```
+
+### Der Kreis schließt sich: `Nintendo 64 RSP` & Factor 5 (1996–1999)
+
+Mit dem **Nintendo 64 (1996)** endete die klassische Geschichte dedizierter Soundchips auf dramatische Weise: Das N64 **besaß überhaupt keinen eigenen Soundchip mehr**! Stattdessen entwarf **Silicon Graphics (SGI)** im *Reality Coprocessor (`RCP`)* den frei programmierbaren Vektor-Prozessor **`RSP` (*Reality Signal Processor*)** — **acht 16-Bit-Rechenspuren, nur `4 KB` Programmspeicher und `4 KB` Datenspeicher** —, der per austauschbarem **Microcode** abwechselnd 3D-Geometrie *und* Audio berechnete. [[55]](#quellen)
+
+Und wer schrieb für diese gesperrte, kaum dokumentierte SGI-Maschine einige der raffiniertesten Audio-Microcodes der Welt? **Genau unsere deutschen Amiga- und C64-Veteranen aus Kapitel 9!** Das Kölner Studio **Factor 5** — mit **Chris Hülsbeck, Thomas Engel und Rudolf Stember** — schuf das Werkzeugsystem **`MusyX`**, entwickelte mit LucasArts die Sprachkompression **`MORT`**, trieb *Star Wars: Rogue Squadron* zu unmöglicher Audio-/Grafikpracht und half den Angel Studios 1999 dabei, **zwei komplette PlayStation-CDs von *Resident Evil 2* auf ein einziges `64 MB`-N64-Modul zu pressen** — inklusive aller Videosequenzen und **eines kompletten Soundtracks in Dolby Surround**, konvertiert von **Hülsbeck, Stember und Engel**! [[55]](#quellen) Vom C64-*Soundmonitor* (1986) über Amiga-*TFMX* (1990) bis zu Dolby-Surround-Microcode auf einem SGI-Vektorprozessor (1999): selten zog sich ein Lebenswerk geradliniger durch die Siliziumgeschichte.
+
+### Das letzte Aufbäumen des alten PSG: `Neo Geo Pocket` (`T6W28`, 1998/1999)
+
+Als eigentlich schon überall 32-Bit-CDs rotierten, verabschiedete sich die klassische PSG-Ära mit einem liebenswerten Exoten: SNK startete 1998/99 den **Neo Geo Pocket / Color** mit dem frechen Werbespruch *„I am not BOY“*. Im Inneren steuerte ein `Z80` (`3,072 MHz`) Toshibas **`T6W28`** an: im Kern **zwei partielle `SN76489A`-PSGs in Stereo** mit getrennten linken/rechten Lautstärke-Abschwächern je Kanal plus **zwei direkten 6-Bit-DACs** — gekrönt 1999 von Sacnoths Taktik-RPG ***Faselei!*** (*Yoshitaka Hirota & Kazumi Mitome*), dessen Hauptthema sogar mit echtem **Gesang** aus dem winzigen Handheld erklang! [[55]](#quellen)
+
+---
+
+## V.7 Die späte Renaissance: Ein Game Boy auf der Bühne & 60 Chips unter einem Dach (2000–heute)
+
+Eigentlich hätten all diese Chips um die Jahrtausendwende im Elektroschrott landen müssen. Doch das Gegenteil geschah — genau wie im Vierten Teil dieses Buches für SID, Paula und YM2149 beschrieben:
+
+* **2000 — `Little Sound Dj` (`LSDj`):** Am **6. Juli 2000** veröffentlichte der Schwede **Johan Kotlinski** (*Role Model*) — aufgewachsen, wie so viele in diesem Buch, mit **C64 und Amiga `ProTracker`** — seinen ersten großen Assembler-Wurf: **`LSDj`**, einen Live-Tracker, der aus dem klobigen Vier-Kanal-Game-Boy per Flash-Modul einen Bühnen-Synthesizer mit Dual-Sample-Wiedergabe, Wellenform-Synthesizer, Sprache und MIDI-Sync machte. [[56]](#quellen)
+* **Ab 2021 — `Furnace`:** Und mit dem offenen Multi-System-Tracker **`Furnace`** (gestartet von **`tildearrow`** und einer internationalen Community, DefleMask-kompatibel) schloss sich auch auf der Werkzeugseite der Kreis: **Über 60 historische Soundchips** — vom `Atari 2600 TIA` über `C64 SID`, `NES 2A03`, `SNES SPC700`, `Mega Drive YM2612`, `OPL3`, `SAA1099` bis zu `SN76489` und `YM2149F` — laufen hier Seite an Seite auf modernen High-Accuracy-Kernen (`Nuked`, `reSID`, `SameBoy`, `ymfm`, `MAME`, `SAASound` u. a.), sogar wild kombinierbar! [[56]](#quellen)
+
+Was *Furnace* für das **Komponieren** ist, will *Chiptunes Fantasy* im Browser für das **Hören, Vergleichen und Verstehen** sein.
+
+---
+
+## V.8 Die große Vergleichsmatrix, fünf entzauberte Mythen & die Übergabe an drei Legenden
+
+### 24 Meilensteine auf einen Blick
+
+| Jahr | Chip / Verfahren | System(e) | Stimmen & Prinzip | Berühmter Track / Einsatz |
+|---:|---|---|---|---|
+| **1951** | `CSIRAC` (Bus-Pulse) | CSIR Mk1 | 1-Bit-Rohpulse (kein DAC) | *Colonel Bogey* (Geoff Hill) |
+| **1977** | `Atari TIA` | Atari 2600 | 2 Ch, schiefe Polynom-Teiler | Pionier ohne VRAM (Jay Miner) |
+| **1978** | Diskret + `SN76477` | *Space Invaders* | Analoge Effekte + Hybrid-UFO | Adaptiver 4-Ton-Marsch |
+| **1978** | `GI AY-3-8910` | CPC, MSX, ZX128 | 3 Rechteck + Noise + 16-Stufen-Env | *Gyruss* (5× AY, Bach BWV 565!) |
+| **1979** | `TI SN76489` | TI-99/4, BBC, SMS | 3 Rechteck + Noise, keine Hüllkurve | *Phantasy Star*, *PCjr / Tandy* |
+| **1979** | `Atari POKEY` | Atari 8-Bit, Arcade | 4 Ch, 16-Bit-Paarung & HP-Filter | *Star Raiders*, *M.U.L.E.* |
+| **1980** | `Namco WSG` | Arcade | 3× 32-Byte-PROM-Wavetable | *Pac-Man*, *Rally-X*, *Tower of Druaga* |
+| **1981** | **`MOS 6581 SID` ★** | **C64, C128** | **3× Hybrid + Analogfilter (B. Yannes)** | ***Commando*, *Wizball*, *Ultima V* (C128)** |
+| **1982** | `1-Bit`-Beeper / `PIT` | ZX Spectrum, PC | 1-Bit-Software-PWM (*RealSound*) | *Chronos*, *Agent X II*, *Mean Streets* |
+| **1983** | `Ricoh 2A03 / 2A07` | Famicom / NES | 2 Puls, 1 Tri, Noise, 1 DPCM | *Metroid*, *Journey to Silius*, *Solstice* |
+| **1983** | `Yamaha YM2151 OPM` | Arcade, X1, X68k | 8× 4-Op-FM Stereo (`YM3012`) | *Out Run* (*Magical Sound Shower*) |
+| **1985** | **`MOS 8364 Paula` ★** | **Amiga 1000–4000** | **4× 8-Bit-PCM-DMA (`L-R-R-L`)** | ***Turrican II*, *Elysium*, *Hardwired*** |
+| **1985** | **`YM2149F` ★** | **Atari ST** | **3× Rechteck + 32-Stufen-HEG** | ***Wings of Death*, *Union Demo*** |
+| **1986** | `Ensoniq ES5503 DOC` | Apple IIGS, Mirage | 32 Wavetable-Osz. (B. Yannes) | *Zany Golf* (15 Stereo-Stimmen) |
+| **1987** | `Konami SCC` / `VRC6` | MSX / Famicom | 5× Wave / 2 Puls + Sägezahn | *Metal Gear 2* / *Akumajou Densetsu* |
+| **1987** | `YM3812` → `YMF262` | AdLib, SB, SB16 | 9× 2-Op → 18× 2-Op / 6× 4-Op FM | *King’s Quest IV*, *Doom* (Fallback) |
+| **1988** | `YM2612 OPN2` | Mega Drive | 6× 4-Op-FM / DAC (*Ladder Effect*) | *Sonic*, *Streets of Rage 2* |
+| **1989** | `DMG-CPU B` APU | Game Boy | 2 Puls, Wave-RAM, Noise | *Tetris*, *LSDj* (2000) |
+| **1990** | `Sony SPC700 / S-DSP` | SNES | 8× BRR-ADPCM + Echo (`64 KB`) | *Plok!*, *Super Metroid* |
+| **1992** | `QSound` (`DL-1425`) | CPS-1.5 / CPS-2 | 16 PCM-Kanäle + 3D-Stereo-DSP | *Super Street Fighter II Turbo* |
+| **1992** | `GF1` / `EMU8000` (94) | GUS / AWE32 | 14–32 Hardware-PCM-Stimmen im RAM | *Second Reality* (1993) |
+| **1994** | `SCSP` / `PS1 SPU` | Saturn / PS1 | 32 PCM/FM / 24 ADPCM (`512 KB`) | *Panzer Dragoon* / Boot-Akkord |
+| **1996** | `SGI RCP / RSP` | Nintendo 64 | Programmierbarer Vektor-Microcode | *Resident Evil 2* Dolby Surround |
+| **1998** | `Toshiba T6W28` | Neo Geo Pocket | Dual-`SN76489A` Stereo + 2× 6-Bit-DAC | *Faselei!* (1999) |
+
+### Fünf Nerd-Mythen, die dieses Vorspiel entzaubert
+
+1. ***„Space Invaders hatte den ersten vollwertigen Soundchip.“*** → Der legendäre Marsch lief noch über **diskrete Analogschaltungen**; der **`TI SN76477`** lieferte primär das UFO. [[44]](#quellen)
+2. ***„Castlevania III klang überall gleich.“*** → Nur das japanische *Akumajou Densetsu* enthielt den **`VRC6`** mit Sägezahn; Nintendo ließ im **72-Pin-NES** die Audio-Rückführung aus dem Modul weg. [[48]](#quellen)
+3. ***„Doom wurde für AdLib/OPL2 komponiert.“*** → Bobby Prince schrieb die Musik in General MIDI auf einem **`Roland Sound Canvas SC-55`**; die `DMX`-Engine rechnete sie für die breite Masse live auf FM herunter. [[54]](#quellen)
+4. ***„Das Mega Drive klingt nur in schlechten Emulatoren so rau.“*** → Nein: Die **9-Bit-Quantisierung plus Übernahme-Sprung („Ladder Effect“)** steckte direkt im integrierten Wandler des echten **`YM2612`**. [[53]](#quellen)
+5. ***„Der PlayStation-Startsound ist eine kurze WAV-Datei.“*** → Er wird bei jedem Einschalten in Echtzeit aus **drei winzigen ADPCM-Samples über alle 24 SPU-Stimmen** gespielt. [[55]](#quellen)
+
+---
+
+### Übergabe an unsere drei Legenden
+
+Erst vor diesem gewaltigen Panorama zeigt sich die wahre Größe der drei Heimcomputer-Chips, denen der Rest dieses Buches gewidmet ist. **Keiner** von ihnen war „der objektiv beste Chip der Welt“ — aber jeder stand exakt im Brennpunkt einer unvergleichlichen Revolution:
+
+* Der **MOS 6581/8580 SID** (Kapitel 1) war nicht bloß besser als `TIA`, `AY` oder `SN76489` — er war ein echter **subtraktiver Analog-Synthesizer**, geschmiedet aus Musiker-Instinkt.
+* **MOS 8364 Paula** (Kapitel 4) nahm die **DMA-Sample-Zukunft** um sieben Jahre vorweg — als der PC noch auf `AdLib` wartete und noch keine *Gravis UltraSound* oder *AWE32* kannte.
+* Und der **Yamaha YM2149F** (Kapitel 5) hielt die stolze Flagge des klassischen `AY-3-8910`-PSGs bis weit in die 16-Bit-Ära hoch — bis junge Coder ihn mit Timern so hart trieben, dass er fast wie seine beiden berühmten Rivalen klang.
+
+Zeit, das Gehäuse zu öffnen und in **Norristown im Frühsommer 1981** anzufangen.
 
 ---
 
@@ -52,7 +367,7 @@ Für den Klang dieses geplanten Rechners war ein vierundzwanzigjähriger Ingenie
 
 Yannes war kein gewöhnlicher Schaltkreis-Entwerfer. Er hatte an der Villanova University Elektrotechnik studiert, nebenbei Philosophiekurse belegt und verbrachte seine Freizeit damit, eigene analoge Synthesizer zu löten und elektronische Musik von Kraftwerk, Tangerine Dream oder Wendy Carlos zu analysieren. Als MOS Technology ihn einstellte, geschah das nicht zuletzt deshalb, weil er verstand, wie musikalische Klänge physikalisch entstehen. [[1]](#quellen)
 
-Als Yannes sich die Soundchips ansah, die Anfang der achtziger Jahre in Heimcomputern und Spielautomaten steckten — etwa Ataris TIA, den Texas Instruments SN76489 oder den General Instrument AY-3-8910 —, empfand er als Musiker fast körperliches Unbehagen. „Ich hielt die vorhandenen Soundchips für primitiv“, erinnerte er sich später. „Sie waren offensichtlich von Leuten entworfen worden, die nichts von Musik verstanden.“ [[1]](#quellen) Jene Bausteine waren bessere Signalgeber: Sie konnten starre Rechteckwellen piepsen lassen und ein wenig Rauschen für Explosionen beimischen, doch es fehlte ihnen alles, was einem Ton Ausdruck, Wärme und zeitliche Form verleiht.
+Als Yannes sich die Soundchips ansah, die Anfang der achtziger Jahre in Heimcomputern und Spielautomaten steckten — etwa Ataris TIA, den Texas Instruments SN76489 oder den General Instrument AY-3-8910 —, empfand er als Musiker fast körperliches Unbehagen. „Ich hielt die vorhandenen Soundchips für primitiv“, erinnerte er sich später. „Sie waren offensichtlich von Leuten entworfen worden, die nichts von Musik verstanden.“ [[1]](#quellen) Jene Bausteine waren bessere Signalgeber: Sie konnten starre Rechteckwellen piepsen lassen und ein wenig Rauschen für Explosionen beimischen, doch es fehlte ihnen alles, was einem Ton Ausdruck, Wärme und zeitliche Form verleiht (wie im **Vorspiel** am Beispiel von `TIA`, `SN76489`, `AY-3-8910` und `POKEY` beschrieben).
 
 Yannes wollte keinen Computer-Piepser bauen. Er wollte einen echten, subtraktiven Synthesizer auf ein einziges Stück Silizium bannen — ein Instrument in der Tradition von Bob Moog und Dave Smith (*Sequential Circuits*), nur geschrumpft auf die Fläche eines Fingernagels. [[11]](#quellen) [[12]](#quellen)
 
@@ -107,7 +422,7 @@ Aus diesem extremen Spardruck entstanden die raffiniertesten Algorithmen der 8-B
 
 Während Bob Yannes in Pennsylvania einen kompletten Analog-Synthesizer in 6581-Silizium goss, reifte gut viertausend Kilometer weiter westlich, im kalifornischen Los Gatos, eine völlig andere Idee vom Computerklang.
 
-Ende 1982 hatte sich eine kleine, eingeschworene Firma namens *Hi-Toro* (bald umbenannt in **Amiga Corporation**) zusammengefunden, um eigentlich eine neuartige Spielekonsole zu entwickeln — getarnt unter dem unverfänglichen Projektnamen **„Lorraine“** [[26]](#quellen) [[27]](#quellen). Ihr geistiger Vater war **Jay Miner**, der bereits Ataris gefeierte Heimcomputer der 400/800-Familie mitentworfen hatte. Miners Grundprinzip war Arbeitsteilung: Statt eine teure CPU alles selbst schuften zu lassen, sollten maßgeschneiderte Coprozessoren (*Custom Chips*) Grafik, Speicherverkehr und Ton per **Direct Memory Access (DMA)** im Hintergrund erledigen. Und weil im Silicon Valley die Angst vor Industriespionage umging, erhielten die geplanten Bausteine unverdächtige Frauennamen: *Agnus* (Adress- und DMA-Zentrale), *Daphne* bzw. *Denise* (Videodarstellung) und *Portia* — die schließlich zur weltberühmten **Paula** wurde [[27]](#quellen).
+Ende 1982 hatte sich eine kleine, eingeschworene Firma namens *Hi-Toro* (bald umbenannt in **Amiga Corporation**) zusammengefunden, um eigentlich eine neuartige Spielekonsole zu entwickeln — getarnt unter dem unverfänglichen Projektnamen **„Lorraine“** [[26]](#quellen) [[27]](#quellen). Ihr geistiger Vater war **Jay Miner**, der bereits am `Atari TIA` (siehe **Vorspiel**) sowie an Ataris gefeierten Heimcomputern der 400/800-Familie mitgearbeitet hatte. Miners Grundprinzip war Arbeitsteilung: Statt eine teure CPU alles selbst schuften zu lassen, sollten maßgeschneiderte Coprozessoren (*Custom Chips*) Grafik, Speicherverkehr und Ton per **Direct Memory Access (DMA)** im Hintergrund erledigen. Und weil im Silicon Valley die Angst vor Industriespionage umging, erhielten die geplanten Bausteine unverdächtige Frauennamen: *Agnus* (Adress- und DMA-Zentrale), *Daphne* bzw. *Denise* (Videodarstellung) und *Portia* — die schließlich zur weltberühmten **Paula** wurde [[27]](#quellen).
 
 Offiziell stand **Paula** (*MOS 8364*) für **P**orts, **A**udio, **U**ART und **L**ogic (auch wenn die Legende nicht vergaß, dass die Freundin ihres Schöpfers ebenfalls Paula hieß). Entworfen wurde der Baustein von einem jungen Ingenieur namens **Glenn Keller** unter Jay Miners Mentorschaft — und das Verblüffende ist bis heute: **Paula war Glenn Kellers allererstes eigenes Chip-Design überhaupt.** [[27]](#quellen) Bevor auch nur eine Belichtungsmaske belichtet wurde, musste Keller die komplette Logik auf riesigen *Labdec*-Steckplatinen aus rund **250 einzelnen Standard-TTL-Bauteilen** aufbauen — ein rauschendes Drahtlabyrinth, das zusammen über **300 Watt** Abwärme in das Labor von Los Gatos blies. Als Commodore 1984 Amiga Corp. übernahm und die Maschine aus der Konsolen-Wiege zum 16/32-Bit-Personalcomputer umbaute (1985 als *Amiga 1000*, ab 1987 als Millionen-Bestseller *Amiga 500*), war Kellers Erstlingswerk bereits in 48-poliges Silizium gegossen.
 
@@ -128,7 +443,7 @@ Mit nach Sunnyvale zog Tramiel ein kleines Team loyaler Commodore-Veteranen, all
 
 Unter diesem eisernen Preisdiktat war an einen maßgeschneiderten Custom-Soundchip à la SID oder Paula nicht zu denken. Jeder Cent auf der Hauptplatine zählte. Während Shivji dem Atari ST als historischen Geniestreich **eingebaute MIDI-In/Out-Buchsen** spendierte — und den Rechner damit über Nacht zum unverzichtbaren Steuerpult unzähliger Tonstudios von Depeche Mode bis Jean-Michel Jarre machte —, griff er für die eigene interne Klangerzeugung des Computers in die Schublade bewährter Standardware: den **Yamaha YM2149F SSG** (*Software-Controlled Sound Generator*) [[28]](#quellen) [[29]](#quellen).
 
-Auf den ersten Blick wirkte diese Wahl wie ein Rückschritt ins Jahr 1978: Der YM2149F war Yamahas lizenzierte, pinkompatible Weiterentwicklung des alten **General Instrument AY-3-8910**, wie er schon in *MSX*-Rechnern, dem *Amstrad CPC* und dem *ZX Spectrum 128* steckte [[29]](#quellen). Drei einfache Rechteck-Oszillatoren, ein einzelner gemeinsamer Rauschgenerator, keine analogen Filter, keine Pulsweitenmodulation, keine DMA-Samples. Und doch gab es zwei entscheidende Gründe, warum exakt dieser Chip im Atari ST landete:
+Auf den ersten Blick wirkte diese Wahl wie ein Rückschritt ins Jahr 1978: Der YM2149F war Yamahas lizenzierte, pinkompatible Weiterentwicklung des alten **General Instrument AY-3-8910** (siehe **Vorspiel**), wie er schon in *MSX*-Rechnern, dem *Amstrad CPC* und dem *ZX Spectrum 128* steckte [[29]](#quellen). Drei einfache Rechteck-Oszillatoren, ein einzelner gemeinsamer Rauschgenerator, keine analogen Filter, keine Pulsweitenmodulation, keine DMA-Samples. Und doch gab es zwei entscheidende Gründe, warum exakt dieser Chip im Atari ST landete:
 
 1. **Der doppelte Nutzen als System-Steuerbaustein:** Der 40-polige YM2149F brachte zwei vollständige 8-Bit-Ein-/Ausgabeports (`IOA` und `IOB`) mit. Shivji sparte sich dadurch teure Zusatzbausteine und hängte zentrale PC-Schnittstellen einfach an den Soundchip: **Port A (`R14`)** steuerte fortan die Auswahl von Diskettenlaufwerk A/B und Diskettenseite, serielle RS-232-Signale (`RTS`/`DTR`) sowie den Drucker-`/STROBE`, während **Port B (`R15`)** direkt die acht Datenleitungen (`D0–D7`) des Centronics-Druckerports bediente!
 2. **Yamahas versteckte Aufwertung gegenüber GI:** Obwohl pinkompatibel zum AY-3-8910, hatte Yamaha dem YM2149F neben einem schaltbaren Eingangs-Taktteiler (Pin 26 `/SEL`) eine deutlich feinere **5-Bit-Hardware-Hüllkurve (32 Stufen statt 16 beim GI-Original)** bei doppelter Taktung spendiert [[29]](#quellen).
@@ -273,6 +588,134 @@ In den neunziger Jahren schob eine zweite Welle europäischer Demoscene-Komponis
 * **Tao (*Frank Seemann / Cream*), Jess (*The Overlanders*), AN Cool (*TCB*), Lap (*NeXT*) & 505 (*Checkpoint*):** Perfektionierten die vier großen MFP-Künste: **Digidrums** (4-Bit-PCM ins Lautstärkeregister), **SID-Voice** & **Sinus-SID** (hochfrequentes Ein-/Ausschalten eines Kanals für echte Pulsweitenmodulation, wie in Jess’ *A Sixties Slow* mit bis zu 13 aktiven MFP-Frequenzen belegt) und **Sync-Buzzer** (periodisches Neustarten der 5-Bit-Hardware-Hüllkurve in `R13` als brummender vierter Oszillator).
 
 Dass wir diese flüchtigen Timer-Kunstwerke heute noch in voller Pracht hören können, verdankt die Welt dem französischen Coder **Arnaud Carré (*Leonard / Oxygene*)** [[35]](#quellen). Weil bloße 50-Hz-Registerdumps wie `YM3!` alle hochfrequenten MFP-Tricks verloren hätten, entwarf Carré ab 1995 für seinen Player **ST-Sound** die erweiterten Formate **`YM5!`** und **`YM6!`**: Sie speichern neben dem 16-Byte-Registerstrom auch eingebettete Digidrum-Blöcke sowie zwei dedizierte MFP-Effektslots — und sicherten so dem unterschätzten Atari-ST-Chip sein zweites Leben im Internet-Zeitalter.
+
+---
+
+## 12a. Zugabe A: Die vergessenen Großmeister der drei Säulen — Vom Schlafzimmer-Porsche bis zur 256-Byte-Demo
+
+In den Kapiteln 7 bis 12 haben die bekanntesten Stimmen von Commodore 64, Amiga und Atari ST ihren Auftritt gehabt. Doch keine Biographie der drei Heimcomputer-Chips wäre ehrlich ohne jene Virtuosen, Tüftler und Minimalisten, die oft knapp hinter den allergrößten Schlagzeilen arbeiteten — und das klangliche Gedächtnis ganzer Generationen ebenso tief prägten.
+
+### Die sechs Wege in den Chip (Werkzeug-Landkarte)
+
+Bevor die Porträts beginnen, lohnt ein schneller Blick auf den erstaunlich bunten Werkzeugkasten unserer Komponistinnen und Komponisten — sowohl in dieser Zugabe als auch im anschließenden Blick auf die Weltbühne:
+
+```text
+  [1] Kopf & Hex-Monitor     ──► Hubbard, Galway, Martin Walker (eigener Player!)
+  [2] Klavier → Code         ──► Reyn Ouwehand, Johannes Bjerregaard, Koji Kondo
+  [3] Electrosound → Tracker ──► Barry Leitch (OctaMED), Tim Wright, Purple Motion (ST3)
+  [4] Hardware-Sampler → MOD ──► David Whittaker (M1), Patrick Phelan (MS-20), Uematsu (Organ)
+  [5] Hex-Wave-Sequencing    ──► David Wise (Korg Wavestation -> 64 KB BRR-HEX)
+  [6] Algorithmisch / Maus   ──► Laurie Spiegel (Music Mouse: Mac, Amiga, Atari ST)
+```
+
+---
+
+### Fred Gray *(C64 · MOS 6581 SID)*
+
+> **Steckbrief:** geboren 1957 (Großbritannien) · Imagine Software, Odin, Ocean · *Werkzeug:* eigener 6502-Musiktreiber · *Hörtipps:* ***Shadowfire***, ***Mutants***, ***Nodes of Yesod***, ***Madballs***, ***Frankie Goes to Hollywood***
+
+Nach dem Einstieg auf dem `VIC-20` wurde **Fred Gray** bei Imagine Software praktisch zur Ein-Mann-Musikabteilung — bis zu dem Punkt, an dem die Direktoren ihre junge Belegschaft nach überlieferter Erinnerung abends zu Cocktails in schillernde Clubs ausführten. [[57]](#quellen) Nach Imagines Konkurs ging Gray zu Ocean und arbeitete eng mit Denton Designs in Liverpool zusammen. Während *Shadowfire* (1985) den rauen frühen `6581`-Dramatik-Ton prägte, zeigte ***Mutants*** (1987) seine experimentelle Seite mit *Tubular-Bells*-Anklängen; seine persönliche Lieblingsarbeit blieb jedoch das herrlich verspielte *Madballs* — und Sammler jagen noch heute der raren Audiokassette zur *Frankie-Goes-to-Hollywood*-Umsetzung hinterher. [[57]](#quellen)
+
+Die schönste Anekdote über den Alltag der frühen Bedroom-Coder stammt von Gray selbst: *„Ich arbeitete in den frühen Morgenstunden in einem winzigen Schlafzimmer. Einmal schrieb ich ein Jazzstück namens `4am` — ja, du hast es erraten, ich schrieb es um vier Uhr morgens. Das Beste waren die schicken Autos, die vor meiner Tür vorfuhren — Porsches und ähnliches. Ich glaube, die Nachbarn dachten, ich sei ein Drogenbaron!“* [[57]](#quellen)
+
+### Martin Walker *(C64 · MOS 6581 SID)*
+
+> **Steckbrief:** Großbritannien · Radaringenieur → Atari UK → Thalamus · *Werkzeug:* selbst programmierter Musikplayer & Editor · *Hörtipps:* ***Hunter’s Moon*** (1987), ***Armalyte*** (1988), ***Citadel*** (1989)
+
+**Martin Walker** brachte das perfekte Bastler-Gepäck mit: Schon als Schüler lötete er sich seine erste E-Gitarre samt Effektgeräten vom Taschengeld zusammen, studierte Elektronik, arbeitete als **Radaringenieur** und Hi-Fi-Techniker, lernte auf einem `ZX81` BASIC und auf einem `Atari 400` Assembler — bevor er als Trainer bei Atari UK entlassen wurde und sich als C64-Spieleentwickler selbstständig machte. [[58]](#quellen)
+
+Berühmt wurde er mit einer Serie ungewöhnlicher Eigenproduktionen wie *Hunter’s Moon* (1987), dessen eigenwillige `SID`-Effekte für viele Spieler verblüffend **sprachähnlich** klangen. [[58]](#quellen) Als Thalamus ihm 1988 den Auftrag für den Shooter-Klassiker ***Armalyte*** erteilte, konnte er endlich seinen eigenen, schlanken Musikplayer samt Editor bauen — das Ergebnis war ein messerscharfer, fast technoartiger C64-Puls, der ihn nach *Citadel* (1989) für über zwanzig weitere Spiele (darunter die C64-Fassungen von *Dragon Breed*, *SWIV* und *Speedball II*) als Vollzeit-Komponist auslastete. Und noch im Frühjahr **2018** setzte sich Walker nach über 25 Jahren Pause wieder an seinen alten C64-Treiber und programmierte selbstständig neue Techniken wie *Varispeed Multiplexing* und *Sample & Hold PWM* hinein! [[58]](#quellen)
+
+### Reyn Ouwehand & Johannes Bjerregaard *(C64 · MOS 6581/8580 SID)*
+
+> **Steckbrief:** Katwijk aan Zee (Niederlande) / Dänemark · *Maniacs of Noise* · *Hörtipps:* ***Last Ninja 3*** (Intro), ***Flimbo’s Quest*** (1990), ***Sweet*** (1988), Album ***Nexus 6581*** (2000)
+
+Kaum ein Duo verkörpert die *musikalische* Reife der späten C64-Jahre so schön wie der Niederländer **Reyn Ouwehand** (geb. 1973) und der Däne **Johannes Bjerregaard**:
+
+* **Johannes Bjerregaard** war ein hochbegabter **Jazzpianist mit absolutem Gehör**, der als Teenager eine Platte von **Art Tatum** entdeckte und sich rettungslos in den Jazz verliebte. Im Oktober 1988 wurde er das erste Nicht-Gründungsmitglied der *Maniacs of Noise* — Stücke wie ***Sweet*** (1988) und ***Flimbo’s Quest*** (1990, Levels & Ending) klingen auf drei nackten SID-Stimmen federnd, harmonisch raffiniert und unverwechselbar menschlich. [[59]](#quellen)
+* **Reyn Ouwehand** lernte klassisches Klavier und Studioelektronik, lieferte für *Flimbo’s Quest* den legendären Loader- und Intro-Teil sowie 1991 den filmischen Soundtrack zu ***Last Ninja 3*** — und schlug anschließend eine Traum-Brücke ins 21. Jahrhundert: Sein bahnbrechendes Remix-Album ***Nexus 6581*** (2000, mit echten Live-Bläsern und Gitarren!) würdigte erstmals auch unbekanntere Demoscene-SIDs auf CD, und heute betreibt er sein Tonstudio tatsächlich in einer **umgebauten ehemaligen Kirche**, aus der er gelegentlich *„Sunday Service“* für das Webradio SLAY Radio sendet! [[59]](#quellen)
+
+### Linus Åkesson / *lft* *(C64 · MOS 6581/8580 — Moderne Extreme)*
+
+> **Steckbrief:** Lund (Schweden) · 3LN / Kryo · *Werkzeug:* 6502-Assembler von Hand · *Hörtipp:* ***A Mind Is Born*** (2017, **256 Bytes**)
+
+Manchmal entsteht der größte Beweis für die Zeitlosigkeit einer Architektur nicht 1985, sondern dreißig Jahre später. Auf der Demoparty *Revision 2017* reichte der schwedische Programmierer und Musiker **Linus Åkesson (*lft*)** in Ermangelung einer eigenen Kategorie ein C64-Intro in der *Oldskool-4K-Intro*-Konkurrenz ein — und holte den **1. Platz** mit einem Programm, das **exakt 256 Bytes** groß ist (als reine `.sid`-Datei mit Header: `325 Bytes`)! [[60]](#quellen)
+
+Auf einem Viertel Kilobyte entfaltet ***A Mind Is Born*** über 64 Takte im 4/4-Takt bei `112,5 BPM` (gesteuert von einem `60-Hz`-Timer-Interrupt) eine komplette hypnotische Elektro-Komposition samt synchronisierter Bildschirmgrafik: **Stimme 1** wechselt zwischen Kick-Drum und Basslinie, **Stimme 2** spielt die sich schrittweise entwickelnde Melodie (von Dreieck über Sägezahn bis Hard-Sync), und **Stimme 3** erzeugt einen Drone-Teppich, der **auf jedem Schlag abgeduckt wird** — echtes *Side-Chain-Ducking* auf einem Achtbit-Rechner von 1982! Um anschaulich zu machen, wie winzig 256 Bytes wirklich sind, schenkte ein Freund Åkesson zum Geburtstag einmal genau diese Demo — **als vollständigen Hexcode aus Zuckerguss auf einem Kuchen**! [[60]](#quellen)
+
+### Barry Leitch *(Amiga · Paula — sowie C64 & SNES)*
+
+> **Steckbrief:** geboren 1970 in Paisley (Schottland) · Imagitec, Ocean, Origin · *Werkzeug:* *Electrosound 64* → *OctaMED* / *NoiseTracker* · *Hörtipps:* ***Lotus Turbo Challenge 2*** (1991), ***Top Gear*** (SNES), ***HeroQuest***, *Horizon Chase Turbo*
+
+Seinen ersten C64-Soundtrack (*I.C.U.P.S.*, komponiert in *Electrosound 64*) verkaufte **Barry Leitch** mit zarten **15 Jahren** — nachdem er englische Publisher unermüdlich mit Disketten und Anrufen bombardiert hatte, bis endlich einer nachgab. [[61]](#quellen) Die Presse zerriss das Debüt prompt, doch Leitch ließ sich nicht abschütteln: Ab 1988, als die Zieltreiber mächtiger, aber unbedienbarer wurden, komponierte er auf **einem** C64 einfach weiter im vertrauten *Electrosound* und stellte sich den späteren Klang der Zielroutine bloß im Kopf vor! [[61]](#quellen)
+
+Auf dem Amiga (mit *OctaMED* und *NoiseTracker*, gespeist aus klassischen *Soundtracker*-Samples) sowie kurz darauf auf dem SNES schuf er über 400 Soundtracks — allen voran ***Lotus Turbo Challenge 2*** (1991) und ***Top Gear*** (das besonders in Brasilien einen derartigen Kultstatus erreichte, dass das brasilianische Studio Aquiris ihn Jahrzehnte später für die Hommage *Horizon Chase* zurückholte!). Seine Erlebnisse aus der britischen Frühzeit bringen die Knappheit der Ära herrlich auf den Punkt: Bei Ocean hatte jeder Komponist kaum mehr als *einen* Synthesizer — *„also kam ich früh ins Büro und klaute die Synths der anderen Kollegen, damit ich sie für den Tag in meinem Zimmer hatte“* —, bis er in den USA bei Origin Systems ankam und plötzlich vor Gerätschaften im Wert von 30.000 bis 40.000 Dollar stand! Ab dem Jahr 2000 entwarf er zwischenzeitlich sogar Musik und Geräusche für **Fisher-Price-Spielzeug**. [[61]](#quellen)
+
+### Tim Wright / *CoLD SToRAGE* *(Amiga · Paula — Brücke zur PlayStation)*
+
+> **Steckbrief:** geboren 1967 (Großbritannien) · Psygnosis / SCE Studio Liverpool · *Hörtipps:* ***Shadow of the Beast II*** (1990), ***Lemmings***, ***Agony*** (1992), ***WipEout*** (1995)
+
+Ende der achtziger Jahre programmierte **Tim Wright** tagsüber noch im Auftrag von Littlewoods/Index und schrieb nebenbei Demomusiken — bis sein Stück *„Puggs in Space“* ihn direkt auf den Radar von **Psygnosis** in Liverpool katapultierte. [[62]](#quellen) Gemeinsam mit seinem jüngeren Bruder **Lee** (der ihm viele der Amiga-Abspielroutinen programmierte) trat Wright bei ***Shadow of the Beast II*** (1990) und *III* in David Whittakers gewaltige Fußstapfen und veredelte Klassiker wie ***Lemmings*** (*Dance of the Little Swans*, *Dance of the Reed Flutes*), *Leander* und ***Agony*** (1992). [[62]](#quellen)
+
+1995 katapultierte ihn der Wechsel in Sonys PlayStation-Ära endgültig in die Popkultur: Unter dem Namen ***CoLD SToRAGE*** verschmolz er bei ***WipEout*** (*„Cold Comfort“*) und *WipEout 2097* britischen Big Beat und Techno zu jenem Hochgeschwindigkeits-Soundtrack, der Videospiele über Nacht clubtauglich machte. Später entwickelte er für die PlayStation die Erfolgs-Baukästen *Music* und *Music 2000* — und vereinte 2009 seine beiden Leidenschaften Musik und Astronomie in einem einzigartigen Experiment: Für das Album ***Project Moonbounce 2009*** strahlte er Audiosignale ins All, ließ sie **an der Mondoberfläche reflektieren** und mischte das zurückgekehrte Echo in seine Kompositionen! [[62]](#quellen)
+
+### Vier stille Brückenbauer zwischen Amiga und Atari ST
+
+* **Patrick Phelan *(Amiga · Paula / Atari ST MIDI)*:** Mit elf bekam er einen `VIC-20`, mit dreizehn einen **`Korg MS-20`** samt Patchfeld, später C64 und **Atari ST** — wegen der eingebauten MIDI-Buchsen! Bei Gremlin Graphics lieferte er 1992 mit ***Lotus III: The Ultimate Challenge*** (*Breathless*, *Metal Machine*, *Space Ninja*, *Miami Ice*, *Shamrip*) eines der mitreißendsten Autoradio-Soundtracks der Amiga-Geschichte ab, gefolgt von *Zool* und *Utopia*. [[63]](#quellen)
+* **Philippe Ulrich *(Atari ST · YM2149F / Exxos)*:** Als Designer und Musiker des französischen Kultstudios **ERE Informatique / Exxos** zog er sich 1987 gemeinsam mit Programmierer **Didier Bouchon** in die Wälder von *Forêt des Landes* zurück, um ***L’Arche du Captain Blood*** bis Weihnachten fertigzustellen. Die unheimliche Titelmusik ist eine reduzierte **`8-Bit-Mono-19-kHz`-Abtastung von Jean-Michel Jarres *„Ethnicolor“*** (*Zoolook*, 1984) — und nur die **Atari-ST-Originalfassung** besitzt den kompletten Satz der fremdartigen Alien-Sprachsamples! (Später wirkte Ulrich auch an Cryos *Dune* von 1992 mit.) [[64]](#quellen)
+* **Matthias Steinwachs *(Amiga & Atari ST)*:** Zu seinem ersten bezahlten Spieletitel (*Window Wizard*, 1990, `1.500 DM`) kam er, weil ein Freund auf der CeBIT in Hannover damit prahlte, einen Amiga-Musiker zu kennen — *ohne dass Steinwachs davon wusste*! Bei **Thalion** konvertierte er Jochen Hippels *Amberstar* auf den Amiga und schuf mit ***Airbus A320*** (1991; auf ausdrückliche Pink-Floyd-Bestellung von Thalion-Chef Fritz Kamincke — obwohl Steinwachs stolz betont, *nie eine einzige Pink-Floyd-Platte besessen zu haben*!), ***Lionheart*** (1992), ***No Second Prize*** (1992; ST-Portierung durch **Gunnar „Big Alec“ Gaubatz**) und ***Ambermoon*** (1993, *„He is Sailing“*) einige der emotionalsten Scores der 16-Bit-Ära. [[65]](#quellen)
+* **Gareth „gwEm“ Morris *(Atari ST · Modernes Werkzeug)*:** Als ab **2001** kaum noch neue Tools für den Yamaha-Chip erschienen, startete der Brite im Umfeld der *YM Rockerz* 2005 gemeinsam mit *Dma-Sc* den Tracker **`maxYMiser`** — bis heute das Maß aller Dinge für moderne Atari-ST/STE-Kompositionen (inkl. MIDI und STE-DMA-Mischung), flankiert vom `MusicMon2`-inspirierten PC-Plugin **`ymVST`** (2003, bewusst mit grob 16-stufig quantisierten Hüllkurven statt „unechter“ Drehregler) und dem DJ-Tool `STj`. [[66]](#quellen)
+
+---
+
+## 12b. Zugabe B: Weltbühne der Soundchips — Vom Famicom-Ohrwurm bis zur Voyager-Schallplatte
+
+Wer im *Vorspiel* den Blick über die drei europäischen Heimcomputer hinausgeworfen hat, begegnet denselben Ur-Fragen unter völlig anderen Flaggen: **Wie presst man eine ganze Welt in winzigen Speicher, wenn man in Kyoto, Tokio, New York oder Helsinki sitzt?**
+
+### Koji Kondo *(Ricoh 2A03 · Sony SPC700 · N64)*
+
+> **Steckbrief:** Nintendo (ab 1984) · *Werkzeug:* kleines Keyboard, frühe Ausbildung an Yamaha *Electone* & `CS-30` · *Hörtipps:* ***Super Mario Bros.*** (*Ground Theme*, 1985), *The Legend of Zelda* (1986), *Super Mario World* (1990)
+
+Schon in der Highschool bekam **Koji Kondo** von seinen Eltern einen halbmodularen **`Yamaha CS-30`** mit zwei VCOs, zwei resonanten Filtern und 8-Step-Sequenzer geschenkt — doch eigentlich hatte er an der *Osaka School of Arts* zunächst Soundeffekte und Tontechnik im Blick. [[67]](#quellen)
+
+Dass er Musikgeschichte schrieb, lag an seinem eisernen Prinzip, **Musik als Teil der Spielsteuerung** zu denken. Am ***Ground Theme*** (*Welt 1-1*) von ***Super Mario Bros.*** (1985, eines von nur sechs Stücken auf dem winzigen Modul) arbeitete er nach eigener Aussage am allerlängsten: Jede Fassung wurde ins laufende Spiel eingebaut — und wenn der Rhythmus nicht exakt zu Marios Sprüngen passte oder mit den Soundeffekten kollidierte, **warf Kondo sie sofort in den Müll**. Inspiriert von **Latin-Grooves** und dem 1984er Stück *„Sister Marian“* der japanischen Fusion-Band **T-Square**, entstand eine synkopierte Swing-Melodie in C-Dur bei `100 BPM`, die am **12. April 2023** als **allererstes Videospielstück überhaupt** ins **National Recording Registry der US Library of Congress** aufgenommen wurde! [[67]](#quellen)
+
+### Nobuo Uematsu *(2A03 · SPC700 · PlayStation SPU)*
+
+> **Steckbrief:** geboren 1959 in Kōchi (Japan) · Square (1986–2004), *The Black Mages*, *Dog Ear Records* · *Hörtipps:* ***Final Fantasy VI — „Dancing Mad“*** (1994), *FF VII — „One-Winged Angel“* (1997)
+
+Kaum eine Biographie räumt so charmant mit dem Mythos des Akademikers auf wie die von **Nobuo Uematsu**: Er studierte an der Kanagawa University **Englisch**, erhielt **keinen einzigen formellen Klavierunterricht** und brachte sich das Spielen ab elf oder zwölf Jahren selbst bei — mit **Elton John** und **Emerson, Lake & Palmer** als größten Vorbildern! [[68]](#quellen) Als ihn 1985 in einem **Musik-Verleihladen** eine Square-Mitarbeiterin fragte, ob er nebenbei ein paar Spielemusiken schreiben wolle, nahm er das als willkommenes Taschengeld an. Zwei Jahre später rettete ***Final Fantasy*** (1987) Square vor dem Bankrott — und Uematsu wurde für die britische *Classic FM Hall of Fame* zum „Beethoven der Videospielmusik“. [[68]](#quellen)
+
+Seinen kühnsten Streich auf dem engen `64-KB`-`SPC700` des Super Nintendo lieferte er 1994 in ***Final Fantasy VI*** ab: ***„Dancing Mad“*** (das Finale gegen den wahnsinnigen Bösewicht Kefka) sprengte alle damaligen Speichergrenzen — ein **viersätziges Werk von fast achtzehn Minuten Gesamtlänge (`~17:41`)**, das barocke Pfeifenorgel-Fugen im Geiste Bachs mit treibendem Progressive Rock verknüpfte! Ab 2002 stellte er sich mit der Rockband ***The Black Mages*** selbst wieder an die Orgel. [[68]](#quellen)
+
+### Yasunori Mitsuda *(Sony SPC700 · PlayStation SPU)*
+
+> **Steckbrief:** Square (ab 1992) · *Debüt:* ***Chrono Trigger*** (SNES, 1995) · *Hörtipps:* *„Corridors of Time“*, *„Secret of the Forest“*, *„Frog’s Theme“*
+
+Eine der dramatischsten Entstehungsgeschichten der 16-Bit-Ära begann mit einem verzweifelten Ultimatum: **Yasunori Mitsuda** hatte bei Square bis dahin nur Soundeffekte programmiert (u. a. für *Final Fantasy V* und *Secret of Mana*). Frustriert darüber, nie selbst komponieren zu dürfen — und unzufrieden mit seinem Gehalt —, drohte er Square-Chef **Hironobu Sakaguchi** mit Kündigung. Sakaguchis legendär lässige Antwort: Er gab dem Neuling die Musik zum neuen Großprojekt ***Chrono Trigger*** (*„Vielleicht steigt dann ja dein Gehalt.“*). [[69]](#quellen)
+
+Mitsuda stürzte sich ein ganzes Jahr lang besessen in den `SPC700` — mit fatalem Preis: Erst zerstörte ein **Festplattencrash rund vierzig unfertige Stücke**, und schließlich landete Mitsuda vor lauter Überarbeitung mit **Magengeschwüren im Krankenhaus**. In der Not sprang ausgerechnet **Nobuo Uematsu** ein und steuerte **zehn Stücke** bei (plus eines von **Noriko Matsueda**, arrangiert von Uematsu). Das fertige Ergebnis füllte 1995 bei seiner CD-Veröffentlichung **drei komplette Discs mit 64 Tracks (`2:39:52`)** — und als Mitsuda kurz vor Release erstmals das fertige Spielende sah, weinte er vor Erleichterung! [[69]](#quellen)
+
+### Pionierinnen des Siliziums: Laurie Spiegel, Kinuyo Yamashita & Manami Matsumae
+
+Dass die Geschichte der elektronischen Computermusik von Anfang an maßgeblich von Frauen geprägt wurde, verschwand lange hinter winzigen Spielhallen-Credits, geschlechtsneutralen Pseudonymen und vergessenen Systemen:
+
+* **Laurie Spiegel *(Bell Labs · Mac, Amiga & Atari ST — „Music Mouse“, 1986)*:** In den siebziger Jahren entwickelte sie direkt an den **Bell Laboratories** im Umfeld von **Max Mathews** (siehe *Vorspiel*) algorithmische Musiksysteme; eine ihrer Realisierungen auf dem computer-gesteuerten Modularsynthesizer (*The Expanding Universe*) flog sogar auf der **Golden Record der Voyager-Raumsonde** ins tiefe All! Im Januar **1986** veröffentlichte sie **`Music Mouse — An Intelligent Instrument`** — zuerst für den Apple Macintosh, bald darauf auch für **Atari ST und Commodore Amiga**! Eine Hand lag auf der Tastatur, die andere auf der Maus (Spiegel bevorzugte einen Trackball): Die Software übernahm komplexe Stimmführungs- und Harmonielehre in Echtzeit, sodass man mit freien Mausbewegungen sofort mehrstimmig improvisieren und komponieren konnte. Die Software lief über *Mac OS 9* hinweg bis 2021 — und feierte im Jahr **2026** durch **Eventide** eine offizielle Wiedergeburt! [[70]](#quellen)
+* **Kinuyo Yamashita *(Konami · Ricoh 2A03 — „Castlevania“, 1986)*:** Als eine der ersten festangestellten Videospiel-Komponistinnen Japans schrieb sie gemeinsam mit **Satoe Terashima** den gotischen Rock-Meilenstein ***Castlevania*** (*Akumajou Dracula*, 1986; u. a. *„Wicked Child“*, *„Heart of Fire“*) — im NES-Abspann allerdings versteckt hinter dem augenzwinkernden Pseudonym **„James Banana“**, einer Verbeugung vor *James Bernard*, dem Komponisten des Hammer-*Dracula*-Films von 1958! [[71]](#quellen)
+* **Manami Matsumae & Capcoms Pionier-Team *(Ricoh 2A03 & Arcade)*:** Fast das gesamte frühe Soundteam von Capcom bestand in den achtziger Jahren aus brillanten Komponistinnen — darunter **Ayako Mori** (*Ghosts ’n Goblins*, 1985), **Tamayo Kawamoto** (*Ghouls ’n Ghosts*, 1988), **Harumi Fujita**, **Yoko Shimomura** (*Street Fighter II*, 1991) und allen voran **Manami Matsumae** (*Mega Man*, 1987, oft unter *Chanchacorin Manami* gelistet). Dass viele westliche Fans erst Jahrzehnte später die wahren Namen hinter den japanischen Aliasen erfuhren, lag schlicht an den knappen Speicherplätzen für Abspannlisten und der Team-Kultur der frühen Spielhallen. [[71]](#quellen)
+
+### David Wise *(Sony SPC700 — „Donkey Kong Country“, 1994)*
+
+> **Steckbrief:** geboren ca. 1967 in Leicester (England) · Rare · *Hörtipps:* ***„Aquatic Ambience“*** (*Donkey Kong Country*, 1994), *Stickerbush Symphony* (*DKC 2*)
+
+Wenn ein einzelnes Stück das Maximum aus den **`64 KB` BRR-RAM** des Super Nintendo herauspresste, dann **David Wises** Unterwasser-Meditation ***„Aquatic Ambience“*** (1994) — sein allererstes Werk als festangestellter Rare-Komponist, das er später als *„Teil eines Heilungsprozesses“* beschrieb. [[72]](#quellen) Inspiriert vom *Wave-Sequencing* des **Korg Wavestation** (der bis zu 255 Einzelwellenformen nahtlos ineinander überblenden kann), stand Wise vor einer Wand: Für lange, schwebende Filter-Flächen fehlte im SNES schlicht der Speicher. Also nahm er einzelne Wellenformen bei unterschiedlichen Frequenzen auf und **tippte die Anweisungen einzeln als HEX-Code von Hand ein** — **fünf volle Wochen** lang für ein einziges Stück! In *Donkey Kong Country 2* trieb er dasselbe Verfahren mit einem *Roland Juno-2* noch weiter auf die Spitze. [[72]](#quellen)
+
+### Die PC-Tracker-Generation: Future Crew, Brandon & van den Bos
+
+Und während Ende der neunziger Jahre im Mainstream längst CD-Audio lief, überlebte der Geist von Karsten Obarskis *Ultimate Soundtracker* (Kapitel 11) im PC-Format weiter:
+
+* **Sami „Psi“ Tammilehto, Purple Motion & Skaven *(Future Crew · `Scream Tracker 3` & `GUS`)*:** Tammilehto programmierte mit **`Scream Tracker 3`** (`S3M`, bis zu 99 8-Bit-Samples und effektiv **25 Kanäle: 16 PCM + 9 OPL2/3-FM gleichzeitig!**) das Werkzeug, mit dem **Purple Motion** die beiden `S3M`-Module für das legendäre ***Second Reality*** (1993) baute — **mit einem hinterhältigen Demo-Trick:** In `MUSIC0` (*„UnreaL ][ – The 2ND Reality“*) versteckt sich hinter der offiziellen Endemarke (`255 "---"`) noch eine geheime Fortsetzungs-Sequenz, an die die Demo direkt hinspringt, während gewöhnliche Player vorher anhalten! [[73]](#quellen)
+* **Alexander Brandon & Michiel van den Bos *(Impulse Tracker `.it` · Unreal & Deus Ex)*:** Noch 1998 (*Unreal*) und 2000 (***Deus Ex***, gemeinsam mit Dan Gardopee) verzichteten diese Meister der späten PC-Ära bewusst auf starre MP3-Streams und setzten auf dynamische **`Impulse-Tracker`-Module (`.it`)** — sobald der Spieler aus einem Gespräch in einen Feuerkampf geriet, sprang die Engine blitzschnell von ruhigen Ambient-Schleifen auf treibende Techno- und Jazz-Action um (*„UNATCO“*, *„The Synapse“*, *„Main Title“*)! [[73]](#quellen)
 
 ---
 
@@ -1628,6 +2071,57 @@ Jede Messung gegen `libresidfp`, `UADE`, `ST-Sound` oder `Hatari` bleibt dabei g
 
 ---
 
+# Anhang E: Kompakte Hörliste zum Vorspiel & den Zugaben (1951–2017)
+
+Wer das **Vorspiel** und die **Komponisten-Zugaben (`12a` & `12b`)** nicht nur lesen, sondern mit Kopfhörern nachvollziehen möchte, findet hier eine kuratierte Reise durch alle Epochen und Exoten — vom ersten Röhren-Marsch bis zur 256-Byte-SID-Demo. **Hörtipp für Nerds:** Am spannendsten wird die Liste, wenn man verwandte Paare direkt hintereinander anhört (z. B. *Phantasy Star* PSG vs. FM, *Akumajou Densetsu* `VRC6` vs. westliches *Castlevania III*, oder *Doom* `OPL2` vs. `Roland SC-55`).
+
+| # | Jahr | System & Chip | Spiel / Werk & Referenztrack | Komponist(en) | Worauf beim Hören achten? |
+|---:|---:|---|---|---|---|
+| **1** | 1951 | `CSIRAC` (Bus-Pulse) | ***Colonel Bogey*** *(Rekonstruktion: Paul Doornbusch)* | Geoff Hill (Code) | Rohe Taktpulse ohne D/A-Wandler — der allererste singende Speicherrechner. [[43]](#quellen) |
+| **2** | 1978 | Diskret + `TI SN76477` | ***Space Invaders*** — Vier-Ton-Marsch & UFO | Tomohiro Nishikado | Das diskret-analoge Tempo-Ansteigen gegen das schwirrende `SN76477`-UFO. [[44]](#quellen) |
+| **3** | 1979 | `Atari POKEY` | ***Star Raiders*** & ***M.U.L.E.*** *(Title Theme, 1983)* | Doug Neubauer / Roy Glover | Wie klar die 4-Kanal-Rechteck-Architektur klingt — und wie *M.U.L.E.* später auf den C64 sprang. [[45]](#quellen) |
+| **4** | 1983 | `5× GI AY-3-8910` + DAC | ***Gyruss*** — *Bach: Toccata & Fuge d-Moll (BWV 565)* | Konami Sound Team | Fünf parallele `AY`-Chips in echtem Spielhallen-Stereo: ein barockes PSG-Inferno. [[46]](#quellen) |
+| **5** | 1984 | `Namco WSG` (PROM) | ***The Tower of Druaga*** — *Main Theme* | Junko Ozawa | Weichere 32-Byte-Wellenformen statt harter Rechtecke — die Melodie, um die das Spiel entstand! [[52]](#quellen) |
+| **6** | 1985/88 | `Commodore 128` (`SID`) | ***Ultima V: Warriors of Destiny*** *(C128-Modus)* | Kenneth W. Arnold | Auf dem C64 aus RAM-Mangel stumm — erst der C128 schaltet den kompletten Soundtrack frei! [[46]](#quellen) |
+| **7** | 1986 | `YM2151 OPM` + `SegaPCM` | ***Out Run*** — *„Magical Sound Shower“* & *„Splash Wave“* | Hiroshi Kawaguchi | Autoradio-Auswahl im Arcade-Sitzkabinett: perlende FM-Leads über sonnigem PCM-Schlagzeug. [[52]](#quellen) |
+| **8** | 1986 | `Ricoh 2A03` (`NES`) | ***Metroid*** *(Title / Brinstar)* | Hirokazu „Hip“ Tanaka | Bewusster Bruch mit fröhlichen Jingles: unheimliche, reduzierte Alien-Atmosphäre. [[48]](#quellen) |
+| **9** | 1987 | `ZX Spectrum 48K` (1-Bit) | ***Chronos*** & ***Agent X II*** *(Title)* | Tim Follin | Unmögliche Mehrstimmigkeit aus einem einzelnen 1-Bit-Piezo-Pin per Software-PWM. [[48]](#quellen) |
+| **10** | 1987 | `TI SN76489` vs. FM-Unit | ***Phantasy Star*** — *„Palma“* *(PSG & JP-FM)* | Tokuhiko „Bo“ Uwabo | Direktvergleich: kantiger `SN76489`-Charme gegen den warmen japanischen FM-Aufsatz. [[46]](#quellen) |
+| **11** | 1987 | `Yamaha YM2203 OPN` | ***Ys: Ancient Ys Vanished Omen*** — *„First Step Towards Wars“* | Yuzo Koshiro & Mieko Ishikawa | 3× FM + 3× `SSG` (Arpeggio-Akkorde): der Meilenstein japanischer `PC-88`-Musik. [[52]](#quellen) |
+| **12** | 1988 | `Ensoniq ES5503 DOC` | ***Zany Golf*** *(Apple IIGS)* — *Title / Pinball* | Doug Fulton | Bob Yannes’ 32-Oszillator-Nachfolger des SID: seidige 15-Stimmen-Stereo-Wavetables. [[50]](#quellen) |
+| **13** | 1988 | `AdLib` / `Roland MT-32` | ***King’s Quest IV: The Perils of Rosella*** *(Intro / Finale)* | William Goldstein | 40 Minuten PC-Durchbruchsmusik — im Direktvergleich `OPL2`-Mono vs. `MT-32`-LA-Synthese. [[54]](#quellen) |
+| **14** | 1989 | `IBM PC` (`PIT 0/2` PWM) | ***Mean Streets*** *(RealSound-Intro)* | Access Software | Sprach- und Musiksamples direkt aus dem nackten Gehäuse-Lautsprecher ohne Soundkarte! [[47]](#quellen) |
+| **15** | 1989 | `Konami VRC6` (Famicom) | ***Akumajou Densetsu*** — *„Beginning“* | Maezawa, Sasaki, Funahashi, Morimoto | Der ikonische **VRC6-Sägezahn**, den westliche 72-Pin-NES-Käufer nie zu hören bekamen. [[48]](#quellen) |
+| **16** | 1989/90 | `Konami SCC` (`MSX2`) | ***Space Manbow*** (*Battle Ship*) & ***Metal Gear 2*** (*„Theme of Solid Snake“* / *„Frequency 140.85“*) | Sekito, Takenouchi, Yamane / Konami Kukeiha Club | 3× PSG + 5× 32-Byte-Wavetable aus dem Modulschacht: glasklarer 8-Bit-Fusion-Druck. [[48]](#quellen) |
+| **17** | 1990 | `Ricoh 2A03` (`DPCM`) | ***Journey to Silius*** — *Title / Stage 1* & ***Solstice*** *(Title)* | Naoki Kodaka / Tim Follin | Sunsofts legendär wuchtige 1-Bit-DPCM-Bässe und Follins barocke Arpeggio-Akrobatik. [[48]](#quellen) |
+| **18** | 1991 | `MT-32` / `AdLib` + `iMUSE` | ***Monkey Island 2: LeChuck’s Revenge*** — *„Woodtick“* | M. Land, P. McConnell, C. Bajakian | Unbedingt im Spiel selbst erleben: jede Tür schaltet die Instrumentierung taktsynchron um! [[54]](#quellen) |
+| **19** | 1991/92 | `Yamaha YM2612 OPN2` | ***Sonic*** (*„Green Hill Zone“*) & ***Streets of Rage 2*** (*„Go Straight“*) | M. Nakamura / Y. Koshiro & M. Kawashima | J-Pop trifft Club-Techno — achte bei leisen Ausklängen auf die 9-Bit-Rauheit (*Ladder Effect*)! [[53]](#quellen) |
+| **20** | 1992 | `OPL2` / `MT-32` / `SC-55` | ***Dune II*** *(Intro / Ingame)* & ***Doom*** (1993, *„At Doom’s Gate“*) | Klepacki, Mudra, Okahara / Bobby Prince | Bei *Doom* erst `OPL2`, dann `Roland SC-55` hören — das enthüllt den wahren Zielsynthesizer. [[54]](#quellen) |
+| **21** | 1993 | `Gravis UltraSound GF1` | ***Second Reality*** *(Future Crew, Assembly ’93)* | Purple Motion & Skaven | 14–32 Hardware-PCM-Stimmen aus eigenem Karten-RAM (*Scream Tracker 3* `.S3M`). [[54]](#quellen) |
+| **22** | 1993/94 | `Sony SPC700 / S-DSP` | ***Plok!*** (*„Beach / A Line in the Sand“*) & ***Super Metroid*** (*„Lower Norfair“*) | Tim & Geoff Follin / Kenji Yamamoto | Was 64 KB komprimiertes BRR-RAM und das edle Hardware-Echo im SNES vermögen. [[55]](#quellen) |
+| **23** | 1993/94 | `Capcom QSound` (`DSP16A`) | ***Super Street Fighter II Turbo*** — *„Guile’s Theme“* & *„Ken’s Theme“* | Y. Shimomura, I. Abe, S. Nishigaki | Messerscharfe 16-Kanal-Samples mit patentierter 3D-Stereo-Breite auf dem CPS-2-Board. [[55]](#quellen) |
+| **24** | 1994 | `Sony PlayStation SPU` | **PS1 Startup-Akkord** *(Firmware)* | Takafumi Fujisawa | Keine CD-Aufnahme: 3 winzige ADPCM-Samples, live auf 24 Stimmen + Hardware-Reverb! [[55]](#quellen) |
+| **25** | 1995 | `Yamaha SCSP` (`YMF292-F`) | ***Panzer Dragoon*** (Saturn) — *„Flight“* | Yoshitaka Azuma | Segas 32-Stimmen-Synthesizer-Kraftwerk (`68EC000` + `FH-1` DSP) neben Red-Book-Audio. [[55]](#quellen) |
+| **26** | 1996 | `Yamaha YM2610 OPNB` | ***Metal Slug*** — *„Main Theme (Stage 1)“* & *„Assault Theme (Stage 3)“* | Takushi Hiyamuta | 4 FM + 3 SSG + 7 ADPCM-Kanäle in der Spielhalle: orchestrale Wucht mit Saxophon-Solo. [[53]](#quellen) |
+| **27** | 1999 | `SGI RCP / RSP` (`N64`) | ***Resident Evil 2*** *(N64, Dolby Surround)* | C. Hülsbeck, R. Stember, T. Engel | Zwei PlayStation-CDs per Factor-5-Microcode auf ein 64-MB-Modul — inkl. Dolby Surround! [[55]](#quellen) |
+| **28** | 1999 | `Toshiba T6W28` (`NGPC`) | ***Faselei!*** — *Main Theme* | Yoshitaka Hirota & Kazumi Mitome | Stereo-Dual-`SN76489A` plus 6-Bit-DACs — sogar echter Gesang aus dem SNK-Taschenformat! [[55]](#quellen) |
+| **29** | 1985–87 | `MOS 6581 SID` (`C64`) | ***Shadowfire*** & ***Mutants*** | Fred Gray | Frühe `6581`-Dramatik, *Tubular-Bells*-Atmosphäre und schräg-experimenteller Charme. [[57]](#quellen) |
+| **30** | 1987/88 | `MOS 6581 SID` (`C64`) | ***Hunter’s Moon*** & ***Armalyte*** *(Title)* | Martin Walker | Sprachähnliche Jagd-Effekte und ein eigener Player, der *Armalyte* Techno-Druck verleiht. [[58]](#quellen) |
+| **31** | 1988/90 | `MOS 6581 SID` (`C64`) | ***Sweet*** & ***Flimbo’s Quest*** *(Levels / Loading)* | J. Bjerregaard & R. Ouwehand | Jazzpianist-Harmonien (*Art Tatum*-Schule!) im Wechsel mit Ouwehands Loader-Ohrwurm. [[59]](#quellen) |
+| **32** | 2017 | `MOS 6581/8580 SID` | ***A Mind Is Born*** *(256-Byte-Intro)* | Linus Åkesson (*lft*) | Side-Chain-Ducking, Kick, Bass, Melodie & Grafik in **exakt 256 Bytes** (`.prg`)! [[60]](#quellen) |
+| **33** | 1991/92 | `MOS 8364 Paula` (`Amiga`) | ***Lotus Turbo Challenge 2*** & ***Lotus III*** (*„Miami Ice“*) | Barry Leitch / Patrick Phelan | Zwei unsterbliche *Gremlin*-Raser-Soundtracks — *OctaMED/NoiseTracker* vs. *MS-20*-Schule. [[61]](#quellen) [[63]](#quellen) |
+| **34** | 1990/95 | `Paula` / `PS1` | ***Shadow of the Beast II*** & ***WipEout*** (*„Cold Comfort“*) | Tim Wright (*CoLD SToRAGE*) | Vom düsteren Amiga-Sequel bis zur Geburtsstunde des futuristischen Club-Big-Beat. [[62]](#quellen) |
+| **35** | 1992/93 | `Paula` (`Amiga`) | ***Ambermoon*** — *„He is Sailing“* & ***Lionheart*** | Matthias Steinwachs | Orchestrale Pathos-Schule bei Thalion (inkl. *Amberstar*- und *No Second Prize*-Brücke zum ST). [[65]](#quellen) |
+| **36** | 1986 | `Mac / Amiga / Atari ST` | ***Music Mouse*** *(Algorithmische Demo / 1987 TV-Live)* | Laurie Spiegel | Echtzeit-Komposition mit Maus und Tastatur — von Bell Labs / *Voyager* bis ins *Eventide*-Reboot 2026! [[70]](#quellen) |
+| **37** | 1985–87 | `Ricoh 2A03` (`NES`) | ***Super Mario Bros.*** (*„Ground Theme“*), ***Castlevania*** & ***Mega Man*** | Koji Kondo / Kinuyo Yamashita / Manami Matsumae | Drei historische NES-Grundsteine: Latin-Swing (*Library of Congress!*), *„James Banana“*-Gothic & Capcom-Pop. [[67]](#quellen) [[71]](#quellen) |
+| **38** | 1994 | `Sony SPC700` (`SNES`) | ***Final Fantasy VI*** — *„Dancing Mad“* (~17:41) | Nobuo Uematsu | Viersätzige Orgelsinfonie trifft Prog-Rock — unmögliche Großform in `64 KB` BRR-RAM. [[68]](#quellen) |
+| **39** | 1994/95 | `Sony SPC700` (`SNES`) | ***Donkey Kong Country*** (*„Aquatic Ambience“*) & ***Chrono Trigger*** (*„Corridors of Time“*) | David Wise / Yasunori Mitsuda | Fünf Wochen HEX-Wave-Sequencing gegen Mitsudas unsterbliches RPG-Debüt voller Kreuzrhythmen. [[69]](#quellen) [[72]](#quellen) |
+| **40** | 1998/00 | `PC` (`.S3M` / `.IT`) | ***Second Reality*** (*MUSIC0*) & ***Deus Ex*** (*„UNATCO“* / *„The Synapse“*) | Purple Motion / A. Brandon & M. van den Bos | Versteckte Tracker-Sequenz hinter `255 "---"` in `ST3` & dynamische `Impulse-Tracker`-Action. [[73]](#quellen) |
+
+> **Kleiner Vergleichs-Tipp für das eigene Labor:** Lade nach dieser Hörliste im Museum von *Chiptunes Fantasy* direkt nacheinander **Rob Hubbards *Commando* (C64 `6581`)**, **Jesters *Elysium* (Amiga `Paula`)** und **Jochen Hippels *Wings of Death* (Atari ST `YM2149F`)** — der klangliche Sprung zwischen den drei Säulen wird dann mit einem Schlag physisch spürbar.
+
+---
+
 # Quellen
 
 Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen, Fachartikel und Zeitzeugen-Interviews. Persönliche Erinnerungen in Interviews werden bewusst als solche eingeordnet; die Aussagen über *Chiptunes Fantasy* beruhen auf den oben genannten Projektquellen und Messarchiven.
@@ -1778,6 +2272,68 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [modland.com](https://modland.com/)  
     Interne Projektspezifikationen: `doc/specs/emulation/c64/technical-deep-dive-c64.md`, `doc/specs/emulation/atari/technical-deep-dive-atari.md`, `doc/specs/hipc-coso-verified-spec.md`, `doc/books/SID-BLADERUNNER-DSP.md`.
 
+43. **University of Melbourne / CSIRO / Pearcey Foundation:** *The Music of CSIRAC* (Trevor Pearcey, Maston Beard, Geoff Hill, 1951; Rekonstruktion durch Paul Doornbusch) & *Max Mathews: MUSIC I (Bell Labs, 1957).*
+
+44. **MAME (`8080bw.cpp`) / emulators.org / Wikipedia:** *Space Invaders* (1978, Tomohiro Nishikado — diskrete Analogsektion + `TI SN76477` UFO) & *Gun Fight* (*Western Gun*, 1975).
+
+45. **Games of Fame / Doug Neubauer Tribute / Carpe Ludum (Roy Glover Interview 2024) / Wikipedia:** *Atari TIA* (1977), *Atari POKEY* („POts and KEYs“), *Star Raiders* (1979, 8 KB ROM) & *M.U.L.E.* (1983).
+
+46. **Wikipedia / VGMRips:** *General Instrument AY-3-8910*, *Gyruss* (1983, Konami, fünf `AY-3-8910`), *Texas Instruments SN76489 / TMS9919*, *TI LPC Speech Chips (`TMS5100`/`TMS5220`)*, *Phantasy Star* (Tokuhiko Uwabo, 1987), *MOS VIC/TED* & *Commodore 128* (*Ultima V*, Kenneth W. Arnold, 1988).
+
+47. **US-Patent `US5054086 A` / Wikipedia / VOGONS:** *Access Software RealSound* (Steve Witzel, `PIT 0` / `PIT 2` One-Shot-PWM auf dem PC-Speaker, 1988; *Mean Streets*, *Links*).
+
+48. **NESdev Wiki / VGMRips / Hackaday / Mini-Revver:** *Ricoh 2A03/2A07* (*Metroid*, *Journey to Silius* — Naoki Kodaka, 1990), *Konami VRC6* vs. 72-Pin-NES (*Akumajou Densetsu* / *Castlevania III*), *Konami SCC (`K051649` / `K052539`)* (*Space Manbow*, *Metal Gear 2: Solid Snake*), *Hudson HuC6280* & Tim Follins `ZX Spectrum`-Beeper-Routinen (*Agent X II*, *Chronos*).
+
+49. **SameBoy (`Core/apu.c`) / NESDev Forum (`blargg dmg_sound-2`):** *Game Boy `DMG-CPU B`* Channel-3 Wave-RAM-Retrigger-Bug.
+
+50. **buchty.net (Rainer Buchty) / VGMRips / Wikipedia:** *Bob Yannes & Ensoniq ES5503 DOC* (`Mirage`, `ESQ-1`, *Apple IIGS*, 32 Oszillatoren / 15 Stereo-Stimmen; *Zany Golf*, Doug Fulton, 1988).
+
+51. **Stanford / Priceonomics / Medium (Technical Grammy März 2026):** *John Chowning & FM Synthesis* (1967–1975, Yamaha-Lizenz, `DX7`).
+
+52. **VGMPF / VGMRips / KORG *opsix*-Interview / Red Bull Music Academy / Spillhistorie:** *Namco WSG* & *The Tower of Druaga* (Junko Ozawa, 1984), *Out Run* (Hiroshi Kawaguchi, `YM2151` + `SegaPCM`, Manabu Namiki zur defekten Serien-ROM), *Sharp X1 `CZ-8BS1`* & *Yuzo Koshiro* (Joe Hisaishi, `PC-8801mkIISR`, `YK-2`, `MUCOM88`, *Ys* 1987).
+
+53. **jsgroth’s Blog (*Emulating the YM2612, Part 5*) / SpritesMind / Genesis Plus GX / NeoGeo Development Wiki:** `YM2612` 9-Bit-Quantisierung & „Ladder Effect“ (*Sonic the Hedgehog* — Masato Nakamura, 1991; *Streets of Rage 2* — Yuzo Koshiro & Motohiro Kawashima, 1992) sowie `YM2610` (*Metal Slug* — Takushi Hiyamuta, 1996).
+
+54. **Centre for Computing History / Wikipedia / Digital Foundry / DOS Days / VGMPF / GameMusic.pl:** *AdLib* (`YM3812`, abgeschliffene Chip-Beschriftung), *King’s Quest IV* (William Goldstein, 1988), *Game Blaster (`SAA1099`)*, *Sound Blaster 1.0 & OPL3*, *iMUSE* (*Monkey Island 2*, Land/McConnell/Bajakian, 1991), *Dune II* (1992), *Doom* (Bobby Prince, `SC-55` vs. `OPL2`), *Gravis UltraSound (`GF1` / Ensoniq `OTTO` `ES5506`, Future Crew `Second Reality` 1993)* & *AWE32 (`EMU8000`, Dave Rossum, 1994)*.
+
+55. **Wikipedia / MAME (`qsound.cpp`) / VGMRips / Game Developer Postmortem (2000) / Game Informer (2019):** *Sony SPC700* (Ken Kutaragi & Norio Ohga; *Plok!* 1993, *Super Metroid* 1994), *Capcom QSound (`DL-1425`, `DSP16A`, `TDA1543`, Super Street Fighter II Turbo)*, *PlayStation SPU* (Takafumi Fujisawas 24-Stimmen-Live-Startup), *Sega Saturn SCSP (`YMF292-F`, Panzer Dragoon — Yoshitaka Azuma, 1995)*, *N64 RSP / Factor 5 (`MusyX`, `MORT`, Resident Evil 2 Dolby Surround 1999)* & *Neo Geo Pocket `T6W28` (Faselei!, 1999)*.
+
+56. **Johan Kotlinski (`littlesounddj.com` / Intense Tech Interview 2020) & tildearrow (`github.com/tildearrow/furnace`):** *Little Sound Dj (`LSDj`, ab 6. Juli 2000)* & *Furnace Tracker (ab 2021, 60+ Soundchips)*.
+
+57. **Remix64 / Eurogamer / C64-Wiki / Wikipedia:** *Fred Gray* (Interview mit Neil Carr 2001, *Shadowfire*, *Mutants*, *Madballs*, `4am`-Anekdote).
+
+58. **Commodore Format Archive / Adafruit Blog (2018):** *Martin Walker* (*Hunter’s Moon*, *Armalyte*, eigener C64-Player & 2018-Comeback mit *Varispeed Multiplexing*).
+
+59. **VGMPF / Remix64 / TranSByte / Wikipedia:** *Johannes Bjerregaard* (*Sweet*, *Flimbo’s Quest*, Art-Tatum-Jazz, *Maniacs of Noise*) & *Reyn Ouwehand* (*Last Ninja 3*, *Nexus 6581*, *The Blithe, The Blend & The Bizarre*, Tonstudio in einer ehemaligen Kirche).
+
+60. **Linus Åkesson (`linusakesson.net/scene/a-mind-is-born/`) / Demozoo / Hackaday:** *A Mind Is Born* (256-Byte-C64-Intro, Revision 2017, 1. Platz *Oldskool 4K Intro*, Kuchen-Hexcode-Anekdote).
+
+61. **VGMPF / Retro Video Gamer (2019) / RETURN-Interview (2021):** *Barry Leitch* (*I.C.U.P.S.* mit 15 Jahren in *Electrosound 64*, *Lotus Turbo Challenge 2*, *Top Gear*, *Horizon Chase*, *Ocean*-Synth-Anekdote, Fisher-Price).
+
+62. **Wikipedia / MusicBrainz / VGMdb / Culture Games:** *Tim Wright (`CoLD SToRAGE`)* (*Puggs in Space*, *Shadow of the Beast II/III*, *Lemmings*, *Agony*, *WipEout*, *Music 2000*, *Project Moonbounce 2009*).
+
+63. **Wikipedia / VGMPF / VGMdb:** *Patrick „Pat“ Phelan* (*VIC-20*, `Korg MS-20`, *Atari ST MIDI*, *Lotus III: The Ultimate Challenge*, *Zool*, *Utopia*).
+
+64. **Wikipedia / Den of Geek / Lilura1:** *Philippe Ulrich & Didier Bouchon (`Exxos` / ERE Informatique)* — *L’Arche du Captain Blood* (1988, *Forêt des Landes*, Jean-Michel Jarres *„Ethnicolor“* `8-Bit Mono 19 kHz`).
+
+65. **VGMPF / Project Firestart Interview:** *Matthias Steinwachs* (*Window Wizard*, *Airbus A320* / Pink-Floyd-Wunsch, *Lionheart*, *No Second Prize*, *Amberstar*, *Ambermoon*).
+
+66. **RockABIT Micromusic / AtariCrypt / preromanbritain.com:** *Gareth „gwEm“ Morris* (*YM Rockerz*, `maxYMiser` 2005 mit *Dma-Sc*, `ymVST` 2003, `STj`).
+
+67. **Library of Congress (*National Recording Registry*, 12. April 2023) / Wikipedia / Equipboard (`shmuplations`):** *Koji Kondo* (`Yamaha CS-30`, *Super Mario Bros. Ground Theme*, T-Square *„Sister Marian“*).
+
+68. **Wikipedia / The Line of Best Fit (2020):** *Nobuo Uematsu* (Kōchi, Autodidakt, Elton John & ELP, Square 1986, *Final Fantasy VI: „Dancing Mad“* 1994, *The Black Mages*).
+
+69. **Wikipedia / The Greatest Game Music:** *Yasunori Mitsuda* (*Chrono Trigger* 1995, Ultimatum an Hironobu Sakaguchi, Festplattencrash ~40 Tracks, Magengeschwüre, 10 Tracks von Nobuo Uematsu + *Noriko Matsueda*, 3-CD-OSV).
+
+70. **Sound On Sound / Eventide (2026) / Gearnews (Februar 2026):** *Laurie Spiegel* (*Bell Labs*, *Voyager Golden Record*, *Music Mouse* Januar 1986 für Mac, Atari ST & Amiga, Eventide-Reboot 2026).
+
+71. **Tufts University (*Hidden Behind the Screen*) / Square Enix Interview / FUSION Magazine:** *Kinuyo Yamashita* (*Castlevania* 1986 mit Satoe Terashima als *„James Banana“*), *Manami Matsumae* (*Mega Man* 1987), *Ayako Mori*, *Tamayo Kawamoto* & Capcoms frühes Soundteam.
+
+72. **VGMPF / Square Enix Interview (2010) / Sweetwater InSync:** *David Wise* (*Donkey Kong Country: „Aquatic Ambience“* 1994, *Korg Wavestation*, fünf Wochen HEX-Wave-Sequencing).
+
+73. **Wikipedia / secondreality1993.com / pc2000s Interview:** *Sami „Psi“ Tammilehto* (`Scream Tracker 3`, 25 effektive Kanäle, versteckte `255 "---"`-Sequenz in *Second Reality* 1993) sowie *Alexander Brandon & Michiel van den Bos* (`Impulse Tracker`, *Unreal* 1998, *Deus Ex* 2000).
+
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.0 (Three Pillars Edition · Chiptunes Fantasy v1.6.9–v1.7.3) — Alle 8 Bauplan-Schritte vollständig abgeschlossen (Prolog, Teile 1–7, Epilog, Anhänge A–D sowie 42 verifizierte Quellen).*
+*Stand dieses Buches: Erweiterungsausgabe v2.2 (Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben · Chiptunes Fantasy v1.6.9–v1.7.3) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a & 12b, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 73 verifizierte Quellen).*

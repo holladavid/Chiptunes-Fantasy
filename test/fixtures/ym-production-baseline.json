@@ -1,6 +1,6 @@
 {
   "format": "chiptunes-fantasy-ym-production-phase5-v1",
-  "purpose": "self-generated Phase 5 regression pin after reviewed two-stage resampling and allocation-free hot-path changes; not a hardware accuracy reference",
+  "purpose": "self-generated Phase 5 regression pin after reviewed two-stage resampling and allocation-free hot-path changes; not a hardware accuracy reference; re-pinned after the v1.7.2 STF calibration (C10 output RC, up-counters)",
   "sampleRate": 48000,
   "seconds": 1,
   "blockSize": 128,
@@ -12,11 +12,11 @@
     },
     "WINGLEV1": {
       "path": "tracks/atari/games/wings-of-death/level-1.ym",
-      "sha256": "0c6def5fa27a895c6795b12656acbac082f22e7b47241bc2ce267b2be434e3c9"
+      "sha256": "adabaf1403b61dbb45dd24bf16e0579700f83aabb85ea52f34474118db69c98c"
     },
     "GOLDRUN": {
       "path": "tracks/atari/games/goldrunner.ym",
-      "sha256": "18a44ef6dd096f9809a522d6f12c22d3f59de60444e6cea700c8426367475033"
+      "sha256": "f9b80bfa12fd4605f2a36a33e1bf00e658790c1999b909493bd892aebacac398"
     }
   }
 }

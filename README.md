@@ -51,22 +51,41 @@ A `.sid` file isn’t a recording. It’s a program, and Chiptunes Fantasy runs 
 - **Amiga:** ProTracker modules and Jochen Hippel’s drivers are replayed through an emulated Paula. A few XM remakes have sneaked in, too.
 - **Atari ST:** SNDH files run their original 68000 replay routines. YM files play recorded register writes into an emulated YM2149, digidrums, SID voice and Sync-Buzzer included. VGM/VGZ files retain their 44.1 kHz event timing for high-rate YM2149 register streams, including the three-voice digital title theme from *Wings of Death*; no STE DMA path is used.
 
+Once visited, the player also works offline: the app is cached right away, every tune after you have played it once.
+
 ## On the disk
 
 | Machine | Entries | A taste |
 | :--- | ---: | :--- |
 | **Commodore 64** | 82 | *Commando*, *Monty on the Run*, *Forbidden Forest*, *The Last Ninja*, *Wizball*, *Tetris*, and *A Mind Is Born* in 256 bytes |
 | **Amiga** | 83 | *Shadow of the Beast*, *Lotus III*, *Space Debris*, *Stardust Memories*, *Wings of Death*, *Amberstar* |
-| **Atari ST** | 121 | *Xenon 2*, *IK+*, *Captain Blood*, *Gods*, *Speedball 2*, *Gritty*, *Wings of Death* and plenty of Mad Max |
+| **Atari ST** | 124 | *Xenon 2*, *IK+*, *Captain Blood*, *Gods*, *Speedball 2*, *Gritty*, *Wings of Death* and plenty of Mad Max |
 
 One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 
 ## More than a jukebox
 
 - **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
-- **Living Silicon:** watch the soundchip think. Voices, envelopes, filters and DMA light up as the tune plays. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
+- **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
+
+### Inside the bench: scope, Living Silicon & Museum
+
+Before you click the logo and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **Digital Museum** dossier on the right:
+
+<p align="center">
+  <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 R3 view, SID Activity meter and Commando museum entry">
+  <img src="doc/screenshots/ui-amiga.png" width="32%" alt="Amiga UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 8364 Paula DMA view, A500 analog stage and Shadow of the Beast museum entry">
+  <img src="doc/screenshots/ui-atari.png" width="32%" alt="Atari ST UI with phosphor oscilloscope, FFT analyzer, Living Silicon YM2149F PSG view, ST passive summing board model and Captain Blood museum entry">
+  <br>
+  <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (6581 R3 Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (SNDH 68000 + YM2149F). Click any shot to inspect the pins up close.</sub>
+</p>
+
+- **C64 (`MOS 6581 R3 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, ZDF multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (`434` writes/s during *Commando*’s intro).
+- **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` static RC, `3.5%` stereo bleed and the switchable LED filter).
+- **Atari ST (`SNDH 68000 + YM2149F`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s passive `1 kΩ` summing network (`R43–R45`) and analog output stage.
+- **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
 
 ## Press play
 
@@ -96,6 +115,10 @@ python3 -m http.server 8080      # or: npx serve .
 ```
 
 Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build step. The local server is a must: browsers won’t load the modules and AudioWorklets from `file://`.
+
+## How accurate is it?
+
+The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
 
 ## Where this is going
 

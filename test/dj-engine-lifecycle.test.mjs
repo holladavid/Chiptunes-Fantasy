@@ -38,6 +38,12 @@ function makeDynamics(energy = 0.5) {
     };
 }
 
+// StageManager begrenzt jeden Zeitschritt auf 0,1 s (Schutz nach Tab-Wechseln), deshalb wird in
+// 0,1-s-Schritten simuliert, mit einem Schritt Reserve für die Gleitkomma-Summe.
+function advance(stage, macroState, seconds) {
+    for (let step = 0; step <= Math.round(seconds / 0.1); step++) stage.updateCrossfades(macroState, 0.1);
+}
+
 test('oneshot DSE does not re-enter stopping while stopped in idle and is removed cleanly', () => {
     const stage = new StageManager();
     const presenter = makeDse('TrackPresenter', {
@@ -50,16 +56,13 @@ test('oneshot DSE does not re-enter stopping while stopped in idle and is remove
     stage.activeDSEs.push(presenter);
 
     // 1.0s starting -> playing
-    stage.updateCrossfades('playing', 0.5);
-    stage.updateCrossfades('playing', 0.5);
+    advance(stage, 'playing', 1.0);
     assert.equal(presenter.state, 'playing');
 
     // Track stoppt -> 1.0s stopping -> Entfernung aus activeDSEs
     stage.updateCrossfades('idle', 0.1);
     assert.equal(presenter.state, 'stopping');
-    for (let i = 0; i < 10; i++) {
-        stage.updateCrossfades('idle', 0.1);
-    }
+    advance(stage, 'idle', 1.0);
     assert.equal(stage.activeDSEs.length, 0);
     assert.equal(presenter.state, 'idle');
 
@@ -317,9 +320,7 @@ test('SetlistManager sequences opaque background swaps while foreground and void
         assert.equal(bg2.state, 'idle');
 
         // 1.5s Ausblendung abarbeiten
-        for (let i = 0; i < 4; i++) {
-            stageBg.updateCrossfades('playing', 0.5);
-        }
+        advance(stageBg, 'playing', 1.5);
         assert.equal(stageBg.activeDSEs.length, 0);
 
         // Nach dem Ausblenden rueckt bg2 in starting nach
@@ -494,9 +495,7 @@ test('SetlistManager fades out active floor smoothly when suppressor enters and 
         assert.ok(stage.activeDSEs.includes(kefrens));
 
         // 2. 1.5s Stopping abarbeiten -> Starfield und Kefrens verschwinden, AmigaRotoZoomer startet allein
-        for (let i = 0; i < 4; i++) {
-            stage.updateCrossfades('playing', 0.5);
-        }
+        advance(stage, 'playing', 1.5);
         setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, false);
         assert.ok(stage.activeDSEs.includes(roto));
         assert.ok(!stage.activeDSEs.includes(kefrens));
@@ -513,9 +512,7 @@ test('SetlistManager fades out active floor smoothly when suppressor enters and 
         assert.equal(setlist.queuedTransitions.get('background')?.incoming, starfield);
         assert.equal(kefrens.state, 'idle', 'Floor muss warten, bis RotoZoomer fertig ausgeblendet hat');
 
-        for (let i = 0; i < 4; i++) {
-            stage.updateCrossfades('playing', 0.5);
-        }
+        advance(stage, 'playing', 1.5);
         setlist.manageSwaps(stage, { system: 'amiga' }, 'playing', 1 / 60, false);
         assert.ok(stage.activeDSEs.includes(starfield));
         assert.ok(stage.activeDSEs.includes(kefrens), 'Floor soll nach Ende der Unterdrückung automatisch zurückkehren');

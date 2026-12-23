@@ -1,6 +1,6 @@
 {
   "format": "chiptunes-fantasy-ym-phase4-v1",
-  "purpose": "self-generated regression pin; not a hardware accuracy reference",
+  "purpose": "self-generated regression pin; not a hardware accuracy reference; re-pinned after the v1.7.2 calibration (/8 prescaler, up-counters)",
   "eventSemantics": "write at cycle start, then one YM2149 clock",
   "signalTap": "raw digital core and current summing model before FIR, analog output and master DSP; no YM6 effects",
   "cases": {
@@ -8,33 +8,33 @@
       "cycles": 4096,
       "traceStride": 64,
       "clock": 2000000,
-      "rawSha256": "4843ba5e95021570e98e58e713e8a8475a0cfaf0f8ea4ba12419a9822393ac15",
-      "traceSha256": "b8f60239c195b08a45cd2b9aeabed98ade44323edebdb7c5b448bcc44b81b2db",
-      "wavSha256": "523f49c498b18aae571ad8670b9f3ee61254a131ab966e5e432a006647c44647"
+      "rawSha256": "cfb096f3c2b006e9d33f68725d1ae1012ab6dc72eefcc6f9665f3b8e03cc0377",
+      "traceSha256": "be398dbf993ec501317c21371dbb4d2a09058a6d12b4548f47067a5f768270ac",
+      "wavSha256": "e4fd8d5e8e2f9afc608e7642daabd676a5cb31d69a1da9a6a08a00bd4bb63c94"
     },
     "noise-a": {
       "cycles": 8192,
       "traceStride": 64,
       "clock": 2000000,
-      "rawSha256": "2f791c9a706c378bcfca587ba08929fd50d44ff4f7b358e01a3d1ad5f3b18bf3",
-      "traceSha256": "a6a1aafa05f72b7d264a245f14cf51906a46cf16217454d288eae48aecc772de",
-      "wavSha256": "7bdff6e83d73e40c3f8d365bd7750421baf93f70d12de710d23b3534b0c91b40"
+      "rawSha256": "abf7cd02d9273b715384ec018f342719d90bb1d05dad1e33916a4ca8da608f55",
+      "traceSha256": "8fd0dcdc6437df952c1b1dccc48fc9248557bdd6bd850f8bfc6e9dd8432e2c2c",
+      "wavSha256": "ba7fd02bc9f0c134a0924e384f6fb8637adabe7f256a2aa5db288e7ac9ea3d68"
     },
     "envelope-shapes": {
       "cycles": 32768,
       "traceStride": 64,
       "clock": 2000000,
-      "rawSha256": "067f240cf8d54976c1cabec927de486b989b2d08d78b17ff45f15f2428157386",
-      "traceSha256": "b0ce6b017ce02e7c9e5d3f530bdd3c31bee1dcf6cd7cc45d9b5c151d118d6704",
-      "wavSha256": "f4b1c9e883f947d264df72698bf25fa62ed4b1227d3dfe0c1892e831c9ab35dc"
+      "rawSha256": "9e618e03633044e70ddf634367d6c13a3955b71486b01d2cc2a4f0d37a024507",
+      "traceSha256": "3adfc02b9d6452743248053829360acdccb27d53061fd7178a9097fc0a3fc52c",
+      "wavSha256": "051488cea034b0796ea54d9c6996c62df277bb248ba0e370ab013e66bb05b2bc"
     },
     "period-zero-mixer": {
       "cycles": 4096,
       "traceStride": 64,
       "clock": 2000000,
-      "rawSha256": "852099f56731d5661f18e4524abd928e93ebed8da56c2429c6ad1fc8ec7f4078",
-      "traceSha256": "8bd678453b0874e788324a8b946736d751682eef8f538da519156cb2376dfcbf",
-      "wavSha256": "03f1ec9d244ca805b47986c2b0a2d2189df955dc5d1fff578a0c031645d2cb2b"
+      "rawSha256": "47f0ac839086b6e3d0a59af02d6d746a320ee7b1d4090a954398cc14ac3ad91e",
+      "traceSha256": "a66f3cae8bad3856f1a125fe20b434b3977dad97926cfc157546e52d666fab2e",
+      "wavSha256": "1f041aed3375d91faa09a66cc42182f0c8aa1aaa55793ca1123f43b375a627bd"
     }
   }
 }

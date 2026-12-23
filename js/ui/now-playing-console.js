@@ -13,6 +13,15 @@ function cleanMetaValue(value) {
     return /^(?:(?:unknown|unbekannt)\b|none$|n\/?a$|<\?+>$|[-–—?]+$)/i.test(text) ? '' : text;
 }
 
+// Platzhalter, die Parser bei leerem eingebetteten Titel liefern.
+const PARSER_PLACEHOLDER_TITLE = /^(?:untitled(?: amiga| xm)? track|vgm|sndh)$/i;
+
+export function resolveTrackTitle(embeddedName, song) {
+    const name = cleanMetaValue(embeddedName);
+    if (name && !PARSER_PLACEHOLDER_TITLE.test(name)) return name;
+    return song?.listTitle || song?.title || 'UNTITLED TRACK';
+}
+
 function displayValue(value, fallback = 'NOT IN FILE') {
     return cleanMetaValue(value) || fallback;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildNowPlayingModel } from '../js/ui/now-playing-console.js';
+import { buildNowPlayingModel, resolveTrackTitle } from '../js/ui/now-playing-console.js';
 import { advanceScrollerOffset, buildScrollerContent, htmlToPlainText } from '../js/visuals/scroller.js';
 
 const tracks = [
@@ -182,4 +182,12 @@ test('scroller text extraction decodes markup and the offset wraps without a bla
     assert.equal(advanceScrollerOffset(100, 0, 1000, 1280), 100);
     assert.equal(advanceScrollerOffset(100, 1, 1000, 1280, 52), 102.6);
     assert.ok(Math.abs(advanceScrollerOffset(2279, 0.05, 1000, 1280, 52) - 1281.6) < 1e-9);
+});
+
+test('parser placeholders fall back to the curated playlist title', () => {
+    const song = { title: '1. LOAD PROTRACKER: title-screen.mod', listTitle: 'Title Screen' };
+    for (const placeholder of ['UNTITLED AMIGA TRACK', 'UNTITLED XM TRACK', 'Unknown', 'SNDH', 'VGM', '', undefined]) {
+        assert.equal(resolveTrackTitle(placeholder, song), 'Title Screen', String(placeholder));
+    }
+    assert.equal(resolveTrackTitle('mod.guardian dragon', song), 'mod.guardian dragon');
 });
