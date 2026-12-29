@@ -1527,7 +1527,7 @@ Im Inneren der Anwendung arbeiten heute zehn spezialisierte ES6-`AudioWorkletPro
                 │                              │                                │
                 ▼                              ▼                                ▼
   ┌───────────────────────────┐   ┌──────────────────────────┐   ┌─────────────────────────────┐
-  │ 256-Phasen Kaiser-Sinc    │   │ 255-Tap Blackman         │   │ TwoStagePolyphaseResampler  │
+  │ Zweistufiger Kaiser-Sinc  │   │ 255-Tap Blackman         │   │ TwoStagePolyphaseResampler  │
   │ (96 dB, 20 kHz Passband)  │   │ Sinc-FIR (fc = 20 kHz)   │   │ (~99–103 dB Stopband)       │
   └─────────────┬─────────────┘   └────────────┬─────────────┘   └──────────────┬──────────────┘
                 └──────────────────────────────┼────────────────────────────────┘
@@ -1572,6 +1572,8 @@ Jede seriöse Restaurierung beginnt mit einer Bestandsaufnahme. Bevor auch nur e
 Die erste bauliche Erneuerung galt der Brücke zwischen der `985.248-Hz`-Welt des Chips und der Soundkarte. Der frühere 32-Phasen-Ansatz mit 255 Taps wich einem **polyphasischen Kaiser-gefensterten Sinc-Resampler mit 256 Phasen** (`SidResampler`):
 * Bei **48 kHz** umfasst er **1.511 Koeffizienten pro Phase**,
 * bei **44,1 kHz** sind es **2.741 Koeffizienten pro Phase**.
+
+Seit `v1.7.8` arbeitet er wie bei den Atari-Kernen in **zwei Stufen** (`81 + 297` Koeffizienten bei 48 kHz, `91 + 493` bei 44,1 kHz). Durchlassbereich und Sperrdämpfung bleiben, die Rechenzeit des Resamplers sinkt auf weniger als die Hälfte.
 
 Die Messungen (`tools/sid-resampler-measure.mjs`) weisen einen spiegelglatten Durchlassbereich bis **20 kHz** und eine Sperrdämpfung von **mindestens rund 96 dB** (`>= 96,3 dB` am Stopband-Beginn) nach; die feste Gruppenlaufzeit wird per Impulstest überwacht. Gleichzeitig konnte im Exact-Pfad die alte Höhen-Vorverzerrung (*Sinc-Droop-Equalizer*) abgeschaltet werden, da sie den neuen, bis 20 kHz linearen Resampler künstlich überbetont hätte.
 
@@ -1830,7 +1832,7 @@ Während auf den ersten Blick derselbe Web-Audio-Lautsprecher am Ende steht, nim
 | **3. Steuer-Engine & Timing** | 6510 CPU + CIA 1/2 + VIC-II (`40`-Takt-Badlines, Cycle-4-Store, RMW Dummy Write, `$FFD0`-IRQ) | `.mod`/`.xm`-Sequencer, `COSO`-VM (`14.188`-CIA = `49,9985 Hz`) oder `HIP68K`-Raster-VM | `YM6Effects`-MFP-Phasenzähler, `YMTPlayer` oder bounded `SndhMachine` (68k + Bus-Quanten) |
 | **4. Register- & Bus-Commit** | `$D400–$D418` (+ PlaySID DMA ab `$D41D` oder Extra-SIDs) | `AUDxLCH/LCL`, `AUDxLEN` (Wörter), `AUDxPER`, `AUDxVOL` (Latch-on-Wrap durch Agnus), `ADKCON` | Schreibzugriff auf `$FFFF8800` (Reg-Select) & `$FFFF8802` (Daten) bzw. Frame-Dump (`R13=$FF` skip) |
 | **5. Klangsynthese & Analogstufe** | 24-Bit-Phase, 12-Bit-Waves + Wired-AND, 15-Bit-ADSR, 2× ZDF-Filter (639-Punkt-Fit), `16 Hz` C13 | 4× ZOH-PCM (`L-R-R-L`, `3,5 %` Crosstalk), `4.421 Hz` RC + durchlaufendes `3.090 Hz` LED-Filter | 3×12-Bit-Rechteck, `125 kHz` 17-Bit-LFSR, 32-Stufen-HEG, `YM2149_MIX32` (`1 kΩ`), `StfOutputRC` (`C10`) |
-| **6. Resampling auf Host-Rate** | **256-Phasen Kaiser-Sinc** (`1.511` Taps @48k / `2.741` @44,1k, `≥ 96 dB`) | **255-Tap Blackman-Sinc-FIR** (`fc = 20 kHz`) ab `4×`-Rate | **Zweistufiger Polyphase-Resampler** (`−98,9` bis `−103,0 dB`) + `15,9 kHz / 25 Hz`-Filter |
+| **6. Resampling auf Host-Rate** | **Zweistufiger Kaiser-Sinc** (`81 + 297` Taps @48k / `91 + 493` @44,1k, `≥ 96 dB`) | **255-Tap Blackman-Sinc-FIR** (`fc = 20 kHz`) ab `4×`-Rate | **Zweistufiger Polyphase-Resampler** (`−98,9` bis `−103,0 dB`) + `15,9 kHz / 25 Hz`-Filter |
 | **7. Charakter-Weiche** | *Exact* (Mono `6581 R3`), *Fantasy Studio* (`8580`, 20-kHz-Airband, `48 Hz` Sub), *Blade Runner v1.1* (`CS-80`, `Lexicon 224`) | *Exact* (6-Bit PWM + LED-Filter), *Fantasy Studio* (`14-Bit Hermite`, `cos/sin`, Schroeder-Hall) | *Exact* / *SNDH Exact*, *Fantasy Studio* (`PolyBLEP`, Sweeps), *Blade Runner v2.5* (`CS-80`, `Dimension-D`, `Lexicon 224`) |
 | **8. Master-DSP & A/V-Sync** | Alle Worklets -> `MasterDSPProcessor` (`bs2b` `700 Hz/1 kHz` Crossfeed + `1,0-ms` Lookahead Limiter `-0,35 dBFS`) & 48-Bit-Audioframe-Sync (`VisualSnapshotQueue`) für *Living Silicon* + *Scene-DJ* | ← | ← |
 

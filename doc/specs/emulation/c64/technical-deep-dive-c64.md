@@ -31,7 +31,7 @@ Every single PAL clock cycle ($\approx 1.015\ \mu\text{s}$), the system advances
 ┌───────────────────────────────────────────────────────────┼──────────────────┐
 │                        48 kHz HOST AUDIO DOMAIN           ▼                  │
 │  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │ 256-Phase Kaiser-Sinc Resampler (20kHz Passband, 96dB Design)          │  │
+│  │ Two-Stage Kaiser-Sinc Resampler (20kHz Passband, 96dB Design)          │  │
 │  └────────────────────────────────────┬───────────────────────────────────┘  │
 │                                       ▼                                      │
 │  ┌────────────────────────────────────────────────────────────────────────┐  │
@@ -159,8 +159,9 @@ See `sid-filter-model.md` for provenance, measurement conditions, complete cutof
 ### 5.1. 256-Phase Kaiser-Sinc Resampler (`sid-resampler.js`)
 Downsampling from $985,248\text{ Hz}$ to $48,000\text{ Hz}$ involves a non-integer ratio ($20.526\text{ cycles/sample}$). `SidResampler` preserves the existing cycle scheduler while replacing the former 32-phase/255-tap kernel in both C64 cores.
 * A causal, odd-length **Kaiser-windowed sinc** is designed for the actual host rate. The bank contains 256 fractional phases plus an explicit interpolation endpoint; adjacent phases are interpolated per output sample.
-* At 48 kHz the filter uses 1511 taps, reaches $-0.00014\text{ dB}$ at 20 kHz in the worst un-interpolated branch, and measures at least $96.3\text{ dB}$ attenuation at the 24 kHz stopband start. At 44.1 kHz it uses 2741 taps and measures at least $96.4\text{ dB}$ at 22.05 kHz.
-* The linear-phase group delay is explicit: approximately $0.766\text{ ms}$ at 48/96 kHz and $1.391\text{ ms}$ at 44.1 kHz. Impulse tests verify the runtime alignment.
+* Since `v1.7.8` the conversion runs in **two stages** through four times the host rate, like the Atari cores (`TwoStagePolyphaseResampler`). The steep filter then only works on the slow intermediate stream. A single stage needed 1511 taps per output sample at 48 kHz and 2741 at 44.1 kHz, more than half of the computing time of all three C64 cores at 44.1 kHz.
+* At 48 kHz the stages use 81 and 297 taps, stay within $0.0001\text{ dB}$ at 20 kHz in the worst un-interpolated branch, and measure at least $102.9\text{ dB}$ attenuation at the 24 kHz stopband start. At 44.1 kHz they use 91 and 493 taps and measure at least $99.4\text{ dB}$ at 22.05 kHz.
+* The linear-phase group delay is explicit: approximately $0.811\text{ ms}$ at 48 kHz, $1.440\text{ ms}$ at 44.1 kHz and $0.786\text{ ms}$ at 96 kHz. Impulse tests verify the runtime alignment.
 * Ring storage and coefficient tables are allocated only during setup. Mono and stereo convolution allocate nothing in the audio hot path; stereo shares each interpolated coefficient across both channels.
 
 ### 5.2. C64 Mainboard Analog Stage & 16Hz `C13` Coupling (`dsp-utils.js`)

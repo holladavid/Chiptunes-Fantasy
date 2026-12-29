@@ -16,14 +16,18 @@ function besselI0(x) {
     return sum;
 }
 
+// Decimates in two steps through 4x the output rate. The steep filter then only
+// runs on the slow intermediate stream: same passband and stopband as a single
+// stage, but at 48 kHz output less than half of the multiplications.
 export class TwoStagePolyphaseResampler {
     constructor(inputRate, outputRate, options = {}) {
+        const channels = options.channels ?? 1;
         const phases = options.phases ?? 256;
         const attenuation = options.attenuation ?? 96;
         const passbandHz = options.passbandHz ?? 20000;
         const maximumStopbandHz = options.maximumStopbandHz ?? outputRate * 0.5;
         const intermediateRate = outputRate * 4;
-        const stageOptions = { phases, attenuation, passbandHz };
+        const stageOptions = { channels, phases, attenuation, passbandHz };
         this.stages = [
             new PolyphaseResampler(inputRate, intermediateRate, {
                 ...stageOptions,
@@ -37,6 +41,7 @@ export class TwoStagePolyphaseResampler {
         this.inputRate = inputRate;
         this.outputRate = outputRate;
         this.intermediateRate = intermediateRate;
+        this.channels = channels;
         this.step = inputRate / outputRate;
         this.phases = phases;
         this.attenuation = attenuation;
@@ -54,6 +59,8 @@ export class TwoStagePolyphaseResampler {
         this.stages[1].reset();
         this.pendingIntermediate = 0;
         this.firstCyclesRemaining = 0;
+        this.outputL = 0.0;
+        this.outputR = 0.0;
     }
 
     beginSample() {
@@ -72,23 +79,41 @@ export class TwoStagePolyphaseResampler {
         return cycles;
     }
 
-    write(left) {
+    write(left, right = 0.0) {
         if (this.firstCyclesRemaining === 0) {
             if (this.pendingIntermediate === 0) throw new Error('unexpected input sample');
             this.firstCyclesRemaining = this.stages[0].beginSample();
         }
-        this.stages[0].write(left);
+        const first = this.stages[0];
+        first.write(left, right);
         if (--this.firstCyclesRemaining === 0) {
-            this.stages[1].write(this.stages[0].process());
+            if (this.channels === 2) {
+                first.processStereo();
+                this.stages[1].write(first.outputL, first.outputR);
+            } else {
+                this.stages[1].write(first.process());
+            }
             this.pendingIntermediate--;
         }
     }
 
-    process() {
+    assertCompleteInput() {
         if (this.pendingIntermediate !== 0 || this.firstCyclesRemaining !== 0) {
             throw new Error('incomplete two-stage input block');
         }
+    }
+
+    process() {
+        this.assertCompleteInput();
         return this.stages[1].process();
+    }
+
+    processStereo() {
+        this.assertCompleteInput();
+        const second = this.stages[1];
+        second.processStereo();
+        this.outputL = second.outputL;
+        this.outputR = second.outputR;
     }
 }
 
@@ -142,8 +167,10 @@ export class PolyphaseResampler {
 
         this.ringSize = 1 << Math.ceil(Math.log2(this.taps + 2));
         this.ringMask = this.ringSize - 1;
-        this.ringL = new Float32Array(this.ringSize);
-        this.ringR = channels === 2 ? new Float32Array(this.ringSize) : null;
+        // Every sample is stored twice, one ring length apart, so the convolution
+        // can read a contiguous stretch without wrapping its index.
+        this.ringL = new Float32Array(this.ringSize * 2);
+        this.ringR = channels === 2 ? new Float32Array(this.ringSize * 2) : null;
         // One explicit endpoint avoids a discontinuous wrap during interpolation.
         this.polyphaseTable = new Float32Array((phases + 1) * this.taps);
         this.reset();
@@ -189,6 +216,8 @@ export class PolyphaseResampler {
         this.cycleAccumulator = 0.0;
         this.kernelBase = 0;
         this.phaseLerp = 0.0;
+        this.outputL = 0.0;
+        this.outputR = 0.0;
     }
 
     beginSample() {
@@ -203,9 +232,20 @@ export class PolyphaseResampler {
     }
 
     write(left, right = 0.0) {
-        this.ringL[this.ringIndex] = left;
-        if (this.ringR) this.ringR[this.ringIndex] = right;
-        this.ringIndex = (this.ringIndex + 1) & this.ringMask;
+        const index = this.ringIndex;
+        const mirror = index + this.ringSize;
+        this.ringL[index] = left;
+        this.ringL[mirror] = left;
+        if (this.ringR) {
+            this.ringR[index] = right;
+            this.ringR[mirror] = right;
+        }
+        this.ringIndex = (index + 1) & this.ringMask;
+    }
+
+    // Index of the newest sample in the mirrored half; older ones lie directly below.
+    newestIndex() {
+        return ((this.ringIndex - 1) & this.ringMask) + this.ringSize;
     }
 
     processStereo() {
@@ -213,18 +253,18 @@ export class PolyphaseResampler {
         const right = this.ringR;
         const coefficients = this.polyphaseTable;
         const base = this.kernelBase;
-        const mask = this.ringMask;
+        const taps = this.taps;
+        const nextBase = base + taps;
         const fraction = this.phaseLerp;
-        let index = (this.ringIndex - 1) & mask;
+        const newest = this.newestIndex();
         let outputL = 0.0;
         let outputR = 0.0;
-        for (let k = 0; k < this.taps; k++) {
+        for (let k = 0; k < taps; k++) {
             const first = coefficients[base + k];
-            const second = coefficients[base + this.taps + k];
+            const second = coefficients[nextBase + k];
             const coefficient = first + (second - first) * fraction;
-            outputL += left[index] * coefficient;
-            outputR += right[index] * coefficient;
-            index = (index - 1) & mask;
+            outputL += left[newest - k] * coefficient;
+            outputR += right[newest - k] * coefficient;
         }
         this.outputL = outputL;
         this.outputR = outputR;
@@ -234,38 +274,27 @@ export class PolyphaseResampler {
         const ring = channel === 0 ? this.ringL : this.ringR;
         const coefficients = this.polyphaseTable;
         const base = this.kernelBase;
-        const mask = this.ringMask;
-        let index = (this.ringIndex - 1) & mask;
-        let output = 0.0;
-        const fraction = this.phaseLerp;
         const taps = this.taps;
         const nextBase = base + taps;
+        const fraction = this.phaseLerp;
+        const newest = this.newestIndex();
+        let output = 0.0;
         let k = 0;
-        // Four explicit steps reduce loop and index bookkeeping without changing
+        // Four explicit steps reduce loop bookkeeping without changing
         // coefficient interpolation or floating-point accumulation order.
         for (; k + 3 < taps; k += 4) {
             const first0 = coefficients[base + k];
-            const second0 = coefficients[nextBase + k];
-            output += ring[index] * (first0 + (second0 - first0) * fraction);
-            index = (index - 1) & mask;
+            output += ring[newest - k] * (first0 + (coefficients[nextBase + k] - first0) * fraction);
             const first1 = coefficients[base + k + 1];
-            const second1 = coefficients[nextBase + k + 1];
-            output += ring[index] * (first1 + (second1 - first1) * fraction);
-            index = (index - 1) & mask;
+            output += ring[newest - k - 1] * (first1 + (coefficients[nextBase + k + 1] - first1) * fraction);
             const first2 = coefficients[base + k + 2];
-            const second2 = coefficients[nextBase + k + 2];
-            output += ring[index] * (first2 + (second2 - first2) * fraction);
-            index = (index - 1) & mask;
+            output += ring[newest - k - 2] * (first2 + (coefficients[nextBase + k + 2] - first2) * fraction);
             const first3 = coefficients[base + k + 3];
-            const second3 = coefficients[nextBase + k + 3];
-            output += ring[index] * (first3 + (second3 - first3) * fraction);
-            index = (index - 1) & mask;
+            output += ring[newest - k - 3] * (first3 + (coefficients[nextBase + k + 3] - first3) * fraction);
         }
         for (; k < taps; k++) {
             const first = coefficients[base + k];
-            const second = coefficients[nextBase + k];
-            output += ring[index] * (first + (second - first) * fraction);
-            index = (index - 1) & mask;
+            output += ring[newest - k] * (first + (coefficients[nextBase + k] - first) * fraction);
         }
         return output;
     }

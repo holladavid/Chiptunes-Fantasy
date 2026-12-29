@@ -30,8 +30,8 @@ function exercise(name, channels) {
     assert.equal(processor.process([], [output]), true);
     assert.equal(processor.resampler.outputRate, 48000);
     assert.equal(processor.resampler.channels, channels);
-    assert.equal(processor.resampler.taps, 1511);
-    assert.ok(processor.resampler.ringIndex > 0);
+    assert.deepEqual(processor.resampler.stages.map(stage => stage.taps), [81, 297]);
+    assert.ok(processor.resampler.stages.every(stage => stage.ringL.some(value => value !== 0)));
     for (const channel of output) {
         for (const sample of channel) assert.ok(Number.isFinite(sample));
     }
@@ -45,7 +45,7 @@ test('sid-exact worklet runs a complete 128-frame process block with the shared 
 
 test('sid-fantasy worklet runs stereo blocks with the shared coefficient path', () => {
     const { processor } = exercise('sid-fantasy-processor', 2);
-    assert.ok(processor.resampler.ringR instanceof Float32Array);
+    assert.ok(processor.resampler.stages.every(stage => stage.ringR instanceof Float32Array));
 });
 
 for (const name of ['sid-exact-processor', 'sid-fantasy-processor']) {

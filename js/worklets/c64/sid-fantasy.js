@@ -3,7 +3,7 @@
 // MOS 6581 / CSG 8580 "CHIPTUNES FANTASY STUDIO" CORE (v1.5.0)
 // Audiophile Edition: 1MHz 6502 Lockstep, Re-Entrant 50Hz Play-IRQ
 // Dispatcher, Parallel 3-Voice Sync/RingMod Clocking, Dual-Channel
-// 256-Phase Kaiser-Sinc Resampler (20kHz Passband, 96dB Design),
+// Two-Stage Kaiser-Sinc Resampler (20kHz Passband, 96dB Design),
 // CSG 8580 Linear R-2R DACs & 20kHz Studio Airband ZDF VCF
 // =========================================================
 

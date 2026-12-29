@@ -645,6 +645,9 @@ body.theme-amiga .tab-btn.active::after {
     color: var(--panel-text);
 }
 
+/* Der Platz gehört dem Kernnamen: „CPU:“ und der Name erklären die Auswahl, Screenreader lesen ihr aria-label. */
+.core-control label { display: none; }
+
 .core-control select {
     flex-grow: 1;
     min-width: 0;
@@ -678,6 +681,126 @@ body.theme-amiga .tab-btn.active::after {
     color: var(--highlight-color);
     padding: 8px 5px;
 }
+
+/* --- SPEED TEST --- */
+.speed-test-btn {
+    flex: none;
+    min-height: 32px;
+    padding: 6px 10px;
+    background: var(--bg-color);
+    color: var(--panel-text);
+    border-top: 2px solid var(--chassis-light);
+    border-left: 2px solid var(--chassis-light);
+    border-bottom: 2px solid var(--chassis-dark);
+    border-right: 2px solid var(--chassis-dark);
+    font-family: var(--font-main);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.speed-test-btn:hover,
+.speed-test-btn[aria-expanded="true"] {
+    color: var(--highlight-color);
+    border-color: var(--highlight-color);
+}
+
+.speed-test-open #library-controls,
+.speed-test-open #tracklist {
+    display: none;
+}
+
+#speed-test {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px;
+    color: var(--panel-text);
+    background: var(--screen-bg);
+    border: 2px solid var(--chassis-dark);
+    box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85);
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+}
+
+#speed-test[hidden],
+#speed-test [hidden] {
+    display: none;
+}
+
+.speed-test-head,
+.speed-test-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.speed-test-actions { justify-content: flex-start; }
+
+#speed-test-title {
+    margin: 0;
+    color: var(--highlight-color);
+    font-size: inherit;
+    font-weight: normal;
+}
+
+#speed-test p { margin: 12px 0; }
+#speed-test-message[data-rating="ok"] { color: var(--highlight-color); }
+#speed-test-message[data-rating="tight"],
+#speed-test-message[data-rating="dropouts"] { color: var(--status-error); }
+
+#speed-test-progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 14px;
+    border: 0;
+    background: var(--chassis-dark);
+}
+
+#speed-test-progress::-webkit-progress-bar { background: var(--chassis-dark); }
+#speed-test-progress::-webkit-progress-value { background: var(--bus-active-color); }
+#speed-test-progress::-moz-progress-bar { background: var(--bus-active-color); }
+
+#speed-test-results {
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+#speed-test-results li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    padding: 5px 0;
+}
+
+#speed-test-results b {
+    color: var(--highlight-color);
+    font-weight: normal;
+}
+
+#speed-test-results small {
+    min-width: 6em;
+    font-size: inherit;
+    text-align: right;
+}
+
+#speed-test-results li::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: 8px;
+    background: linear-gradient(var(--bus-active-color), var(--bus-active-color)) 0 / var(--load) 100% no-repeat var(--chassis-dark);
+}
+
+#speed-test-results li:not([data-rating="ok"])::after {
+    background-image: linear-gradient(var(--status-error), var(--status-error));
+}
+
+#speed-test-results li:not([data-rating="ok"]) small { color: var(--status-error); }
 
 /* --- SEARCHABLE HARDWARE ARCHIVE --- */
 #library-controls {
@@ -4365,6 +4488,7 @@ body:has(#visual-zone:fullscreen) {
 
     .tab-btn,
     .core-control select,
+    .speed-test-btn,
     .breadcrumb-button,
     #track-search,
     #btn-clear-track-search,
@@ -4788,6 +4912,7 @@ body:has(#visual-zone:fullscreen) {
 
     .tab-btn,
     .core-control select,
+    .speed-test-btn,
     .breadcrumb-button,
     #track-search,
     #btn-clear-track-search,

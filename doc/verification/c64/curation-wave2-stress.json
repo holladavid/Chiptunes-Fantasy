@@ -3,7 +3,7 @@
   "referenceStatus": "Production-worklet regression measurements; no hardware-reference or browser-dropout claim.",
   "sampleRate": 48000,
   "calibrationRandomValue": 0.5,
-  "workletSha256": "4cef3b24d617e5f1a4a6b2a6e61f45eccb14c599e90c1facfba9cc64fedeca3f",
+  "workletSha256": "a446d2c8a0ae00f2dd0a0a1ad9931b07c852342068f700e066efecaa3e46af0b",
   "cpuSha256": "d537163ff9f137abab2fda3da2a9fe6901304d9b225268a651a2de22a0f15c9b",
   "tracks": [
     {
@@ -11,8 +11,8 @@
       "tuneSha256": "7ce529688dfee0fdac9bd8cd22161d740706a80aaba1d8a6b4f252c07c04698b",
       "seconds": 12,
       "frames": 576000,
-      "rms": 0.01981615127411892,
-      "peak": 0.35166534781455994,
+      "rms": 0.01981998160550582,
+      "peak": 0.35503461956977844,
       "nonFinite": 0,
       "irqCount": 0,
       "nmiCount": 93800,
@@ -42,8 +42,8 @@
       "tuneSha256": "6d411c5f011d9a0578b8da03d6754eb13a0f1211a42c7b6d0984e2b9dd05ced4",
       "seconds": 142,
       "frames": 6816000,
-      "rms": 0.211721784533272,
-      "peak": 0.9693552255630493,
+      "rms": 0.21172201381459319,
+      "peak": 0.969266951084137,
       "nonFinite": 0,
       "irqCount": 8177,
       "nmiCount": 0,
@@ -68,8 +68,8 @@
       },
       "afterEnd": {
         "seconds": 5.712,
-        "rms": 0.00978407931679114,
-        "peak": 0.43196332454681396,
+        "rms": 0.00978595917212186,
+        "peak": 0.43128785490989685,
         "irqCount": 0,
         "registerWrites": 0
       },

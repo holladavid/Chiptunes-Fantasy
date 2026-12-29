@@ -18,6 +18,7 @@ import { initMuseumPanel, openMuseumEntry } from './app/museum-panel.js';
 import { initOverlays, resetMouseIdleTimer } from './app/overlays.js';
 import { getActiveCoreName, initPlaybackView, setPlaybackState } from './app/playback-view.js';
 import { initShortcuts } from './app/shortcuts.js';
+import { initSpeedTest } from './app/speed-test.js';
 import { initStage, syncSceneDjUI, toggleEcoMode, toggleSceneDj } from './app/stage.js';
 import { getDefaultSubsong, getSelectedTrack, getTracks, state, ui, visualSnapshotQueue } from './app/state.js';
 import { switchSystem, whenSystemSettled } from './app/system-switch.js';
@@ -44,6 +45,7 @@ function initApp() {
     initLabPanel();
     initCores({ onReloadTrack: () => selectAndPlayTrack(state.currentTrackIndex) });
     initTrackLoader();
+    initSpeedTest();
     initTracklistPanel({ onSelect: index => selectAndPlayTrack(index) });
     initShortcuts();
     initTransportButtons();

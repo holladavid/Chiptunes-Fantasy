@@ -130,11 +130,12 @@ export async function initAudioEngine(sampleRate) {
     coreLoadTokens.amiga++;
 
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    // Eine Musikdisk muss nicht in Millisekunden reagieren. Der größere Tonpuffer überbrückt
+    // Rechenspitzen, die im kleinsten Puffer als Knackser zu hören wären.
     // Die Produktions-App verwendet weiterhin die Host-Rate. Die optionale
     // Rate ermöglicht reproduzierbare Browserabnahmen bei 44,1/48/96 kHz.
-    const nextCtx = sampleRate === undefined
-        ? new AudioContextClass()
-        : new AudioContextClass({ sampleRate });
+    const latencyHint = 'playback';
+    const nextCtx = new AudioContextClass(sampleRate === undefined ? { latencyHint } : { latencyHint, sampleRate });
 
     try {
         const nextAnalyser = nextCtx.createAnalyser();
@@ -152,6 +153,9 @@ export async function initAudioEngine(sampleRate) {
 
         const nextYmGain = nextCtx.createGain();
         nextYmGain.gain.value = 0.88;
+
+        // Vor allen Kernen, damit der Leistungstest auch das Master DSP mitmisst
+        await nextCtx.audioWorklet.addModule('js/worklets/lib/performance-probe.js', { type: 'module' });
 
         // Master DSP Worklet laden (explizites Stereo-Bus-Routing erzwingen)
         await nextCtx.audioWorklet.addModule('js/worklets/lib/master-processor.js', { type: 'module' });
@@ -241,6 +245,15 @@ export async function loadEmuCore(system, coreConfig, onMessageCallback) {
         console.error(`[AUDIO ENGINE] Fehler beim Einhängen des Cores ${coreConfig.name}:`, e);
         throw e;
     }
+}
+
+// Misst die Rechenzeit im laufenden Audio-Thread: onWindow bekommt einmal je Sekunde Ton einen
+// Messwert (siehe performance-probe.js). Rückgabe: Funktion zum Beenden.
+export function startPerformanceProbe(onWindow) {
+    const probe = new AudioWorkletNode(audioCtx, 'performance-probe', { numberOfInputs: 0, numberOfOutputs: 1 });
+    probe.port.onmessage = ({ data }) => onWindow(data);
+    probe.connect(audioCtx.destination);
+    return () => teardownWorkletNode(probe);
 }
 
 export async function resumeAudioContext() {

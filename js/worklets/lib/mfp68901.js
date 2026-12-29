@@ -131,6 +131,10 @@ export class MFP68901 {
     }
 
     findInterruptChannel() {
+        // Runs two million times per second, and almost always nothing is pending.
+        const regs = this.regs;
+        if (((regs[0x07] & regs[0x0B] & regs[0x13]) | (regs[0x09] & regs[0x0D] & regs[0x15])) === 0) return -1;
+
         let inServiceBelow = -1;
         if (this.regs[0x17] & 0x08) {
             for (let channel = 15; channel >= 0; channel--) {
