@@ -120,7 +120,6 @@ export const c64Playlist = c64Tracks.map((track, index) => {
         listTitle: track.listTitle,
         playAllSubsongs: track.playAllSubsongs === true,
         composerInfo: metaInfo,
-        generator: function() { return []; },
         loadAsync: async function() {
             return await loadSidFile(`tracks/c64/${track.path}`);
         }

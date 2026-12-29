@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { appSha256 } from './lib/app-hash.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -218,7 +219,7 @@ const report = {
     browser: browser.version(),
     chromiumPath: process.env.CHROMIUM_PATH || 'Playwright default',
     playMilliseconds,
-    appSha256: sourceHash('js/app.js'),
+    appSha256: appSha256(root),
     workletSha256: sourceHash('js/worklets/c64/sid-exact.js'),
     cpuSha256: sourceHash('js/worklets/lib/cpu6502.js'),
     playlistSha256: sourceHash('tracks/c64/playlist.js'),

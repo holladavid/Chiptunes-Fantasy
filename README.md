@@ -82,7 +82,7 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
   <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (6581 R3 Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (SNDH 68000 + YM2149F). Click any shot to inspect the pins up close.</sub>
 </p>
 
-- **C64 (`MOS 6581 R3 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, ZDF multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (`434` writes/s during *Commando*’s intro).
+- **C64 (`MOS 6581 R3 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, ZDF multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
 - **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` static RC, `3.5%` stereo bleed and the switchable LED filter).
 - **Atari ST (`SNDH 68000 + YM2149F`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s passive `1 kΩ` summing network (`R43–R45`) and analog output stage.
 - **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
@@ -147,6 +147,8 @@ Greetings fly out to the archivists, without whom there would be nothing to play
 ## Spotted a mistake?
 
 Wrong year, wrong composer, a filter that sounds nothing like your breadbin? [Open an issue](https://github.com/holladavid/Chiptunes-Fantasy/issues). Nerds correcting nerds is a feature.
+
+Want to fix it yourself? [CONTRIBUTING.md](CONTRIBUTING.md) has the map of the code and the house rules, first of all the Boy Scout Rule: leave the code a little cleaner than you found it.
 
 ## Whose music is it?
 

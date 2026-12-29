@@ -10,6 +10,7 @@ import { SID_SLDB } from '../js/content/songlengths.js';
 import { c64Playlist, c64TrackPaths } from '../tracks/c64/playlist.js';
 import { c64MuseumMetadata } from '../tracks/c64/museum.js';
 import { getTracklistEntries, searchTracks, trackRegistry } from '../tracks/index.js';
+import { appSha256 } from '../tools/lib/app-hash.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = relative => readFileSync(path.join(root, relative));
@@ -268,7 +269,7 @@ test('Kuration: reale Desktop-/Mobil-Wiedergabe ist bestanden und quellgebunden'
     const result = json('doc/verification/c64/curation-browser.json');
     assert.equal(result.format, 'chiptunes-fantasy-c64-curation-browser-v2');
     assert.equal(result.passed, true);
-    assert.equal(result.appSha256, digest('sha256', source('js/app.js')));
+    assert.equal(result.appSha256, appSha256(root));
     assert.equal(result.workletSha256, digest('sha256', source('js/worklets/c64/sid-exact.js')));
     assert.equal(result.cpuSha256, digest('sha256', source('js/worklets/lib/cpu6502.js')));
     assert.equal(result.playlistSha256, digest('sha256', source('tracks/c64/playlist.js')));

@@ -1,4 +1,5 @@
-// Bedienung im echten Browser: Start, Abspielen, Weiter, Subsongs, Lautstärke, Links, Scene-DJ, Offline.
+// Bedienung im echten Browser: Start, Abspielen, Weiter, Subsongs, Spulen, Kerne, Suche, Museum,
+// Lautstärke, Links, Scene-DJ, Vollbild, Fehler und Offline.
 //   npm install --no-save playwright && npx playwright install chromium
 //   npm run test:browser
 // Läuft in der CI (.github/workflows/test.yml). Mit CHROMIUM_PATH lässt sich ein vorhandener Browser nutzen.
@@ -234,6 +235,158 @@ test('der Scene-DJ ist auffindbar und über jede Bedienung derselbe Schalter', (
     assert.equal(await pressed(), 'true,true,true', 'aus dem Pure-Audio-Modus heraus startet D die Demo');
 }));
 
+test('Pause, Fortsetzen und Spulen über Leertaste, Regler und Sperrbildschirm', () => withApp({ hash: '#/amiga/demoscene/space-debris.mod' }, async (page) => {
+    await page.addInitScript(() => {
+        window.mediaActions = {};
+        navigator.mediaSession.setActionHandler = (action, handler) => { window.mediaActions[action] = handler; };
+    });
+    await page.reload();
+    await boot(page);
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'playing');
+    const seconds = () => page.evaluate(() => {
+        const [minutes, rest] = document.getElementById('time-current').textContent.split(':').map(Number);
+        return minutes * 60 + rest;
+    });
+
+    await releaseFocus(page);
+    await page.keyboard.press(' ');
+    assert.equal(await page.evaluate(() => document.body.dataset.playbackState), 'paused');
+    assert.equal(await page.locator('#btn-play').innerText(), 'RESUME BUS');
+    await page.keyboard.press(' ');
+    assert.equal(await page.evaluate(() => document.body.dataset.playbackState), 'playing');
+
+    await page.locator('#progress-slider').fill('50');
+    await page.waitForTimeout(600);
+    const middle = await seconds();
+    assert.ok(middle > 140 && middle < 165, `Mitte von 5:05: ${middle} s`);
+    await page.evaluate(() => window.mediaActions.seekto({ seekTime: 30 }));
+    await page.waitForTimeout(600);
+    assert.ok(Math.abs(await seconds() - 30) <= 3, `Sprung auf 30 s: ${await seconds()} s`);
+    await page.evaluate(() => window.mediaActions.nexttrack());
+    await page.waitForFunction(() => !window.location.hash.includes('space-debris') && document.body.dataset.playbackState === 'playing');
+}));
+
+test('ein gewählter Kern bleibt gewählt, und die Anzeige stimmt', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    await page.selectOption('#core-selector', { label: await page.locator('#core-selector option', { hasText: 'Fantasy Studio' }).innerText() });
+    await waitForTrack(page, 'Commando');
+    await assertAudible(page);
+
+    await page.click('.tab-btn[data-theme="theme-amiga"]');
+    await page.waitForFunction(() => window.location.hash === '#/amiga');
+    await page.evaluate(() => { window.location.hash = '#/c64/games/commando.sid'; });
+    await waitForTrack(page, 'Commando');
+    assert.match(await page.locator('#core-selector option:checked').innerText(), /Fantasy Studio/);
+    assert.match(await page.locator('#living-silicon-title').innerText(), /SID FANTASY STUDIO/);
+}));
+
+test('ein Kernwechsel während des Ladens spielt das neue Stück, nicht das alte', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/wizball.sid', async (route) => { await held; await route.continue(); });
+    await page.fill('#track-search', 'games/wizball');
+    await page.locator('#tracklist li[data-track-index]').first().click();
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'loading');
+    await page.selectOption('#core-selector', '1');
+    release();
+    await waitForTrack(page, 'Wizball');
+    assert.equal(await hashOf(page), '#/c64/games/wizball.sid');
+    await assertAudible(page);
+}));
+
+test('Ordner, Suche und Museum', () => withApp({}, async (page) => {
+    await boot(page);
+    await page.locator('#tracklist .tracklist-folder', { hasText: 'demoscene' }).click();
+    assert.equal(await page.locator('#tracklist-breadcrumb').innerText().then((text) => text.replace(/\s+/g, '')), 'C64:/demoscene/');
+    await page.locator('#tracklist .tracklist-navigation').click();
+
+    await releaseFocus(page);
+    await page.keyboard.press('/');
+    await page.keyboard.type('hubbard commando');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await waitForTrack(page, 'Commando');
+    assert.match(await page.locator('#info-text').innerText(), /ROB HUBBARD — COMMANDO/);
+    assert.match(await page.locator('#info-text .terminal-grid').innerText(), /\$5000 · 3\.9 KB/);
+
+    await page.click('#btn-museum-hardware');
+    assert.match(await page.locator('#info-text').innerText(), /ACTIVE TRACK: COMMANDO/i);
+    await page.click('#info-text [data-jump-museum-tab="story"]');
+    await releaseFocus(page);
+    await page.keyboard.press('a');
+    assert.equal(await page.evaluate(() => document.body.dataset.rightMode), 'museum');
+    await page.keyboard.press('a');
+    assert.equal(await page.evaluate(() => document.body.dataset.rightMode), 'split');
+}));
+
+test('Vollbild samt iOS-Ersatz, Setup und Pure Audio schließen mit Escape', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    await releaseFocus(page);
+    await page.evaluate(() => { document.getElementById('visual-zone').requestFullscreen = () => Promise.reject(new Error('iPhone')); });
+    const mode = () => page.evaluate(() => document.body.dataset.stageMode);
+
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => document.body.dataset.stageMode === 'fullscreen');
+    await page.keyboard.press('Escape');
+    assert.equal(await mode(), 'windowed');
+    assert.equal(await page.evaluate(() => document.getElementById('visual-zone').parentElement.id), 'demo-container');
+
+    await releaseFocus(page);
+    await page.keyboard.press('c');
+    assert.ok(await page.locator('#display-setup-dialog').isVisible());
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#display-setup-dialog').isHidden());
+
+    await releaseFocus(page);
+    await page.keyboard.press('m');
+    assert.equal(await mode(), 'pure-audio');
+    await page.keyboard.press('Escape');
+    assert.equal(await mode(), 'windowed');
+}));
+
+test('Pure Audio hält den Bildschirm auch nach einem Tab-Wechsel an', () => withApp({}, async (page) => {
+    await page.addInitScript(() => {
+        window.screenLocks = [];
+        const request = async () => {
+            const lock = Object.assign(new EventTarget(), { released: false });
+            lock.release = async () => { lock.released = true; lock.dispatchEvent(new Event('release')); };
+            window.screenLocks.push(lock);
+            return lock;
+        };
+        Object.defineProperty(navigator, 'wakeLock', { value: { request } });
+    });
+    await page.reload();
+    await boot(page);
+    const locks = () => page.evaluate(() => window.screenLocks.map((lock) => lock.released));
+    await page.click('#btn-eco');
+    assert.deepEqual(await locks(), [false]);
+
+    await page.evaluate(() => window.screenLocks[0].release()); // so verhält sich der Browser im Hintergrund
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.deepEqual(await locks(), [true, false]);
+
+    await page.click('#btn-eco-off');
+    assert.deepEqual(await locks(), [true, true]);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal((await locks()).length, 2, 'außerhalb von Pure Audio keine Sperre');
+}));
+
+test('ein fehlendes Stück zeigt einen Fehler, und der zweite Versuch gelingt', () => withApp({ allowErrors: true }, async (page) => {
+    await boot(page);
+    await page.route('**/commando.sid', (route) => route.fulfill({ status: 404 }));
+    await page.fill('#track-search', 'games/commando');
+    await page.locator('#tracklist li[data-track-index]').first().click();
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'error');
+    assert.match(await page.locator('#info-text').innerText(), /ROM INJECTION FAULT/);
+    await page.unroute('**/commando.sid');
+    await page.click('#btn-play');
+    await waitForTrack(page, 'Commando');
+}));
+
 test('auf dem Handy passt die Leiste, und die Demo läuft', () => withApp({ hash: '#/c64/games/commando.sid', device: PHONE }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando', '1/19');
@@ -263,5 +416,10 @@ test('ohne Netz startet die App samt Schriften, und Gehörtes spielt weiter', ()
         const fonts = await page.evaluate(async () => Promise.all(['Press Start 2P', 'VT323']
             .map(async (family) => (await document.fonts.load(`16px "${family}"`)).length)));
         assert.deepEqual(fonts, [1, 1]);
+
+        await page.fill('#track-search', 'games/wizball');
+        await page.locator('#tracklist li[data-track-index]').first().click();
+        await page.waitForFunction(() => document.body.dataset.playbackState === 'error');
+        assert.match(await page.locator('#now-playing-detail').textContent(), /^NO CONNECTION/);
     }
 ));

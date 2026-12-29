@@ -3040,6 +3040,7 @@ body.setup-open #visual-zone.user-inactive #fs-ui-bar {
 
 .d-val {
     font-size: 10px;
+    line-height: 1.4;
     color: var(--highlight-color);
     font-family: var(--font-display);
     text-shadow: 0 0 5px var(--highlight-color);
@@ -5054,12 +5055,19 @@ body:has(#visual-zone:fullscreen) {
     }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 800px) {
     /* Zeile 1: Zurück, Wiedergabe, Weiter. Zeile 2: Subsongs (falls vorhanden), Demo, Grafik. */
     #visual-zone:fullscreen .fs-controls,
     #visual-zone:-webkit-full-screen .fs-controls,
     #visual-zone.pseudo-fullscreen .fs-controls {
         flex-wrap: wrap;
+    }
+
+    /* 15 % Grundbreite: zu breit für einen Rest in Zeile 1, schmal genug für vier in Zeile 2 */
+    #visual-zone:fullscreen .fs-controls button,
+    #visual-zone:-webkit-full-screen .fs-controls button,
+    #visual-zone.pseudo-fullscreen .fs-controls button {
+        flex: 1 1 15%;
     }
 
     #visual-zone:fullscreen #fs-btn-prev,
@@ -5080,7 +5088,7 @@ body:has(#visual-zone:fullscreen) {
     #visual-zone:fullscreen #fs-btn-eco,
     #visual-zone:-webkit-full-screen #fs-btn-eco,
     #visual-zone.pseudo-fullscreen #fs-btn-eco {
-        flex-grow: 1.7;
+        flex: 1.7 1 26%;
     }
 
     .fs-controls .btn-verb { display: none; }
