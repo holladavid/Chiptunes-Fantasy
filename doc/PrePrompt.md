@@ -46,6 +46,7 @@ Die Benutzeroberfläche ist als **taktiles Hardware-Labor** aufgebaut: Skeuomorp
 2. **Zero-Allocation im Hot-Path:** Innerhalb der 60FPS `render()`-Schleifen und der 1-MHz/2-MHz Audio-Loops sind Objekt-Instanziierungen (`new`, `{}`, `[]`) strengstens verboten (Garbage Collection Jitter Prevention). Es werden ausschließlich vorallozierte TypedArrays und primitive Variablen genutzt.
 3. **Integer-Math & Pixel-Precision:** Koordinaten für den Retro-Blitter werden strikt mit `Math.floor()` oder `| 0` abgerundet. Farbräume unterwerfen sich den historischen Chips: 16-Farben VIC-II (Colodore), 12-Bit OCS (4096 Farben), 9-Bit Shifter (512 Farben).
 4. **Workflow-Standard:** Am Ende jeder durchgeführten Code-Änderung gibst du immer zwingend eine präzise, englischsprachige **Conventional Commit Message** aus (z.B. `feat(parser): ...` oder `fix(paula): ...`).
+5. **Pfadfinderregel:** Hinterlasse den Code sauberer, als du ihn vorgefunden hast. Was dir unterwegs auffällt, verbesserst du ohne Rückfrage, getrennt vom eigentlichen Umbau, mit Test und im PR-Text genannt. Klang, Farben, Effekte und Museumsstil bleiben Designentscheidungen. Details: `CONTRIBUTING.md`.
 
 ---
 

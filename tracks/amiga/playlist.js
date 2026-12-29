@@ -139,7 +139,6 @@ export const amigaPlaylist = amigaTracks.map((track, index) => {
         title: `${index + 1}. LOAD ${label}: ${displayFilename}`,
         listTitle: track.listTitle,
         composerInfo: metaInfo,
-        generator: function() { return []; },
         loadAsync: async function(options = {}) {
             if (isHip) {
                 const songOptions = Number.isInteger(options.song) ? { song: options.song } : {};

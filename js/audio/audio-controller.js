@@ -195,11 +195,12 @@ export async function initAudioEngine(sampleRate) {
     }
 }
 
+// true, wenn der Kern jetzt aktiv ist; false, wenn ein neuerer Ladevorgang ihn überholt hat.
 export async function loadEmuCore(system, coreConfig, onMessageCallback) {
     if (!VALID_SYSTEMS.has(system)) {
         throw new RangeError(`Unknown emulation system: ${system}`);
     }
-    if (!audioCtx) return;
+    if (!audioCtx) return false;
 
     const ctx = audioCtx;
     const loadToken = ++coreLoadTokens[system];
@@ -209,7 +210,7 @@ export async function loadEmuCore(system, coreConfig, onMessageCallback) {
 
         // Veralteten Ladevorgang abbrechen, falls zwischenzeitlich neu geladen/re-initialisiert wurde
         if (ctx !== audioCtx || loadToken !== coreLoadTokens[system]) {
-            return;
+            return false;
         }
 
         const newNode = new AudioWorkletNode(ctx, coreConfig.processor, {
@@ -235,6 +236,7 @@ export async function loadEmuCore(system, coreConfig, onMessageCallback) {
         newNode.port.onmessage = typeof onMessageCallback === 'function' ? onMessageCallback : null;
 
         console.log(`[AUDIO ENGINE] Soundprozessor erfolgreich getauscht: ${system.toUpperCase()} -> ${coreConfig.name}`);
+        return true;
     } catch (e) {
         console.error(`[AUDIO ENGINE] Fehler beim Einhängen des Cores ${coreConfig.name}:`, e);
         throw e;

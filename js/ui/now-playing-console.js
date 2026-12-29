@@ -27,8 +27,8 @@ function displayValue(value, fallback = 'NOT IN FILE') {
     return cleanMetaValue(value) || fallback;
 }
 
-function formatSubsong(system, metadata, currentSubsong) {
-    if ((system !== 'c64' && system !== 'amiga') || !metadata?.songs) return '—';
+function formatSubsong(metadata, currentSubsong) {
+    if (!metadata?.songs) return '—';
     const current = Math.max(1, Number(currentSubsong) || 1);
     const total = Math.max(current, Number(metadata.songs) || 1);
     return `${String(current).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
@@ -87,7 +87,7 @@ export function buildNowPlayingModel({
             cleanMetaValue(selectedSong?.year),
             fallback
         ),
-        subsong: pending ? '—' : formatSubsong(system, metadata, currentSubsong),
+        subsong: pending ? '—' : formatSubsong(metadata, currentSubsong),
         format: displayValue(cleanMetaValue(metadata?.type) || cleanMetaValue(selectedSong?.format), fallback),
         hardware: pending ? fallback : formatHardware(system, metadata || {}),
         next: nextTrack?.listTitle || nextTrack?.title || '—',

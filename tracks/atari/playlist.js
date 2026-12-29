@@ -80,7 +80,8 @@ const atariTracks = [
     // --- GAMES: 1990–1991 ---
     { path: 'games/speedball-2.sndh',                           category: 'games', title: 'Speedball 2 – Brutal Deluxe', listTitle: 'Speedball 2' },
     { path: 'games/gods.sndh',                                  category: 'games', title: 'Gods – Into the Wonderful', listTitle: 'Gods' },
-    { path: 'games/killing-game-show.sndh',                     category: 'games', title: 'The Killing Game Show – 24 Subtunes', listTitle: 'The Killing Game Show' },
+    // Die Datei nennt Subtune 1 als Start, ein Signal von einer Sekunde. Die langen Musikstücke beginnen bei 22.
+    { path: 'games/killing-game-show.sndh',                     category: 'games', title: 'The Killing Game Show – 24 Subtunes', listTitle: 'The Killing Game Show', startSubtune: 22 },
     { path: 'games/a-prehistoric-tale.sndh',                    category: 'games', title: 'A Prehistoric Tale – SID-Suite', listTitle: 'A Prehistoric Tale – SID' },
     { path: 'games/seven-gates-of-jambala.sndh',                category: 'games', title: 'The Seven Gates of Jambala – SID-Suite', listTitle: 'Seven Gates of Jambala – SID' },
     { path: 'games/enchanted-land-intro.ym',                    category: 'games', title: 'Enchanted Land – Intro', listTitle: 'Enchanted Land – Intro' },
@@ -168,9 +169,10 @@ export const atariPlaylist = atariTracks.map((track, index) => {
         title: track.title,
         listTitle: track.listTitle,
         composerInfo: metaInfo,
-        generator: function() { return []; },
         loadAsync: async function() {
-            return await loadAtariTrackFile(track.path);
+            const parsed = await loadAtariTrackFile(track.path);
+            if (track.startSubtune) parsed.defaultSubtune = track.startSubtune;
+            return parsed;
         }
     };
 });

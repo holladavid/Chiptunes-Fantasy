@@ -3,7 +3,7 @@
   "referenceStatus": "Offline production-worklet regression before master DSP; no hardware/UADE or browser-clipping claim.",
   "sampleRate": 48000,
   "workletSha256": "4125928123e256948ec8884c0063a16c8f82320e260b1b799aab0d8906b29e51",
-  "playlistSha256": "8a28eb3c46512dc12b01c045a683b0ff780ad83d94348b7761a46369006744b9",
+  "playlistSha256": "2e68e27a7b763f35dbdedf10e0fde3576dd1b7f05c490de1bb7b2e06a17b3a6b",
   "condomCorruption": {
     "path": "demoscene/condom-corruption.mod",
     "tuneSha256": "f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14",

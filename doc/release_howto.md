@@ -1,32 +1,28 @@
 # 📦 Chiptunes Fantasy - Release Workflow
 
-This document outlines the standard operating procedure (SOP) for preparing and publishing a new release (or beta milestone) for the Chiptunes Fantasy repository on GitHub.
+How to prepare and publish a release. Commands and background: [testing.md](testing.md). House rules: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## 1. Version Bumping
-Before committing the final release branch, update the user-facing version numbers:
-*   **Boot Screen:** Open `index.html` and update the `<p class="boot-header">` (e.g., `**** CHIPTUNES FANTASY V1.2.0-BETA.2 ****`).
-*   *(Optional but recommended)* Update the version tag in the `README.md` header.
+## 1. Version
 
-## 2. Update Documentation
-Ensure the `README.md` accurately reflects the current state of the architecture:
-*   Add short summaries for new visual Demo-Scene-Elements (DSEs).
-*   Document any fundamental changes to the AudioWorklet DSP pipelines (e.g., Anti-Aliasing upgrades, Filter routing).
-*   Keep the core hardware factsheets condensed and punchy.
+Update both places in `index.html`: the boot header (`**** CHIPTUNES FANTASY V1.7.7 ****`) and `softwareVersion` in the structured data. `npm test` checks that they match and that the release text exists.
 
-## 3. GitHub Pull Request (PR) Format
-When merging the `dev` branch into `main`, format the PR description to provide a clear technical audit trail.
-*   **Title:** `feat: vX.X.X Release Title`
-*   **Description Blocks:**
-    *   **🏗️ Architectural Changes:** Changes to the `SceneDJ`, Registry, or State Machine.
-    *   **✨ New Features & Visuals:** New DSEs, UI tweaks, or CSS styling.
-    *   **🐛 Audio & DSP Fixes:** Worklet optimizations, memory-leak patches, or playback logic fixes.
+## 2. Texts
 
-## 4. GitHub Release Notes
-Create a new Tag (e.g., `v1.2.0-beta.2`) and draft the release notes. These should be end-user friendly but retain the signature "nerdy" charm of the project.
-*   **Highlights:** Bullet points of what the user can *see* and *hear*.
-*   **Under the Hood:** Explanations of DSP magic, zero-allocation optimizations, and API usage (e.g., Screen Wake Lock).
-*   **How to test:** A quick tip on which track showcases the new features best.
+- `doc/releases/vX.Y.Z-Release-Text.md` for players: what they can see, hear and do. Short and in the project's tone.
+- `doc/releases/vX.Y.Z-PR-Text.md` for the audit trail: changes by area, finds along the way, validation with real numbers, known follow-ups.
+- `README.md` if controls, library or features changed. `node tools/readme-screenshots.mjs` renews the interface screenshots.
 
-## 5. Final Commit
-Always use the conventional commit format for the release trigger:
-`chore(release): prepare vX.X.X release documentation and bump version`
+## 3. Checks
+
+1. `npm test` and `npm run test:browser`
+2. Re-run the acceptance tools whose sources changed. `npm run test:release` names stale reports.
+3. `npm run precache`, always last, because it fingerprints the shipped files.
+4. `npm run test:release`
+5. By hand: iPhone, Android and one desktop browser. Open a tune link, start the demo, use the lock screen, go offline and reload.
+
+## 4. Publish
+
+1. Commit: `chore(release): prepare vX.Y.Z`
+2. Open the pull request with the PR text. Wait for both CI jobs.
+3. Merge into `main`, tag `vX.Y.Z` and publish the release text.
+4. Open the live page once and check the version on the boot screen.

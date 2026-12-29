@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { trackRegistry } from '../tracks/index.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -39,11 +40,16 @@ const browser = await chromium.launch({
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required']
 });
 
+// Titel und Nachfolger kommen aus der Playlist, damit neue Stücke die Abnahme nicht brechen.
 const cases = [
-    { system: 'c64', query: 'comaland-100-end.sid', title: 'Comaland 100% – End', next: 'Commando', composer: 'MAGNAR HARESTAD', release: '2015 CENSOR DESIGN/OXYRON', format: 'RSID v2', channels: 3 },
-    { system: 'amiga', query: 'ELYSIUM.MOD', title: 'Elysium', next: 'Space Debris', composer: 'UNKNOWN SCENER', release: 'NOT IN FILE', format: 'ProTracker', channels: 4 },
-    { system: 'atari', query: 'thalion_loader.YM', title: 'Thalion – Intro', next: 'Bionic Commando', composer: 'Jochen Hippel', release: 'NOT IN FILE', format: 'YM5!', channels: 3 }
-];
+    { system: 'c64', path: 'games/commando.sid', composer: 'ROB HUBBARD', release: '1985 ELITE', format: 'PSID v2', channels: 3 },
+    { system: 'amiga', path: 'demoscene/elysium.mod', composer: 'NOT IN FILE', release: 'NOT IN FILE', format: 'ProTracker', channels: 4 },
+    { system: 'atari', path: 'demoscene/thalion-intro.ym', composer: 'Jochen Hippel', release: 'NOT IN FILE', format: 'YM5!', channels: 3 }
+].map(testCase => {
+    const tracks = trackRegistry[testCase.system];
+    const index = tracks.findIndex(track => track.path === testCase.path);
+    return { ...testCase, title: tracks[index].listTitle, next: tracks[(index + 1) % tracks.length].listTitle };
+});
 const devices = [
     { name: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
     { name: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
@@ -62,6 +68,11 @@ try {
                 serviceWorkers: 'block'
             });
             const page = await context.newPage();
+            // Im echten Vollbild lehnen manche Chromium-Fassungen setViewportSize() ab; die Emulation nicht.
+            const devtools = await context.newCDPSession(page);
+            const resize = (width, height) => devtools.send('Emulation.setDeviceMetricsOverride', {
+                width, height, deviceScaleFactor: 0, mobile: device.isMobile
+            });
             const errors = [];
             page.on('pageerror', error => errors.push(`pageerror: ${error}`));
             page.on('console', message => { if (message.type() === 'error') errors.push(`console: ${message.text()}`); });
@@ -72,13 +83,12 @@ try {
             try {
                 await page.goto(origin);
                 await page.click('#boot-screen');
-                await page.locator('#tracklist li[data-track-index]').first().waitFor({ timeout: 30000 });
+                await page.locator('#tracklist li').first().waitFor({ timeout: 30000 });
                 if (testCase.system !== 'c64') {
                     await page.click(`.tab-btn[data-theme="theme-${testCase.system}"]`);
                     await page.waitForFunction(() => !document.body.classList.contains('system-transitioning'));
-                    await page.locator('#tracklist li[data-track-index]').first().waitFor({ timeout: 30000 });
                 }
-                await page.fill('#track-search', testCase.query);
+                await page.fill('#track-search', testCase.path);
                 await page.locator('#tracklist .track-result-title').first().waitFor({ timeout: 30000 });
                 result.searchResultTitle = await page.locator('#tracklist .track-result-title').first().textContent();
                 await page.locator('#tracklist li[data-track-index]').first().click();
@@ -86,10 +96,11 @@ try {
                 await page.click('#btn-fullscreen');
                 await page.waitForFunction(() => document.body.dataset.stageMode === 'fullscreen');
                 await page.waitForTimeout(1200);
-                if (testCase.system === 'atari') {
-                    await page.waitForFunction(() => [...document.querySelectorAll('.now-playing-channel')]
-                        .some(channel => !channel.hidden && Number(channel.getAttribute('aria-valuenow')) > 0), null, { timeout: 5000 });
-                }
+                // Kurze Noten lassen die Pegel zwischendurch auf null fallen: auf einen Ausschlag warten,
+                // statt einen einzelnen Augenblick zu bewerten.
+                const hasActivity = await page.waitForFunction(() => [...document.querySelectorAll('.now-playing-channel')]
+                    .some(channel => !channel.hidden && Number(channel.getAttribute('aria-valuenow')) > 0), null, { timeout: 5000 })
+                    .then(() => true, () => false);
 
                 const state = await page.evaluate(async () => {
                     const { getAnalyserNode } = await import('/js/audio/audio-controller.js');
@@ -135,7 +146,7 @@ try {
                 check(result, state.next === testCase.next, 'next track uses its curated song title');
                 check(result, state.core.includes(testCase.system === 'c64' ? 'MOS 6581' : testCase.system === 'amiga' ? 'Paula' : 'YM2149'), 'active core is shown');
                 check(result, state.channelCount === testCase.channels, 'only real platform channels are shown');
-                check(result, state.activeChannels > 0, 'live channel activity is nonzero');
+                check(result, hasActivity, 'live channel activity is nonzero');
                 check(result, state.liveRegion === 'polite' && !state.overlayLiveRegion, 'only discrete status changes are announced');
                 check(result, state.compactTrack.length > 0, 'compact fullscreen track text remains populated');
                 check(result, result.searchResultTitle === testCase.title, 'search results use the curated song title');
@@ -165,7 +176,7 @@ try {
 
                 if (device.name === 'desktop') {
                     for (const width of [375, 768, 1024, 1440]) {
-                        await page.setViewportSize({ width, height: 900 });
+                        await resize(width, 900);
                         await page.mouse.move(20, 20);
                         await page.waitForTimeout(200);
                         const layout = await page.evaluate(() => {
@@ -182,7 +193,7 @@ try {
                     }
                 } else {
                     for (const height of [667, 640]) {
-                        await page.setViewportSize({ width: 375, height });
+                        await resize(375, height);
                         await page.mouse.move(20, 20);
                         await page.waitForTimeout(200);
                         const layout = await page.evaluate(() => {

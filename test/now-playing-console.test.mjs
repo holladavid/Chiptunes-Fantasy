@@ -107,6 +107,11 @@ test('fullscreen console exposes the selected HIPC subsong', () => {
     assert.deepEqual(model.channelLabels, ['DMA 1', 'DMA 2', 'DMA 3', 'DMA 4']);
 });
 
+test('fullscreen console exposes the selected SNDH subtune', () => {
+    const model = buildNowPlayingModel({ system: 'atari', metadata: { type: 'SNDH', songs: 6 }, currentSubsong: 3 });
+    assert.equal(model.subsong, '03 / 06');
+});
+
 test('fullscreen console exposes three YM voices and real clock metadata', () => {
     const model = buildNowPlayingModel({
         system: 'atari',
