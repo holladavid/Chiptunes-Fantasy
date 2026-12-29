@@ -6,7 +6,8 @@ import { c64MuseumMetadata } from './museum.js';
 
 const c64Tracks = [
     // --- GAMES: 1984–1986 (Die frühen SID-Pioniere) ---
-    { path: 'games/lazy-jones.sid',                  category: 'games',      listTitle: 'Lazy Jones' },
+    // Alle 21 Subsongs sind Musik, aber nur gut sechs Sekunden lang: trotzdem automatisch durchspielen.
+    { path: 'games/lazy-jones.sid',                  category: 'games',      listTitle: 'Lazy Jones', playAllSubsongs: true },
     { path: 'games/commando.sid',                    category: 'games',      listTitle: 'Commando' },
     { path: 'games/monty-on-the-run.sid',            category: 'games',      listTitle: 'Monty on the Run' },
     { path: 'games/crazy-comets.sid',                category: 'games',      listTitle: 'Crazy Comets' },
@@ -117,6 +118,7 @@ export const c64Playlist = c64Tracks.map((track, index) => {
         category: track.category,
         title: `${index + 1}. LOAD SID: ${filename}`,
         listTitle: track.listTitle,
+        playAllSubsongs: track.playAllSubsongs === true,
         composerInfo: metaInfo,
         generator: function() { return []; },
         loadAsync: async function() {

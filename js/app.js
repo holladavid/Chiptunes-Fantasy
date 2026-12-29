@@ -20,12 +20,15 @@ import {
     resumeAudioContext,
     getAudioContext,
     getAnalyserNode,
-    getMasterGain,
     getYmNode,
     getPaulaNode,
     getSidNode,
-    setMasterCrossfeed
+    setMasterCrossfeed,
+    setMasterVolume
 } from './audio/audio-controller.js';
+import { loadMasterVolume, saveMasterVolume } from './audio/master-volume.js';
+import { neighborSubsong, neighborTrackIndex, nextAutoplaySubsong } from './audio/track-navigation.js';
+import { bootFileName, buildTrackHash, findLinkedTrack, parseTrackHash } from './ui/track-link.js';
 import { LivingSilicon } from './ui/living-silicon.js';
 import { MediaSessionController } from './audio/media-session.js';
 import {
@@ -50,6 +53,9 @@ let isPlaying = false;
 let currentTrackIndex = -1;
 let loadedTrackIndex = -1;
 let playbackState = 'idle';
+const defaultDocumentTitle = document.title;
+const SCENE_DJ_SEEN_KEY = 'chiptunes-fantasy.scene-dj-seen.v1';
+let copyLinkResetTimer = null;
 let currentTrackTitle = '';
 let tracklistDirectory = '';
 let trackSearchQuery = '';
@@ -88,6 +94,7 @@ let playbackSessionId = 0; // Unidirectional State Sync für den Scene-DJ
 let loadedAmigaSamples = null;
 let lastSidTemperature = displaySettings.getEffectiveEmu().sidTemperature;
 let hasBooted = false;
+let sceneDj = null; // Schalter aus initVisuals()
 let activeAtariCoreIndex = 0;
 let selectedYmCoreIndex = 0;
 
@@ -573,6 +580,7 @@ function initApp() {
     syncNowPlayingConsole();
     syncEcoPlaybackUI();
     syncStageModeUI();
+    document.body.classList.toggle('scene-dj-invite', !hasSeenSceneDj());
 
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
@@ -594,6 +602,12 @@ function initApp() {
             event.preventDefault();
             control.click();
         });
+    });
+
+    syncBootLink();
+    window.addEventListener('hashchange', () => {
+        if (hasBooted) openTrackLink(parseTrackHash(window.location.hash));
+        else syncBootLink();
     });
 
     const bootScreen = document.getElementById("boot-screen");
@@ -619,7 +633,7 @@ function initApp() {
             console.error("[CRITICAL] Audio/Cores konnten nicht geladen werden:", err);
         }
 
-        initVisuals({
+        sceneDj = initVisuals({
             getEcoMode: () => isEcoMode,
             getCurrentOscValue: () => currentOscValue,
             getChannelVolumes: () => channelVolumes,
@@ -643,8 +657,10 @@ function initApp() {
                 getIsPlaying: () => isPlaying,
                 getCurrentChipRegs: () => currentChipRegs,
                 getChannelVolumes: () => channelVolumes
-            })
-        });
+            }),
+            onSceneDjToggle: toggleSceneDj,
+            onSceneDjChange: syncSceneDjUI
+        }) || null;
 
         initScroller(() => currentScrollerText, () => isEcoMode, () => {
             const selectedSong = trackRegistry[activeSystem]?.[currentTrackIndex] || null;
@@ -759,6 +775,8 @@ function initApp() {
             onTogglePlay: () => document.getElementById('btn-play').click(),
             onPrev: () => document.getElementById('btn-prev').click(),
             onNext: () => document.getElementById('btn-next').click(),
+            onSubsong: stepSubsong,
+            onToggleSceneDj: toggleSceneDj,
             onToggleEco: () => document.getElementById('btn-eco').click(),
             onSeek: ratio => {
                 if (trackData.length > 0) seekToFrame(Math.floor(ratio * trackData.length));
@@ -783,10 +801,13 @@ function initApp() {
             }
         });
 
-        // setTheme triggert nun automatisch siliconVisualizer.setSystem('c64')
-        setTheme('theme-c64', true);
+        // setTheme triggert nun automatisch siliconVisualizer.setSystem(...)
+        const link = parseTrackHash(window.location.hash);
+        setTheme(`theme-${link?.system || 'c64'}`, true);
         if (audioInitFailed) {
             setPlaybackState('error', 'AUDIO ENGINE INIT FAILED');
+        } else if (link) {
+            openTrackLink(link);
         }
     });
 
@@ -1161,30 +1182,14 @@ function handleWorkletMessage(e) {
                 if (performance.now() - lastTrackChangeTime > 2000) {
                     lastTrackChangeTime = performance.now();
 
-                    if (activeSystem === 'c64' && trackData.isSidFile) {
-                        const totalSongs = trackData.metadata.songs || 1;
-                        if (currentSubsongIndex < totalSongs) {
-                            changeC64Subsong(currentSubsongIndex + 1);
-                            return;
-                        }
-                    }
-                    if (isLoadedHipcTrack()) {
-                        const totalSongs = trackData.metadata.songs || 1;
-                        if (currentSubsongIndex < totalSongs) {
-                            changeHipcSubsong(currentSubsongIndex + 1);
-                            return;
-                        }
-                    }
-                    if (isLoadedSndhTrack()) {
-                        const totalSongs = trackData.metadata.songs || 1;
-                        if (currentSubsongIndex < totalSongs) {
-                            changeSndhSubsong(currentSubsongIndex + 1);
-                            return;
-                        }
-                    }
-
-                    const nextIdx = (currentTrackIndex + 1) % trackRegistry[activeSystem].length;
-                    selectAndPlayTrack(nextIdx, activeSystem);
+                    const nextSubsong = nextAutoplaySubsong({
+                        current: currentSubsongIndex,
+                        total: getSubsongCount(),
+                        seconds: getSubsongSeconds(),
+                        playAll: trackRegistry[activeSystem][currentTrackIndex]?.playAllSubsongs
+                    });
+                    if (nextSubsong) changeSubsong(nextSubsong);
+                    else stepTrack(1);
                 }
             }
         }
@@ -1251,14 +1256,48 @@ function isLoadedSndhTrack() {
     return activeSystem === 'atari' && loadedTrackIndex === currentTrackIndex && isSndhTrack(trackData);
 }
 
+function isLoadedSidTrack() {
+    return activeSystem === 'c64' && loadedTrackIndex === currentTrackIndex && Boolean(trackData?.isSidFile);
+}
+
+// 0, solange kein Stück mit Subsong-Verzeichnis geladen ist.
+function getSubsongCount() {
+    if (!isLoadedSidTrack() && !isLoadedHipcTrack() && !isLoadedSndhTrack()) return 0;
+    return Number(trackData.metadata?.songs) || 1;
+}
+
+function getDefaultSubsong() {
+    if (isLoadedSidTrack()) return trackData.startSong || 1;
+    if (isLoadedSndhTrack()) return trackData.sndh.defaultSubtune || 1;
+    return 1;
+}
+
+// HIPC-Dateien nennen keine Längen; sie fehlen dann und gelten als unbekannt.
+function getSubsongSeconds() {
+    if (isLoadedSidTrack()) return trackData.lengths || [];
+    if (isLoadedSndhTrack()) return trackData.sndh.subtunes.map(subtune => subtune.seconds);
+    return [];
+}
+
 function syncSubsongDisplay() {
     const display = document.getElementById('subsong-display');
-    if (!display) return;
-    const totalSongs = Number(trackData?.metadata?.songs) || 0;
-    const isSid = activeSystem === 'c64' && trackData?.isSidFile;
-    const visible = totalSongs > 0 && (isSid || (isLoadedHipcTrack() && totalSongs > 1) || (isLoadedSndhTrack() && totalSongs > 1));
-    display.classList.toggle('hidden', !visible);
-    display.innerText = visible ? `[SUB ${currentSubsongIndex}/${totalSongs}]` : '';
+    const totalSongs = getSubsongCount();
+    const visible = totalSongs > 1 || (totalSongs > 0 && isLoadedSidTrack());
+    if (display) {
+        display.classList.toggle('hidden', !visible);
+        display.innerText = visible ? `[SUB ${currentSubsongIndex}/${totalSongs}]` : '';
+    }
+
+    const hasPrevious = neighborSubsong(currentSubsongIndex, totalSongs, -1) !== null;
+    const hasNext = neighborSubsong(currentSubsongIndex, totalSongs, 1) !== null;
+    document.getElementById('subsong-control')?.classList.toggle('hidden', !visible);
+    for (const [id, enabled] of [['btn-subsong-prev', hasPrevious], ['btn-subsong-next', hasNext]]) {
+        const button = document.getElementById(id);
+        if (!button) continue;
+        button.classList.toggle('hidden', totalSongs < 2);
+        button.disabled = !enabled;
+    }
+    fsUI?.updateSubsongs({ visible: totalSongs > 1, hasPrevious, hasNext });
 }
 
 function syncMediaSessionTrack(selectedSong) {
@@ -1321,7 +1360,14 @@ function changeC64Subsong(subsongId) {
             isPlaying ? `SUB ${subsongId}/${meta.songs} · ${getActiveCoreName()}` : 'POSITION PRESERVED · BUS STANDBY'
         );
         syncMediaSessionTrack(trackRegistry[activeSystem][currentTrackIndex]);
+        syncAddressBar();
     }
+}
+
+function changeSubsong(subsongId) {
+    if (isLoadedSidTrack()) changeC64Subsong(subsongId);
+    else if (isLoadedHipcTrack()) changeHipcSubsong(subsongId);
+    else if (isLoadedSndhTrack()) changeSndhSubsong(subsongId);
 }
 
 function changeHipcSubsong(subsongId) {
@@ -1568,6 +1614,7 @@ async function setTheme(themeName, isBootSequence = false) {
     }
 
     window.dispatchEvent(new CustomEvent('hardware-power-cycle'));
+    if (!isBootSequence) syncAddressBar();
 
     // POWER UP
     if (doAnimate) {
@@ -1611,7 +1658,8 @@ function renderCoreSelector(system) {
             meter += (i <= cpuLoad) ? '#' : '-';
         }
 
-        opt.text = `${core.name} · CPU:[${meter}]`;
+        // Anzeige vorn: lange Kernnamen würden sie sonst abschneiden.
+        opt.text = `CPU:[${meter}] ${core.name}`;
         select.appendChild(opt);
     }
     if (system === 'atari') {
@@ -1807,7 +1855,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
     currentTrackIndex = index;
     loadedTrackIndex = -1;
     const selectedSong = songs[index];
-    currentTrackTitle = selectedSong.title;
+    currentTrackTitle = resolveTrackTitle('', selectedSong);
     const selectedPath = selectedSong.path || '';
     const directorySeparator = selectedPath.lastIndexOf('/');
     tracklistDirectory = directorySeparator === -1 ? '' : selectedPath.slice(0, directorySeparator);
@@ -1817,6 +1865,7 @@ async function selectAndPlayTrack(index, system, options = {}) {
     previousFrame = 0;
 
     resetHUD();
+    syncCopyLinkButton();
 
     document.getElementById('progress-slider').disabled = true;
     setPlaybackState('loading', selectedSong.path ? `READING ${selectedSong.path}` : 'PREPARING SYNTHETIC TRACK DATA');
@@ -1847,14 +1896,15 @@ async function selectAndPlayTrack(index, system, options = {}) {
                 loadedAmigaSamples = null;
                 trackData = parsedFile;
 
-                currentSubsongIndex = parsedFile.startSong || 1;
+                const requestedSong = Number(options.song) + 1;
+                currentSubsongIndex = requestedSong >= 1 && requestedSong <= (trackData.metadata.songs || 1)
+                    ? requestedSong
+                    : (parsedFile.startSong || 1);
                 trackData.metadata.currentSubsong = currentSubsongIndex;
 
                 const sldbLengths = trackData.lengths || [180];
                 const songLengthSeconds = sldbLengths[currentSubsongIndex - 1] || sldbLengths[0] || 180;
                 trackData.length = songLengthSeconds * 50;
-
-                syncSubsongDisplay();
             } else {
                 if (isSndhFile) {
                     trackData = createSndhTrackData(parsedFile, options);
@@ -2025,9 +2075,15 @@ async function selectAndPlayTrack(index, system, options = {}) {
 
             playbackSessionId++;
             syncMediaSessionTrack(selectedSong);
+            syncAddressBar();
             startPlayback();
         } catch (err) {
             if (myToken !== playRequestToken) return;
+            if (options.fromLink && options.song !== undefined) {
+                // Der Link nennt einen Subsong, den die Datei nicht hat: Stück normal starten.
+                selectAndPlayTrack(index, system);
+                return;
+            }
             console.error('[TRACK LOAD]', err);
             trackData = [];
             loadedAmigaSamples = null;
@@ -2254,66 +2310,158 @@ function requestPlayPause() {
     else requestPlay();
 }
 
-function requestNextTrack() {
+// Wechselt immer das Stück, auch wenn das aktuelle mehrere Subsongs hat.
+function stepTrack(step) {
     if (isTransitioning || !getAudioContext()) return;
     resumeAudioContext().catch(e => console.log(e));
-    if (activeSystem === 'c64' && trackData && trackData.isSidFile) {
-        const totalSongs = trackData.metadata.songs || 1;
-        if (currentSubsongIndex < totalSongs) {
-            changeC64Subsong(currentSubsongIndex + 1);
-            if (!isPlaying) resumePlayback();
-            return;
-        }
-    }
-    if (isLoadedHipcTrack()) {
-        const totalSongs = trackData.metadata.songs || 1;
-        if (currentSubsongIndex < totalSongs) {
-            changeHipcSubsong(currentSubsongIndex + 1);
-            return;
-        }
-    }
-    if (isLoadedSndhTrack()) {
-        const totalSongs = trackData.metadata.songs || 1;
-        if (currentSubsongIndex < totalSongs) {
-            changeSndhSubsong(currentSubsongIndex + 1);
-            return;
-        }
-    }
-    const tracks = trackRegistry[activeSystem] || [];
-    if (tracks.length === 0) return;
-    const nextIndex = currentTrackIndex < 0 ? 0 : (currentTrackIndex + 1) % tracks.length;
-    selectAndPlayTrack(nextIndex, activeSystem);
+    const index = neighborTrackIndex(currentTrackIndex, trackRegistry[activeSystem]?.length || 0, step);
+    if (index >= 0) selectAndPlayTrack(index, activeSystem);
+}
+
+function requestNextTrack() {
+    stepTrack(1);
 }
 
 function requestPreviousTrack() {
+    stepTrack(-1);
+}
+
+function stepSubsong(step) {
     if (isTransitioning || !getAudioContext()) return;
+    const subsong = neighborSubsong(currentSubsongIndex, getSubsongCount(), step);
+    if (subsong === null) return;
     resumeAudioContext().catch(e => console.log(e));
-    if (activeSystem === 'c64' && trackData && trackData.isSidFile) {
-        if (currentSubsongIndex > 1) {
-            changeC64Subsong(currentSubsongIndex - 1);
-            if (!isPlaying) resumePlayback();
+    changeSubsong(subsong);
+    // SID schaltet ohne Neuladen um; aus der Pause heraus muss die Wiedergabe selbst anlaufen.
+    if (isLoadedSidTrack() && !isPlaying) resumePlayback();
+}
+
+// =========================================================================
+// SCENE-DJ: ein Schalter für Bedienleiste, Vollbild, Logo und Taste D
+// =========================================================================
+function hasSeenSceneDj() {
+    try {
+        return window.localStorage.getItem(SCENE_DJ_SEEN_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function syncSceneDjUI(active) {
+    for (const button of document.querySelectorAll('[data-scene-dj-toggle]')) {
+        button.setAttribute('aria-pressed', String(active));
+        const verb = button.querySelector('.btn-verb');
+        if (verb) verb.textContent = active ? 'STOP ' : 'START ';
+    }
+    if (!active) return;
+    document.body.classList.remove('scene-dj-invite');
+    try {
+        window.localStorage.setItem(SCENE_DJ_SEEN_KEY, '1');
+    } catch {
+        // Ohne Speicher blinkt die Einladung beim nächsten Besuch einfach wieder.
+    }
+}
+
+function toggleSceneDj() {
+    if (!sceneDj) return;
+    const activate = isEcoMode || !sceneDj.isSceneDjActive();
+    if (isEcoMode) disableEcoMode();
+    sceneDj.setSceneDjActive(activate);
+    if (!activate) return;
+
+    // Auf dem Handy kann die Bühne beim Tippen auf die Leiste weggescrollt sein.
+    if (visualZone && !isVisualFullscreen() && visualZone.getBoundingClientRect().bottom < 120) {
+        visualZone.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    if (playbackState === 'idle') requestPlay(); // eine Demo ohne Musik bliebe leer
+}
+
+// =========================================================================
+// TEILBARE LINKS: Adresszeile, Boot-Screen und [ COPY LINK ]
+// =========================================================================
+function syncAddressBar() {
+    const song = trackRegistry[activeSystem]?.[loadedTrackIndex];
+    const hash = buildTrackHash({
+        system: activeSystem,
+        path: song?.path,
+        song: song && currentSubsongIndex !== getDefaultSubsong() ? currentSubsongIndex : null
+    });
+    try {
+        if (window.location.hash !== hash) window.history.replaceState(window.history.state, '', hash);
+    } catch {
+        // Safari begrenzt schnelle Adresswechsel. Der nächste Titel aktualisiert sie wieder.
+    }
+    document.title = song ? `${currentTrackTitle} · Chiptunes Fantasy` : defaultDocumentTitle;
+    syncCopyLinkButton();
+}
+
+function syncBootLink() {
+    const element = document.getElementById('boot-link');
+    if (!element) return;
+    const link = parseTrackHash(window.location.hash);
+    const track = trackRegistry[link?.system]?.[findLinkedTrack(trackRegistry[link?.system], link?.path)];
+    element.textContent = track ? `LOAD "${bootFileName(track.path)}",8,1` : '';
+    element.hidden = !track;
+}
+
+async function openTrackLink(link) {
+    if (!link) return;
+    // Ein laufender Maschinenwechsel nimmt keinen zweiten an: abwarten, statt den Link zu verlieren.
+    while (isTransitioning) await new Promise(resolve => setTimeout(resolve, 50));
+    if (link.system !== activeSystem) await setTheme(`theme-${link.system}`);
+    if (link.system !== activeSystem || !link.path) return;
+
+    const index = findLinkedTrack(trackRegistry[link.system], link.path);
+    if (index < 0) {
+        setPlaybackState(playbackState, 'LINKED TRACK NOT FOUND · SELECT FROM THE ARCHIVE');
+        currentScrollerText = '+++ LINKED TRACK NOT FOUND +++ IT MAY HAVE MOVED +++ SEARCH THE ARCHIVE OR SELECT ANOTHER TRACK +++';
+        return;
+    }
+    if (index === loadedTrackIndex && (link.song || getDefaultSubsong()) === currentSubsongIndex) return;
+    selectAndPlayTrack(index, link.system, link.song ? { song: link.song - 1, fromLink: true } : {});
+}
+
+function syncCopyLinkButton(message = '') {
+    const button = document.getElementById('btn-copy-link');
+    if (!button) return;
+    clearTimeout(copyLinkResetTimer);
+    button.disabled = loadedTrackIndex < 0;
+    button.textContent = `[ ${message || 'COPY LINK'} ]`;
+    if (message) copyLinkResetTimer = setTimeout(syncCopyLinkButton, 2000);
+}
+
+async function shareTrackLink() {
+    if (loadedTrackIndex < 0) return;
+    const url = window.location.href;
+    // Handys: Teilen-Menü des Systems. Desktop: Zwischenablage.
+    if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
+        try {
+            await navigator.share({ title: document.title, url });
             return;
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
         }
     }
-    if (isLoadedHipcTrack() && currentSubsongIndex > 1) {
-        changeHipcSubsong(currentSubsongIndex - 1);
-        return;
+    try {
+        await navigator.clipboard.writeText(url);
+        syncCopyLinkButton('LINK COPIED');
+    } catch {
+        syncCopyLinkButton('USE ADDRESS BAR');
     }
-    if (isLoadedSndhTrack() && currentSubsongIndex > 1) {
-        changeSndhSubsong(currentSubsongIndex - 1);
-        return;
-    }
-    const tracks = trackRegistry[activeSystem] || [];
-    if (tracks.length === 0) return;
-    const previousIndex = currentTrackIndex < 0
-        ? tracks.length - 1
-        : (currentTrackIndex - 1 + tracks.length) % tracks.length;
-    selectAndPlayTrack(previousIndex, activeSystem);
 }
 
 document.getElementById('btn-play').addEventListener('click', requestPlayPause);
 document.getElementById('btn-next').addEventListener('click', requestNextTrack);
 document.getElementById('btn-prev').addEventListener('click', requestPreviousTrack);
+document.getElementById('btn-subsong-prev').addEventListener('click', () => stepSubsong(-1));
+document.getElementById('btn-subsong-next').addEventListener('click', () => stepSubsong(1));
+document.getElementById('btn-scene-dj').addEventListener('click', toggleSceneDj);
+document.getElementById('btn-copy-link').addEventListener('click', shareTrackLink);
+
+// iOS lässt den Ton teils erst nach einer Berührung zu oder unterbricht ihn (Anruf, Timer).
+document.addEventListener('pointerdown', () => {
+    if (hasBooted) resumeAudioContext().catch(() => {});
+}, true);
 
 const trackSearchInput = document.getElementById('track-search');
 const clearTrackSearchButton = document.getElementById('btn-clear-track-search');
@@ -2412,7 +2560,7 @@ document.addEventListener('keydown', event => {
         displaySetupDialog.toggleBypass();
         return;
     }
-    if (!['f', 'm', 'l', 'a', 'c', 'n', 'p'].includes(key)) return;
+    if (!['f', 'm', 'l', 'a', 'c', 'n', 'p', 'd', ',', '.'].includes(key)) return;
 
     event.preventDefault();
     resetMouseIdleTimer();
@@ -2421,6 +2569,9 @@ document.addEventListener('keydown', event => {
     else if (key === 'a') setRightPanelMode(rightPanelMode === 'museum' ? 'split' : 'museum');
     else if (key === 'n') requestNextTrack();
     else if (key === 'p') requestPreviousTrack();
+    else if (key === ',') stepSubsong(-1);
+    else if (key === '.') stepSubsong(1);
+    else if (key === 'd') toggleSceneDj();
     else if (key === 'c') {
         if (!isEcoMode) displaySetupDialog?.toggle();
     } else {
@@ -2428,10 +2579,10 @@ document.addEventListener('keydown', event => {
     }
 });
 
-document.getElementById('volume-slider').addEventListener('input', (e) => {
-    const masterGain = getMasterGain();
-    if (masterGain) masterGain.gain.value = e.target.value;
-});
+const volumeSlider = document.getElementById('volume-slider');
+volumeSlider.value = String(setMasterVolume(loadMasterVolume()));
+volumeSlider.addEventListener('input', () => setMasterVolume(volumeSlider.value));
+volumeSlider.addEventListener('change', () => saveMasterVolume(volumeSlider.value));
 
 document.getElementById('btn-hud-info').addEventListener('click', (event) => {
     const legend = document.getElementById('hud-legend');

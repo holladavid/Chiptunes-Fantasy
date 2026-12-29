@@ -13,8 +13,9 @@ function cleanMetaValue(value) {
     return /^(?:(?:unknown|unbekannt)\b|none$|n\/?a$|<\?+>$|[-–—?]+$)/i.test(text) ? '' : text;
 }
 
-// Platzhalter, die Parser bei leerem eingebetteten Titel liefern.
-const PARSER_PLACEHOLDER_TITLE = /^(?:untitled(?: amiga| xm)? track|vgm|sndh)$/i;
+// Platzhalter, die Parser bei leerem eingebetteten Titel liefern. Hippel-Dateien kennen
+// keinen Titel, ihr Parser meldet deshalb den Dateinamen (LEVEL-1.HIPC).
+const PARSER_PLACEHOLDER_TITLE = /^(?:untitled(?: amiga| xm)? track|vgm|sndh|.+\.hipc?)$/i;
 
 export function resolveTrackTitle(embeddedName, song) {
     const name = cleanMetaValue(embeddedName);

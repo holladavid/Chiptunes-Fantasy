@@ -124,24 +124,28 @@ export function initVisuals(stateGetters, callbacks) {
     // --- INTERACTIVE GIMMICK STATE & TOGGLE ---
     let showGimmick = false;
     const logo = document.getElementById('brand-logo');
-    if (logo) {
-        let logoIdleTimer = null;
+    let logoIdleTimer = null;
 
-        const revealLogoAndRestartTimer = () => {
-            clearTimeout(logoIdleTimer);
-            logo.classList.remove('logo-idle');
+    const revealLogoAndRestartTimer = () => {
+        if (!logo) return;
+        clearTimeout(logoIdleTimer);
+        logo.classList.remove('logo-idle');
 
-            if (showGimmick) {
-                logoIdleTimer = setTimeout(() => {
-                    if (showGimmick) logo.classList.add('logo-idle');
-                }, 10000);
-            }
-        };
+        if (showGimmick) {
+            logoIdleTimer = setTimeout(() => {
+                if (showGimmick) logo.classList.add('logo-idle');
+            }, 10000);
+        }
+    };
 
-        logo.addEventListener('click', () => {
-            showGimmick = !showGimmick;
-            if (!showGimmick) osc.clear();
+    // Einziger Schalter für den Scene-DJ: Logo, Bedienleisten und Taste D laufen hier zusammen.
+    function setSceneDjActive(active) {
+        const nextActive = Boolean(active);
+        if (nextActive === showGimmick) return;
+        showGimmick = nextActive;
+        if (!showGimmick) osc.clear();
 
+        if (logo) {
             // NEU: Klassenzuweisung für den systemgetreuen Glow
             logo.classList.toggle('demo-mode-active', showGimmick);
             logo.setAttribute('aria-pressed', String(showGimmick));
@@ -149,8 +153,15 @@ export function initVisuals(stateGetters, callbacks) {
 
             logo.style.filter = 'brightness(2.0)';
             setTimeout(() => logo.style.filter = '', 100);
-        });
+        }
+        callbacks.onSceneDjChange?.(showGimmick);
+    }
 
+    if (logo) {
+        logo.addEventListener('click', () => {
+            if (callbacks.onSceneDjToggle) callbacks.onSceneDjToggle();
+            else setSceneDjActive(!showGimmick);
+        });
         visualZone?.addEventListener('pointermove', revealLogoAndRestartTimer);
         visualZone?.addEventListener('pointerdown', revealLogoAndRestartTimer);
         visualZone?.addEventListener('pointerup', revealLogoAndRestartTimer);
@@ -367,4 +378,9 @@ export function initVisuals(stateGetters, callbacks) {
     }
 
     draw();
+
+    return {
+        isSceneDjActive: () => showGimmick,
+        setSceneDjActive
+    };
 }

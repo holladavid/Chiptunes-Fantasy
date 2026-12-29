@@ -3,7 +3,8 @@
 Keine Abhängigkeiten, kein Build. Node 22 oder neuer.
 
 - `npm test` führt alle Tests in `test/` und `tools/*.test.mjs` aus (auch in der CI, siehe `.github/workflows/test.yml`).
-- `npm run test:release` führt zusätzlich die Release-Abnahmen aus. Sie binden Berichte in `doc/verification` an die SHA-256-Werte der Quelldateien und sind deshalb bei `npm test` übersprungen. Vor dem Tag: Abnahme-Tools unter `tools/*-acceptance.mjs` neu laufen lassen, dann `npm run precache` und `npm run test:release`. Die Browser-Abnahmen brauchen Zugriff auf Google Fonts, sonst zählen sie die fehlgeschlagene Anfrage als Fehler.
+- `npm run test:release` führt zusätzlich die Release-Abnahmen aus. Sie binden Berichte in `doc/verification` an die SHA-256-Werte der Quelldateien und sind deshalb bei `npm test` übersprungen. Vor dem Tag: Abnahme-Tools unter `tools/*-acceptance.mjs` neu laufen lassen, dann `npm run precache` und `npm run test:release`.
+- `npm run test:browser` bedient die App in Chromium: Start, Abspielen, Weiter, Subsongs, Lautstärke, Links, Scene-DJ, Handy-Leiste, Offline. Läuft ebenfalls in der CI. Lokal vorher einmal `npm install --no-save playwright && npx playwright install chromium`, oder `NODE_PATH` und `CHROMIUM_PATH` auf eine vorhandene Installation setzen.
 
 ## Offline-Cache (Service Worker)
 
@@ -17,6 +18,19 @@ Nur nach einer gewollten DSP-Änderung und mit Verweis auf das Release, das sie 
 - Paula Exact/A500: `node tools/rebaseline-paula.mjs`
 
 Die historischen Phasenberichte in `doc/verification` werden dabei nicht verändert.
+
+## CPU-Anzeige neu messen
+
+`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.7.6 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern):
+
+| Kern | Last | Kern | Last |
+|---|---:|---|---:|
+| `sid-exact` | 43 % | `ym-exact` | 28 % |
+| `sid-bladerunner` | 60 % | `ym-fantasy` | 5 % |
+| `sid-fantasy` | 64 % | `ym-bladerunner` | 7 % |
+| `paula-exact` | 8 % | `ym-standard` | unter 1 % |
+| `paula-fantasy` | 2 % | `sndh-exact` | 42 % |
+| | | `vgm-exact` | 21 % |
 
 ## Todo-Tests
 

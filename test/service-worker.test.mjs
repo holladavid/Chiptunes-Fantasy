@@ -129,12 +129,15 @@ test('errors, partial requests, writes and foreign origins are never cached', as
     await assert.rejects(worker.request('tracks/missing.sid'), /offline/);
 });
 
-test('web font files are cached for offline use', async () => {
-    const worker = loadWorker();
-    const font = 'https://fonts.googleapis.com/css2?family=VT323';
-    await worker.request(font);
-    worker.network.online = false;
-    assert.ok(await worker.request(font));
+test('the app shell brings its own fonts and loads nothing from third parties', () => {
+    const { files } = manifest();
+    assert.ok(files.filter((file) => file.endsWith('.woff2')).length >= 2);
+    const loaded = [...read('index.html').matchAll(/<(link|script|img)\b[^>]*>/g)]
+        .map((match) => match[0]).filter((tag) => !/rel="canonical"/.test(tag));
+    for (const tag of loaded) assert.doesNotMatch(tag, /(?:src|href)="(?:https?:)?\/\//, tag);
+    for (const file of files.filter((name) => name.endsWith('.css'))) {
+        assert.doesNotMatch(read(file), /@import|url\(\s*['"]?(?:https?:)?\/\//, file);
+    }
 });
 
 test('precache manifest lists exactly the app files on disk (npm run precache)', () => {

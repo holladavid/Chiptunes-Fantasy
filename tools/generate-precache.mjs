@@ -24,7 +24,8 @@ export function precacheFiles() {
         ...walk('css'),
         ...walk('js'),
         ...walk('tracks', (file) => file.endsWith('.js')),
-        ...walk('assets/icons')
+        ...walk('assets/icons'),
+        ...walk('assets/fonts', (file) => file.endsWith('.woff2'))
     ].sort();
 }
 

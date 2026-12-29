@@ -190,4 +190,6 @@ test('parser placeholders fall back to the curated playlist title', () => {
         assert.equal(resolveTrackTitle(placeholder, song), 'Title Screen', String(placeholder));
     }
     assert.equal(resolveTrackTitle('mod.guardian dragon', song), 'mod.guardian dragon');
+    assert.equal(resolveTrackTitle('LEVEL-1.HIPC', song), 'Title Screen', 'Hippel-Parser melden den Dateinamen');
+    assert.equal(resolveTrackTitle('TITLE.HIP', song), 'Title Screen');
 });

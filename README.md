@@ -51,7 +51,7 @@ A `.sid` file isn’t a recording. It’s a program, and Chiptunes Fantasy runs 
 - **Amiga:** ProTracker modules and Jochen Hippel’s drivers are replayed through an emulated Paula. A few XM remakes have sneaked in, too.
 - **Atari ST:** SNDH files run their original 68000 replay routines. YM files play recorded register writes into an emulated YM2149, digidrums, SID voice and Sync-Buzzer included. VGM/VGZ files retain their 44.1 kHz event timing for high-rate YM2149 register streams, including the three-voice digital title theme from *Wings of Death*; no STE DMA path is used.
 
-Once visited, the player also works offline: the app is cached right away, every tune after you have played it once.
+Once visited, the player also works offline: the app is cached right away, every tune after you have played it once. Nothing is loaded from third parties, fonts included.
 
 ## On the disk
 
@@ -72,7 +72,7 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 
 ### Inside the bench: scope, Living Silicon & Museum
 
-Before you click the logo and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **Digital Museum** dossier on the right:
+Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **Digital Museum** dossier on the right:
 
 <p align="center">
   <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 R3 view, SID Activity meter and Commando museum entry">
@@ -91,14 +91,18 @@ Before you click the logo and let the Scene-DJ loose, the player doubles as a li
 
 1. Click the boot screen.
 2. Pick your machine: **C64**, **AMIGA** or **ATARI ST**.
-3. Pick a tune and it plays. **HALT BUS** means pause, **INJECT ROM** means carry on.
-4. **Click the logo.** The Scene-DJ takes over. Sit back.
+3. Pick a tune and it plays. **HALT BUS** means pause, **RESUME BUS** means carry on.
+4. **Hit START DEMO** (or click the logo). The Scene-DJ takes over. Sit back.
+
+Found a favourite? The address bar always points at the current tune, down to the subsong. **COPY LINK** in the museum panel hands it to a friend, and their boot screen greets them with `LOAD "COMMANDO",8,1`.
 
 | Key | Does |
 | :--- | :--- |
 | `/` | Search the tunes |
 | `Space` | Play / pause |
-| `N` / `P` | Next / previous (subsong or track) |
+| `N` / `P` | Next / previous tune |
+| `.` / `,` | Next / previous subsong |
+| `D` | Scene-DJ: start / stop the demo |
 | `F` | Fullscreen |
 | `A` | Museum full size |
 | `L` | Lab Mode (register view) |
@@ -119,6 +123,8 @@ Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build ste
 ## How accurate is it?
 
 The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
+
+Accuracy costs cycles. The `CPU` meter next to each sound core shows its measured share of one processor core; `node tools/core-load.mjs` repeats the measurement on your machine.
 
 ## Where this is going
 
@@ -153,7 +159,8 @@ The code is [MIT licensed](LICENSE): use it, fork it, learn from it, just keep t
 The license does **not** cover:
 
 - the music files in `tracks/`, which stay with their composers and rights holders,
-- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved.
+- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
+- the fonts *Press Start 2P* and *VT323* in `assets/fonts/`, which are licensed under the SIL Open Font License (texts included there).
 
 Game titles, characters and trademarks belong to their respective owners.
 

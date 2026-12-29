@@ -1,7 +1,10 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'd6a2ae0c16db';
+self.PRECACHE_REVISION = '8b180ea5860c';
 self.PRECACHE_FILES = [
     './',
+    'assets/fonts/press-start-2p-greek.woff2',
+    'assets/fonts/press-start-2p-latin.woff2',
+    'assets/fonts/vt323-latin.woff2',
     'assets/icons/apple-touch-icon.png',
     'assets/icons/chiptunes-fantasy-icon.svg',
     'assets/icons/icon-192.png',
@@ -10,9 +13,11 @@ self.PRECACHE_FILES = [
     'index.html',
     'js/app.js',
     'js/audio/audio-controller.js',
+    'js/audio/master-volume.js',
     'js/audio/media-session.js',
     'js/audio/playback-timing.js',
     'js/audio/sndh-track.js',
+    'js/audio/track-navigation.js',
     'js/content/cheatsheets.js',
     'js/content/museum.js',
     'js/content/songlengths.js',
@@ -36,6 +41,7 @@ self.PRECACHE_FILES = [
     'js/ui/silicon/sid-6581.js',
     'js/ui/silicon/sid-meter.js',
     'js/ui/silicon/ym-2149.js',
+    'js/ui/track-link.js',
     'js/visuals/components/crt-glitch.js',
     'js/visuals/components/crt-shadow-mask.js',
     'js/visuals/components/fft-analyzer.js',
