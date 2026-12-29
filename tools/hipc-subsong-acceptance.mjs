@@ -128,7 +128,7 @@ try {
             throw new Error(`${configuration.name}: Subsong 1 ist nicht hörbar: ${JSON.stringify(firstAudio)}`);
         }
 
-        await page.click('#btn-next');
+        await page.click('#btn-subsong-next');
         await waitForSubsong(page, 2, '00:07');
         await page.waitForTimeout(600);
         const secondAudio = await analyserState(page);
@@ -145,7 +145,7 @@ try {
         }
         await page.screenshot({ path: `/tmp/hipc-subsong-${configuration.name}.png`, fullPage: true });
 
-        await page.click('#btn-prev');
+        await page.click('#btn-subsong-prev');
         await waitForSubsong(page, 1, '03:35');
 
         // Seek to the final tick. The next worklet wrap must advance to subsong 2,

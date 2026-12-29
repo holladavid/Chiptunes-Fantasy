@@ -1,4 +1,34 @@
 /* =========================================
+   0. SCHRIFTEN (selbst gehostet, SIL Open Font License, siehe assets/fonts/)
+   ========================================= */
+@font-face {
+    font-family: 'Press Start 2P';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../assets/fonts/press-start-2p-greek.woff2') format('woff2');
+    unicode-range: U+37A, U+37E, U+384-38A, U+38C, U+38E-3A1, U+3A3-3CE;
+}
+
+@font-face {
+    font-family: 'Press Start 2P';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../assets/fonts/press-start-2p-latin.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2215;
+}
+
+@font-face {
+    font-family: 'VT323';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../assets/fonts/vt323-latin.woff2') format('woff2');
+    unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/* =========================================
    1. GLOBALE VARIABLEN & THEMES (Z-DEPTH + METRIC TOKENS)
    ========================================= */
 :root {
@@ -312,6 +342,7 @@ summary:focus-visible,
     line-height: 1.6;
 }
 .boot-logs p { margin: 12px 0; }
+#boot-link { overflow-wrap: anywhere; }
 
 .boot-cursor {
     display: inline-block;
@@ -964,7 +995,7 @@ body.theme-c64 #tracklist li.active-track::before {
 .controls {
     display: flex;
     gap: 8px;
-    flex: 0 0 clamp(390px, 31vw, 480px);
+    flex: 0 0 clamp(520px, 41vw, 640px);
     min-width: 0;
     align-items: center;
 }
@@ -991,12 +1022,88 @@ body.theme-c64 #tracklist li.active-track::before {
     transition: all 0.05s;
 }
 
-#btn-play { flex: 2.1; }
-#btn-eco { flex: 1.3; }
+#btn-play { flex: 1.9; }
+#btn-eco { flex: 1.35; }
+#btn-scene-dj { flex: 1.9; }
+
+/* Scene-DJ: der sichtbare Weg zur Demo. Die LED blinkt, bis ihn jemand einmal gestartet hat. */
+.scene-dj-led {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.6em;
+    background: currentColor;
+    opacity: 0.55;
+}
+
+.btn-verb { white-space: pre; }
+
+.controls .scene-dj-toggle {
+    color: var(--highlight-color);
+    border-bottom-color: var(--bus-active-color);
+}
+
+.controls .scene-dj-toggle[aria-pressed="true"] {
+    background: var(--chassis-dark);
+    border-top-color: var(--bus-active-color);
+    border-left-color: var(--bus-active-color);
+}
+
+.controls .scene-dj-toggle:hover {
+    background: var(--panel-text);
+    color: var(--bg-color);
+}
+
+.scene-dj-toggle[aria-pressed="true"] .scene-dj-led {
+    background: var(--bus-active-color);
+    opacity: 1;
+    box-shadow: 0 0 6px var(--bus-active-color);
+}
+
+body.scene-dj-invite[data-playback-state="playing"] .scene-dj-toggle[aria-pressed="false"] .scene-dj-led {
+    background: var(--bus-active-color);
+    opacity: 1;
+    animation: c64-blink 1s steps(2, start) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.scene-dj-invite[data-playback-state="playing"] .scene-dj-toggle[aria-pressed="false"] .scene-dj-led {
+        animation: none;
+    }
+}
 
 .controls button:hover {
     background: var(--panel-text);
     color: var(--bg-color);
+}
+
+.subsong-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.subsong-control button {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 4px 6px;
+    background: var(--bg-color);
+    border: 1px solid var(--chassis-light);
+    color: var(--panel-text);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.subsong-control button:hover:not(:disabled) {
+    color: var(--highlight-color);
+    border-color: var(--highlight-color);
+}
+
+.subsong-control button:disabled {
+    opacity: 0.35;
+    cursor: default;
 }
 
 .controls button:disabled:hover {
@@ -1036,7 +1143,6 @@ body.theme-c64 #tracklist li.active-track::before {
     font-family: inherit;
     font-size: var(--font-size-sm);
     color: var(--highlight-color);
-    margin-right: 6px;
     text-shadow: 0 0 4px var(--text-color);
     letter-spacing: 0.5px;
     white-space: nowrap;
@@ -1487,6 +1593,9 @@ body.chip-expanded .museum-archive-toolbar {
     gap: 6px 12px;
 }
 
+.museum-link-btn { margin-left: auto; margin-right: 12px; }
+.museum-link-btn:disabled { opacity: 0.4; cursor: default; }
+
 .museum-subtabs {
     display: inline-flex;
     align-items: center;
@@ -1495,6 +1604,7 @@ body.chip-expanded .museum-archive-toolbar {
 }
 
 .museum-subtab-btn,
+.museum-link-btn,
 .museum-jump-btn {
     background: var(--chassis-dark);
     border: 1px solid var(--chassis-light);
@@ -1509,6 +1619,7 @@ body.chip-expanded .museum-archive-toolbar {
 }
 
 .museum-subtab-btn:hover,
+.museum-link-btn:hover:not(:disabled),
 .museum-jump-btn:hover {
     color: var(--highlight-color);
     border-color: var(--highlight-color);
@@ -1522,6 +1633,7 @@ body.chip-expanded .museum-archive-toolbar {
 }
 
 .museum-subtab-btn:active,
+.museum-link-btn:active:not(:disabled),
 .museum-jump-btn:active {
     transform: translateY(1px);
 }
@@ -2711,6 +2823,16 @@ body.eco-mode #brand-logo::after {
     gap: 6px;
 }
 
+.fs-controls button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.fs-controls .scene-dj-toggle[aria-pressed="true"] {
+    border-color: var(--bus-active-color);
+    box-shadow: inset 0 -2px 0 var(--bus-active-color);
+}
+
 .fs-stage-actions {
     display: inline-flex;
     align-items: center;
@@ -3623,27 +3745,38 @@ body:has(#visual-zone:fullscreen) {
 @media (min-width: 801px) and (max-width: 1140px) and (min-height: 581px) {
     #playback-bar {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(160px, 230px);
+        grid-template-columns: auto minmax(0, 1fr) minmax(160px, 230px);
         align-items: center;
         gap: 10px 16px;
         padding: 10px 14px;
     }
 
     #playback-bar .controls {
-        grid-column: 1;
+        grid-column: 1 / 3;
         flex: none;
         width: 100%;
-        max-width: 520px;
+        max-width: 660px;
     }
 
     #playback-bar .volume-control {
-        grid-column: 2;
+        grid-column: 3;
+        grid-row: 1;
         width: 100%;
+    }
+
+    #playback-bar .subsong-control {
+        grid-column: 1;
+        grid-row: 2;
     }
 
     #playback-bar .timeline-control {
         grid-column: 1 / -1;
+        grid-row: 2;
         width: 100%;
+    }
+
+    #playback-bar .subsong-control:not(.hidden) + .timeline-control {
+        grid-column: 2 / -1;
     }
 }
 
@@ -4159,8 +4292,8 @@ body:has(#visual-zone:fullscreen) {
     #playback-bar .controls button {
         min-height: 44px;
         min-width: 0;
-        padding: 6px 2px;
-        font-size: clamp(8.5px, 2.35vw, 10px);
+        padding: 6px 1px;
+        font-size: clamp(7.7px, 2.15vw, 10px);
         letter-spacing: -0.03em;
         overflow: hidden;
         text-overflow: clip;
@@ -4173,9 +4306,19 @@ body:has(#visual-zone:fullscreen) {
     }
 
     #playback-bar #btn-prev,
-    #playback-bar #btn-next { flex: 1.05 1 0%; }
-    #playback-bar #btn-play { flex: 1.7 1 0%; }
-    #playback-bar #btn-eco  { flex: 1.25 1 0%; }
+    #playback-bar #btn-next { flex: 0.85 1 0%; }
+    #playback-bar #btn-play { flex: 1.5 1 0%; }
+    #playback-bar #btn-eco  { flex: 1.5 1 0%; }
+    #playback-bar #btn-scene-dj { flex: 1.05 1 0%; }
+    #playback-bar .btn-verb { display: none; }
+
+    #playback-bar .subsong-control {
+        grid-column: 1 / -1;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .subsong-control button { min-width: 64px; }
 
     #playback-bar .timeline-control {
         grid-column: 1;
@@ -4227,7 +4370,9 @@ body:has(#visual-zone:fullscreen) {
     .workspace-mode-btn,
     .museum-archive-trigger,
     .museum-subtab-btn,
+    .museum-link-btn,
     .museum-jump-btn,
+    .subsong-control button,
     #btn-eco-off,
     .fs-controls button,
     #btn-display-setup,
@@ -4374,12 +4519,6 @@ body:has(#visual-zone:fullscreen) {
     #scroller-open-museum,
     #scroller-toggle { margin-left: 0; }
     .museum-scroll-hint { display: none !important; }
-}
-
-@media (max-width: 374px) {
-    #playback-bar .timeline-control {
-        flex-wrap: wrap;
-    }
 }
 
 @media (max-width: 560px) {
@@ -4627,6 +4766,14 @@ body:has(#visual-zone:fullscreen) {
 
     #playback-bar #btn-play { flex: 1.6 1 0; }
     #playback-bar #btn-eco  { flex: 1.25 1 0; }
+    #playback-bar .btn-verb { display: none; }
+
+    #playback-bar .subsong-control {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    .subsong-control button { min-width: 44px; }
 
     #playback-bar .timeline-control { grid-column: 1; width: 100%; margin: 0; flex-wrap: nowrap; }
     #playback-bar .volume-control { grid-column: 2; width: 100%; margin: 0; }
@@ -4646,7 +4793,9 @@ body:has(#visual-zone:fullscreen) {
     .workspace-mode-btn,
     .museum-archive-trigger,
     .museum-subtab-btn,
+    .museum-link-btn,
     .museum-jump-btn,
+    .subsong-control button,
     #btn-eco-off,
     .fs-controls button,
     #btn-display-setup,
@@ -4759,9 +4908,18 @@ body:has(#visual-zone:fullscreen) {
 
     #playback-bar .controls button {
         flex: 0 0 auto;
-        padding: 6px 8px;
-        font-size: 9px;
+        padding: 6px 5px;
+        font-size: 8px;
     }
+
+    #playback-bar #btn-prev,
+    #playback-bar #btn-play,
+    #playback-bar #btn-next,
+    #playback-bar #btn-scene-dj,
+    #playback-bar #btn-eco { flex: 0 0 auto; }
+
+    #playback-bar .subsong-control { gap: 3px; }
+    .subsong-control button { min-width: 32px; }
 
     #playback-bar .timeline-control {
         flex: 1 1 160px;
@@ -4861,8 +5019,8 @@ body:has(#visual-zone:fullscreen) {
     #visual-zone.pseudo-fullscreen .fs-controls {
         grid-column: 1 / -1;
         grid-row: 3;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1.3fr);
+        display: flex;
+        flex-wrap: nowrap;
         gap: 6px;
         width: 100%;
         min-width: 0;
@@ -4871,7 +5029,7 @@ body:has(#visual-zone:fullscreen) {
     #visual-zone:fullscreen .fs-controls button,
     #visual-zone:-webkit-full-screen .fs-controls button,
     #visual-zone.pseudo-fullscreen .fs-controls button {
-        width: 100%;
+        flex: 1 1 0;
         min-width: 0;
         min-height: 44px;
         padding: 6px 4px;
@@ -4897,17 +5055,35 @@ body:has(#visual-zone:fullscreen) {
 }
 
 @media (max-width: 520px) {
+    /* Zeile 1: Zurück, Wiedergabe, Weiter. Zeile 2: Subsongs (falls vorhanden), Demo, Grafik. */
     #visual-zone:fullscreen .fs-controls,
     #visual-zone:-webkit-full-screen .fs-controls,
     #visual-zone.pseudo-fullscreen .fs-controls {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+        flex-wrap: wrap;
+    }
+
+    #visual-zone:fullscreen #fs-btn-prev,
+    #visual-zone:-webkit-full-screen #fs-btn-prev,
+    #visual-zone.pseudo-fullscreen #fs-btn-prev,
+    #visual-zone:fullscreen #fs-btn-next,
+    #visual-zone:-webkit-full-screen #fs-btn-next,
+    #visual-zone.pseudo-fullscreen #fs-btn-next {
+        flex: 1 1 28%;
+    }
+
+    #visual-zone:fullscreen #fs-btn-play,
+    #visual-zone:-webkit-full-screen #fs-btn-play,
+    #visual-zone.pseudo-fullscreen #fs-btn-play {
+        flex: 1.8 1 38%;
     }
 
     #visual-zone:fullscreen #fs-btn-eco,
     #visual-zone:-webkit-full-screen #fs-btn-eco,
     #visual-zone.pseudo-fullscreen #fs-btn-eco {
-        grid-column: 1 / -1;
+        flex-grow: 1.7;
     }
+
+    .fs-controls .btn-verb { display: none; }
 
     #visual-zone:fullscreen #chip-hud:not(.collapsed),
     #visual-zone:-webkit-full-screen #chip-hud:not(.collapsed),
@@ -4952,13 +5128,18 @@ body:has(#visual-zone:fullscreen) {
     #visual-zone.pseudo-fullscreen .fs-controls {
         grid-column: 1 / -1;
         grid-row: 2;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.3fr);
+        flex-wrap: nowrap;
     }
 
+    .fs-controls .btn-verb { display: none; }
+
+    #visual-zone:fullscreen #fs-btn-play,
+    #visual-zone:-webkit-full-screen #fs-btn-play,
+    #visual-zone.pseudo-fullscreen #fs-btn-play,
     #visual-zone:fullscreen #fs-btn-eco,
     #visual-zone:-webkit-full-screen #fs-btn-eco,
     #visual-zone.pseudo-fullscreen #fs-btn-eco {
-        grid-column: auto;
+        flex-grow: 1.7;
     }
 }
 

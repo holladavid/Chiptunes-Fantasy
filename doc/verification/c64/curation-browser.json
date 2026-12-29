@@ -1,14 +1,14 @@
 {
   "format": "chiptunes-fantasy-c64-curation-browser-v2",
   "referenceStatus": "Real headless Chromium production UI and playback; no physical-device or underrun-proof claim.",
-  "browser": "159.0.8154.107",
-  "chromiumPath": "Playwright default",
+  "browser": "159.0.8154.112",
+  "chromiumPath": "/usr/bin/google-chrome",
   "playMilliseconds": 1800,
-  "appSha256": "96ccb030d396dfe6fc67624b97743b7e52ddc90ebf26eb8bc889f37e70aab21c",
+  "appSha256": "5553f83b3338083b19db84f3dc48c18178b4d451515d9aedf20032065f222b93",
   "workletSha256": "4cef3b24d617e5f1a4a6b2a6e61f45eccb14c599e90c1facfba9cc64fedeca3f",
   "cpuSha256": "d537163ff9f137abab2fda3da2a9fe6901304d9b225268a651a2de22a0f15c9b",
-  "playlistSha256": "57b461c99a39eea6a9bf06b27faa6810ef394e58ef0f82d077913c66444bea5d",
-  "museumSha256": "9e507371fa7b13b92c833949504533fb3a9f38d4ef149265d3f0071912461e5f",
+  "playlistSha256": "4e32358da69391f58314465f80257ab9f83391bc10fc560c546777e24fd91742",
+  "museumSha256": "db7b8a9fa1d6ba9b908de045699ba7b6173af210c8fc472da2271f800486fbc3",
   "songlengthsSha256": "197e072ac68bc5ed72bc6ec4bf273b42ef1da37f654437c07cdd17ef3055b955",
   "runs": [
     {
@@ -36,7 +36,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Ocean Loader 2games/ocean-loader-2.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — OCEAN LOADER 2 (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $A000 · 3.2 KB\n                    [VECT] I:$A000 P:$A04E\n                    [SONG] 1 / 1\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 OCEAN\n                ",
@@ -44,8 +44,8 @@
           "timeTotal": "04:13",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.1910732537508011,
-            "rms": 0.055854319458893874,
+            "peak": 0.15118367969989777,
+            "rms": 0.05832303713273675,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -62,7 +62,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Comaland 100% – FaceTimedemoscene/comaland-100-facetime.sid",
           "museum": "[ MUSEUM: MAGNAR HARESTAD — COMALAND 100% / FACETIME (2015) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0800 · 50.8 KB\n                    [VECT] I:$13A0 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 23.0 Hz\n                    [YEAR] 2015 CENSOR DESIGN/OXYRON\n                ",
@@ -71,7 +71,7 @@
           "safeSourceLinks": true,
           "output": {
             "peak": 0.42125508189201355,
-            "rms": 0.1728237845604349,
+            "rms": 0.18245982275275327,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -88,7 +88,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Commandogames/commando.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — COMMANDO (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $5000 · 3.9 KB\n                    [VECT] I:$5FB2 P:$5012\n                    [SONG] 1 / 19\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 ELITE\n                ",
@@ -96,8 +96,8 @@
           "timeTotal": "03:55",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.495940238237381,
-            "rms": 0.12394111931252577,
+            "peak": 0.5964454412460327,
+            "rms": 0.12099368496925703,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -114,7 +114,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Shadesmusicdisks/shades.sid",
           "museum": "[ MUSEUM: CHRIS HÜLSBECK — SHADES (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $4E40 · 10.7 KB\n                    [VECT] I:$7000 P:$742E\n                    [SONG] 1 / 1\n                    [TIMR] CIA1 78.6 Hz · 1.6× · $30F9\n                    [YEAR] 1986 MARKT & TECHNIK\n                ",
@@ -122,8 +122,8 @@
           "timeTotal": "04:58",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.32968488335609436,
-            "rms": 0.09548869336703848,
+            "peak": 0.3264293372631073,
+            "rms": 0.09898167326033297,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -140,7 +140,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Fanta in Spacedemoscene/fanta-in-space.sid",
           "museum": "[ MUSEUM: FANTA — FANTA IN SPACE (2008) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 8580\n                    [MEM ] $0801 · 50.0 KB\n                    [VECT] I:$080D P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] CUSTOM 0.0 Hz\n                    [YEAR] 2008 FANTA\n                ",
@@ -148,8 +148,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.0006199934286996722,
-            "rms": 0.0002994026162519243,
+            "peak": 0.0738096758723259,
+            "rms": 0.02088131192987482,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -166,7 +166,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "A Mind Is Born (256 Bytes)demoscene/a-mind-is-born.sid",
           "museum": "[ MUSEUM: LINUS ÅKESSON (LFT) — A MIND IS BORN (2017) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 8580\n                    [MEM ] $0801 · 0.2 KB\n                    [VECT] I:$08B2 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] CIA1 60.0 Hz · $4025\n                    [YEAR] 2017 LFT\n                ",
@@ -174,8 +174,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5047525763511658,
-            "rms": 0.1803725901646785,
+            "peak": 0.40897053480148315,
+            "rms": 0.1537263696417197,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -192,7 +192,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Forbidden Forestgames/forbidden-forest.sid",
           "museum": "[ MUSEUM: PAUL NORMAN — FORBIDDEN FOREST (1983) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · NTSC\n                    [CHIP] 6581\n                    [MEM ] $50C0 · 3.0 KB\n                    [VECT] I:$5A00 P:$595A\n                    [SONG] 1 / 18\n                    [TIMR] CIA1 60.0 Hz · $4295\n                    [YEAR] 1983 COSMI\n                ",
@@ -200,8 +200,8 @@
           "timeTotal": "01:31",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.14602071046829224,
-            "rms": 0.06810882535731569,
+            "peak": 0.14824281632900238,
+            "rms": 0.06892214412731607,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -218,7 +218,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Thing on a Springgames/thing-on-a-spring.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — THING ON A SPRING (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $C000 · 3.7 KB\n                    [VECT] I:$CECB P:$C012\n                    [SONG] 1 / 17\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 GREMLIN GRAPHICS\n                ",
@@ -226,8 +226,8 @@
           "timeTotal": "03:38",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4290998876094818,
-            "rms": 0.1254392829871486,
+            "peak": 0.19476155936717987,
+            "rms": 0.08641446458776934,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -244,7 +244,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Yie Ar Kung-Fugames/yie-ar-kung-fu.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — YIE AR KUNG-FU (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $8000 · 7.6 KB\n                    [VECT] I:$9E00 P:$9E40\n                    [SONG] 19 / 19\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 IMAGINE\n                ",
@@ -252,8 +252,8 @@
           "timeTotal": "09:00",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5406665802001953,
-            "rms": 0.14065522320437454,
+            "peak": 0.559969425201416,
+            "rms": 0.09730614215324385,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -270,7 +270,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Green Beretgames/green-beret.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — GREEN BERET (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $9F90 · 12.1 KB\n                    [VECT] I:$9FCE P:$CFF0\n                    [SONG] 1 / 21\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 IMAGINE/KONAMI\n                ",
@@ -278,8 +278,8 @@
           "timeTotal": "03:33",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.019348111003637314,
-            "rms": 0.0099661965183118,
+            "peak": 0.03483084961771965,
+            "rms": 0.01768506824012136,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -296,7 +296,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Spellboundgames/spellbound.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — SPELLBOUND (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 4.0 KB\n                    [VECT] I:$EFE4 P:$E012\n                    [SONG] 1 / 13\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 MAD/MASTERTRONIC\n                ",
@@ -304,8 +304,8 @@
           "timeTotal": "05:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.408081591129303,
-            "rms": 0.17647624252103877,
+            "peak": 0.5263040065765381,
+            "rms": 0.15516299281724155,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -322,7 +322,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Warhawkgames/warhawk.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — WARHAWK (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $1000 · 3.8 KB\n                    [VECT] I:$1F53 P:$1012\n                    [SONG] 1 / 18\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 FIREBIRD\n                ",
@@ -330,8 +330,8 @@
           "timeTotal": "04:24",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5560262799263,
-            "rms": 0.14946493334206878,
+            "peak": 0.5242613554000854,
+            "rms": 0.15755290179760842,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -348,7 +348,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Knucklebustersgames/knucklebusters.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — KNUCKLEBUSTERS (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0400 · 6.9 KB\n                    [VECT] I:$1EC0 P:$1ED4\n                    [SONG] 2 / 11\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 MELBOURNE HOUSE\n                ",
@@ -356,8 +356,8 @@
           "timeTotal": "03:22",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.46673575043678284,
-            "rms": 0.13479415810943038,
+            "peak": 0.4481155276298523,
+            "rms": 0.12886175268173158,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -374,7 +374,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Trapgames/trap.sid",
           "museum": "[ MUSEUM: BEN DAGLISH — TRAP (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $BF00 · 4.3 KB\n                    [VECT] I:$BFE0 P:$C002\n                    [SONG] 1 / 2\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 ALLIGATA\n                ",
@@ -382,8 +382,8 @@
           "timeTotal": "09:46",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.18095755577087402,
-            "rms": 0.0821585250696755,
+            "peak": 0.1687876284122467,
+            "rms": 0.06716565615730434,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -400,7 +400,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Drillergames/driller.sid",
           "museum": "[ MUSEUM: MATT GRAY — DRILLER (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0900 · 3.2 KB\n                    [VECT] I:$15E0 P:$0E46\n                    [SONG] 1 / 2\n                    [TIMR] CIA1 50.0 Hz · $4CF9\n                    [YEAR] 1987 INCENTIVE\n                ",
@@ -408,8 +408,8 @@
           "timeTotal": "08:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.18348033726215363,
-            "rms": 0.05197162055843233,
+            "peak": 0.18612059950828552,
+            "rms": 0.0578763056135259,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -426,7 +426,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Krakoutgames/krakout.sid",
           "museum": "[ MUSEUM: BEN DAGLISH — KRAKOUT (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 5.9 KB\n                    [VECT] I:$F720 P:$E001\n                    [SONG] 1 / 22\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1987 GREMLIN GRAPHICS\n                ",
@@ -434,8 +434,8 @@
           "timeTotal": "02:50",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.16762122511863708,
-            "rms": 0.05873263087793289,
+            "peak": 0.16429029405117035,
+            "rms": 0.03140555610651498,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -452,7 +452,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Auf Wiedersehen Montygames/auf-wiedersehen-monty.sid",
           "museum": "[ MUSEUM: ROB HUBBARD & BEN DAGLISH — AUF WIEDERSEHEN MONTY (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 5.3 KB\n                    [VECT] I:$E8E2 P:$E40F\n                    [SONG] 1 / 13\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1987 GREMLIN GRAPHICS\n                ",
@@ -460,8 +460,8 @@
           "timeTotal": "06:08",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3575643002986908,
-            "rms": 0.12323962961343556,
+            "peak": 0.30880439281463623,
+            "rms": 0.12259312376085155,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -478,7 +478,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Barbariangames/barbarian.sid",
           "museum": "[ MUSEUM: RICHARD JOSEPH — BARBARIAN (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $97C0 · 7.4 KB\n                    [VECT] I:$B527 P:$B470\n                    [SONG] 1 / 12\n                    [TIMR] CIA1 400.0 Hz · 8× · $099F\n                    [YEAR] 1987 PALACE\n                ",
@@ -486,8 +486,8 @@
           "timeTotal": "06:17",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.35086971521377563,
-            "rms": 0.13547043429425862,
+            "peak": 0.3999181389808655,
+            "rms": 0.13019425490902173,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -504,7 +504,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Skate or Die – Introgames/skate-or-die-intro.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — SKATE OR DIE, INTRO (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $1000 · 16.3 KB\n                    [VECT] I:$3FE0 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 49.9 Hz\n                    [YEAR] 1987 ELECTRONIC ARTS\n                ",
@@ -512,8 +512,8 @@
           "timeTotal": "04:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3294677734375,
-            "rms": 0.08182044477995282,
+            "peak": 0.2942565381526947,
+            "rms": 0.09347989515006767,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -530,7 +530,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Times of Loregames/times-of-lore.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — TIMES OF LORE (1988) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · NTSC\n                    [CHIP] 6581\n                    [MEM ] $1D00 · 12.9 KB\n                    [VECT] I:$4FFE P:$4FF0\n                    [SONG] 1 / 11\n                    [TIMR] CIA1 119.7 Hz · 2× · $2162\n                    [YEAR] 1988 ORIGIN SYSTEMS\n                ",
@@ -538,8 +538,8 @@
           "timeTotal": "07:40",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.35057276487350464,
-            "rms": 0.057743866164640716,
+            "peak": 0.32753726840019226,
+            "rms": 0.050569092403269546,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -556,7 +556,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Tetrisgames/tetris.sid",
           "museum": "[ MUSEUM: WALLY BEBEN — TETRIS (1988) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $4000 · 13.2 KB\n                    [VECT] I:$7440 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 49.9 Hz\n                    [YEAR] 1988 MIRRORSOFT\n                ",
@@ -564,8 +564,8 @@
           "timeTotal": "25:42",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.06331797689199448,
-            "rms": 0.02765499326112196,
+            "peak": 0.039218105375766754,
+            "rms": 0.0171517991010697,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -605,7 +605,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Ocean Loader 2games/ocean-loader-2.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — OCEAN LOADER 2 (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $A000 · 3.2 KB\n                    [VECT] I:$A000 P:$A04E\n                    [SONG] 1 / 1\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 OCEAN\n                ",
@@ -613,8 +613,8 @@
           "timeTotal": "04:13",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.18264316022396088,
-            "rms": 0.050552844001195696,
+            "peak": 0.16724182665348053,
+            "rms": 0.05988776630129455,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -631,7 +631,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Comaland 100% – FaceTimedemoscene/comaland-100-facetime.sid",
           "museum": "[ MUSEUM: MAGNAR HARESTAD — COMALAND 100% / FACETIME (2015) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0800 · 50.8 KB\n                    [VECT] I:$13A0 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 23.0 Hz\n                    [YEAR] 2015 CENSOR DESIGN/OXYRON\n                ",
@@ -639,8 +639,8 @@
           "timeTotal": "06:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.37338635325431824,
-            "rms": 0.15627482182591068,
+            "peak": 0.42125508189201355,
+            "rms": 0.18584265759637578,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -657,7 +657,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Commandogames/commando.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — COMMANDO (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $5000 · 3.9 KB\n                    [VECT] I:$5FB2 P:$5012\n                    [SONG] 1 / 19\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 ELITE\n                ",
@@ -665,8 +665,8 @@
           "timeTotal": "03:55",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5056719779968262,
-            "rms": 0.11245998168924931,
+            "peak": 0.5069246292114258,
+            "rms": 0.11665714817503282,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -683,7 +683,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Shadesmusicdisks/shades.sid",
           "museum": "[ MUSEUM: CHRIS HÜLSBECK — SHADES (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $4E40 · 10.7 KB\n                    [VECT] I:$7000 P:$742E\n                    [SONG] 1 / 1\n                    [TIMR] CIA1 78.6 Hz · 1.6× · $30F9\n                    [YEAR] 1986 MARKT & TECHNIK\n                ",
@@ -691,8 +691,8 @@
           "timeTotal": "04:58",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3264293372631073,
-            "rms": 0.09693602644575804,
+            "peak": 0.32414594292640686,
+            "rms": 0.09112978921392005,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -709,7 +709,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Fanta in Spacedemoscene/fanta-in-space.sid",
           "museum": "[ MUSEUM: FANTA — FANTA IN SPACE (2008) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 8580\n                    [MEM ] $0801 · 50.0 KB\n                    [VECT] I:$080D P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] CUSTOM 0.0 Hz\n                    [YEAR] 2008 FANTA\n                ",
@@ -717,8 +717,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.0006019948632456362,
-            "rms": 0.0002993611369199281,
+            "peak": 0.0005993683007545769,
+            "rms": 0.00029934510131412084,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -735,7 +735,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "A Mind Is Born (256 Bytes)demoscene/a-mind-is-born.sid",
           "museum": "[ MUSEUM: LINUS ÅKESSON (LFT) — A MIND IS BORN (2017) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 8580\n                    [MEM ] $0801 · 0.2 KB\n                    [VECT] I:$08B2 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] CIA1 60.0 Hz · $4025\n                    [YEAR] 2017 LFT\n                ",
@@ -743,8 +743,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4495715796947479,
-            "rms": 0.1589419674901131,
+            "peak": 0.4309498965740204,
+            "rms": 0.1548798576996321,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -761,7 +761,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Forbidden Forestgames/forbidden-forest.sid",
           "museum": "[ MUSEUM: PAUL NORMAN — FORBIDDEN FOREST (1983) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · NTSC\n                    [CHIP] 6581\n                    [MEM ] $50C0 · 3.0 KB\n                    [VECT] I:$5A00 P:$595A\n                    [SONG] 1 / 18\n                    [TIMR] CIA1 60.0 Hz · $4295\n                    [YEAR] 1983 COSMI\n                ",
@@ -769,8 +769,8 @@
           "timeTotal": "01:31",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.14907053112983704,
-            "rms": 0.068683459573385,
+            "peak": 0.15151971578598022,
+            "rms": 0.07015306888099608,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -787,7 +787,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Thing on a Springgames/thing-on-a-spring.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — THING ON A SPRING (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $C000 · 3.7 KB\n                    [VECT] I:$CECB P:$C012\n                    [SONG] 1 / 17\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 GREMLIN GRAPHICS\n                ",
@@ -795,8 +795,8 @@
           "timeTotal": "03:38",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.4241151213645935,
-            "rms": 0.12916026192725358,
+            "peak": 0.21130488812923431,
+            "rms": 0.09926675220151662,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -813,7 +813,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Yie Ar Kung-Fugames/yie-ar-kung-fu.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — YIE AR KUNG-FU (1985) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $8000 · 7.6 KB\n                    [VECT] I:$9E00 P:$9E40\n                    [SONG] 19 / 19\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1985 IMAGINE\n                ",
@@ -821,8 +821,8 @@
           "timeTotal": "09:00",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2566547393798828,
-            "rms": 0.08830586428069075,
+            "peak": 0.23389838635921478,
+            "rms": 0.07248509712046299,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -839,7 +839,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Green Beretgames/green-beret.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — GREEN BERET (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $9F90 · 12.1 KB\n                    [VECT] I:$9FCE P:$CFF0\n                    [SONG] 1 / 21\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 IMAGINE/KONAMI\n                ",
@@ -847,8 +847,8 @@
           "timeTotal": "03:33",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.03481404483318329,
-            "rms": 0.01810849147917874,
+            "peak": 0.03618242219090462,
+            "rms": 0.01947498038849481,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -865,7 +865,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Spellboundgames/spellbound.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — SPELLBOUND (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 4.0 KB\n                    [VECT] I:$EFE4 P:$E012\n                    [SONG] 1 / 13\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 MAD/MASTERTRONIC\n                ",
@@ -873,8 +873,8 @@
           "timeTotal": "05:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5295355916023254,
-            "rms": 0.16883081978508935,
+            "peak": 0.4493730664253235,
+            "rms": 0.16693558972648742,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -891,7 +891,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Warhawkgames/warhawk.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — WARHAWK (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $1000 · 3.8 KB\n                    [VECT] I:$1F53 P:$1012\n                    [SONG] 1 / 18\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 FIREBIRD\n                ",
@@ -899,8 +899,8 @@
           "timeTotal": "04:24",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.696313202381134,
-            "rms": 0.17023097955545033,
+            "peak": 0.6481854915618896,
+            "rms": 0.15255339480076516,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -917,7 +917,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Knucklebustersgames/knucklebusters.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — KNUCKLEBUSTERS (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0400 · 6.9 KB\n                    [VECT] I:$1EC0 P:$1ED4\n                    [SONG] 2 / 11\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 MELBOURNE HOUSE\n                ",
@@ -925,8 +925,8 @@
           "timeTotal": "03:22",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5022733807563782,
-            "rms": 0.13918317484133347,
+            "peak": 0.5044800043106079,
+            "rms": 0.13878793816513033,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -943,7 +943,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Trapgames/trap.sid",
           "museum": "[ MUSEUM: BEN DAGLISH — TRAP (1986) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $BF00 · 4.3 KB\n                    [VECT] I:$BFE0 P:$C002\n                    [SONG] 1 / 2\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1986 ALLIGATA\n                ",
@@ -951,8 +951,8 @@
           "timeTotal": "09:46",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.16349279880523682,
-            "rms": 0.06551665492820613,
+            "peak": 0.15870968997478485,
+            "rms": 0.059886543641042345,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -969,7 +969,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Drillergames/driller.sid",
           "museum": "[ MUSEUM: MATT GRAY — DRILLER (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $0900 · 3.2 KB\n                    [VECT] I:$15E0 P:$0E46\n                    [SONG] 1 / 2\n                    [TIMR] CIA1 50.0 Hz · $4CF9\n                    [YEAR] 1987 INCENTIVE\n                ",
@@ -977,8 +977,8 @@
           "timeTotal": "08:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.18281462788581848,
-            "rms": 0.050839122410144794,
+            "peak": 0.1782047152519226,
+            "rms": 0.05392680137759645,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -995,7 +995,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Krakoutgames/krakout.sid",
           "museum": "[ MUSEUM: BEN DAGLISH — KRAKOUT (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 5.9 KB\n                    [VECT] I:$F720 P:$E001\n                    [SONG] 1 / 22\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1987 GREMLIN GRAPHICS\n                ",
@@ -1003,8 +1003,8 @@
           "timeTotal": "02:50",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.16429029405117035,
-            "rms": 0.034116798082819,
+            "peak": 0.1658090204000473,
+            "rms": 0.034114759262761654,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1021,7 +1021,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Auf Wiedersehen Montygames/auf-wiedersehen-monty.sid",
           "museum": "[ MUSEUM: ROB HUBBARD & BEN DAGLISH — AUF WIEDERSEHEN MONTY (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $E000 · 5.3 KB\n                    [VECT] I:$E8E2 P:$E40F\n                    [SONG] 1 / 13\n                    [TIMR] VBI 50.1 Hz\n                    [YEAR] 1987 GREMLIN GRAPHICS\n                ",
@@ -1029,8 +1029,8 @@
           "timeTotal": "06:08",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.30880439281463623,
-            "rms": 0.12111850149312106,
+            "peak": 0.35046276450157166,
+            "rms": 0.13694282182690778,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1047,7 +1047,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Barbariangames/barbarian.sid",
           "museum": "[ MUSEUM: RICHARD JOSEPH — BARBARIAN (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $97C0 · 7.4 KB\n                    [VECT] I:$B527 P:$B470\n                    [SONG] 1 / 12\n                    [TIMR] CIA1 400.0 Hz · 8× · $099F\n                    [YEAR] 1987 PALACE\n                ",
@@ -1055,8 +1055,8 @@
           "timeTotal": "06:17",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3575284481048584,
-            "rms": 0.10273605474207358,
+            "peak": 0.41528579592704773,
+            "rms": 0.15487197476274095,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1073,7 +1073,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Skate or Die – Introgames/skate-or-die-intro.sid",
           "museum": "[ MUSEUM: ROB HUBBARD — SKATE OR DIE, INTRO (1987) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $1000 · 16.3 KB\n                    [VECT] I:$3FE0 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 49.9 Hz\n                    [YEAR] 1987 ELECTRONIC ARTS\n                ",
@@ -1081,8 +1081,8 @@
           "timeTotal": "04:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.26709267497062683,
-            "rms": 0.07940695802372674,
+            "peak": 0.2460356205701828,
+            "rms": 0.08208058292765458,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1099,7 +1099,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Times of Loregames/times-of-lore.sid",
           "museum": "[ MUSEUM: MARTIN GALWAY — TIMES OF LORE (1988) ]",
           "binaryAnalysis": "\n                    [FRMT] PSID v2 (6502 Emulator) · NTSC\n                    [CHIP] 6581\n                    [MEM ] $1D00 · 12.9 KB\n                    [VECT] I:$4FFE P:$4FF0\n                    [SONG] 1 / 11\n                    [TIMR] CIA1 119.7 Hz · 2× · $2162\n                    [YEAR] 1988 ORIGIN SYSTEMS\n                ",
@@ -1107,8 +1107,8 @@
           "timeTotal": "07:40",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.32753726840019226,
-            "rms": 0.048296935646083845,
+            "peak": 0.4337916374206543,
+            "rms": 0.06235018108840869,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1125,7 +1125,7 @@
           "contextState": "running",
           "sampleRate": 44100,
           "workletConnected": true,
-          "core": "MOS 6581 (1MHz True Analog) · CPU:[####]",
+          "core": "CPU:[###-] MOS 6581 (1MHz True Analog)",
           "activeTrack": "Tetrisgames/tetris.sid",
           "museum": "[ MUSEUM: WALLY BEBEN — TETRIS (1988) ]",
           "binaryAnalysis": "\n                    [FRMT] RSID v2 (6502 Emulator) · PAL\n                    [CHIP] 6581\n                    [MEM ] $4000 · 13.2 KB\n                    [VECT] I:$7440 P:$0000\n                    [SONG] 1 / 1\n                    [TIMR] VIC 49.9 Hz\n                    [YEAR] 1988 MIRRORSOFT\n                ",
@@ -1133,8 +1133,8 @@
           "timeTotal": "25:42",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.0596429742872715,
-            "rms": 0.024061329056256093,
+            "peak": 0.11193317174911499,
+            "rms": 0.04253613938032553,
             "nonFinite": 0
           },
           "finiteOutput": true,

@@ -5,7 +5,10 @@
 // & Master DSP AudioWorklet (Bauer Crossfeed + Lookahead Limiter)
 // =========================================================
 
+import { clampVolume, DEFAULT_MASTER_VOLUME } from './master-volume.js';
+
 const VALID_SYSTEMS = new Set(['atari', 'c64', 'amiga']);
+const VOLUME_SMOOTHING_SECONDS = 0.015; // hörbar sofort, aber ohne Knacken beim Ziehen
 
 let audioCtx = null;
 let ymNode = null;
@@ -21,6 +24,7 @@ let ymGain = null;
 let masterGain = null;
 let analyserNode = null;
 let isCrossfeedActive = false;
+let masterVolume = DEFAULT_MASTER_VOLUME;
 
 const coreLoadTokens = {
     atari: 0,
@@ -34,6 +38,19 @@ export function getMasterGain() { return masterGain; }
 export function getYmNode() { return ymNode; }
 export function getPaulaNode() { return paulaNode; }
 export function getSidNode() { return sidNode; }
+
+// Gilt auch vor dem Start der Engine; initAudioEngine() übernimmt den Wert.
+export function setMasterVolume(value) {
+    masterVolume = clampVolume(value, masterVolume);
+    if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, VOLUME_SMOOTHING_SECONDS);
+    }
+    return masterVolume;
+}
+
+export function getMasterVolume() {
+    return masterVolume;
+}
 
 export function setMasterCrossfeed(enabled) {
     isCrossfeedActive = !!enabled;
@@ -124,7 +141,7 @@ export async function initAudioEngine(sampleRate) {
         nextAnalyser.fftSize = 4096;
 
         const nextMasterGain = nextCtx.createGain();
-        nextMasterGain.gain.value = 0.85;
+        nextMasterGain.gain.value = masterVolume;
 
         // Dedicated Channel Gains for Hard-Mixing
         const nextSidGain = nextCtx.createGain();

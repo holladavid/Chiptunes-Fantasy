@@ -15,6 +15,9 @@ export class FullscreenUI {
         this.btnPrev = document.getElementById('fs-btn-prev');
         this.btnNext = document.getElementById('fs-btn-next');
         this.btnEco = document.getElementById('fs-btn-eco');
+        this.btnSceneDj = document.getElementById('fs-btn-scene-dj');
+        this.btnSubPrev = document.getElementById('fs-btn-subsong-prev');
+        this.btnSubNext = document.getElementById('fs-btn-subsong-next');
         this.playbackStatus = document.getElementById('fs-playback-status');
 
         this.lastTrackTitle = '';
@@ -27,6 +30,9 @@ export class FullscreenUI {
         if (this.btnPrev) this.btnPrev.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onPrev?.(); });
         if (this.btnNext) this.btnNext.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onNext?.(); });
         if (this.btnEco) this.btnEco.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onToggleEco?.(); });
+        if (this.btnSceneDj) this.btnSceneDj.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onToggleSceneDj?.(); });
+        if (this.btnSubPrev) this.btnSubPrev.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onSubsong?.(-1); });
+        if (this.btnSubNext) this.btnSubNext.addEventListener('click', (e) => { e.stopPropagation(); callbacks?.onSubsong?.(1); });
 
         if (this.progressBar && typeof callbacks?.onSeek === 'function') {
             let scrubbing = false;
@@ -89,6 +95,14 @@ export class FullscreenUI {
         if (this.progressBar && nextSeekable !== this.lastSeekable) {
             this.lastSeekable = nextSeekable;
             this.progressBar.dataset.seekable = nextSeekable;
+        }
+    }
+
+    updateSubsongs({ visible = false, hasPrevious = false, hasNext = false } = {}) {
+        for (const [button, enabled] of [[this.btnSubPrev, hasPrevious], [this.btnSubNext, hasNext]]) {
+            if (!button) continue;
+            button.classList.toggle('hidden', !visible);
+            button.disabled = !enabled;
         }
     }
 

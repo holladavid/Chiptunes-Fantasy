@@ -45,8 +45,9 @@
     <!-- Opakes 180×180-PNG ohne eigene Rundung; iOS maskiert das Icon selbst -->
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 
-    <!-- Retro Fonts laden -->
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <!-- Retro Fonts: liegen im Projekt, kein Abruf bei Dritten (@font-face in css/style.css) -->
+    <link rel="preload" href="assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- Strukturierte Daten für Google Search -->
     <script type="application/ld+json">
@@ -59,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.7.5",
+      "softwareVersion": "1.7.6",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -93,13 +94,14 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.5 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.6 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
                 <p>DSP PIPELINES: OK</p>
                 <br>
                 <p>READY.</p>
+                <p id="boot-link" hidden></p>
                 <p>INSERT DISK AND CLICK<span class="boot-cursor"></span></p>
             </div>
         </div>
@@ -301,9 +303,16 @@
                         </div>
                     </div>
                     <div class="fs-controls">
-                        <button id="fs-btn-prev" type="button" aria-label="Vorheriger Track oder Subsong">|&lt;</button>
+                        <button id="fs-btn-prev" type="button" aria-label="Vorheriges Stück">|&lt;</button>
                         <button id="fs-btn-play" type="button" aria-label="Wiedergabe starten oder pausieren">[ INJECT ROM ]</button>
-                        <button id="fs-btn-next" type="button" aria-label="Nächster Track oder Subsong">&gt;|</button>
+                        <button id="fs-btn-next" type="button" aria-label="Nächstes Stück">&gt;|</button>
+                        <button id="fs-btn-subsong-prev" type="button" class="hidden" aria-label="Vorheriger Subsong"
+                            aria-keyshortcuts=",">&lt; SUB</button>
+                        <button id="fs-btn-subsong-next" type="button" class="hidden" aria-label="Nächster Subsong"
+                            aria-keyshortcuts=".">SUB &gt;</button>
+                        <button id="fs-btn-scene-dj" type="button" class="scene-dj-toggle" data-scene-dj-toggle
+                            aria-label="Scene-DJ: Demo zur Musik" aria-pressed="false" aria-keyshortcuts="D"><i
+                            class="scene-dj-led" aria-hidden="true"></i><span class="btn-verb">START </span>DEMO</button>
                         <button id="fs-btn-eco" type="button" aria-label="Pure-Audio-Modus umschalten"
                             aria-controls="eco-overlay" aria-pressed="false" aria-keyshortcuts="M">[ HALT GFX ]</button>
                     </div>
@@ -324,16 +333,28 @@
         <div id="playback-bar">
             <div class="controls">
                 <!-- Hardware Demoscene Terminology -->
-                <button id="btn-prev" type="button" title="Previous Track [P]" aria-label="Vorheriger Track oder Subsong">&lt; MEM</button>
+                <button id="btn-prev" type="button" title="Previous Track [P]" aria-label="Vorheriges Stück"
+                    aria-keyshortcuts="P">&lt; MEM</button>
                 <button id="btn-play" type="button" title="Play/Pause [Space]" aria-label="Wiedergabe starten oder pausieren">INJECT ROM</button>
-                <button id="btn-next" type="button" title="Next Track [N]" aria-label="Nächster Track oder Subsong">BUS &gt;</button>
+                <button id="btn-next" type="button" title="Next Track [N]" aria-label="Nächstes Stück"
+                    aria-keyshortcuts="N">BUS &gt;</button>
+                <button id="btn-scene-dj" type="button" class="scene-dj-toggle" data-scene-dj-toggle
+                    title="Scene-DJ: Demo zur Musik [D]" aria-label="Scene-DJ: Demo zur Musik" aria-pressed="false"
+                    aria-keyshortcuts="D"><i class="scene-dj-led" aria-hidden="true"></i><span class="btn-verb">START </span>DEMO</button>
                 <button id="btn-eco" type="button" title="Pure Audio [M]" aria-label="Pure-Audio-Modus umschalten"
                     aria-controls="eco-overlay" aria-pressed="false" aria-keyshortcuts="M">HALT GFX</button>
             </div>
             
+            <!-- Subsongs: eigene Tasten, damit MEM/BUS immer das Stück wechselt -->
+            <div id="subsong-control" class="subsong-control hidden" role="group" aria-label="Subsong wählen">
+                <button id="btn-subsong-prev" type="button" title="Previous Subsong [,]" aria-label="Vorheriger Subsong"
+                    aria-keyshortcuts=",">&lt;</button>
+                <span id="subsong-display" class="hidden" aria-live="polite"></span>
+                <button id="btn-subsong-next" type="button" title="Next Subsong [.]" aria-label="Nächster Subsong"
+                    aria-keyshortcuts=".">&gt;</button>
+            </div>
+
             <div class="timeline-control">
-                <!-- NEU: Das retro-designte Subsong-Display -->
-                <span id="subsong-display" class="hidden"></span>
                 <span id="time-current">00:00</span>
                 <input type="range" id="progress-slider" min="0" max="100" value="0" aria-label="Wiedergabeposition" disabled>
                 <span id="time-total">00:00</span>
@@ -341,7 +362,7 @@
 
             <div class="volume-control">
                 <label for="volume-slider">VOL</label>
-                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" aria-label="Master-Lautstärke">
+                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.85" autocomplete="off" aria-label="Master-Lautstärke">
             </div>
         </div>
 
@@ -403,6 +424,8 @@
                         <span>&gt; DATABASE &amp; ARCHIVE</span>
                         <span id="museum-expand-badge" class="museum-expand-badge">[ EXPAND ]</span>
                     </button>
+                    <button id="btn-copy-link" type="button" class="museum-link-btn" aria-live="polite"
+                        title="Link zu diesem Stück kopieren oder teilen" disabled>[ COPY LINK ]</button>
                     <div class="museum-subtabs" role="tablist" aria-label="Museumsansicht wählen">
                         <button id="btn-museum-story" type="button" class="museum-subtab-btn" role="tab"
                             data-museum-tab="story" aria-selected="false" aria-controls="info-text"
