@@ -40,6 +40,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | Module | Job |
 | :--- | :--- |
 | `shortcuts.js` | All keyboard shortcuts |
+| `speed-test.js` | Speed test: plays every demanding core and measures it |
 | `stage.js` | Fullscreen, Pure Audio, Scene-DJ |
 | `system-switch.js` | Changing the machine |
 | `track-loader.js` | Selecting, loading and advancing tunes and subsongs |
@@ -55,6 +56,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `lab-panel.js` | Lab Mode, Stereo Blend, power LED |
 | `media-controls.js` | Lock screen and media keys |
 | `overlays.js` | Fades the controls on the stage when idle |
+| `speed-test-steps.js` | Tunes and cores of the speed test |
 | `state.js` | Shared state and questions about it |
 | `dom.js` | Small DOM helpers |
 

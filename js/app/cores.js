@@ -21,13 +21,14 @@ let selectedYmCoreIndex = 0; // Wahl des Nutzers für YM-Dateien; SNDH und VGM h
 let reloadTrack = () => {};
 
 async function loadCore(system, index) {
-    if (await loadEmuCore(system, workletRegistry[system][index], handleWorkletMessage)) loadedCoreIndex[system] = index;
+    if (!await loadEmuCore(system, workletRegistry[system][index], handleWorkletMessage)) return;
+    loadedCoreIndex[system] = index;
+    if (system === 'c64') applySidTemperature();
 }
 
 export async function loadDefaultCores() {
     await loadCore('atari', 0);
     await loadCore('c64', 0);
-    applySidTemperature();
     await loadCore('amiga', 0);
 }
 
@@ -76,9 +77,10 @@ export async function routeAtariCoreForTrack() {
     renderCoreSelector();
 }
 
-async function switchCore(coreIndex) {
+export async function switchCore(coreIndex) {
     const system = state.activeSystem;
     if (state.isTransitioning || !workletRegistry[system][coreIndex]) return;
+    byId('core-selector').value = String(coreIndex);
 
     const requestToken = ++state.playRequestToken;
     const isOutdated = () => requestToken !== state.playRequestToken || system !== state.activeSystem;
@@ -93,8 +95,6 @@ async function switchCore(coreIndex) {
             if (!isSndhTrack(state.trackData)) selectedYmCoreIndex = coreIndex;
         } else if (system === 'amiga' && state.loadedAmigaSamples) {
             uploadAmigaSamples(state.loadedAmigaSamples);
-        } else if (system === 'c64') {
-            applySidTemperature();
         }
 
         // Der Kernwechsel hat einen Ladevorgang verdrängt: das gewählte Stück neu laden, statt
@@ -118,6 +118,21 @@ async function switchCore(coreIndex) {
         console.error('[CORE SWITCH]', err);
         setPlaybackState('error', 'DSP CORE RE-WIRE FAILED');
     }
+}
+
+// Die vom Nutzer gewählten Kerne aller Maschinen, zum Merken und Wiederherstellen.
+export function getCoreChoice() {
+    return { ...loadedCoreIndex, atari: selectedYmCoreIndex };
+}
+
+export async function restoreCoreChoice(choice) {
+    for (const [system, index] of Object.entries(choice)) {
+        if (getCoreChoice()[system] === index) continue;
+        if (system === state.activeSystem && hasPlayableTrackData(state.trackData)) await switchCore(index);
+        else if (system === 'atari') selectedYmCoreIndex = index; // lädt mit dem nächsten Stück
+        else await loadCore(system, index);
+    }
+    renderCoreSelector();
 }
 
 export function initCores({ onReloadTrack }) {

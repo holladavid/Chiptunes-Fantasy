@@ -4,7 +4,7 @@
 // True Analog Master Edition (v1.5.0):
 // - Re-Entrant 50Hz Play-IRQ Dispatching (Arkanoid Foreground Digi Fix)
 // - 6510 Penultimate-Cycle RMW Dummy-Write Commit
-// - 256-Phase Kaiser-Sinc Resampler (20kHz Passband, 96dB Design)
+// - Two-Stage Kaiser-Sinc Resampler (20kHz Passband, 96dB Design)
 // - 2MHz Zero-Delay Feedback (ZDF) State-Space OTA Filter
 // - Motherboard 16Hz C13 AC-Coupling & 16kHz Lowpass
 // =========================================================

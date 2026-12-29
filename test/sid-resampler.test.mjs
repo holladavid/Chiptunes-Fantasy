@@ -6,23 +6,27 @@ import { C64AnalogFilter } from '../js/worklets/lib/dsp-utils.js';
 
 const INPUT_RATE = 985248;
 
-function responseDb(resampler, phase, frequency) {
+function stageResponseDb(stage, phase, frequency) {
     let real = 0.0;
     let imaginary = 0.0;
-    const base = phase * resampler.taps;
-    for (let k = 0; k < resampler.taps; k++) {
-        const angle = -2.0 * Math.PI * frequency / INPUT_RATE * k;
-        const coefficient = resampler.polyphaseTable[base + k];
+    const base = phase * stage.taps;
+    for (let k = 0; k < stage.taps; k++) {
+        const angle = -2.0 * Math.PI * frequency / stage.inputRate * k;
+        const coefficient = stage.polyphaseTable[base + k];
         real += coefficient * Math.cos(angle);
         imaginary += coefficient * Math.sin(angle);
     }
     return 20.0 * Math.log10(Math.hypot(real, imaginary) + 1e-300);
 }
 
+function responseDb(resampler, phase, frequency) {
+    return resampler.stages.reduce((total, stage) => total + stageResponseDb(stage, phase, frequency), 0);
+}
+
 function render(left, outputRate, right = null, outputFrames = 0) {
     const stereo = right !== null;
     const resampler = new SidResampler(INPUT_RATE, outputRate, { channels: stereo ? 2 : 1 });
-    const frames = outputFrames || Math.ceil((left.length + 2 * resampler.taps) / resampler.step) + 8;
+    const frames = outputFrames || Math.ceil((left.length + 2 * resampler.groupDelaySeconds * INPUT_RATE) / resampler.step) + 8;
     const outL = new Float32Array(frames);
     const outR = stereo ? new Float32Array(frames) : null;
     let inputIndex = 0;
@@ -66,22 +70,28 @@ function toneAmplitude(samples, frequency, sampleRate, start, count) {
     return Math.hypot(cosineAmplitude, sineAmplitude);
 }
 
-test('Kaiser bank has normalized DC gain and a flat 20kHz passband at 44.1/48kHz', () => {
+test('Kaiser banks have normalized DC gain and a flat 20kHz passband at 44.1/48kHz', () => {
+    const expectedTaps = new Map([[44100, [91, 493]], [48000, [81, 297]]]);
     for (const outputRate of [44100, 48000]) {
         const resampler = new SidResampler(INPUT_RATE, outputRate);
         assert.equal(resampler.phases, 256);
-        assert.equal(resampler.taps % 2, 1);
-        assert.ok(resampler.ringSize >= resampler.taps + 2);
+        assert.deepEqual(resampler.stages.map(stage => stage.taps), expectedTaps.get(outputRate));
 
-        for (let phase = 0; phase < resampler.phases; phase++) {
-            let sum = 0.0;
-            const base = phase * resampler.taps;
-            for (let k = 0; k < resampler.taps; k++) {
-                const coefficient = resampler.polyphaseTable[base + k];
-                assert.ok(Number.isFinite(coefficient));
-                sum += coefficient;
+        for (const stage of resampler.stages) {
+            assert.equal(stage.taps % 2, 1);
+            assert.ok(stage.ringSize >= stage.taps + 2);
+            for (let phase = 0; phase < stage.phases; phase++) {
+                let sum = 0.0;
+                const base = phase * stage.taps;
+                for (let k = 0; k < stage.taps; k++) {
+                    const coefficient = stage.polyphaseTable[base + k];
+                    assert.ok(Number.isFinite(coefficient));
+                    sum += coefficient;
+                }
+                assert.ok(Math.abs(sum - 1.0) < 0.00001, `DC phase ${phase}: ${sum}`);
             }
-            assert.ok(Math.abs(sum - 1.0) < 0.00001, `DC phase ${phase}: ${sum}`);
+        }
+        for (let phase = 0; phase < resampler.phases; phase++) {
             for (const frequency of [1000, 16000, 20000]) {
                 const db = responseDb(resampler, phase, frequency);
                 assert.ok(Math.abs(db) < 0.1, `${outputRate}Hz phase ${phase} at ${frequency}Hz: ${db}dB`);
@@ -90,12 +100,12 @@ test('Kaiser bank has normalized DC gain and a flat 20kHz passband at 44.1/48kHz
     }
 });
 
-test('all polyphase branches provide at least 90dB attenuation at stopband start', () => {
+test('all polyphase branches reach the 96dB design target at stopband start', () => {
     for (const outputRate of [44100, 48000, 96000]) {
         const resampler = new SidResampler(INPUT_RATE, outputRate);
         for (let phase = 0; phase < resampler.phases; phase++) {
             const db = responseDb(resampler, phase, resampler.stopbandHz);
-            assert.ok(db < -90, `${outputRate}Hz phase ${phase}: ${db}dB`);
+            assert.ok(db < -95.9, `${outputRate}Hz phase ${phase}: ${db}dB`);
         }
     }
 });
@@ -138,9 +148,9 @@ test('impulse response matches the declared input-domain group delay', () => {
             peakIndex = i;
         }
     }
-    const expected = (impulseIndex + resampler.groupDelayInput) / resampler.step - 1.0;
+    const expected = (impulseIndex + resampler.groupDelaySeconds * INPUT_RATE) / resampler.step - 1.0;
     assert.ok(Math.abs(peakIndex - expected) <= 1.0, `peak ${peakIndex}, expected ${expected}`);
-    assert.ok(Math.abs(resampler.groupDelaySeconds * 1000 - 0.7663045243) < 1e-9);
+    assert.ok(Math.abs(resampler.groupDelaySeconds * 1000 - 0.8114322485) < 1e-9);
 });
 
 test('stereo channels are independent and reset restores bit-identical output', () => {
@@ -155,7 +165,7 @@ test('stereo channels are independent and reset restores bit-identical output', 
 
     first.resampler.reset();
     const second = new SidResampler(INPUT_RATE, 48000, { channels: 2 });
-    assert.deepEqual(first.resampler.polyphaseTable, second.polyphaseTable);
+    assert.deepEqual(first.resampler, second);
     const repeated = render(left, 48000, right, 1400);
     assert.deepEqual(repeated.outL, first.outL);
     assert.deepEqual(repeated.outR, first.outR);
@@ -193,4 +203,12 @@ test('hot path remains allocation-free when GC instrumentation is enabled', t =>
     const after = process.memoryUsage().heapUsed;
     assert.ok(Number.isFinite(checksum));
     assert.ok(after - before < 32768, `heap grew by ${after - before} bytes`);
+});
+
+test('two stages need less than half the multiplications of the former single stage', () => {
+    for (const [outputRate, singleStageTaps] of [[44100, 2741], [48000, 1511]]) {
+        const { stages, intermediateRate } = new SidResampler(INPUT_RATE, outputRate);
+        const perSecond = stages[0].taps * intermediateRate + stages[1].taps * outputRate;
+        assert.ok(perSecond < 0.5 * singleStageTaps * outputRate, `${outputRate}Hz: ${perSecond}`);
+    }
 });

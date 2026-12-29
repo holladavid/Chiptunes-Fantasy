@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'ff9708bfa03c';
+self.PRECACHE_REVISION = '6a1c2e62d541';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -21,6 +21,8 @@ self.PRECACHE_FILES = [
     'js/app/overlays.js',
     'js/app/playback-view.js',
     'js/app/shortcuts.js',
+    'js/app/speed-test-steps.js',
+    'js/app/speed-test.js',
     'js/app/stage.js',
     'js/app/state.js',
     'js/app/system-switch.js',
@@ -33,6 +35,7 @@ self.PRECACHE_FILES = [
     'js/audio/audio-controller.js',
     'js/audio/master-volume.js',
     'js/audio/media-session.js',
+    'js/audio/performance-check.js',
     'js/audio/playback-timing.js',
     'js/audio/sndh-track.js',
     'js/audio/track-navigation.js',
@@ -59,6 +62,7 @@ self.PRECACHE_FILES = [
     'js/ui/silicon/sid-6581.js',
     'js/ui/silicon/sid-meter.js',
     'js/ui/silicon/ym-2149.js',
+    'js/ui/speed-test-panel.js',
     'js/ui/track-link.js',
     'js/visuals/components/crt-glitch.js',
     'js/visuals/components/crt-shadow-mask.js',
@@ -140,6 +144,7 @@ self.PRECACHE_FILES = [
     'js/worklets/lib/m68k.js',
     'js/worklets/lib/master-processor.js',
     'js/worklets/lib/mfp68901.js',
+    'js/worklets/lib/performance-probe.js',
     'js/worklets/lib/polyphase-resampler.js',
     'js/worklets/lib/sid-chip.js',
     'js/worklets/lib/sid-combined-6581.js',

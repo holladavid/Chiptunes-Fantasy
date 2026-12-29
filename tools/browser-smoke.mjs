@@ -423,3 +423,50 @@ test('ohne Netz startet die App samt Schriften, und Gehörtes spielt weiter', ()
         assert.match(await page.locator('#now-playing-detail').textContent(), /^NO CONNECTION/);
     }
 ));
+
+const stageState = (page) => page.evaluate(() => ({
+    hash: window.location.hash,
+    core: document.getElementById('core-selector').selectedIndex,
+    demo: document.getElementById('btn-scene-dj').getAttribute('aria-pressed'),
+    isLibraryVisible: document.getElementById('tracklist').getClientRects().length > 0
+}));
+
+test('Leistungstest: misst, lässt sich abbrechen und stellt danach alles wieder her', () => withApp({ hash: '#/amiga/demoscene/space-debris.mod' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'space_debris');
+    await page.selectOption('#core-selector', { index: 1 });
+    await waitForTrack(page, 'space_debris');
+    const before = await stageState(page);
+
+    await page.click('#btn-speed-test');
+    assert.equal((await stageState(page)).isLibraryVisible, false);
+    await page.click('#btn-speed-test-start');
+    await waitForTrack(page, 'Commando');
+    assert.equal((await stageState(page)).demo, 'true');
+    await page.locator('#speed-test-results li').first().waitFor({ timeout: 30000 });
+    assert.match(await page.textContent('#speed-test-results li'), /^C64 EXACT\d+ %(OK|TIGHT|\d+ MS LOST)$/);
+
+    await page.click('#btn-speed-test-close');
+    await waitForTrack(page, 'space_debris');
+    assert.deepEqual(await stageState(page), before);
+    await page.click('#btn-speed-test');
+    assert.match(await page.textContent('#speed-test-message'), /^CAN THIS DEVICE/);
+}));
+
+test('Leistungstest: startet auch aus der Pause, und wer dabei ein anderes Stück wählt, behält es', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    await page.selectOption('#core-selector', { index: 2 });
+    await waitForTrack(page, 'Commando');
+    await page.click('#btn-play');
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'paused');
+    await page.click('#btn-speed-test');
+    await page.click('#btn-speed-test-start');
+    await waitForTrack(page, 'Commando');
+    await page.keyboard.press('n');
+    await page.waitForFunction(() => /PLAYBACK CHANGED/.test(document.getElementById('speed-test-message').textContent));
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'playing' && document.getElementById('core-selector').selectedIndex === 2);
+    assert.notEqual(await hashOf(page), '#/c64/games/commando.sid');
+    assert.equal(await page.isVisible('#btn-speed-test-copy'), false);
+    await assertAudible(page);
+}));

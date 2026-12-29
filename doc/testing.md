@@ -21,16 +21,22 @@ Die historischen Phasenberichte in `doc/verification` werden dabei nicht veränd
 
 ## CPU-Anzeige neu messen
 
-`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.7.6 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern):
+`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.7.8 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern; auf geteilten Servern schwanken die Werte um ein Fünftel):
 
 | Kern | Last | Kern | Last |
 |---|---:|---|---:|
-| `sid-exact` | 43 % | `ym-exact` | 28 % |
-| `sid-bladerunner` | 60 % | `ym-fantasy` | 5 % |
-| `sid-fantasy` | 64 % | `ym-bladerunner` | 7 % |
-| `paula-exact` | 8 % | `ym-standard` | unter 1 % |
-| `paula-fantasy` | 2 % | `sndh-exact` | 42 % |
-| | | `vgm-exact` | 21 % |
+| `sid-exact` | 37 % | `ym-exact` | 31 % |
+| `sid-bladerunner` | 51 % | `ym-fantasy` | 6 % |
+| `sid-fantasy` | 54 % | `ym-bladerunner` | 7 % |
+| `paula-exact` | 9 % | `ym-standard` | unter 1 % |
+| `paula-fantasy` | 2 % | `sndh-exact` | 41 % |
+| | | `vgm-exact` | 24 % |
+
+## Leistung auf echten Geräten
+
+`[ TEST ]` neben der Kernauswahl misst in der laufenden App: Rechenzeit je Kern, Aussetzer und Bildrate. `[ COPY RESULT ]` liefert die Werte als Text für ein Issue. Live liegt die Last höher als in `core-load.mjs`, weil der Audio-Thread in kurzen Schüben arbeitet.
+
+Aussetzer zählt nur der Browser selbst zuverlässig (`AudioContext.playbackStats`, bisher Chrome und Verwandte): Er ersetzt verspätete Puffer durch Stille, ohne dass seine Tonzeit zurückfällt. Eine Uhr im Audio-Thread sieht das nicht.
 
 ## Todo-Tests
 

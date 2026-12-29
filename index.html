@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.7.7",
+      "softwareVersion": "1.7.8",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.7 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.7.8 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -380,7 +380,26 @@
                 <div class="core-control">
                     <label for="core-selector">CORE:</label>
                     <select id="core-selector" aria-label="Emulations-Core"></select>
+                    <button id="btn-speed-test" type="button" class="speed-test-btn"
+                        title="Leistungstest: Schafft dieses Gerät alle Klangkerne?" aria-label="Leistungstest öffnen"
+                        aria-controls="speed-test" aria-expanded="false">[ TEST ]</button>
                 </div>
+
+                <!-- Leistungstest: verdeckt die Bibliothek, solange er offen ist -->
+                <section id="speed-test" aria-labelledby="speed-test-title" hidden>
+                    <div class="speed-test-head">
+                        <h2 id="speed-test-title">&gt; SPEED TEST</h2>
+                        <button id="btn-speed-test-close" type="button" class="speed-test-btn">[ CLOSE ]</button>
+                    </div>
+                    <p id="speed-test-message" role="status">CAN THIS DEVICE PLAY EVERY SOUND CORE IN REAL TIME? THE TEST PLAYS 8 CORES WITH DEMO EFFECTS AND TAKES ABOUT 90 SECONDS.</p>
+                    <progress id="speed-test-progress" max="1" value="0" aria-label="Fortschritt des Leistungstests" hidden></progress>
+                    <div class="speed-test-actions">
+                        <button id="btn-speed-test-start" type="button" class="speed-test-btn">[ START TEST ]</button>
+                        <button id="btn-speed-test-copy" type="button" class="speed-test-btn" aria-live="polite" hidden>[ COPY RESULT ]</button>
+                    </div>
+                    <ul id="speed-test-results" aria-label="Rechenzeit je Klangkern"></ul>
+                    <p id="speed-test-note" hidden></p>
+                </section>
                 
                 <section id="library-controls" aria-label="Bibliothek durchsuchen und navigieren">
                     <div class="library-status-row">

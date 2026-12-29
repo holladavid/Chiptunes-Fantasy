@@ -5,7 +5,7 @@
   "chromiumPath": "/usr/bin/google-chrome",
   "playMilliseconds": 1600,
   "workletSha256": "4125928123e256948ec8884c0063a16c8f82320e260b1b799aab0d8906b29e51",
-  "audioControllerSha256": "ab2864abf2ba2a9ddb758c42c123ec1bd9d94cfd99fcbdd85f24e940d72115ca",
+  "audioControllerSha256": "242b17fcf6efc248a7f7aa5e73c6a6efdd9f76b0bc782b4845d490781519d81e",
   "playlistSha256": "2e68e27a7b763f35dbdedf10e0fde3576dd1b7f05c490de1bb7b2e06a17b3a6b",
   "museumSha256": "7e3cd6c8cce8c75fbe3dd53c3f1580e76098390e3a5dce80ee10ecbe22120baf",
   "engineRuns": [
@@ -21,7 +21,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.20783419803350414,
+            "rms": 0.21205208801091968,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -40,7 +40,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35702890157699585,
-            "rms": 0.11096054419346219,
+            "rms": 0.11128599196083692,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -59,7 +59,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015694625675678253,
-            "rms": 0.005002740900807061,
+            "rms": 0.004865229460824524,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -86,7 +86,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.621096134185791,
-            "rms": 0.21495698039711247,
+            "rms": 0.2319554247073458,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -105,7 +105,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35680484771728516,
-            "rms": 0.11276057861153584,
+            "rms": 0.11208550792129218,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -124,7 +124,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015691785141825676,
-            "rms": 0.0047492035126394955,
+            "rms": 0.005036641871300595,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -151,7 +151,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.2149283874214641,
+            "rms": 0.21217375349425413,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -170,7 +170,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35702890157699585,
-            "rms": 0.11207335373517872,
+            "rms": 0.11128599196083692,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -189,7 +189,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015694625675678253,
-            "rms": 0.004789174433937124,
+            "rms": 0.004865229460824524,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -216,7 +216,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.621096134185791,
-            "rms": 0.22513341906104717,
+            "rms": 0.2123513054713044,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -235,7 +235,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35680484771728516,
-            "rms": 0.11099425430529408,
+            "rms": 0.11450348072091716,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -254,7 +254,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015691785141825676,
-            "rms": 0.004933381470897478,
+            "rms": 0.004710285665385684,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.3985123038291931,
-        "rms": 0.11008884559276104,
+        "peak": 0.43996328115463257,
+        "rms": 0.0874603772731819,
         "nonFinite": 0
       },
       "viewportWidth": 1280,

@@ -124,7 +124,7 @@ Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build ste
 
 The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
 
-Accuracy costs cycles. The `CPU` meter next to each sound core shows its measured share of one processor core; `node tools/core-load.mjs` repeats the measurement on your machine.
+Accuracy costs cycles. The `CPU` meter next to each sound core shows its share of one processor core on our reference machine. Press `[ TEST ]` beside it to find out what your own phone or laptop can handle: in about 90 seconds the speed test plays every demanding core, counts dropouts and gives you a result to copy.
 
 ## Where this is going
 

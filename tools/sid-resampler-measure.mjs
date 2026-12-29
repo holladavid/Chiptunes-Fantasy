@@ -9,17 +9,20 @@ const INPUT_RATE = 985248;
 const args = new Map();
 for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i].slice(2), process.argv[i + 1]);
 
-function responseDb(resampler, phase, frequency) {
+function stageResponseDb(stage, phase, frequency) {
     let real = 0.0, imaginary = 0.0;
-    const base = phase * resampler.taps;
-    for (let k = 0; k < resampler.taps; k++) {
-        const angle = -2.0 * Math.PI * frequency / INPUT_RATE * k;
-        const coefficient = resampler.polyphaseTable[base + k];
+    const base = phase * stage.taps;
+    for (let k = 0; k < stage.taps; k++) {
+        const angle = -2.0 * Math.PI * frequency / stage.inputRate * k;
+        const coefficient = stage.polyphaseTable[base + k];
         real += coefficient * Math.cos(angle);
         imaginary += coefficient * Math.sin(angle);
     }
     return 20.0 * Math.log10(Math.hypot(real, imaginary) + 1e-300);
 }
+
+const responseDb = (resampler, phase, frequency) =>
+    resampler.stages.reduce((total, stage) => total + stageResponseDb(stage, phase, frequency), 0);
 
 function worstResponse(resampler, frequency, wantMaximum) {
     let value = wantMaximum ? -Infinity : Infinity;
@@ -78,7 +81,7 @@ function benchmark(outputRate, channels) {
 
 const report = {
     format: 'chiptunes-fantasy-sid-phase1-v1',
-    design: 'causal linear-phase Kaiser sinc, 256 phases with coefficient interpolation',
+    design: 'two-stage causal linear-phase Kaiser sinc through 4x output rate, 256 phases with coefficient interpolation',
     inputRate: INPUT_RATE,
     passbandHz: 20000,
     designAttenuationDb: 96,
@@ -92,7 +95,7 @@ const report = {
 for (const outputRate of [44100, 48000, 96000]) {
     const resampler = new SidResampler(INPUT_RATE, outputRate);
     report.rates[outputRate] = {
-        taps: resampler.taps,
+        taps: resampler.stages.map(stage => stage.taps),
         phases: resampler.phases,
         groupDelayMs: resampler.groupDelaySeconds * 1000,
         passbandHz: resampler.passbandHz,
