@@ -5,7 +5,7 @@
 // Startet die App und verdrahtet die Module aus js/app/. Hier steht keine Fachlogik;
 // die Karte der Module ist in CONTRIBUTING.md.
 
-import { getAnalyserNode, getAudioContext, initAudioEngine, setMasterVolume } from './audio/audio-controller.js';
+import { alignAnalyser, getAnalyserNode, getAudioContext, initAudioEngine, setMasterVolume } from './audio/audio-controller.js';
 import { loadMasterVolume, saveMasterVolume } from './audio/master-volume.js';
 import { getVisualSnapshotDueAudioFrame } from './audio/playback-timing.js';
 import { hasPlayableTrackData } from './audio/sndh-track.js';
@@ -143,15 +143,12 @@ async function boot() {
 function startVisuals() {
     ui.sceneDj = initVisuals({
         getEcoMode: () => state.isEcoMode,
-        getCurrentOscValue: () => state.currentOscValue,
-        getChannelVolumes: () => state.channelVolumes,
         getTrackData: () => state.trackData,
         getAnalyserNode,
         getIsPlaying: () => state.isPlaying,
         getAudioContext,
         getPlaybackSessionId: () => state.playbackSessionId,
-        getCurrentChipRegs: () => state.currentChipRegs,
-        getSidRegisterWriteRate: () => state.sidRegisterWriteRate,
+        alignAnalyser,
         drainVisualSnapshots: (target, performanceNow) => visualSnapshotQueue.drain(
             target,
             getVisualSnapshotDueAudioFrame(getAudioContext(), performanceNow),
@@ -159,19 +156,15 @@ function startVisuals() {
         ),
         clearVisualSnapshots: () => visualSnapshotQueue.clear()
     }, {
-        updateTimelineUI: updateTimeline,
-        updateChipHUD: () => updateChipHUD(hudGetters),
+        updateTimelineUI: chip => {
+            if (chip) state.audibleVolumes = chip.volumes;
+            updateTimeline();
+        },
+        updateChipHUD: chip => updateChipHUD({ system: state.activeSystem, isPlaying: state.isPlaying, chip }),
         onSceneDjToggle: toggleSceneDj,
         onSceneDjChange: syncSceneDjUI
     });
 }
-
-const hudGetters = {
-    getActiveSystem: () => state.activeSystem,
-    getIsPlaying: () => state.isPlaying,
-    getCurrentChipRegs: () => state.currentChipRegs,
-    getChannelVolumes: () => state.channelVolumes
-};
 
 function startScroller() {
     initScroller(() => state.currentScrollerText, () => state.isEcoMode, () => {

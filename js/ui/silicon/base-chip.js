@@ -431,19 +431,31 @@ export class BaseChip {
         cell.textContent = text;
     }
 
+    // Texte, die vom Klangkern abhängen (core-labels.js). Ohne Angabe gelten die aus dem SVG.
+    setCoreLabels(labels = {}) {
+        for (const element of this.container.querySelectorAll('[data-core-label]')) {
+            element._ownText ??= element.textContent;
+            const text = labels[element.dataset.coreLabel] || element._ownText;
+            if (element.textContent !== text) element.textContent = text;
+        }
+    }
+
+    // So viele der ersten Messwerte sind Pegel; von ihnen zählt der Spitzenwert seit dem letzten Bild.
+    get measuredLevels() { return 0; }
+
     // Muss von Kind-Klassen überschrieben werden
     getSvg() { return ''; }
     getChassisClass() { return ''; }
     getSidePanelHTML() { return ''; }
     cacheDOM() {}
-    update(vols, regs, t, telemetry) {}
+    update(vols, regs, t, registerWriteRate, details) {}
 
     getGuideProfile() {
         const profiles = {
             Sid6581: {
-                labels: ['PAL CLK', '$D418 BUS', 'VCF MODE', 'MODEL TEMP'],
+                labels: ['PAL CLK', 'SID BUS', 'VCF MODE', 'MODEL TEMP'],
                 values: ['0.985 MHz', 'STANDBY', 'STANDBY', '55°C SIM'],
-                stages: ['OSC 1–3 + XMOD', '15-BIT ADSR', 'MUX ($D417) / 3OFF', 'ZDF VCF (CAP1/2)', '4-BIT VCA / $D418', 'PIN 27 OUT'],
+                stages: ['OSC 1–3 + XMOD', '8-BIT ADSR', 'MUX ($D417) / 3OFF', 'VCF (CAP1/2)', '4-BIT VCA / $D418', 'PIN 27 OUT'],
                 readout: [
                     { label: 'VOICES (T·S·P·N)', value: '1:-- · 2:-- · 3:--' },
                     { label: 'VCF + MUX ($D417)', value: 'OFF · BYP' },
@@ -452,15 +464,15 @@ export class BaseChip {
                 ],
                 highlights: [
                     '<strong>Oscillators &amp; Cross-Mod:</strong> 24-bit voices with 12-bit PWM, NMOS Wire-AND (<code>W&amp;</code>) combined waves, and cyclic <code>OSC3&rarr;1&rarr;2&rarr;3</code> Hard-Sync (<code>SY</code>) / Ring-Mod (<code>RM</code>).',
-                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the 2 MHz state-variable filter (<code>CAP1/2</code>, Pins 1–4) with 6581 thermal S-curve drift; <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
-                    '<strong>$D418 Digis &amp; Meter:</strong> Rapid 4-bit master volume writes or PlaySID DMA inject PCM drums. The right meter tracks <strong>envelope</strong> levels (not loudness) and log bus writes/s.'
+                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the state-variable filter (<code>CAP1/2</code>, Pins 1–4); <code>FC</code> shows the cutoff the running core really uses, from its measured 6581 R3 S-curve. <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
+                    '<strong>$D418 Digis &amp; Meter:</strong> Rapid 4-bit master volume writes or PlaySID DMA play samples; the box shows their measured sample rate. The right meter tracks <strong>envelope</strong> levels (not loudness) and log bus writes/s.'
                 ],
                 diagramLabel: 'MOS 6581 SID oscillators, envelopes, multimode filter and audio output'
             },
             Paula8364: {
-                labels: ['PAL CLK', 'DMACON', 'ZOH DAC', 'LED FILT'],
+                labels: ['PAL CLK', 'DMACON', 'DAC SCOPE', 'LED FILT'],
                 values: ['3.55 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
-                stages: ['DMA 0–3 (L-R-R-L)', '14B MDAC (8×6)', '4× ZOH SCOPE', 'PIN 31 / 30', '4.42k RC + BLEED', '3.09k LED FILT'],
+                stages: ['DMA 0–3 (L-R-R-L)', '8-BIT SAMPLE', '× 6-BIT VOLUME', 'PIN 31 / 30', '4.42k RC + BLEED', '3.09k LED FILT'],
                 readout: [
                     { label: 'LEFT · PIN 31 (CH0+3)', value: 'CH0:IDLE · CH3:IDLE' },
                     { label: 'RIGHT · PIN 30 (CH1+2)', value: 'CH1:IDLE · CH2:IDLE' },
@@ -469,25 +481,25 @@ export class BaseChip {
                 ],
                 highlights: [
                     '<strong>Hardwired L-R-R-L Stereo:</strong> Agnus DMA feeds Paula’s 4 voices with fixed panning—<code>CH0 + CH3</code> to <strong>Left (Pin 31 AUDA)</strong>, <code>CH1 + CH2</code> to <strong>Right (Pin 30 AUDB)</strong>; Pin 12 pulses <code>DMAL</code>.',
-                    '<strong>14-Bit MDAC &amp; 4× ZOH:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>), visualized on the 4× host-rate Zero-Order-Hold staircase scopes.',
+                    '<strong>14-Bit MDAC &amp; 4× ZOH:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>). The scopes show the real DAC output: every step is one held sample, so higher notes have narrower steps.',
                     '<strong>A500 Analog Stage:</strong> Audio passes a static <code>4.421 kHz</code> RC filter (<code>3.5%</code> bleed) and the switchable <code>3.09 kHz</code> 12 dB/oct Butterworth <strong>LED Filter</strong> <em>(tip: click the HUD power LED to toggle it live)</em>.'
                 ],
                 diagramLabel: 'MOS 8364 Paula DMA channels, 14-bit MDACs, A500 filter stage and stereo output'
             },
             Ym2149: {
-                labels: ['ST CLK', 'MIX R07', 'HEG/DIGI', 'SUM LEVEL'],
+                labels: ['ST CLK', 'MIX R07', 'HEG/DIGI', 'NODE LEVEL'],
                 values: ['2.00 MHz', 'STANDBY', 'STANDBY', 'STANDBY'],
-                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R43–45 1kΩ SUM', 'SINC + 15.9k LP'],
+                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R8 1kΩ NODE', 'C10 RC + 15.9k LP'],
                 readout: [
                     { label: 'MIX R07 DECODED', value: 'A:-- · B:-- · C:--' },
                     { label: '5-BIT HEG / NOISE', value: 'HEG:OFF · NOI:IDLE' },
                     { label: 'LOG DAC / DIGI', value: 'A:0 B:0 C:0 · LOG32' },
-                    { label: 'ST BOARD (2.00MHz)', value: 'R43–45 1kΩ · SUM 0%' }
+                    { label: 'ST BOARD (2.00MHz)', value: 'R8 1kΩ · NODE 0%' }
                 ],
                 highlights: [
                     '<strong>Tone, 17-Bit LFSR &amp; R07:</strong> Three square-wave channels and shared 17-bit LFSR noise combine in active-low <code>MIX R07</code>, while <code>R14/15</code> handle ST floppy &amp; printer I/O.',
-                    '<strong>5-Bit HEG &amp; Sync-Buzzer:</strong> The 32-step Hardware Envelope (<code>SHAPE $0–$F</code>) modulates volume—or at <code>&ge; 35 Hz</code> acts as a <strong>Sync-Buzzer</strong> oscillator. Timer-B hijacks DACs for <strong>Digidrums</strong>.',
-                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, sum passively across <code>1 kΩ</code> resistors (<code>R43–45</code>) to mono, then pass Kaiser-Sinc &amp; <code>15.9 kHz</code> LP filtering.'
+                    '<strong>5-Bit HEG &amp; MFP Timers:</strong> The 32-step Hardware Envelope (<code>SHAPE $0–$F</code>) modulates volume—or at <code>&ge; 20 Hz</code> becomes the <strong>Buzzer</strong>. MFP timers retrigger it (<strong>Sync-Buzzer</strong>), chop a DAC (<strong>SID-Voice</strong>) or play samples (<strong>Digidrums</strong>).',
+                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, which the ST ties together on one <code>1 kΩ</code> load (<code>R8</code>), so loud voices squeeze each other. <code>C10</code> and a <code>15.9 kHz</code> LP round off the mono signal.'
                 ],
                 diagramLabel: 'Yamaha YM2149F tone generators, mixer, hardware envelope, log DACs and ST output stage'
             }
@@ -559,7 +571,7 @@ export class BaseChip {
                     </ul>
                     <dl class="silicon-readout" aria-label="Live chip telemetry">${readout}</dl>
                     ${bodyHtml}
-                    <p class="silicon-guide-note">Values follow live emulation telemetry; no synthetic demo animation.</p>
+                    <p class="silicon-guide-note" data-core-label="guideNote">Values and scopes are measured in the running core and shown when you hear them.</p>
                 </div>
             </details>
         `;

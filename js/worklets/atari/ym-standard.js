@@ -4,7 +4,9 @@
 // Fully Synced with Shared YMVisualizer I/O
 // =========================================================
 
-import { DCBlocker, detectDigidrum } from '../lib/dsp-utils.js';
+import { DCBlocker } from '../lib/dsp-utils.js';
+import { YM_EFFECT_KIND } from '../../audio/chip-details.js';
+import { findDigidrum, mfpTimerFrequency } from '../lib/ym6-effects.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
 
 const YM_DAC = [
@@ -29,6 +31,11 @@ class YMProcessor extends AudioWorkletProcessor {
         this.dcBlock = new DCBlocker(sampleRate, 20.0);
 
         this.digidrums = [];
+        this.format = null;
+        this.drumCommand = {};
+        this.digiRate = 0;
+        this.digiNumber = 0;
+        this.digiVoice = 0;
         this.currentDigidrum = null;
         this.digiPos = 0;
         this.lastDigiTrigger = 0;
@@ -59,6 +66,7 @@ class YMProcessor extends AudioWorkletProcessor {
                 this.trackData = Array.isArray(msg.track) ? msg.track : null;
                 const trackLen = this.trackData ? this.trackData.length : 0;
                 this.digidrums = msg.digidrums || [];
+                this.format = msg.format;
                 this.currentFrame = 0;
                 this.playerRate = Number.isFinite(msg.playerRate) && msg.playerRate > 0 ? msg.playerRate : 50;
                 this.loopFrame = Number.isInteger(msg.loopFrame) && msg.loopFrame >= 0 && msg.loopFrame < trackLen
@@ -148,14 +156,15 @@ class YMProcessor extends AudioWorkletProcessor {
                             }
                         }
 
-                        const activeDigiTrigger = detectDigidrum(frame);
+                        const drum = this.drumCommand;
+                        const activeDigiTrigger = findDigidrum(this.format, frame, drum) ? drum.parameter + 1 : 0;
 
-                        if (activeDigiTrigger > 0 && activeDigiTrigger !== this.lastDigiTrigger) {
-                            if (this.digidrums[activeDigiTrigger - 1]) {
-                                this.currentDigidrum = this.digidrums[activeDigiTrigger - 1];
-                                this.digiPos = overshoot * (7812.5 / sampleRate);
-                                this.port.postMessage({ type: 'DEBUG', msg: 'Drum ' + activeDigiTrigger });
-                            }
+                        if (activeDigiTrigger > 0 && activeDigiTrigger !== this.lastDigiTrigger && this.digidrums[drum.parameter]) {
+                            this.currentDigidrum = this.digidrums[drum.parameter];
+                            this.digiNumber = drum.parameter;
+                            this.digiVoice = drum.voice;
+                            this.digiRate = mfpTimerFrequency(drum.timerPredivisor, drum.timerCount);
+                            this.digiPos = overshoot * (this.digiRate / sampleRate);
                         }
                         this.lastDigiTrigger = activeDigiTrigger;
 
@@ -222,7 +231,7 @@ class YMProcessor extends AudioWorkletProcessor {
                 const posInt = Math.floor(this.digiPos);
                 if (posInt >= 0 && posInt < this.currentDigidrum.length) {
                     digiSample = this.currentDigidrum[posInt] * 2.0;
-                    this.digiPos += 7812.5 / sampleRate;
+                    this.digiPos += this.digiRate / sampleRate;
                 } else {
                     this.currentDigidrum = null;
                 }
@@ -234,13 +243,25 @@ class YMProcessor extends AudioWorkletProcessor {
             if (finalOutput > 1.0) finalOutput = 1.0;
             if (finalOutput < -1.0) finalOutput = -1.0;
 
+            const drumLevel = this.currentDigidrum ? digiSample * 0.25 + 0.5 : 0;
+            this.visualizer.trace(
+                this.digiVoice === 1 && drumLevel ? drumLevel : (outA > 0 ? volA : 0),
+                this.digiVoice === 2 && drumLevel ? drumLevel : (outB > 0 ? volB : 0),
+                this.digiVoice === 3 && drumLevel ? drumLevel : (outC > 0 ? volC : 0),
+                Math.abs(rawOutput)
+            );
+
             channelLeft[i] = finalOutput;
             if (channelRight) channelRight[i] = finalOutput;
             if (i === 0) currentVisualValue = finalOutput;
         }
 
-        this.visualizer.update(this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC, this.noiseOutput, this.visualEnvelopeLevel || 0);
+        this.visualizer.update(this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC, this.noiseOutput, this.visualEnvelopeLevel || 0, this);
         return true;
+    }
+
+    describeEffects(visualizer) {
+        if (this.currentDigidrum) visualizer.setEffect(this.digiVoice - 1, YM_EFFECT_KIND.DIGIDRUM, this.digiRate, this.digiNumber);
     }
 }
 

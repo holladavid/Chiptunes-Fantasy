@@ -108,7 +108,10 @@ export class AtariStBus {
 
          if ((address & 0xFFFF00) === 0xFF8800) {
             if ((address & 3) === 0) this.ymSelected = value & 0x0F;
-            else if ((address & 3) === 2) this.ym.writeRegister(this.ymSelected, value, true);
+            else if ((address & 3) === 2) {
+                this.ym.writeRegister(this.ymSelected, value, true);
+                this.onYmWrite?.(this.ymSelected, value);
+            }
             return;
         }
 

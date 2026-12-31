@@ -243,7 +243,6 @@ test('real title rip produces finite, non-silent, deterministic PCM with all thr
         let peak = 0;
         let sumSquare = 0;
         let nonZero = 0;
-        let streamMask = 0;
         let audibleMask = 0;
         for (let index = 0; index < pcm.length; index++) {
             const value = renderer.renderSample();
@@ -252,7 +251,6 @@ test('real title rip produces finite, non-silent, deterministic PCM with all thr
             peak = Math.max(peak, Math.abs(value));
             sumSquare += value * value;
             if (value !== 0) nonZero++;
-            streamMask |= renderer.digiStreamMask;
             if (renderer.core.volA > 0) audibleMask |= 1;
             if (renderer.core.volB > 0) audibleMask |= 2;
             if (renderer.core.volC > 0) audibleMask |= 4;
@@ -263,7 +261,6 @@ test('real title rip produces finite, non-silent, deterministic PCM with all thr
             peak,
             rms: Math.sqrt(sumSquare / pcm.length),
             nonZero,
-            streamMask,
             audibleMask,
             writes: renderer.writeCount,
         };
@@ -274,7 +271,6 @@ test('real title rip produces finite, non-silent, deterministic PCM with all thr
     assert.ok(first.peak > 0.001, `peak=${first.peak}`);
     assert.ok(first.rms > 0.00001, `rms=${first.rms}`);
     assert.ok(first.nonZero > 20_000, `nonZero=${first.nonZero}`);
-    assert.equal(first.streamMask, 0x07);
     assert.equal(first.audibleMask, 0x07);
     assert.ok(first.writes > 10_000, `writes=${first.writes}`);
     assert.equal(second.hash, first.hash);

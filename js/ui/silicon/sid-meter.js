@@ -3,7 +3,9 @@
 // never loudness or processor load. The history shows register writes/second
 // on a fixed logarithmic scale. All per-frame storage is preallocated.
 
-const SID_ENV_STATE_LABELS = ['ATK', 'DEC', 'REL'];
+const SID_ENV_STATE_LABELS = ['ATK', 'DEC', 'REL', 'IDLE', 'SUS'];
+const IDLE_STATE = 3;
+const SUSTAIN_STATE = 4; // der Chip kennt nur Decay/Sustain; am Sustain-Pegel steht die Hüllkurve
 const SID_METER_VOICES = 3;
 const SID_METER_SEGMENTS = 16;
 const SID_BUS_HISTORY = 48;
@@ -166,9 +168,11 @@ export class SidMeter {
 
             const gate = (regs[v * 7 + 4] & 1) !== 0;
             if (gate) gateMask |= (1 << v);
-            const rawState = regs[30 + v] & 3;
-            const state = (!gate && envelope < 0.005) ? 3 : (!gate ? 2 : rawState);
-            stateMask |= state << (v * 2);
+            const sustain = (regs[v * 7 + 6] >> 4) / 15;
+            let state = gate ? regs[30 + v] & 3 : 2;
+            if (!gate && envelope < 0.005) state = IDLE_STATE;
+            else if (state === 1 && envelope <= sustain + 0.015) state = SUSTAIN_STATE;
+            stateMask |= state << (v * 3);
         }
 
         if (this.lastGateMask !== gateMask) {
@@ -187,10 +191,10 @@ export class SidMeter {
         if (this.lastStateMask !== stateMask) {
             this.lastStateMask = stateMask;
             for (let v = 0; v < SID_METER_VOICES; v++) {
-                const state = (stateMask >>> (v * 2)) & 3;
-                const label = state < 3 ? SID_ENV_STATE_LABELS[state] : 'IDLE';
+                const state = (stateMask >>> (v * 3)) & 7;
+                const label = SID_ENV_STATE_LABELS[state];
                 if (this.voiceStates[v].textContent !== label) this.voiceStates[v].textContent = label;
-                this.voiceStates[v].classList.toggle('is-active', state < 3);
+                this.voiceStates[v].classList.toggle('is-active', state !== IDLE_STATE);
             }
         }
 

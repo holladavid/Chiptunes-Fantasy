@@ -370,7 +370,15 @@ Tests at 44.1, 48 and 96 kHz place both measured corner regions within 0.05 dB o
 
 A per-output-sample fade moves by 0.002 (`~10 ms`) toward 1 while playing and toward 0 while stopped. On pause (`STOP_TRACK`), both `ym-exact` and `sndh-exact` freeze their digital/machine state immediately while feeding `analogOut.process(0) * fadeVol` (`renderIdleSample()` in `SndhRenderer`) to prevent an instantaneous step click. The final mono sample is copied to both output channels; neither Exact worklet invents stereo panning for the three YM voices.
 
-Visualizer telemetry is derived from actual registers and core state: tone periods, noise output, envelope level and current per-voice `YM2149_DAC32` amplitudes. It is not an independent random animation of the sound engine.
+Visualizer telemetry is derived from actual registers and core state. `js/audio/chip-details.js` documents the packet that every core sends about 94 times per second. Besides registers, noise output and envelope level it carries, for each voice:
+
+- the **peak** `YM2149_DAC32` amplitude since the last packet (the momentary value of a square wave is zero half of the time);
+- 74 measured points for the mini oscilloscope, starting on a rising edge;
+- the MFP timer effect on that voice with its timer rate and parameter. YM5/YM6 files name it in the register frame (`YM6Effects.describeEffects()`). SNDH drivers and VGM logs do not, so `YmWriteMeter` recognizes it by the writes to `R8`–`R10` and `R13`: writes from an auxiliary timer interrupt always count, others only above 500 per second. Up to four different levels mean SID-Voice, more mean samples.
+
+`R14`/`R15` are shown as I/O ports for SNDH and VGM only. In YM5/YM6 files they hold timer counts.
+
+The display shows a packet when its sound reaches the output device, not when it is computed (`js/visuals/audible-chip-state.js`).
 
 ## 8. Offline Measurement, Performance & Regression Evidence
 
@@ -402,7 +410,7 @@ The production implementation preserves bounded zero-allocation audio loops:
 - four-coefficient mono FIR loop unrolling without changing accumulation order;
 - zero-allocation `M68000` `lastCycles`/`eaCycles` weights and in-place `SndhMachine.restart()` avoiding 4 MiB RAM reallocations on auto-loop.
 
-Visualizer storage is preallocated. Digidrum debug messages remain event-driven rather than being emitted per YM cycle.
+Visualizer storage is preallocated.
 
 ### 8.3. Measured production behavior (historical pre-STF-calibration snapshot)
 

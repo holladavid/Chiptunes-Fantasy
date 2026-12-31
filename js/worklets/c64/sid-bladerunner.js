@@ -11,7 +11,7 @@ import { calculateWaveform8Bit } from '../lib/sid-waveforms.js';
 import { DAC_LUT_8580, PWM_LUT, RATE_COUNTER_PERIOD } from '../lib/sid-luts.js';
 import { DCBlocker, polyBLEP } from '../lib/dsp-utils.js';
 import { SidResampler } from '../lib/sid-resampler.js';
-import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+import { SidView } from '../lib/chip-view.js';
 
 const TWO_PI = Math.PI * 2.0;
 const SID_CLOCK = 985248.0; // PAL Master Clock (Hz)
@@ -940,7 +940,6 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         this.songSpeedFlags = 0;
 
         this.isPlaying = false;
-        this.wasPlaying = false;
         this.fadeVol = 0.0;
         this.fadeStep = 1.0 / Math.max(1, Math.round(0.004 * sr)); // 4ms knackfreie Rampe (bewahrt Frame-0-Drums)
 
@@ -1070,12 +1069,7 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         this.delayMix = 0.34;
         this.reverbMix = 0.32;
 
-        this.visualView = new Float32Array(43);
-        this.visCounter = 0;
-        this.visSamplesAccum = 0;
-        this.wasAudible = false;
-        this.lastVisD418Writes = 0;
-        this.lastVisRegisterWrites = 0;
+        this.chipView = new SidView(this.port);
 
         this.port.onmessage = (e) => {
             const msg = e.data;
@@ -1149,8 +1143,6 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         this.drumSubPhase = 0.0;
         this.sidechainEnv = 1.0;
 
-        this.lastVisD418Writes = 0;
-        this.lastVisRegisterWrites = 0;
 
         if (clearSpace) {
             this.dcSidL.lastIn = 0; this.dcSidL.lastOut = 0;
@@ -1622,42 +1614,8 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         }
 
         // 8. Telemetrie & Living-Silicon-Ausgabe (100% kompatibel zu sid-exact/sid-fantasy)
-        this.visSamplesAccum += outL.length;
-        this.visCounter++;
-        if (this.visCounter % 4 === 0) {
-            const isAudible = Math.abs(visualValue) > 0.001;
-            if (this.isPlaying || this.wasPlaying || isAudible || this.wasAudible) {
-                const view = this.visualView;
-                view[0] = 0; // C64
-                view[1] = this.isPlaying ? 1 : 0;
-                view[2] = this.currentFrame;
-                view[3] = visualValue;
-
-                for (let r = 0; r < 29; r++) view[4 + r] = this.sid.regs[r];
-                const deltaDigi = Math.max(0, this.sid.d418Writes - this.lastVisD418Writes);
-                this.lastVisD418Writes = this.sid.d418Writes;
-                view[4 + 25] = Math.min(255, deltaDigi);
-                view[4 + 26] = this.cpu.psidSampleActive ? 1 : 0;
-                view[4 + 27] = Math.floor(this.sid.voices[2].waveOut8Bit) & 0xFF;
-                view[4 + 28] = Math.floor(this.sid.voices[2].env8Bit) & 0xFF;
-                view[33] = this.temperature;
-                for (let v = 0; v < 3; v++) view[34 + v] = this.sid.voices[v].envelope_counter / 255.0;
-
-                const writeTotal = this.sid.registerWrites;
-                const deltaWrites = writeTotal >= this.lastVisRegisterWrites
-                    ? writeTotal - this.lastVisRegisterWrites
-                    : writeTotal;
-                this.lastVisRegisterWrites = writeTotal;
-                const packetDurationSec = this.visSamplesAccum / sr;
-                view[37] = packetDurationSec > 0 ? (deltaWrites / packetDurationSec) : 0;
-                for (let v = 0; v < 3; v++) view[38 + v] = this.sid.voices[v].state;
-                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
-
-                this.port.postMessage(view);
-            }
-            this.visSamplesAccum = 0;
-            this.wasAudible = isAudible;
-            this.wasPlaying = this.isPlaying;
+        if (this.chipView.isDue(outL.length, this.isPlaying, visualValue)) {
+            this.chipView.send(this.sid, this.cpu, SID_CLOCK, this.temperature, this.currentFrame);
         }
         return true;
     }

@@ -1,3 +1,4 @@
+import { YM_EFFECT_KIND } from '../../audio/chip-details.js';
 import { YM2149_CLOCK } from './ym2149-core.js';
 
 export const MFP_CLOCK = 2457600;
@@ -57,6 +58,27 @@ export function decodeYM6Effect(frame, slotIndex, target = {}) {
     return target;
 }
 
+export function decodeYMEffect(format, frame, slotIndex, target = {}) {
+    return format === 'YM5!' ? decodeYM5Effect(frame, slotIndex, target) : decodeYM6Effect(frame, slotIndex, target);
+}
+
+// Für Kerne, die Digidrums als Sample mischen statt im YM-Takt: true, wenn in diesem Frame eines
+// startet. command nennt dann Stimme, Samplenummer (parameter) und Timer.
+export function findDigidrum(format, frame, command) {
+    for (let slot = 0; slot < 2; slot++) {
+        decodeYMEffect(format, frame, slot, command);
+        if (command.active && command.type === YM6_EFFECT.DIGIDRUM) return true;
+    }
+    return false;
+}
+
+const EFFECT_KINDS = {
+    [YM6_EFFECT.SID_VOICE]: YM_EFFECT_KIND.SID_VOICE,
+    [YM6_EFFECT.DIGIDRUM]: YM_EFFECT_KIND.DIGIDRUM,
+    [YM6_EFFECT.SINUS_SID]: YM_EFFECT_KIND.SINUS_SID,
+    [YM6_EFFECT.SYNC_BUZZER]: YM_EFFECT_KIND.SYNC_BUZZER
+};
+
 function createSlot() {
     return {
         active: false,
@@ -82,7 +104,6 @@ export class YM6Effects {
         this.slots = [createSlot(), createSlot()];
         this.voiceLevels = new Int8Array(3);
         this.voiceForceGate = new Uint8Array(3);
-        this.digidrumStartMask = 0;
         this.reset();
     }
 
@@ -106,14 +127,11 @@ export class YM6Effects {
         this.voiceLevels[1] = -1;
         this.voiceLevels[2] = -1;
         this.voiceForceGate.fill(0);
-        this.digidrumStartMask = 0;
     }
     applyFrame(frame, digidrums, format = 'YM6!') {
-        this.digidrumStartMask = 0;
-        const decode = format === 'YM5!' ? decodeYM5Effect : decodeYM6Effect;
         for (let i = 0; i < 2; i++) {
             const slot = this.slots[i];
-            const command = decode(frame, i, slot.command);
+            const command = decodeYMEffect(format, frame, i, slot.command);
             if (!command.active) {
                 if (slot.active && slot.type !== YM6_EFFECT.DIGIDRUM) slot.active = false;
                 continue;
@@ -142,10 +160,18 @@ export class YM6Effects {
                 if (!sample || sample.length === 0) continue;
                 slot.sample = sample;
                 slot.active = true;
-                this.digidrumStartMask |= 1 << i;
             } else {
                 slot.active = true;
             }
+        }
+    }
+
+    // Für die Anzeige: Welche Stimme trägt gerade welchen Effekt?
+    describeEffects(visualizer) {
+        for (const slot of this.slots) {
+            if (!slot.active) continue;
+            const hz = mfpTimerFrequency(slot.timerPredivisor, slot.timerCount);
+            visualizer.setEffect(slot.voice - 1, EFFECT_KINDS[slot.type], hz, slot.parameter);
         }
     }
 

@@ -6,9 +6,11 @@
 // =========================================================
 
 import { clampVolume, DEFAULT_MASTER_VOLUME } from './master-volume.js';
+import { getAudibleAudioTime } from './playback-timing.js';
 
 const VALID_SYSTEMS = new Set(['atari', 'c64', 'amiga']);
 const VOLUME_SMOOTHING_SECONDS = 0.015; // hörbar sofort, aber ohne Knacken beim Ziehen
+const MAX_ANALYSER_DELAY_SECONDS = 1;
 
 let audioCtx = null;
 let ymNode = null;
@@ -23,6 +25,8 @@ let ymGain = null;
 
 let masterGain = null;
 let analyserNode = null;
+let analyserDelay = null;
+let outputLead = 0; // gleitender Mittelwert in Sekunden
 let isCrossfeedActive = false;
 let masterVolume = DEFAULT_MASTER_VOLUME;
 
@@ -34,6 +38,15 @@ const coreLoadTokens = {
 
 export function getAudioContext() { return audioCtx; }
 export function getAnalyserNode() { return analyserNode; }
+// Oszilloskop und Spektrum messen das Signal, bevor es am Lautsprecher ankommt. Die Verzögerung
+// vor dem Messabgriff gleicht das aus; der Ton selbst läuft daran vorbei.
+export function alignAnalyser(performanceNow) {
+    if (audioCtx?.state !== 'running') return;
+    const lead = audioCtx.currentTime - getAudibleAudioTime(audioCtx, performanceNow);
+    outputLead += (Math.max(0, Math.min(MAX_ANALYSER_DELAY_SECONDS, lead)) - outputLead) * 0.05;
+    if (Math.abs(outputLead - analyserDelay.delayTime.value) > 0.004) analyserDelay.delayTime.value = outputLead;
+}
+
 export function getMasterGain() { return masterGain; }
 export function getYmNode() { return ymNode; }
 export function getPaulaNode() { return paulaNode; }
@@ -89,7 +102,7 @@ async function teardownAudioEngine() {
     teardownWorkletNode(sidNode);
     teardownWorkletNode(masterDspNode);
 
-    for (const node of [sidGain, paulaGain, ymGain, masterGain, analyserNode]) {
+    for (const node of [sidGain, paulaGain, ymGain, masterGain, analyserDelay, analyserNode]) {
         if (!node) continue;
         try {
             node.disconnect();
@@ -108,7 +121,9 @@ async function teardownAudioEngine() {
     paulaGain = null;
     ymGain = null;
     masterGain = null;
+    analyserDelay = null;
     analyserNode = null;
+    outputLead = 0;
 
     if (previousCtx && previousCtx.state !== 'closed' && typeof previousCtx.close === 'function') {
         try {
@@ -140,6 +155,7 @@ export async function initAudioEngine(sampleRate) {
     try {
         const nextAnalyser = nextCtx.createAnalyser();
         nextAnalyser.fftSize = 4096;
+        const nextAnalyserDelay = nextCtx.createDelay(MAX_ANALYSER_DELAY_SECONDS);
 
         const nextMasterGain = nextCtx.createGain();
         nextMasterGain.gain.value = masterVolume;
@@ -167,17 +183,20 @@ export async function initAudioEngine(sampleRate) {
             outputChannelCount: [2]
         });
 
-        // Connect Channel Bus -> Master Bus -> Master DSP (Crossfeed + Limiter) -> Analyser -> Speakers
+        // Channel Bus -> Master Bus -> Master DSP (Crossfeed + Limiter) -> Speakers
+        //                                                         \-> Delay -> Analyser
         nextSidGain.connect(nextMasterGain);
         nextPaulaGain.connect(nextMasterGain);
         nextYmGain.connect(nextMasterGain);
 
         nextMasterGain.connect(nextMasterDsp);
-        nextMasterDsp.connect(nextAnalyser);
-        nextAnalyser.connect(nextCtx.destination);
+        nextMasterDsp.connect(nextCtx.destination);
+        nextMasterDsp.connect(nextAnalyserDelay);
+        nextAnalyserDelay.connect(nextAnalyser);
 
         audioCtx = nextCtx;
         analyserNode = nextAnalyser;
+        analyserDelay = nextAnalyserDelay;
         masterGain = nextMasterGain;
         sidGain = nextSidGain;
         paulaGain = nextPaulaGain;

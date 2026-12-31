@@ -281,6 +281,21 @@ test('ein gewählter Kern bleibt gewählt, und die Anzeige stimmt', () => withAp
     assert.match(await page.locator('#living-silicon-title').innerText(), /SID FANTASY STUDIO/);
 }));
 
+test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe des gewählten Kerns', () => withApp({
+    hash: '#/atari/games/wings-of-death/level-1.ym'
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Wing of Death Level');
+    await page.waitForFunction(() => /^DIGI: SMP #0\d$/.test(document.querySelector('.ym-digi-status').textContent), null, { timeout: 15000 });
+    assert.equal(await page.locator('.ym-digi-target').textContent(), 'TIMER 6.1kHz -> DAC C');
+    const board = page.locator('[data-core-label="board"]');
+    assert.equal(await board.textContent(), 'ATARI ST · BOARD MODEL');
+
+    await page.selectOption('#core-selector', { label: await page.locator('#core-selector option', { hasText: 'Chiptunes Fantasy' }).innerText() });
+    await waitForTrack(page, 'Wing of Death Level');
+    assert.equal(await board.textContent(), 'STUDIO MIX · NO BOARD MODEL');
+}));
+
 test('ein Kernwechsel während des Ladens spielt das neue Stück, nicht das alte', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');

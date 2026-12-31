@@ -1,24 +1,31 @@
 // === js/ui/silicon/sid-6581.js ===
 // =========================================================
-// MOS 6581 / CSG 8580 (SID) LIVING SILICON DIE VISUALIZER (v1.6.0)
+// MOS 6581 (SID) LIVING SILICON DIE VISUALIZER
 // Preallocated meter state and dirty-checked, hardware-synchronized telemetry:
 // - 3x 24-Bit Oscillators with Live 12-Bit PWM Bar, TEST-Bit & NMOS Wire-AND Badge
 // - Inter-Voice Cross-Modulation Pathways (Hard-Sync & XOR Ring-Modulation)
-// - 3x Dynamic 15-Bit ADSR Envelope Graphs with Live Phase/Level Tracer Dot
+// - 3x Dynamic 8-Bit ADSR Envelope Graphs with Live Phase/Level Tracer Dot
 // - Filter Routing Multiplexer ($D417) + Schematic-Accurate 3OFF ($D418 Bit 7) Switch
-// - 2MHz ZDF Multimode VCF with Log-Aligned Morphing Frequency Response Curve
-// - 4-Bit Multiplying Master VCA with $D418 Galway Digi & PlaySID DMA Detector
+// - Multimode VCF curve at the cutoff the running core really uses (SID_DETAIL.CUTOFF_HZ)
+// - 4-Bit Multiplying Master VCA with $D418 Digi & PlaySID DMA Detector and sample rate
 // - Full DIP-28 Pinout Activity (CAP1/2, PHI2, /CS, A0-A4, D0-D7, AUDIO OUT)
 // =========================================================
 
 import { BaseChip } from './base-chip.js';
+import { SID_DETAIL } from '../../audio/chip-details.js';
 import { SidMeter } from './sid-meter.js';
 
 const ADSR_BASE_Y = new Uint8Array([60, 95, 130]);
-const LOG_MIN_HZ = Math.log(30.0);
-const LOG_SPAN_HZ = Math.log(6200.0 / 30.0);
+const LOG_MIN_HZ = Math.log(20.0); // Frequenzachse der Filterkurve: 20 Hz bis 20 kHz
+const LOG_SPAN_HZ = Math.log(20000.0 / 20.0);
+const STEADY_CLOCK_GLOW = 0.6; // 1 MHz ist kein Blinken; ein Puls sähe aus wie ein Takt der Musik
 const SID_ADSR_STATES = ['ATK', 'DEC', 'SUS', 'REL', 'IDLE'];
 const SID_DOT_FILLS = ['var(--chassis-dark)', 'var(--text-color)', 'var(--highlight-color)'];
+
+function formatHz(hz) {
+    if (hz >= 10000) return `${(hz / 1000).toFixed(1)}kHz`;
+    return hz >= 1000 ? `${(hz / 1000).toFixed(2)}kHz` : `${hz}Hz`;
+}
 
 export class Sid6581 extends BaseChip {
     constructor(container) {
@@ -41,8 +48,9 @@ export class Sid6581 extends BaseChip {
         this.lastResReg = -1;
         this.lastMasterVol = -1;
         this.last3Off = -1;
-        this.lastDigiVisual = -1;
+        this.lastDigiVisual = '';
         this.lastDieTemp = -1;
+        this.lastClockHz = 0;
         this.lastDiagBusKey = -1;
         this.lastDiagModeBits = -1;
         this.lastDiagTemp = -1;
@@ -54,6 +62,7 @@ export class Sid6581 extends BaseChip {
 
         this.digiHoldTimer = 0.0;
         this.digiModeType = 0; // 0 = IDLE, 1 = $D418 DIGI, 2 = PLAYSID DMA
+        this.digiHz = 0;
         this.busHoldTimer = 0.0;
         this.lastBusAddr = 0;
         this.lastBusData = 0;
@@ -157,8 +166,9 @@ export class Sid6581 extends BaseChip {
         this.lastResReg = -1;
         this.lastMasterVol = -1;
         this.last3Off = -1;
-        this.lastDigiVisual = -1;
+        this.lastDigiVisual = '';
         this.lastDieTemp = -1;
+        this.lastClockHz = 0;
         this.lastDiagBusKey = -1;
         this.lastDiagModeBits = -1;
         this.lastDiagTemp = -1;
@@ -168,7 +178,7 @@ export class Sid6581 extends BaseChip {
         // Configure side diagnostic labels for C64 Hardware Lab
         if (this.cache.diagLbls && this.cache.diagLbls.length >= 4) {
             this.cache.diagLbls[0].textContent = 'PAL CLK';
-            this.cache.diagLbls[1].textContent = '$D418 BUS';
+            this.cache.diagLbls[1].textContent = 'SID BUS';
             this.cache.diagLbls[2].textContent = 'VCF MODE';
             this.cache.diagLbls[3].textContent = 'MODEL TEMP';
         }
@@ -280,8 +290,7 @@ export class Sid6581 extends BaseChip {
         const bottomY = gy + gh - 2;
         const midY = gy + 18;
 
-        // Align visual X position logarithmically with actual 6581 S-curve Hz readout
-        const normLog = Math.max(0, Math.min(1, (Math.log(Math.max(30, fhz)) - LOG_MIN_HZ) / LOG_SPAN_HZ));
+        const normLog = Math.max(0, Math.min(1, (Math.log(Math.max(20, fhz)) - LOG_MIN_HZ) / LOG_SPAN_HZ));
         const cutX = Math.round(gx + 6 + normLog * (gw - 12));
         const resPeak = Math.round((resReg / 15.0) * 14);
         const peakY = Math.max(gy + 2, midY - resPeak);
@@ -322,22 +331,19 @@ export class Sid6581 extends BaseChip {
         pathEl.setAttribute('d', d);
     }
 
-    update(vols, regs, t, registerWriteRate = 0) {
-        if (!regs) return;
+    update(vols, regs, t, registerWriteRate, details) {
         const dt = this.lastT === 0 ? 0.016 : Math.max(0.001, Math.min(0.1, t - this.lastT));
         this.lastT = t;
 
         const v0 = vols[0] || 0.0;
         const v1 = vols[1] || 0.0;
         const v2 = vols[2] || 0.0;
-        const totalV = (v0 + v1 + v2) / 3.0;
 
         // =========================================================
         // 1. DETECT CPU BUS REGISTER WRITES (HOLD FOR 60/120Hz DISPLAYS)
         // =========================================================
         let frameWrittenReg = -1;
         let frameWrittenVal = 0;
-        const volChanged = (regs[24] & 0x0F) !== (this.lastRegs[24] & 0x0F);
 
         for (let r = 0; r < 25; r++) {
             if (regs[r] !== this.lastRegs[r]) {
@@ -357,18 +363,26 @@ export class Sid6581 extends BaseChip {
             this.busHoldTimer = Math.max(0.0, this.busHoldTimer - dt);
         }
 
-        const subFrameDigiWrites = regs[25] || 0;
-        const playSidDmaActive = (regs[26] || 0) !== 0;
-
-        if (playSidDmaActive) {
-            this.digiHoldTimer = 0.25;
-            this.digiModeType = 2; // PLAYSID DMA
-        } else if (subFrameDigiWrites > 2 || volChanged) {
+        // Ein einzelner Schreibzugriff auf $D418 ist eine Blende oder ein Filterwechsel, kein Sample.
+        const digiHz = details[SID_DETAIL.DIGI_HZ];
+        if (digiHz > 0) {
             this.digiHoldTimer = 0.20;
-            this.digiModeType = 1; // $D418 DIGI WIGGLE
+            this.digiModeType = regs[26] !== 0 ? 2 : 1;
+            this.digiHz += (digiHz - this.digiHz) * (this.digiHz > 0 ? 0.15 : 1);
         } else if (this.digiHoldTimer > 0) {
             this.digiHoldTimer = Math.max(0.0, this.digiHoldTimer - dt);
-            if (this.digiHoldTimer === 0) this.digiModeType = 0;
+            if (this.digiHoldTimer === 0) {
+                this.digiModeType = 0;
+                this.digiHz = 0;
+            }
+        }
+
+        const clockHz = details[SID_DETAIL.CLOCK_HZ];
+        if (this.lastClockHz !== clockHz) {
+            this.lastClockHz = clockHz;
+            this.lastOscHzKeys.fill(-1);
+            this.cache.diagLbls[0].textContent = clockHz > 1000000 ? 'NTSC CLK' : 'PAL CLK';
+            this.cache.diagVals[0].textContent = `${(clockHz / 1e6).toFixed(3)} MHz`;
         }
 
         // =========================================================
@@ -394,7 +408,7 @@ export class Sid6581 extends BaseChip {
                 this.lastOscHzKeys[v] = hzKey;
                 const hzEl = this.cache.oscHzLabels[v];
                 if (hzEl) {
-                    const hz = freqReg ? Math.round((freqReg * 985248) / 16777216) : 0;
+                    const hz = freqReg ? Math.round((freqReg * clockHz) / 16777216) : 0;
                     hzEl.textContent = isTest ? 'TEST' : (hz > 0 ? (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`) : 'IDLE');
                 }
             }
@@ -452,7 +466,6 @@ export class Sid6581 extends BaseChip {
         // =========================================================
         // 3. 2MHz ZDF MULTIMODE VCF & SCHEMATIC-ACCURATE 3OFF ROUTING
         // =========================================================
-        const cutoffReg = (regs[22] << 3) | (regs[21] & 7);
         const resReg = regs[23] >> 4;
         const routeReg = regs[23] & 15;
         const fMode = regs[24] & 0xF0;
@@ -460,16 +473,11 @@ export class Sid6581 extends BaseChip {
         const is3Off = (fMode & 128) !== 0;
         const temp = regs[29] || 55;
 
-        // Exact MOS 6581 R3 S-Curve + Thermal Drift
-        const norm = cutoffReg / 2047.0;
-        let baseHz = 30.0 + (1200.0 * norm) + (7200.0 * norm * norm) - (2230.0 * norm * norm * norm);
-        if (baseHz > 6200.0) baseHz = 6200.0;
-        const thermalCoefficient = Math.exp(-(temp - 55.0) * 0.003);
-        const fhz = Math.round(Math.max(30.0, Math.min(6800.0, baseHz * thermalCoefficient)));
+        const fhz = Math.round(details[SID_DETAIL.CUTOFF_HZ]);
 
         if (this.lastFiltCutHz !== fhz) {
             this.lastFiltCutHz = fhz;
-            if (this.cache.filtCutLabel) this.cache.filtCutLabel.textContent = `FC:${fhz}Hz`;
+            if (this.cache.filtCutLabel) this.cache.filtCutLabel.textContent = `FC:${formatHz(fhz)}`;
         }
         if (this.lastResReg !== resReg) {
             this.lastResReg = resReg;
@@ -489,7 +497,6 @@ export class Sid6581 extends BaseChip {
             if (this.cache.filtModeLabel) this.cache.filtModeLabel.textContent = modeStr;
         }
 
-        // Update Live SVG Filter Response Curve (log-aligned to S-curve Hz)
         this.updateFilterResponseCurve(fhz, resReg, fMode);
 
         // Filter Mode & Routing LEDs (dirty-checked)
@@ -517,22 +524,28 @@ export class Sid6581 extends BaseChip {
             if (this.cache.v3OffText) this.cache.v3OffText.textContent = is3Off ? '3OFF:DC' : '3ON';
         }
 
-        let filterLoad = 0.0;
-        if (routeReg & 1) filterLoad += v0;
-        if (routeReg & 2) filterLoad += v1;
-        if (routeReg & 4) filterLoad += v2;
+        // Ohne Wellenform oder mit gesetztem TEST-Bit schwingt eine Stimme nicht, auch bei offener Hüllkurve.
+        const s0 = this.isOscillating(regs[4]) ? v0 : 0;
+        const s1 = this.isOscillating(regs[11]) ? v1 : 0;
+        const s2 = this.isOscillating(regs[18]) ? v2 : 0;
 
-        this.setBlockOpacity(this.cache.filtBlock, 0.30, Math.min(1.0, filterLoad * 0.64 + (resReg / 15.0) * 0.50));
+        let filterLoad = 0.0;
+        if (routeReg & 1) filterLoad += s0;
+        if (routeReg & 2) filterLoad += s1;
+        if (routeReg & 4) filterLoad += s2;
+        const resonance = filterLoad > 0.01 ? resReg / 15.0 : 0;
+
+        this.setBlockOpacity(this.cache.filtBlock, 0.30, Math.min(1.0, filterLoad * 0.64 + resonance * 0.50));
 
         // Filter vs Bypass Signal Bus Flows
-        this.updateBusFlow(this.cache.sigOsc1Filt, (routeReg & 1) ? v0 : 0);
-        this.updateBusFlow(this.cache.sigOsc1Byp,  (routeReg & 1) ? 0 : v0);
+        this.updateBusFlow(this.cache.sigOsc1Filt, (routeReg & 1) ? s0 : 0);
+        this.updateBusFlow(this.cache.sigOsc1Byp,  (routeReg & 1) ? 0 : s0);
 
-        this.updateBusFlow(this.cache.sigOsc2Filt, (routeReg & 2) ? v1 : 0);
-        this.updateBusFlow(this.cache.sigOsc2Byp,  (routeReg & 2) ? 0 : v1);
+        this.updateBusFlow(this.cache.sigOsc2Filt, (routeReg & 2) ? s1 : 0);
+        this.updateBusFlow(this.cache.sigOsc2Byp,  (routeReg & 2) ? 0 : s1);
 
-        this.updateBusFlow(this.cache.sigOsc3Filt, (routeReg & 4) ? v2 : 0);
-        const v2BypassFlow = (routeReg & 4) ? 0 : (is3Off ? v2 * 0.18 : v2);
+        this.updateBusFlow(this.cache.sigOsc3Filt, (routeReg & 4) ? s2 : 0);
+        const v2BypassFlow = (routeReg & 4) ? 0 : (is3Off ? s2 * 0.18 : s2);
         this.updateBusFlow(this.cache.sigOsc3Byp, v2BypassFlow);
 
         this.updateBusFlow(this.cache.sigVcfOut, filterLoad);
@@ -541,7 +554,7 @@ export class Sid6581 extends BaseChip {
         // 4. MASTER VCA, $D418 DIGI DETECTOR & THERMAL READOUT
         // =========================================================
         const isDigiActive = this.digiModeType > 0;
-        const masterActivity = Math.max(totalV, isDigiActive ? (masterVol4Bit / 15.0) : 0.0);
+        const masterActivity = Math.max((s0 + s1 + s2) / 3.0, isDigiActive ? (masterVol4Bit / 15.0) : 0.0);
 
         this.setBlockOpacity(this.cache.vcaBlock, 0.40, masterActivity);
         if (this.lastMasterVol !== masterVol4Bit) {
@@ -554,17 +567,17 @@ export class Sid6581 extends BaseChip {
             }
         }
 
-        if (this.lastDigiVisual !== this.digiModeType) {
-            this.lastDigiVisual = this.digiModeType;
+        const digiText = isDigiActive ? `4-BIT ${(this.digiHz / 1000).toFixed(1)}kHz` : 'MULTIPLIER';
+        const digiKey = this.digiModeType + digiText;
+        if (this.lastDigiVisual !== digiKey) {
+            this.lastDigiVisual = digiKey;
             if (this.cache.digiBox) {
                 this.cache.digiBox.style.opacity = isDigiActive ? '1.0' : '0.30';
                 this.updateStageGlow(this.cache.digiBox, isDigiActive ? 0.85 : 0);
             }
             if (this.cache.digiStatus && this.cache.digiSub) {
-                const dStat = this.digiModeType === 2 ? 'PLAYSID DMA' : (this.digiModeType === 1 ? '$D418 DIGI' : '4-BIT DAC');
-                const dSub = this.digiModeType === 2 ? '3.91kHz NIB' : (this.digiModeType === 1 ? 'GALWAY VCA' : 'MULTIPLIER');
-                this.cache.digiStatus.textContent = dStat;
-                this.cache.digiSub.textContent = dSub;
+                this.cache.digiStatus.textContent = ['4-BIT DAC', '$D418 DIGI', 'PLAYSID DMA'][this.digiModeType];
+                this.cache.digiSub.textContent = digiText;
             }
         }
 
@@ -578,7 +591,7 @@ export class Sid6581 extends BaseChip {
         // =========================================================
         // 5. DIP-28 PHYSICAL PINS & SIDE DIAGNOSTIC TELEMETRY
         // =========================================================
-        const capGlow = Math.min(1.0, (filterLoad * 0.55) + (resReg / 15.0) * 0.45);
+        const capGlow = Math.min(1.0, (filterLoad * 0.55) + resonance * 0.45);
         this.updateBusFlow(this.cache.sigCap1, capGlow);
         this.updateBusFlow(this.cache.sigCap2, capGlow);
         this.updateBusFlow(this.cache.sigCap3, capGlow);
@@ -589,7 +602,7 @@ export class Sid6581 extends BaseChip {
         this.updatePinGlow(this.cache.pinCap2A, capGlow);
         this.updatePinGlow(this.cache.pinCap2B, capGlow);
         this.updatePinGlow(this.cache.pinOut, masterActivity);
-        this.updatePinGlow(this.cache.pinPhi2, 0.45 + 0.35 * Math.sin(t * 24.0));
+        this.updatePinGlow(this.cache.pinPhi2, STEADY_CLOCK_GLOW);
         this.updatePinGlow(this.cache.pinVdd, 0.5);
 
         // Address (A0-A4), Data (D0-D7) & /CS Pin Flash on CPU Register Writes
@@ -641,6 +654,10 @@ export class Sid6581 extends BaseChip {
         if (this.isGuideOpen()) {
             this.updateGuideReadout(vols, regs, fhz, this.cachedModeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate);
         }
+    }
+
+    isOscillating(ctrl) {
+        return (ctrl & 0xF0) !== 0 && (ctrl & 8) === 0;
     }
 
     updateGuideReadout(vols, regs, fhz, modeStr, resReg, routeReg, is3Off, temp, masterVol4Bit, registerWriteRate) {
@@ -709,7 +726,7 @@ export class Sid6581 extends BaseChip {
         return `
             <svg class="sid-visualization" viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sid-title sid-description">
                 <title id="sid-title">MOS 6581 SID Living Silicon Signalfluss</title>
-                <desc id="sid-description">Drei 24-Bit-Oszillatoren mit 12-Bit-PWM, Kreuzmodulation und 15-Bit-ADSR-Hüllkurven speisen den 2-MHz-ZDF-Multimode-VCF oder den Bypass zum 4-Bit-Master-VCA und den externen Filterkondensatoren.</desc>
+                <desc id="sid-description">Drei 24-Bit-Oszillatoren mit 12-Bit-PWM, Kreuzmodulation und 8-Bit-ADSR-Hüllkurven speisen das Multimode-Filter mit seinen externen Kondensatoren oder den Bypass zum 4-Bit-Master-VCA.</desc>
 
                 <!-- 28 DIP Pins (1-14 Bottom, 28-15 Top) -->
                 ${this.generatePins(28, 50, 400, 15, 170, true)}
@@ -718,7 +735,7 @@ export class Sid6581 extends BaseChip {
                 <rect class="silicon-chip-body" x="50" y="30" width="400" height="140" rx="4" />
                 <path d="M 50 85 A 15 15 0 0 1 50 115 Z" fill="var(--chassis-dark)" />
                 <circle cx="63" cy="42" r="3.5" fill="var(--chassis-dark)" />
-                <text x="250" y="38" class="silicon-chip-label" font-size="6" fill="var(--panel-text)" text-anchor="middle" dominant-baseline="middle">SID SOUND INTERFACE DEVICE · 3-VOICE DIE</text>
+                <text x="250" y="38" class="silicon-chip-label" data-core-label="die" font-size="6" fill="var(--panel-text)" text-anchor="middle" dominant-baseline="middle">MOS 6581 SOUND INTERFACE DEVICE · 3-VOICE DIE</text>
 
                 <!-- Silicon Die Cavity Window -->
                 <rect x="70" y="46" width="360" height="108" rx="2" fill="var(--screen-bg)" stroke="var(--chassis-dark)" stroke-width="2" />
@@ -800,7 +817,7 @@ export class Sid6581 extends BaseChip {
                 </g>
 
                 <!-- =========================================================
-                     STAGE 2: 3x 15-BIT ADSR ENVELOPE GENERATORS + LIVE TRACER
+                     STAGE 2: 3x 8-BIT ADSR ENVELOPE GENERATORS + LIVE TRACER
                      ========================================================= -->
                 <!-- ADSR 1 -->
                 <g class="sid-env1" style="opacity: 0.30;">
@@ -833,7 +850,7 @@ export class Sid6581 extends BaseChip {
                 </g>
 
                 <!-- =========================================================
-                     STAGE 3: 2MHz ZDF STATE-SPACE MULTIMODE VCF
+                     STAGE 3: MULTIMODE VCF
                      ========================================================= -->
                 <g class="sid-filt-block" style="opacity: 0.30;">
                     <rect x="238" y="50" width="102" height="100" rx="2" fill="none" stroke="var(--text-color)" stroke-width="1.5" />
@@ -851,7 +868,7 @@ export class Sid6581 extends BaseChip {
                     <text x="243" y="114" font-size="4.6" fill="var(--text-color)" dominant-baseline="middle">RES</text>
                     <rect x="260" y="111.5" width="52" height="4" fill="none" stroke="var(--text-color)" stroke-width="0.8" />
                     <rect class="sid-filt-res-bar" x="260" y="111.5" width="0" height="4" fill="var(--highlight-color)" />
-                    <text x="335" y="114" font-size="4.2" fill="var(--text-color)" text-anchor="end" dominant-baseline="middle">JFET</text>
+                    <text x="335" y="114" font-size="4.2" fill="var(--text-color)" text-anchor="end" dominant-baseline="middle" data-core-label="filterTech">NMOS</text>
 
                     <!-- Filter Mode LEDs (LP / BP / HP) -->
                     <circle class="sid-lp-led" cx="255" cy="125" r="3" fill="var(--chassis-dark)" />
@@ -890,8 +907,8 @@ export class Sid6581 extends BaseChip {
 
                     <!-- Thermal Sensor & R3 Mixer DC Bias -->
                     <text x="387" y="121" class="sid-die-temp" font-size="4.8" fill="var(--highlight-color)" text-anchor="middle" dominant-baseline="middle">SIM:55°C</text>
-                    <text x="387" y="132" font-size="4.2" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle">6581 R3 OUT</text>
-                    <text x="387" y="142" font-size="4.1" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle">AC COUPLED</text>
+                    <text x="387" y="132" font-size="4.2" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle" data-core-label="output">6581 R3 OUT</text>
+                    <text x="387" y="142" font-size="4.1" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle" data-core-label="outputNote">AC COUPLED</text>
                 </g>
 
                 <!-- =========================================================

@@ -60,6 +60,7 @@ export function syncActiveCore() {
     element.textContent = label;
     element.title = label;
     byId('living-silicon-title').textContent = `> LIVING SILICON · ${SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName()}`;
+    ui.silicon?.setCore(getActiveCore()?.id);
 }
 
 export function updateNowPlayingLive(force = false) {
@@ -79,7 +80,7 @@ export function updateNowPlayingLive(force = false) {
             currentTime,
             totalTime,
             progress,
-            levels: state.channelVolumes,
+            levels: state.isEcoMode ? state.channelVolumes : state.audibleVolumes,
             playing: state.isPlaying,
             seekable
         }, force);

@@ -8,16 +8,14 @@ import {
     YM_DAC,
     polyBLEP,
     cubicInterpolate,
-    DCBlocker,
-    detectDigidrum,
-    detectDigidrumVoice
+    DCBlocker
 } from '../lib/dsp-utils.js';
+import { YM_EFFECT_KIND } from '../../audio/chip-details.js';
 import { DynamicStaging } from '../lib/dynamic-staging.js';
+import { decodeYMEffect, findDigidrum, mfpTimerFrequency, YM6_EFFECT } from '../lib/ym6-effects.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
 
 const TWO_PI = Math.PI * 2.0;
-const MFP_CLOCK = 2457600.0;
-const MFP_PREDIV = [0, 4, 10, 16, 50, 64, 100, 200];
 
 function nextPow2(v) {
     let p = 1;
@@ -421,13 +419,16 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
 
         // Digidrum Engine mit MFP-Pitch & Anti-Click Crossfade
         this.digidrums = [];
+        this.format = null;
+        this.fxCommands = [{}, {}];
+        this.drumCommand = {};
+        this.digiNumber = 0;
         this.currentDigidrum = null;
         this.digiPos = 0.0;
         this.digiRate = 8000.0;
         this.lastDigiSample = 0.0;
         this.digiFadeOut = 0.0;
         this.digiFadeCoef = Math.exp(-1.0 / (0.0015 * sr));
-        this.lastDigiTrigger = 0;
         this.currentDrumVoice = 0;
         this.drumHp = new ZDFFilter();
         this.drumHp.setParams(3000.0, 0.15, sr);
@@ -524,6 +525,7 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
                 this.trackData = Array.isArray(msg.track) ? msg.track : null;
                 const trackLen = this.trackData ? this.trackData.length : 0;
                 this.digidrums = msg.digidrums || [];
+                this.format = msg.format;
                 if (msg.roles) this.stager.state = msg.roles;
                 this.currentFrame = 0;
                 this.playerRate = Number.isFinite(msg.playerRate) && msg.playerRate > 0 ? msg.playerRate : 50;
@@ -535,7 +537,6 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
                 this.digiRate = 8000.0;
                 this.lastDigiSample = 0.0;
                 this.digiFadeOut = 0.0;
-                this.lastDigiTrigger = 0;
                 this.currentDrumVoice = 0;
                 this.envPhase = 0.0;
                 this.sidechainEnv = 1.0;
@@ -555,8 +556,7 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
                     this.currentFrame = ((target % len) + len) % len;
                     this.sampleCounter = 0.0;
                     this.currentDigidrum = null;
-                    this.lastDigiTrigger = 0;
-                    this.currentDrumVoice = 0;
+                        this.currentDrumVoice = 0;
                     this.resetFxAndVoices(false);
                 }
             } else if (msg.type === 'SET_PARAMS') {
@@ -602,30 +602,37 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
         }
     }
 
-    decodeSlotFx(fxVoice, fxType, tp, tc, frame) {
-        if (fxVoice === 0) return 0.0;
-        const prediv = MFP_PREDIV[tp & 7];
-        const timerHz = (prediv > 0 && tc > 0) ? (MFP_CLOCK / (prediv * tc)) : 0.0;
+    applySlotEffect({ voice: fxVoice, type: fxType, timerPredivisor, timerCount }, frame) {
+        if (fxVoice === 0) return;
+        const timerHz = mfpTimerFrequency(timerPredivisor, timerCount);
         const volReg = 7 + fxVoice; // 8, 9 oder 10
 
-        if (fxType === 1) {
+        if (fxType === YM6_EFFECT.DIGIDRUM) {
             // Digidrum: R8..R10 enthält 5-Bit Sample-ID -> darf keinen Synth-Buzzer triggern!
             this.regs[volReg] = 0;
-            return timerHz;
-        } else if (fxType === 0 && timerHz > 20.0) {
+        } else if (fxType === YM6_EFFECT.SID_VOICE && timerHz > 20.0) {
             // Atari SID-Voice: 2 Interrupts = 1 volle Rechteck-Periode
             const inc = (timerHz * 0.5) / this.sr;
             if (fxVoice === 1) this.sidIncA = inc;
             else if (fxVoice === 2) this.sidIncB = inc;
             else if (fxVoice === 3) this.sidIncC = inc;
             this.regs[volReg] = frame[volReg] & 0x0F;
-        } else if (fxType === 3 && timerHz > 20.0) {
+        } else if (fxType === YM6_EFFECT.SYNC_BUZZER && timerHz > 20.0) {
             // TAO Sync-Buzzer: Timer schreibt Shape (untere 4 Bit) periodisch nach R13
             this.syncBuzzerInc = timerHz / this.sr;
             this.regs[13] = frame[volReg] & 0x0F;
             this.regs[volReg] = 0x10;
         }
-        return timerHz;
+    }
+
+    describeEffects(visualizer) {
+        for (const command of this.fxCommands) {
+            if (command.active && command.type !== YM6_EFFECT.DIGIDRUM) {
+                const kind = command.type === YM6_EFFECT.SYNC_BUZZER ? YM_EFFECT_KIND.SYNC_BUZZER : YM_EFFECT_KIND.SID_VOICE;
+                visualizer.setEffect(command.voice - 1, kind, mfpTimerFrequency(command.timerPredivisor, command.timerCount), command.parameter);
+            }
+        }
+        if (this.currentDigidrum) visualizer.setEffect(this.currentDrumVoice - 1, YM_EFFECT_KIND.DIGIDRUM, this.digiRate, this.digiNumber);
     }
 
     readDelayLinear(buf, mask, writeIdx, delaySamples) {
@@ -691,47 +698,22 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
                         this.sidIncA = 0.0; this.sidIncB = 0.0; this.sidIncC = 0.0;
                         this.syncBuzzerInc = 0.0;
 
-                        const fx1Voice = (frame[1] >> 4) & 0x03;
-                        const fx1Type = (frame[1] >> 6) & 0x03;
-                        const tp1 = (frame[6] >> 5) & 0x07;
-                        const timerHz1 = this.decodeSlotFx(fx1Voice, fx1Type, tp1, frame[14], frame);
+                        const [first, second] = this.fxCommands;
+                        this.applySlotEffect(decodeYMEffect(this.format, frame, 0, first), frame);
+                        this.applySlotEffect(decodeYMEffect(this.format, frame, 1, second), frame);
 
-                        const fx2Voice = (frame[3] >> 4) & 0x03;
-                        const fx2Type = (frame[3] >> 6) & 0x03;
-                        const tp2 = (frame[8] >> 5) & 0x07;
-                        const timerHz2 = this.decodeSlotFx(fx2Voice, fx2Type, tp2, frame[15], frame);
-
-                        // Digidrum-Erkennung (geschützt gegen R14/R15 Timer-Counts bei SID/SyncBuzzer!)
-                        let activeDigiTrigger = detectDigidrum(frame);
-                        const activeDigiVoice = detectDigidrumVoice(frame);
-
-                        if (activeDigiVoice === 0 && (fx1Voice > 0 || fx2Voice > 0)) {
-                            activeDigiTrigger = 0;
-                            if (fx2Voice === 0 && frame[15] > 0) activeDigiTrigger = frame[15];
-                            else if (fx1Voice === 0 && frame[14] > 0) activeDigiTrigger = frame[14];
-                        }
-
-                        // Exakte MFP-Abspielfrequenz für YM6-Digidrums (Fallback 8000 Hz)
-                        let newDigiRate = 8000.0;
-                        if (fx1Voice > 0 && fx1Type === 1 && timerHz1 > 0.0) {
-                            newDigiRate = Math.max(2500.0, Math.min(32000.0, timerHz1));
-                        } else if (fx2Voice > 0 && fx2Type === 1 && timerHz2 > 0.0) {
-                            newDigiRate = Math.max(2500.0, Math.min(32000.0, timerHz2));
-                        }
-
-                        // YM5/YM6 Start-Flag erlaubt direkte Snare-Rolls auf demselben Drum-Index!
-                        const shouldTrigger = activeDigiTrigger > 0
-                            && (activeDigiVoice > 0 || activeDigiTrigger !== this.lastDigiTrigger);
-
-                        if (shouldTrigger && this.digidrums[activeDigiTrigger - 1]) {
+                        // YM5/YM6 nennen ein Digidrum nur im Startframe; dadurch sind Snare-Rolls
+                        // auf demselben Drum-Index möglich.
+                        const drum = this.drumCommand;
+                        if (findDigidrum(this.format, frame, drum) && this.digidrums[drum.parameter]) {
                             this.digiFadeOut += this.lastDigiSample; // Klickfreier Übergang!
-                            this.currentDigidrum = this.digidrums[activeDigiTrigger - 1];
-                            this.digiRate = newDigiRate;
-                            this.digiPos = overshoot * (newDigiRate / sr);
+                            this.currentDigidrum = this.digidrums[drum.parameter];
+                            this.digiNumber = drum.parameter;
+                            this.digiRate = Math.max(2500.0, Math.min(32000.0, mfpTimerFrequency(drum.timerPredivisor, drum.timerCount)));
+                            this.digiPos = overshoot * (this.digiRate / sr);
                             this.sidechainEnv = 0.45;
-                            this.currentDrumVoice = activeDigiVoice;
+                            this.currentDrumVoice = drum.voice;
                         }
-                        this.lastDigiTrigger = activeDigiTrigger;
                     }
 
                     // Noise-Filter nur neu parametrisieren, wenn sich R6 geändert hat
@@ -1074,6 +1056,13 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
 
             // Vorzeichenbehafteter Block-Peak statt Blind-Abtastung auf Sample 0
             const mono = (dcL + dcR) * 0.5;
+            const drumVoice = this.currentDigidrum ? this.currentDrumVoice : 0;
+            this.visualizer.trace(
+                drumVoice === 1 ? digiSample : sigA,
+                drumVoice === 2 ? digiSample : sigB,
+                drumVoice === 3 ? digiSample : sigC,
+                Math.abs(mono)
+            );
             if (Math.abs(mono) >= Math.abs(currentVisualValue)) {
                 currentVisualValue = mono;
             }
@@ -1088,7 +1077,8 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
             this.volB,
             this.volC,
             this.noiseOutput,
-            this.visualEnvelopeLevel || 0
+            this.visualEnvelopeLevel || 0,
+            this
         );
         return true;
     }

@@ -6,7 +6,7 @@
 // =========================================================
 
 import { AtariAnalogFilter, StfOutputRC } from '../lib/dsp-utils.js';
-import { YM2149Core } from '../lib/ym2149-core.js';
+import { YM2149Core, YM2149_FULL_SCALE } from '../lib/ym2149-core.js';
 import { YM6Effects } from '../lib/ym6-effects.js';
 import { TwoStagePolyphaseResampler } from '../lib/polyphase-resampler.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
@@ -75,6 +75,8 @@ class YMExactProcessor extends AudioWorkletProcessor {
                 this.format = typeof msg.format === 'string' ? msg.format : 'YM6!';
                 this.isTracker = this.format === 'YMT1' || this.format === 'YMT2';
                 this.trackerPlayer = this.isTracker && msg.tracker ? new YMTPlayer(msg.tracker, sampleRate) : null;
+                // Samples laufen über die Lautstärkeregister; Ton und Rauschen sind dabei abgeschaltet.
+                if (this.trackerPlayer) this.core.writeRegister(7, 0x3F);
                 this.currentFrame = 0;
                 this.playerRate = Number.isFinite(msg.playerRate) && msg.playerRate > 0 ? msg.playerRate : 50;
                 this.loopFrame = Number.isInteger(msg.loopFrame) && msg.loopFrame >= 0 && msg.loopFrame < trackLen
@@ -151,9 +153,6 @@ class YMExactProcessor extends AudioWorkletProcessor {
                         }
 
                         this.effects.applyFrame(frame, this.digidrums, this.format);
-                        if (this.effects.digidrumStartMask !== 0) {
-                            this.port.postMessage({ type: 'DEBUG', msg: `${this.format} Digidrum` });
-                        }
                     }
 
                     this.currentFrame++;
@@ -165,6 +164,9 @@ class YMExactProcessor extends AudioWorkletProcessor {
                     this.volA = Math.abs(this.trackerPlayer.levels[0] || 0);
                     this.volB = Math.abs(this.trackerPlayer.levels[1] || 0);
                     this.volC = Math.abs(this.trackerPlayer.levels[2] || 0);
+                    const { levels } = this.trackerPlayer;
+                    const scale = levels.length; // je Stimme steht nur ihr Anteil am Mix darin
+                    this.visualizer.trace(levels[0] * scale, (levels[1] || 0) * scale, (levels[2] || 0) * scale, Math.abs(decimationSum));
                 } else {
                     // =====================================================
                     // 2.0 MHz CYCLE-EXACT LOCKSTEP LOOP
@@ -179,6 +181,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
                         this.resampler.write(this.stfRc.process(mixedSample));
                     }
                     decimationSum = this.resampler.process();
+                    this.visualizer.trace(this.volA, this.volB, this.volC, this.core.outputSample / YM2149_FULL_SCALE);
                 }
             }
 
@@ -189,7 +192,10 @@ class YMExactProcessor extends AudioWorkletProcessor {
             if (i === 0) currentVisualValue = finalSample;
         }
 
-        this.visualizer.update(this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC, this.core.noiseOut, this.core.envVol5Bit / 31);
+        this.visualizer.update(
+            this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC,
+            this.core.noiseOut, this.core.envVol5Bit / 31, this.trackerPlayer || this.effects
+        );
         return true;
     }
 }

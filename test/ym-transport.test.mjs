@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { CHIP_VIEW_LENGTH } from '../js/audio/chip-details.js';
 import {
     formatFrameTime,
     framesToSeconds,
@@ -41,15 +42,12 @@ test('stored loop transitions are distinguished from other frame jumps', () => {
 
 test('visual snapshot audio frames survive Float32 transport exactly', () => {
     const frames = [0, 128, 16777215, 16777216, 16777216 * 313 + 1234567];
-    for (const length of [42, 43]) {
-        const view = new Float32Array(length);
-        for (const frame of frames) {
-            writeVisualSnapshotAudioFrame(view, frame);
-            assert.equal(readVisualSnapshotAudioFrame(view), frame);
-        }
+    const view = new Float32Array(CHIP_VIEW_LENGTH);
+    for (const frame of frames) {
+        writeVisualSnapshotAudioFrame(view, frame);
+        assert.equal(readVisualSnapshotAudioFrame(view), frame);
     }
-    assert.equal(readVisualSnapshotAudioFrame(new Float32Array(40)), null);
-    assert.equal(readVisualSnapshotAudioFrame(new Float32Array(41)), null);
+    assert.equal(readVisualSnapshotAudioFrame(new Float32Array(CHIP_VIEW_LENGTH - 1)), null);
 });
 
 test('output timestamps interpolate the audible position onto the animation clock', () => {

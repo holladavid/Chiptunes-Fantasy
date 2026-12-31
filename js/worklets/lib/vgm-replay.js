@@ -4,9 +4,9 @@
 import { AtariAnalogFilter, StfOutputRC } from './dsp-utils.js';
 import { YM2149Core } from './ym2149-core.js';
 import { TwoStagePolyphaseResampler } from './polyphase-resampler.js';
+import { YmWriteMeter } from './ym-write-meter.js';
 
 const VGM_SAMPLE_RATE = 44_100;
-const DIGI_HOLD_CYCLES = 0.24;
 
 export class VgmPlaybackError extends Error {
     constructor(code, message) {
@@ -55,17 +55,7 @@ export class VgmRenderer {
         this.writeCount = 0;
         this.loopCount = 0;
         this.finished = false;
-        this.lastDigiCycles = new Float64Array(3);
-        this.lastDigiCycles.fill(Number.NEGATIVE_INFINITY);
-    }
-
-    get digiStreamMask() {
-        let mask = 0;
-        const holdCycles = this.clock * DIGI_HOLD_CYCLES;
-        for (let voice = 0; voice < 3; voice++) {
-            if (this.cyclePosition - this.lastDigiCycles[voice] <= holdCycles) mask |= 1 << voice;
-        }
-        return mask;
+        this.writeMeter = new YmWriteMeter();
     }
 
     processCommands() {
@@ -84,7 +74,7 @@ export class VgmRenderer {
                 const register = this.data[this.offset++];
                 const value = this.data[this.offset++];
                 this.core.writeRegister(register, value);
-                if (register >= 8 && register <= 10) this.lastDigiCycles[register - 8] = this.cyclePosition;
+                this.writeMeter.note(register, value);
                 this.writeCount++;
             } else if (command === 0x61) {
                 requireBytes(this.data, this.offset, 2);

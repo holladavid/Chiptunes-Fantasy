@@ -8,6 +8,7 @@ import {
 } from './mfp68901.js';
 import { TwoStagePolyphaseResampler } from './polyphase-resampler.js';
 import { AtariAnalogFilter, StfOutputRC } from './dsp-utils.js';
+import { YmWriteMeter } from './ym-write-meter.js';
 
 export const SNDH_LOAD_ADDRESS = 0x10000;
 export const SNDH_RAM_SIZE = 4 * 1024 * 1024;
@@ -154,6 +155,7 @@ export class SndhMachine {
                 if (timer >= 0) {
                     this.timerIrqCounts[timer]++;
                     if (this.auxiliaryTimers.includes(TIMER_SOURCES[timer])) {
+                        if (this.timerRoutineStack === 0) this.timerRoutineStack = this.cpu.a[7] >>> 0;
                         // Stopped drivers may install their handler during play.
                         // Validate the current vector before every auxiliary entry.
                         this.assertAuxiliaryTimerVector(timer);
@@ -162,6 +164,10 @@ export class SndhMachine {
             }
             return acknowledgeInterrupt(level);
         };
+        this.writeMeter = new YmWriteMeter();
+        this.timerRoutineStack = 0; // Stapelzeiger beim Eintritt in eine Zusatztimer-Routine, sonst 0
+        this.bus.onYmWrite = (register, value) => this.writeMeter.note(register, value, this.timerRoutineStack !== 0);
+
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + track.data.length + 3) & ~3;
         this.gemdosHeapLimit = USER_STACK;
         this.gemdosAllocatedBytes = 0;
@@ -194,6 +200,7 @@ export class SndhMachine {
         this.finished = false;
         this.exited = false;
         this.timerProgramming = null;
+        this.timerRoutineStack = 0;
         this.auxiliaryTimers = [];
         this.timerIrqCounts.fill(0);
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + this.track.data.length + 3) & ~3;
@@ -520,6 +527,8 @@ export class SndhMachine {
                     throw new SndhPlaybackError('PLAY_FAILED', `68000-Wiedergabe bei PC=$${cpu.pc.toString(16)} fehlgeschlagen: ${error.message}`, error);
                 }
                 this.cpuWaitCycles += cpu.lastCycles || SNDH_CPU_CLOCKS_PER_INSTRUCTION;
+                // Mit dem RTE der Zusatztimer-Routine liegt der Stapelzeiger wieder am alten Ort.
+                if (this.timerRoutineStack !== 0 && (cpu.a[7] >>> 0) >= this.timerRoutineStack) this.timerRoutineStack = 0;
 
                 if (cpu.pc !== IDLE_ADDRESS && cpu.instructions - this.playbackInstructionStart > this.playInstructionLimit) {
                     fail('PLAY_INSTRUCTION_LIMIT', `Replay-/Interrupt-Routine überschreitet ${this.playInstructionLimit} Befehle`);

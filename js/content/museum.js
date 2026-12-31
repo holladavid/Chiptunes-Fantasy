@@ -14,7 +14,7 @@ export const systemDescriptions = {
                     <dt>Synthesizer:</dt><dd>MOS Technology 6581 R3 (12V NMOS) · Nachfolger: 8580 (9V HMOS-II)</dd>
                     <dt>Kanäle:</dt><dd>3 unabhängige Stimmen + 1 routbares 12dB/Okt Multimode-VCF</dd>
                     <dt>Taktfrequenz:</dt><dd>985.248 Hz (PAL) / Cycle-Exact Lockstep mit MOS 6510 CPU (6502-Kern)</dd>
-                    <dt>D/A-Wandlung:</dt><dd>Nicht-lineare R-2R Leitern + 255-Tap Sinc-FIR Decimator (20kHz Brickwall)</dd>
+                    <dt>D/A-Wandlung:</dt><dd>Nicht-lineare R-2R Leitern + zweistufiger Kaiser-Sinc-Resampler (20kHz Brickwall)</dd>
                     <dt>Analog-Filter:</dt><dd>2MHz Zero-Delay Feedback (ZDF) OTA-Solver (30Hz–6.2kHz R3 S-Kurve; extern 470pF)</dd>
                     <dt>Wellenformen:</dt><dd>Dreieck, Sägezahn, 12-Bit PWM, 23-Bit LFSR Noise, NMOS Wire-AND Kombinationen</dd>
                     <dt>Hüllkurven:</dt><dd>3 x ADSR (15-Bit Rate-Counter mit hardwaregetreuen Ladekonstanten)</dd>
@@ -35,7 +35,7 @@ export const systemDescriptions = {
                 <p>Der MOS 6581 ist ein echtes Hybrid-IC aus digitaler Logik und analogen Schaltkreisen in 28-Pin-DIP-Bauform. Seine innere Struktur unterteilt sich in hochpräzise Funktionsblöcke, die flexibel miteinander verschaltet werden können:</p>
 
                 <h4>&gt; DIE STIMMEN-ARCHITEKTUR, PADDLE-ADCS &amp; ZUFALLSGENERATOR</h4>
-                <p>Jede der drei Stimmen besitzt einen vollkommen eigenständigen Signalpfad aus 24-Bit-Oszillator, 15-Bit-ADSR-Hüllkurve und Wellenform-Mischer. Erst am Ende des Pfads entscheidet die Filter-Routing-Matrix (Register <code>$D417</code>), ob das Signal in das gemeinsame analoge Filter gespeist oder ungefiltert direkt zum VCA-Ausgang geschickt wird. Weniger bekannt sind die „Nebenjobs“ im selben Gehäuse: Pins 23 und 24 (<code>POTX</code>/<code>POTY</code>, Register <code>$D419/$D41A</code>) enthalten zwei 8-Bit-A/D-Wandler für Paddles und die Commodore-1351-Maus – und über <code>$D41B/$D41C</code> lassen sich Oszillator und Hüllkurve von Stimme 3 direkt zurücklesen, weshalb unzählige C64-Spiele eine stummgeschaltete Rausch-Stimme 3 als extrem schnellen Hardware-Zufallszahlengenerator nutzen!</p>
+                <p>Jede der drei Stimmen besitzt einen vollkommen eigenständigen Signalpfad aus 24-Bit-Oszillator, 8-Bit-ADSR-Hüllkurve und Wellenform-Mischer. Erst am Ende des Pfads entscheidet die Filter-Routing-Matrix (Register <code>$D417</code>), ob das Signal in das gemeinsame analoge Filter gespeist oder ungefiltert direkt zum VCA-Ausgang geschickt wird. Weniger bekannt sind die „Nebenjobs“ im selben Gehäuse: Pins 23 und 24 (<code>POTX</code>/<code>POTY</code>, Register <code>$D419/$D41A</code>) enthalten zwei 8-Bit-A/D-Wandler für Paddles und die Commodore-1351-Maus – und über <code>$D41B/$D41C</code> lassen sich Oszillator und Hüllkurve von Stimme 3 direkt zurücklesen, weshalb unzählige C64-Spiele eine stummgeschaltete Rausch-Stimme 3 als extrem schnellen Hardware-Zufallszahlengenerator nutzen!</p>
 
                 <h4>&gt; DIE WELLENFORMEN &amp; DIE PWM-STEUERUNG</h4>
                 <p>Jeder Oszillator-Kern verfügt über einen 24-Bit-Phasenakkumulator, der bei der PAL-Taktfrequenz von 985.248 Hz eine Frequenzauflösung von winzigen 0,058 Hz ermöglicht. Der Kern generiert vier klassische Wellenformen parallel:</p>
@@ -59,8 +59,8 @@ export const systemDescriptions = {
                 <h3>[ DIE ANOMALIEN: DIE SILIZIUM-GEHEIMNISSE DES 6581 ]</h3>
                 <p>Die unerreichte Seele des SID-Klangs liegt in seinen physikalischen Unvollkommenheiten – kein 6581 klingt durch Wafer-Streuungen exakt wie sein Nachbar. Unser Emulator bildet die parasitären Kapazitäten und Halbleiter-Macken bitgenau ab:</p>
 
-                <h4>&gt; 255-TAP SINC-FIR DECIMATOR (ZERO ALIASING BEI 1 MHz)</h4>
-                <p>Ein echter SID läuft mit 985.248 Hz. Die harten Kanten von Rechteckwellen und <code>$D418</code>-Drums erzeugen theoretisch unendlich hohe Spiegelfrequenzen jenseits der Hörgrenze. Herkömmliche Emulatoren mitteln Zyklen oft nur simpel („Box-Filter“), was zu schrillem Aliasing-Klirren führt. Unser Core sammelt die 1-MHz-Samples in einem <strong>512-Element Ringpuffer</strong> und faltet sie über einen <strong>255-Tap Blackman-windowed Sinc-FIR Filter</strong> aliasing-frei auf 48 kHz herunter (&gt; 75 dB Sperrdämpfung bei 20 kHz).</p>
+                <h4>&gt; ZWEISTUFIGER KAISER-SINC-RESAMPLER (VON 1 MHz AUF 48 kHz)</h4>
+                <p>Ein echter SID läuft mit 985.248 Hz. Die harten Kanten von Rechteckwellen und <code>$D418</code>-Drums erzeugen theoretisch unendlich hohe Spiegelfrequenzen jenseits der Hörgrenze. Herkömmliche Emulatoren mitteln Zyklen oft nur simpel („Box-Filter“), was zu schrillem Aliasing-Klirren führt. Unser Core rechnet die 1-MHz-Samples in <strong>zwei Stufen</strong> mit Kaiser-gefensterten Sinc-Filtern auf die Rate der Soundkarte herunter: Bis 20 kHz bleibt alles erhalten, oberhalb von 24 kHz sind die Spiegelfrequenzen auf <strong>96 dB</strong> Dämpfung ausgelegt.</p>
 
                 <h4>&gt; SUB-CYCLE WRITE PIPELINING &amp; VIC-II BAD LINES (6510 BUS-TIMING)</h4>
                 <p>Ein Befehl wie <code>STA $D418</code> benötigt auf der 6510-CPU 4 Zyklen. Das Datum schlägt jedoch erst auf dem <strong>allerletzten Takt (Zyklus 4)</strong> physisch auf den SID-Bus durch! Zudem teilt sich die CPU den Bus mit dem Grafikchip VIC-II, der alle acht Rasterzeilen in einer „Bad Line“ die CPU über <code>AEC/BA</code> für 40–43 Zyklen anhält. Unser CPU-Emulator puffert Schreibzugriffe (Staging) und committet sie exakt im letzten Instruktionstakt – das eliminiert jeglichen Sub-Instruction-Jitter bei rasanten Galway-Digidrums und Arpeggios.</p>
@@ -74,8 +74,8 @@ export const systemDescriptions = {
                 <h4>&gt; ILLEGALE WELLENFORMEN &amp; WIRE-AND PULL-DOWN ($50 ENGELSSTIMME)</h4>
                 <p>Werden mehrere Wellenformen (z. B. Dreieck + Puls = <code>$50</code> oder Sägezahn + Puls = <code>$60</code>) kombiniert, entsteht im 6581 ein physischer Kurzschluss auf dem Bit-Bus. Der Pull-Down-Transistor der Pulswelle zieht das Signal auf Masse, aber durch den Innenwiderstand des Dreiecks-DACs sickert ein charakteristisches Teilsignal durch. Unsere <code>WAVE_LUT_TRIPULSE</code> bildet diesen Innenwiderstand exakt ab – das Geheimnis hinter Hülsbecks perlender „Engelsstimme“.</p>
 
-                <h4>&gt; WIZBALL-STABILE 6581 R3 S-KURVE (30 Hz BIS 6.200 Hz)</h4>
-                <p>Ein echter MOS 6581 R3 besitzt keine lineare Filterkurve bis 16 kHz, sondern eine stark nicht-lineare, asymmetrische S-Kurve durch seine internen FET-Widerstände mit einer Obergrenze von ca. 6,2 kHz. Durch die Begrenzung auf diesen authentischen Frequenzbereich und symmetrisches JFET-Resonance-Quenching in der ZDF-Schleife meistert unser Core extreme <code>R=15</code>-Sweeps (<em>Wizball Title</em>) absolut klangtreu und ohne Resonanz-Kippen.</p>
+                <h4>&gt; WIZBALL-STABILE 6581 R3 S-KURVE (240 Hz BIS 14 kHz)</h4>
+                <p>Ein echter MOS 6581 R3 besitzt keine lineare Filterkurve, sondern eine stark nicht-lineare, asymmetrische S-Kurve durch seine internen NMOS-FET-Widerstände: Im unteren Achtel des Registers bewegt sich fast nichts, danach schießt die Grenzfrequenz nach oben. Unser Core rechnet mit einer gemessenen Kurve von rund 240 Hz bis 14 kHz; echte Chips streuen von Exemplar zu Exemplar deutlich. Living Silicon zeigt unter <code>FC</code> genau die Frequenz, mit der das Filter in diesem Moment arbeitet. Auch extreme <code>R=15</code>-Sweeps (<em>Wizball Title</em>) bleiben dabei stabil.</p>
 
                 <h4>&gt; FLOATING DAC DISCHARGE (DIE WEICHEN GALWAY-FADES)</h4>
                 <p>Setzt man das Wellenform-Register auf <code>$00</code>, trennt die Hardware den D/A-Wandler von den Oszillatoren. Doch die parasitäre Gate-Kapazität (C<sub>gate</sub> &approx; 0,8 pF) speichert die letzte Ladung! Das Audiosignal „blutet“ über ca. 15 Millisekunden weich auf einen schwebenden Ruhepegel (DC-Bias <code>$18</code>) aus. Dieser Hardware-Effekt erzeugt die berühmten, organisch fließenden Übergänge in Hubbards und Galways Soli.</p>
@@ -158,7 +158,7 @@ export const systemDescriptions = {
                     <dt>D/A-Modell:</dt><dd>Logarithmisch, 32 diskrete Stufen (Modellwert −1,5 dB pro Stufe)</dd>
                     <dt>Hüllkurve (HEG):</dt><dd>1 globale 5-Bit-Hardware-Envelope (32 Stufen statt 16 beim GI AY-3-8910)</dd>
                     <dt>System-I/O:</dt><dd>Port A (R14: Floppy Drive/Side, RS-232 RTS/DTR, Strobe) · Port B (R15: Centronics D0–D7)</dd>
-                    <dt>Ausgabemodell:</dt><dd>Passives 1-k&Omega;-Summennetzwerk (R43–R45) · 15,9 kHz Tiefpass + 25 Hz Hochpass</dd>
+                    <dt>Ausgabemodell:</dt><dd>Gemeinsamer Mischknoten an 1 k&Omega; (R8) · C10-Glied · 15,9 kHz Tiefpass + 25 Hz Hochpass</dd>
                     <dt>Sequenzierung:</dt><dd>50-Hz-YM-Registerframes + YM5!/YM6!-Digidrum-Blöcke via MC68901 MFP-Timer</dd>
                 </dl>
             </section>
@@ -187,7 +187,7 @@ export const systemDescriptions = {
                 <p>Deaktiviert man im Mixer-Register <code>R7</code> für einen Kanal gleichzeitig <strong>Ton und Noise</strong>, klemmt die Ausgangslogik des YM2149 nicht etwa auf 0 – sondern auf einem <strong>konstanten logischen HIGH-Pegel („1“)</strong>! Jede Zahl, die ein MFP-Timer daraufhin tausende Male pro Sekunde in das 4-Bit-Lautstärkeregister (<code>R8–R10</code>) schreibt, schlägt unmittelbar als steuerbare Gleichspannung durch die logarithmische 32-Step-Tabelle durch. Unser <em>Exact-Core</em> mischt Digidrums deshalb nicht einfach linear dazu, sondern injiziert die 4-Bit-PCM-Samples virtuell genau in dieses Register – das verleiht ihnen den unverwechselbaren, rauen Atari-Crunch. (Erst 1989 schenkte Atari dem <strong>Atari STE</strong> einen separaten 8-Bit-Stereo-DMA-Soundchip samt LMC1992-Equalizer.)</p>
 
                 <h4>&gt; PASSIVE 1-k&Omega;-SUMMIERUNG &amp; KAISER-SINC-RESAMPLING</h4>
-                <p>Die drei unipolaren Ausgänge (Pins 4, 3 und 38) werden auf dem ST-Mainboard über drei simple <code>1 k&Omega;</code>-Widerstände (<code>R43, R44, R45</code>) passiv zu einem Mono-Signal summiert. Da perfekte Rechteckstufen theoretisch unendlich viele Obertöne bis weit über 2 MHz erzeugen, dezimiert unser Core über zwei kaskadierte 256-Phasen Kaiser-Windowed-Sinc-Polyphase-Stufen (20-kHz-Passband, 96 dB Zieldämpfung), gefolgt von einem linearen Ausgabemodell mit 15,9-kHz-Tiefpass und 25-Hz-Hochpass.</p>
+                <p>Die drei unipolaren Ausgänge (Pins 4, 3 und 38) sind auf dem ST-Mainboard direkt miteinander verbunden und hängen gemeinsam an einem einzigen <code>1 k&Omega;</code>-Widerstand (<code>R8</code>). Dadurch addieren sich die Stimmen nicht sauber: Je lauter eine ist, desto weniger kommt von den anderen durch. Erst der Kondensator <code>C10</code> rundet das Mono-Signal ab. Da perfekte Rechteckstufen theoretisch unendlich viele Obertöne bis weit über 2 MHz erzeugen, dezimiert unser Core über zwei kaskadierte 256-Phasen Kaiser-Windowed-Sinc-Polyphase-Stufen (20-kHz-Passband, 96 dB Zieldämpfung), gefolgt von einem Ausgabemodell mit 15,9-kHz-Tiefpass und 25-Hz-Hochpass.</p>
             </article>
         </div>
     `
