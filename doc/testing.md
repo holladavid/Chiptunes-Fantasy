@@ -38,6 +38,10 @@ Die historischen Phasenberichte in `doc/verification` werden dabei nicht veränd
 
 Aussetzer zählt nur der Browser selbst zuverlässig (`AudioContext.playbackStats`, bisher Chrome und Verwandte): Er ersetzt verspätete Puffer durch Stille, ohne dass seine Tonzeit zurückfällt. Eine Uhr im Audio-Thread sieht das nicht.
 
+Die Bildrate liest man zusammen mit `work per frame`, der Arbeitszeit des Hauptthreads je Bild: Ist sie hoch, bremst die Seite. Ist sie niedrig und die Bildrate trotzdem schlecht, bremst die Grafikausgabe.
+
+Demo-Effekte zeichnen über `js/visuals/utils/pixel-surface.js`. `fillRect()` mit ganzen Pixeln und Farben der Form `#rrggbb` kostet dort fast nichts; alles andere wechselt für den Rest des Bildes auf die echte Leinwand. `npm run test:browser` vergleicht beide Wege Pixel für Pixel für jeden Effekt.
+
 ## Todo-Tests
 
 Tests mit `{ todo: '…' }` laufen weiter und erscheinen in der Ausgabe, brechen den Lauf aber nicht ab. Sie markieren offene Verdachtsfälle (Code oder Test?). Auflisten: `grep -rn "todo:" test`. Ist ein Fall geklärt, wird die Markierung entfernt.

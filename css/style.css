@@ -2019,7 +2019,7 @@ body.theme-atari .museum-essay p {
         drop-shadow(1px 1px 0px var(--logo-extrude-1))
         drop-shadow(2px 2px 0px var(--logo-extrude-2))
         drop-shadow(3px 3px 0px #000000);
-    animation: chrome-cycle 4.2s ease-in-out infinite alternate;
+    animation: chrome-cycle 4.2s infinite alternate;
 }
 
 .brand-lower-deck {
@@ -2111,16 +2111,26 @@ body.theme-atari .museum-essay p {
 #brand-logo[aria-pressed="true"]::before {
     content: '';
     position: absolute;
-    inset: -18px -24px;
+    inset: -47px -81px;
     z-index: -2;
     pointer-events: none;
-    border-radius: 50%;
-    background: radial-gradient(
-        ellipse at center,
-        var(--logo-glow-primary) 0%,
-        var(--logo-glow-secondary) 48%,
-        transparent 74%
-    );
+    /* Fitted to an ellipse with an 18px blur. A real blur filter would be computed again in every frame. */
+    background:
+        radial-gradient(31.25% 41.7% at center,
+            color-mix(in srgb, var(--logo-glow-primary) 50%, transparent) 0%,
+            color-mix(in srgb, var(--logo-glow-primary) 43%, transparent) 20%,
+            color-mix(in srgb, var(--logo-glow-primary) 28%, transparent) 40%,
+            color-mix(in srgb, var(--logo-glow-primary) 13%, transparent) 60%,
+            color-mix(in srgb, var(--logo-glow-primary) 4%, transparent) 80%,
+            transparent 100%),
+        radial-gradient(50% 50% at center,
+            color-mix(in srgb, var(--logo-glow-secondary) 47%, transparent) 0%,
+            color-mix(in srgb, var(--logo-glow-secondary) 59%, transparent) 32%,
+            color-mix(in srgb, var(--logo-glow-secondary) 55%, transparent) 47%,
+            color-mix(in srgb, var(--logo-glow-secondary) 36%, transparent) 60%,
+            color-mix(in srgb, var(--logo-glow-secondary) 9%, transparent) 80%,
+            transparent 100%);
+    will-change: transform, opacity;
     animation: pulse-glow 2.6s ease-in-out infinite alternate;
 }
 
@@ -2139,7 +2149,7 @@ body.theme-atari .museum-essay p {
         transparent 100%
     );
     background-size: 200% 100%;
-    animation: logo-copper-sweep 1.8s linear infinite;
+    animation: logo-copper-sweep 1.8s steps(36) infinite;
     opacity: 0.85;
 }
 
@@ -2229,15 +2239,18 @@ body.theme-atari #brand-logo[aria-pressed="true"] .brand-main {
     100% { transform: translateY(-2px); }
 }
 
+/* Background positions repaint the element. Steps of half a pixel look the same as a repaint in every frame. */
 @keyframes chrome-cycle {
-    0%   { background-position: 0% 0%; }
+    0%   { background-position: 0% 0%; animation-timing-function: steps(6); }
+    25%  { background-position: 0% 12.9%; animation-timing-function: steps(18); }
+    75%  { background-position: 0% 87.1%; animation-timing-function: steps(6); }
     100% { background-position: 0% 100%; }
 }
 
 @keyframes pulse-glow {
-    0% { transform: scale(0.92) rotate(0deg); opacity: 0.55; filter: blur(18px); }
-    50% { opacity: 0.9; filter: blur(14px); }
-    100% { transform: scale(1.08) rotate(8deg); opacity: 0.72; filter: blur(22px); }
+    0% { transform: scale(0.92) rotate(0deg); opacity: 0.55; }
+    50% { opacity: 0.9; }
+    100% { transform: scale(1.08) rotate(8deg); opacity: 0.72; }
 }
 
 @keyframes logo-copper-sweep {
@@ -3179,7 +3192,6 @@ body.setup-open #visual-zone.user-inactive #fs-ui-bar {
     fill: var(--panel-text);
     stroke: var(--chassis-dark);
     stroke-width: 1px;
-    transition: fill 0.05s ease;
 }
 
 .silicon-pin-number {
@@ -3234,10 +3246,6 @@ body.theme-atari .silicon-chip-label {
     marker-end: url(#paula-arrow);
 }
 
-.silicon-die-bus {
-    transition: stroke 0.05s ease, opacity 0.05s ease;
-}
-
 .silicon-glow-flood-active {
     flood-color: var(--bus-active-color);
 }
@@ -3249,17 +3257,6 @@ body.theme-atari .silicon-chip-label {
 /* =========================================
    10. SILICON DIE SIGNAL-FLOW KEYFRAMES
    ========================================= */
-@keyframes signal-pulse-right {
-    to { stroke-dashoffset: -20; }
-}
-
-.signal-bus {
-    stroke-dasharray: 6, 6;
-    animation: signal-pulse-right 1s linear infinite;
-    stroke-linecap: round;
-    transition: opacity 0.1s ease, stroke 0.1s ease;
-}
-
 .silicon-bus-wire,
 .sid-bus-wire {
     fill: none;
@@ -3268,7 +3265,6 @@ body.theme-atari .silicon-chip-label {
     opacity: 0.22;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: stroke 0.12s ease, opacity 0.12s ease;
 }
 
 .silicon-bus-packet,
@@ -3279,20 +3275,8 @@ body.theme-atari .silicon-chip-label {
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-dasharray: 4 55;
-    animation: silicon-packet-pulse 1.2s linear infinite;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.08s ease;
-}
-
-@keyframes silicon-packet-pulse {
-    from { stroke-dashoffset: 0; }
-    to { stroke-dashoffset: -59; }
-}
-
-@keyframes sid-packet-pulse {
-    from { stroke-dashoffset: 0; }
-    to { stroke-dashoffset: -59; }
 }
 
 .silicon-chassis:has(.paula-visualization),
@@ -3763,16 +3747,8 @@ body.eco-mode .silicon-chassis {
     transition: filter 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-body.eco-mode .signal-bus {
-    animation-play-state: paused !important;
-    stroke: var(--chassis-dark) !important;
-    opacity: 0.1 !important;
-    filter: none !important;
-}
-
 body.eco-mode .silicon-bus-packet,
 body.eco-mode .sid-bus-packet {
-    animation-play-state: paused !important;
     filter: none !important;
 }
 

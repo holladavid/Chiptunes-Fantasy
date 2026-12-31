@@ -292,6 +292,7 @@ Innerhalb von DSEs gilt:
 
 - Ausschließlich opakes Pixel-Rastering.
 - Rechtecke mit ganzzahligen Koordinaten und Größen über `fillRect()` zeichnen.
+- Füllfarben als `#rrggbb` angeben. Dann landen die Rechtecke seit `v1.7.9` direkt in einem Pixelspeicher (`js/visuals/utils/pixel-surface.js`) und kosten fast nichts. Muster, Bilder und Transparenz funktionieren weiter, zeichnen den Rest des Bildes aber langsamer auf der echten Leinwand.
 - Linien, Kreise und Polygone mit Bresenham-/Scanline-Verfahren oder den vorhandenen Aliasing-Helfern zeichnen.
 - Keine antialiasing-erzeugenden Canvas-Pfade wie `arc()`, beliebige `lineTo()`-Konturen oder weich gezeichnete Strokes.
 - Keine Canvas-Schatten, Weichzeichner, Gradienten mit unerlaubten Mischfarben oder Compositing-Tricks.

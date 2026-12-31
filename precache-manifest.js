@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '6a1c2e62d541';
+self.PRECACHE_REVISION = 'de84c33a5df2';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -121,6 +121,7 @@ self.PRECACHE_FILES = [
     'js/visuals/scroller.js',
     'js/visuals/utils/bitmap-font.js',
     'js/visuals/utils/hardware-constraints.js',
+    'js/visuals/utils/pixel-surface.js',
     'js/visuals/visualizer.js',
     'js/worklets/amiga/paula-exact.js',
     'js/worklets/amiga/paula-fantasy.js',

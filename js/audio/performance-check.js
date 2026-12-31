@@ -5,6 +5,7 @@
 export const TIGHT_LOAD_PERCENT = 70; // darüber bleibt kaum Luft für andere Programme
 const LAG_MILLISECONDS = 5; // kleinere Sprünge sind Messrauschen
 const LONG_FRAME_MILLISECONDS = 50;
+const SMOOTH_FPS = 30; // darunter ruckeln die Effekte sichtbar
 
 const round = (value, digits = 1) => (Number.isFinite(value) ? Number(value.toFixed(digits)) : null);
 const sum = (values) => values.reduce((total, value) => total + value, 0);
@@ -35,13 +36,25 @@ export function summarizeAudio(windows, statsBefore, statsAfter) {
     };
 }
 
-export function summarizeFrames(times) {
+// times: Beginn jedes Bildes. work: Millisekunden, die der Hauptthread für das Bild gebraucht hat.
+// Ist work klein und die Bildrate trotzdem niedrig, bremst die Grafikausgabe.
+export function summarizeFrames(times, work = []) {
     const gaps = times.slice(1).map((time, i) => time - times[i]);
-    if (!gaps.length) return { fps: 0, longFrames: 0 };
+    const sorted = [...work].sort((a, b) => a - b);
+    const frameWorkMs = sorted.length ? round(sorted[sorted.length >> 1]) : null;
+    if (!gaps.length) return { fps: 0, longFrames: 0, frameWorkMs };
     return {
         fps: round(1000 * gaps.length / (times[times.length - 1] - times[0]), 0),
-        longFrames: gaps.filter((gap) => gap > LONG_FRAME_MILLISECONDS).length
+        longFrames: gaps.filter((gap) => gap > LONG_FRAME_MILLISECONDS).length,
+        frameWorkMs
     };
+}
+
+export function describePicture(results) {
+    const rates = results.map(({ fps }) => fps);
+    const slowest = Math.min(...rates);
+    const range = slowest === Math.max(...rates) ? slowest : `${slowest} TO ${Math.max(...rates)}`;
+    return `PICTURE: ${range} FPS${slowest < SMOOTH_FPS ? '. THE DEMO EFFECTS STUTTER.' : ''}`;
 }
 
 export function rateResult({ lostMs, load }) {
@@ -67,7 +80,7 @@ export function formatReport({ version, date, device, results, isCounted, error 
     for (const result of results) {
         const lost = `${result.lostMs} ms lost${result.gaps ? ` in ${result.gaps} gaps` : ''}`;
         lines.push(`${result.core}: load ${result.load} %, peak ${result.peakLoad} %, longest block ${result.worstBlockMs} ms, `
-            + `${lost}, ${result.fps} fps, ${result.longFrames} long frames`);
+            + `${lost}, ${result.fps} fps, ${result.longFrames} long frames, ${result.frameWorkMs} ms work per frame`);
     }
     if (error) lines.push(`stopped: ${error}`);
     return lines.join('\n');

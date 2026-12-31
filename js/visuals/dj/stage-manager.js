@@ -1,4 +1,5 @@
 // === js/visuals/dj/stage-manager.js ===
+import { createPixelSurface } from '../utils/pixel-surface.js';
 import { getBeatLevel } from './track-monitor.js';
 
 const TRANSITION_TIME = 1.5;
@@ -258,9 +259,11 @@ export class StageManager {
             let cache = this.frameCaches.get(dse);
             if (!cache) {
                 const canvas = this.createCanvas();
+                const context = canvas.getContext('2d');
                 cache = {
                     canvas,
-                    ctx: canvas.getContext('2d'),
+                    ctx: context,
+                    surface: createPixelSurface(context),
                     tick: null,
                     state: null,
                     system: null,
@@ -351,10 +354,16 @@ export class StageManager {
 
                 this.clearPendingBeat(dse);
 
-                cache.ctx.clearRect(0, 0, width, height);
-                cache.ctx.globalAlpha = 1.0;
-                cache.ctx.imageSmoothingEnabled = false;
-                dse.render(cache.ctx, width, height, t, dse.state, dse.stateTime, metricsWrapper);
+                if (cache.surface) {
+                    cache.surface.begin();
+                    dse.render(cache.surface, width, height, t, dse.state, dse.stateTime, metricsWrapper);
+                    cache.surface.end();
+                } else {
+                    cache.ctx.clearRect(0, 0, width, height);
+                    cache.ctx.globalAlpha = 1.0;
+                    cache.ctx.imageSmoothingEnabled = false;
+                    dse.render(cache.ctx, width, height, t, dse.state, dse.stateTime, metricsWrapper);
+                }
 
                 if (useLatchedBeat) {
                     metricsWrapper.beatStarted = liveBeatStarted;
