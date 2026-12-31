@@ -1,52 +1,98 @@
-// === js/worklets/lib/ym-visualizer.js ===
-// =========================================================
-// YM2149 VISUALIZER I/O DISPATCHER
-// Shared zero-allocation copy-mode visualizer buffer for all ST cores
-// =========================================================
+// Registerbild des YM2149 für alle Atari-Kerne: Register, Stimmenpegel, Mini-Oszilloskope und
+// Timer-Effekte. Den Aufbau beschreibt js/audio/chip-details.js.
 
-import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+import { YM_DETAIL, YM_EFFECT_KIND, YM_SCOPE_POINTS } from '../../audio/chip-details.js';
+import { ChipView } from './chip-view.js';
 
-export class YMVisualizer {
+const VOICES = 3;
+const SCOPE_RING = 256;
+const SCOPE_POINTS_PER_SECOND = 8000; // das Fenster zeigt damit rund 9 ms
+const REGISTERS = 16;
+
+export class YMVisualizer extends ChipView {
     constructor(port) {
-        this.port = port;
-        this.visualView = new Float32Array(42);
-        this.visCounter = 0;
-        this.wasAudible = false;
-        this.wasPlaying = false;
+        super(port, 2);
+        this.peaks = new Float32Array(VOICES);
+        this.nodePeak = 0;
+        this.traces = Array.from({ length: VOICES }, () => new Float32Array(SCOPE_RING));
+        this.traceIndex = 0;
+        this.traceStep = Math.max(1, Math.round(sampleRate / SCOPE_POINTS_PER_SECOND));
+        this.traceCounter = 0;
     }
 
-    update(isPlaying, currentFrame, currentVisualValue, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0, digiStreamMask = 0) {
-        this.visCounter++;
-        if (this.visCounter % 4 === 0) {
-            const isAudible = Math.abs(currentVisualValue) > 0.001;
-            if (isPlaying || this.wasPlaying || isAudible || this.wasAudible) {
-                const view = this.visualView;
-                view[0] = 2; // System Flag: 2 = Atari ST
-                view[1] = isPlaying ? 1 : 0;
-                view[2] = currentFrame;
-                view[3] = currentVisualValue;
+    // Einmal je Ausgabesample. Der Pegel einer Rechteckwelle ist in jedem zweiten Moment null;
+    // für die Anzeige zählt deshalb der Spitzenwert zwischen zwei Bildern.
+    trace(volA, volB, volC, node) {
+        const { peaks } = this;
+        if (volA > peaks[0]) peaks[0] = volA;
+        if (volB > peaks[1]) peaks[1] = volB;
+        if (volC > peaks[2]) peaks[2] = volC;
+        if (node > this.nodePeak) this.nodePeak = node;
 
-                // Die 16 Hardware-Register befüllen
-                for (let r = 0; r < 16; r++) {
-                    view[4 + r] = regs[r];
-                }
-                // VGM-Streams melden gehaltene CPU-DAC-Aktivität getrennt von
-                // den YM5/YM6-Digidrum-Triggern in R14/R15.
-                view[20] = digiStreamMask & 0x07;
+        if (++this.traceCounter < this.traceStep) return;
+        this.traceCounter = 0;
+        this.traces[0][this.traceIndex] = volA;
+        this.traces[1][this.traceIndex] = volB;
+        this.traces[2][this.traceIndex] = volC;
+        this.traceIndex = (this.traceIndex + 1) % SCOPE_RING;
+    }
 
-                // Kanallautstärken für die Rasterbars (Index 34-36)
-                view[34] = volA;
-                view[35] = volB;
-                view[36] = volC;
-                view[37] = 0.0; // Ungenutzt für ST
-                view[38] = noiseOutput > 0 ? 1 : 0;
-                view[39] = Math.round(Math.max(0, Math.min(1, envelopeLevel)) * 255);
-                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + 128);
+    // Eine Stimme trägt höchstens einen Effekt; ein Digidrum verdeckt die SID-Voice darunter.
+    setEffect(voice, kind, hz, value) {
+        const { details } = this;
+        if (voice < 0 || voice >= VOICES || details[YM_DETAIL.EFFECT + voice] === YM_EFFECT_KIND.DIGIDRUM) return;
+        details[YM_DETAIL.EFFECT + voice] = kind;
+        details[YM_DETAIL.EFFECT_HZ + voice] = hz;
+        details[YM_DETAIL.EFFECT_VALUE + voice] = value;
+    }
 
-                this.port.postMessage(view);
+    // effects: Quelle mit describeEffects(visualizer), die für jede Stimme setEffect() ruft.
+    // hasPorts: true, wenn R14/R15 aus echten Portzugriffen stammen und nicht aus einer YM-Datei.
+    update(isPlaying, position, value, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0, effects = null, hasPorts = false) {
+        if (!this.isDue(128, isPlaying, value)) return;
+
+        const { view, details } = this;
+        for (let r = 0; r < REGISTERS; r++) view[4 + r] = regs[r];
+        view[34] = volA;
+        view[35] = volB;
+        view[36] = volC;
+        view[38] = noiseOutput > 0 ? 1 : 0;
+        view[39] = Math.round(Math.max(0, Math.min(1, envelopeLevel)) * 255);
+
+        for (let voice = 0; voice < VOICES; voice++) {
+            details[YM_DETAIL.LEVEL + voice] = Math.min(1, this.peaks[voice]);
+            details[YM_DETAIL.EFFECT + voice] = YM_EFFECT_KIND.NONE;
+            this.copyTrace(voice);
+        }
+        effects?.describeEffects(this);
+        details[YM_DETAIL.NODE_LEVEL] = Math.min(1, this.nodePeak);
+        details[YM_DETAIL.HAS_PORTS] = hasPorts ? 1 : 0;
+        this.peaks.fill(0);
+        this.nodePeak = 0;
+        this.post(position);
+    }
+
+    // Wie am Oszilloskop: Das Bild beginnt an einer steigenden Flanke und steht dadurch still.
+    copyTrace(voice) {
+        const trace = this.traces[voice];
+        let low = Infinity;
+        let high = -Infinity;
+        for (const point of trace) {
+            if (point < low) low = point;
+            if (point > high) high = point;
+        }
+        const threshold = (low + high) / 2;
+        let start = SCOPE_RING - YM_SCOPE_POINTS;
+        for (let i = 1; i <= SCOPE_RING - YM_SCOPE_POINTS; i++) {
+            const previous = trace[(this.traceIndex + i - 1) % SCOPE_RING];
+            if (previous < threshold && trace[(this.traceIndex + i) % SCOPE_RING] >= threshold) {
+                start = i;
+                break;
             }
-            this.wasAudible = isAudible;
-            this.wasPlaying = isPlaying;
+        }
+        const target = YM_DETAIL.SCOPE + voice * YM_SCOPE_POINTS;
+        for (let i = 0; i < YM_SCOPE_POINTS; i++) {
+            this.details[target + i] = trace[(this.traceIndex + start + i) % SCOPE_RING];
         }
     }
 }

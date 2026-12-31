@@ -1,3 +1,5 @@
+import { CHIP_VIEW_LENGTH } from './chip-details.js';
+
 export const DEFAULT_PLAYER_RATE = 50;
 export const MASTER_LIMITER_LOOKAHEAD_SECONDS = 0.001;
 
@@ -15,7 +17,7 @@ export function writeVisualSnapshotAudioFrame(view, audioFrame) {
 }
 
 export function readVisualSnapshotAudioFrame(view) {
-    if (!view || (view.length !== 42 && view.length !== 43)) return null;
+    if (view?.length !== CHIP_VIEW_LENGTH) return null;
     const high = view[view.length - 2];
     const low = view[view.length - 1];
     if (!Number.isInteger(high) || high < 0 ||

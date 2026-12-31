@@ -9,7 +9,7 @@
 
 import { findTimelineRow } from '../lib/tracker-timeline.js';
 import { CosoVirtualMachine } from '../lib/coso-vm.js';
-import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+import { moduleSampleAddress, PaulaView } from '../lib/chip-view.js';
 
 class StudioStereoReverb {
     constructor(sampleRate) {
@@ -354,10 +354,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
 
         this.samples = {};
         this.isPlaying = false;
-        this.wasPlaying = false;
-        this.wasAudible = false;
-        this.visCounter = 0;
-        this.visualView = new Float32Array(42);
+        this.chipView = new PaulaView(this.port);
 
         this.isSequenced = false;
         this.seqType = 'MOD';
@@ -410,10 +407,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
                 this.reverb.reset();
                 this.airLpL = 0.0;
                 this.airLpR = 0.0;
-                this.wasPlaying = false;
-                this.wasAudible = false;
-                this.visCounter = 0;
-                this.visualView.fill(0);
+                this.chipView.reset();
 
                 for (let i = 0; i < 64; i++) {
                     const ch = this.channels[i];
@@ -636,6 +630,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
                 if (hasNote && currentSmpObj && currentSmpObj.data) {
                     if (!isPortamento) {
                         channel.trigger(currentSmpObj.data, currentSmpObj.loopStart, currentSmpObj.loopLen);
+                        channel.audLc = moduleSampleAddress(currentSmpObj);
                         channel.phase = overshoot * (clockTicksPerSample / channel.per);
 
                         if (effect === 0x09) {
@@ -944,6 +939,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
 
             for (let c = 0; c < this.numChannels; c++) {
                 const sampleVal = this.channels[c].step(clockTicksPerSample);
+                this.chipView.traceChannel(c, sampleVal);
                 if (sampleVal !== 0) {
                     const pan = this.channels[c].pan;
                     mixedL += sampleVal * Math.cos(pan * Math.PI * 0.5);
@@ -956,6 +952,8 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
                 mixedL *= mixAtten;
                 mixedR *= mixAtten;
             }
+
+            this.chipView.traceOutputs(mixedL, mixedR);
 
             // Airband Presence Exciter (> 8 kHz)
             this.airLpL += this.alphaAir * (mixedL - this.airLpL);
@@ -985,49 +983,20 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
             if (i === 0) oscValue = (finalL + finalR) * 0.5;
         }
 
-        this.visCounter++;
-        if (this.visCounter % 4 === 0) {
-            const isAudible = Math.abs(oscValue) > 0.001;
-            if (this.isPlaying || this.wasPlaying || isAudible || this.wasAudible) {
-                const view = this.visualView;
-                view[0] = 1; // Amiga
-                view[1] = this.isPlaying ? 1 : 0;
-                view[2] = this.isSequenced
-                    ? (this.seqType === 'HIPC' || this.seqType === 'COSO' ? (this.cosoVM ? this.cosoVM.position : 0) : Math.floor(this.elapsedFrames))
-                    : this.currentFrame;
-                view[3] = oscValue;
-
-                for (let c = 0; c < 4; c++) {
-                    const offset = c * 7;
-                    const ch = this.channels[c];
-                    const simulatedAddress = ch.audLc || (ch.data ? 0x00020000 + c * 0x4000 + Math.floor(ch.pointer) : 0);
-                    view[4 + offset] = (simulatedAddress >> 8) & 0xFF;
-                    view[4 + offset + 1] = simulatedAddress & 0xFF;
-                    const len = ch.audLen || (ch.data ? Math.floor(ch.data.length / 2) : 0);
-                    view[4 + offset + 2] = (len >> 8) & 0xFF;
-                    view[4 + offset + 3] = len & 0xFF;
-                    view[4 + offset + 4] = (ch.per >> 8) & 0xFF;
-                    view[4 + offset + 5] = ch.per & 0xFF;
-                    view[4 + offset + 6] = Math.round(ch.vol) & 0xFF;
-                }
-
-                view[33] = 2.0; // Filter state: not modeled by this core.
-
-                let dmaMask = 0;
-                for (let c = 0; c < 4; c++) {
-                    const ch = this.channels[c];
-                    view[34 + c] = (ch.data || ch.dmaEnabled) ? (ch.vol / 64.0) : 0.0;
-                    if (ch.dmaEnabled) dmaMask |= 1 << c;
-                }
-
-                view[38] = 0.0;
-                view[39] = dmaMask;
-                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
-
-                this.port.postMessage(view);
+        if (this.chipView.isDue(outL.length, this.isPlaying, oscValue)) {
+            for (let c = 0; c < 4; c++) {
+                const ch = this.channels[c];
+                const isActive = Boolean(ch.data || ch.dmaEnabled);
+                const words = ch.hw ? ch.audLen : Math.floor((ch.data?.length || 0) / 2);
+                this.chipView.setChannel(c, ch.audLc, ch.hw, words, ch.per, Math.round(ch.vol), isActive, isActive ? ch.vol / 64.0 : 0.0);
             }
-            this.wasAudible = isAudible;
-            this.wasPlaying = this.isPlaying;
+            let position = this.currentFrame;
+            if (this.isSequenced) {
+                position = this.seqType === 'HIPC' || this.seqType === 'COSO'
+                    ? (this.cosoVM ? this.cosoVM.position : 0)
+                    : Math.floor(this.elapsedFrames);
+            }
+            this.chipView.send(position, this.numChannels, 2, 0); // 2: Dieser Kern bildet kein LED-Filter nach.
         }
         return true;
     }

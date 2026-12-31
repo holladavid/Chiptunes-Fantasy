@@ -1,27 +1,34 @@
 // === js/ui/silicon/ym-2149.js ===
 // =========================================================
-// YAMAHA YM2149F (ATARI ST) LIVING SILICON VISUALIZER (v1.6.0)
-// Zero-Allocation, Zero-Clipping, Hardware-Pinout-Exact Signal Flow:
+// YAMAHA YM2149F (ATARI ST) LIVING SILICON VISUALIZER
 // - Authentic DIP-40 Pinout: CH B (3), CH A (4), CH C (38), CLOCK (22)
-// - 3x Square-Wave Tone Generators with Frame-Rate-Independent Scopes
-// - 17-Bit LFSR Noise Generator with Live Shift-Register Bit Bar
-// - 5-Bit (32-Step) Hardware Envelope Generator with Corrected Shape Scope & Sync-Buzzer Detector
-// - 3x 32-Step Logarithmic DACs (-1.5dB/step) with Live Envelope & Digidrum Injection Buses
-// - On-Die Digidrum / Timer-B Hijack Detector & 32-Step Log-DAC Curve Stage
-// - External Atari ST Board Model: linear passive summing, polyphase resampling & analog output filters
+// - 3x Tone Generators with scopes of the measured DAC output of each voice (YM_DETAIL.SCOPE)
+// - 17-Bit LFSR Noise Generator with Live Noise Bit
+// - 5-Bit (32-Step) Hardware Envelope Generator with Shape Scope & Buzzer Detector
+// - 3x 32-Step Logarithmic DACs (-1.5dB/step) with Live Envelope & Timer-Effect Injection Buses
+// - MFP timer effects as reported by the running core: SID-Voice, Digidrum, Sync-Buzzer, PCM
+// - External Atari ST Board Model: shared 1 kOhm mix node (R8), C10 RC stage, analog output filters
 // =========================================================
 
+import { YM_DETAIL, YM_EFFECT_KIND, YM_SCOPE_POINTS } from '../../audio/chip-details.js';
 import { BaseChip } from './base-chip.js';
-import { detectDigidrum, detectDigidrumVoice } from '../../worklets/lib/dsp-utils.js';
+import { buildScopePath } from './scope-trace.js';
 
 const YM_CLOCK = 2000000;
-const VOICE_NAMES = ['NONE', 'DAC A', 'DAC B', 'DAC C'];
 const CH_NAMES = ['A', 'B', 'C'];
-const SQ_IDLE_PATHS = ['M 152 226 H 226', 'M 152 294 H 226', 'M 152 362 H 226'];
+const SCOPE_X = 151;
+const SCOPE_MIDDLES = [226, 294, 362];
+const SCOPE_HALF_HEIGHT = 9;
+const STEADY_CLOCK_GLOW = 0.6; // 2 MHz sind kein Blinken; ein Puls sähe aus wie ein Takt der Musik
+const BUZZER_MIN_HZ = 20; // darüber hört man die Hüllkurve als Ton
 const BOARD_SUM_OPACITIES = Array.from({ length: 16 }, (_, q) => (0.35 + (q / 15) * 0.65).toFixed(2));
 
 function periodFrequency(period, divider) {
     return period > 0 ? (YM_CLOCK / (divider * period)) : 0;
+}
+
+function formatKiloHertz(hz) {
+    return hz >= 1000 ? `${(hz / 1000).toFixed(1)}kHz` : `${Math.round(hz)}Hz`;
 }
 
 function portDirection(mixerRegister, bit) {
@@ -36,7 +43,7 @@ export class Ym2149 extends BaseChip {
         this.noiseEnabled = new Uint8Array(3);
         this.envFlags = new Uint8Array(3);
         this.volumeRegs = new Uint8Array(3);
-        this.sqParts = new Array(6);
+        this.effects = Array.from({ length: 3 }, () => ({ kind: YM_EFFECT_KIND.NONE, hz: 0, value: 0 }));
 
         this.lastShape = -1;
         this.lastMixerMask = -1;
@@ -46,33 +53,25 @@ export class Ym2149 extends BaseChip {
         this.lastEnvBarW = -1;
         this.lastEnvPeriod = -1;
         this.lastEnvShapeKey = -1;
-        this.lastDigiKey = -1;
+        this.lastDigiKey = '';
         this.lastBoardSumW = -1;
         this.lastBoardSumPct = -1;
         this.lastBoardOutW = -1;
-        this.lastPortAKey = -1;
-        this.lastPortBKey = -1;
+        this.lastPortKey = -1;
         this.lastDiagMixer = -1;
-        this.lastDiagHegKey = -1;
+        this.lastDiagHegKey = '';
         this.lastDiagSumPct = -1;
         this.lastDacWidths = new Int16Array([-1, -1, -1]);
-        this.lastDacModeKeys = new Int32Array([-1, -1, -1]);
+        this.lastDacTexts = ['', '', ''];
         this.lastTonePer = new Int32Array([-1, -1, -1]);
         this.lastToneHzKeys = new Int32Array([-1, -1, -1]);
-        this.lastSqKeys = new Int32Array([-1, -1, -1]);
-        this.lastGuideKeys = [-1, -1, -1, -1];
+        this.lastGuideKeys = ['', '', '', ''];
         this.cachedNoiseHzStr = '0Hz';
         this.cachedEnvHzStr = '0.0Hz';
 
-        this.sqPhaseA = 0.0;
-        this.sqPhaseB = 0.0;
-        this.sqPhaseC = 0.0;
-        this.digiHoldTimer = 0.0;
-        this.activeDigiSample = 0;
-        this.activeDigiVoice = 0;
-        this.activeDigiStreamMask = 0;
-        this.lastT = 0.0;
     }
+
+    get measuredLevels() { return 3; }
 
     cacheDOM() {
         const q = (selector) => this.container.querySelector(selector);
@@ -145,45 +144,89 @@ export class Ym2149 extends BaseChip {
         this.lastEnvBarW = -1;
         this.lastEnvPeriod = -1;
         this.lastEnvShapeKey = -1;
-        this.lastDigiKey = -1;
+        this.lastDigiKey = '';
         this.lastBoardSumW = -1;
         this.lastBoardSumPct = -1;
         this.lastBoardOutW = -1;
-        this.lastPortAKey = -1;
-        this.lastPortBKey = -1;
+        this.lastPortKey = -1;
         this.lastDiagMixer = -1;
-        this.lastDiagHegKey = -1;
+        this.lastDiagHegKey = '';
         this.lastDiagSumPct = -1;
         this.lastDacWidths.fill(-1);
-        this.lastDacModeKeys.fill(-1);
+        this.lastDacTexts.fill('');
         this.lastTonePer.fill(-1);
         this.lastToneHzKeys.fill(-1);
-        this.lastSqKeys.fill(-1);
-        this.lastGuideKeys.fill(-1);
-        this.digiHoldTimer = 0.0;
-        this.activeDigiStreamMask = 0;
-        this.lastT = 0.0;
+        this.lastGuideKeys.fill('');
 
         if (this.cache.diagLbls && this.cache.diagLbls.length >= 4) {
             this.cache.diagLbls[0].textContent = 'ST CLK';
             this.cache.diagLbls[1].textContent = 'MIX R07';
             this.cache.diagLbls[2].textContent = 'HEG/DIGI';
-            this.cache.diagLbls[3].textContent = 'SUM LEVEL';
+            this.cache.diagLbls[3].textContent = 'NODE LEVEL';
         }
     }
 
-    buildSquareWavePath(x0, yMid, width, amp, halfPeriods, flip) {
-        const segW = width / halfPeriods;
-        const yHigh = Math.round(yMid - amp);
-        const yLow = Math.round(yMid + amp);
+    // YM-Ausgänge sind unipolar: 0 V liegt unten. Tracker-Samples schwingen um die Mitte.
+    drawScope(voice, details, level) {
+        const offset = YM_DETAIL.SCOPE + voice * YM_SCOPE_POINTS;
+        let isBipolar = false;
+        for (let i = 0; i < YM_SCOPE_POINTS; i++) if (details[offset + i] < 0) isBipolar = true;
 
-        for (let s = 0; s < halfPeriods; s++) {
-            const xStart = Math.round(x0 + s * segW);
-            const xEnd = Math.round(x0 + (s + 1) * segW);
-            const y = ((s + flip) & 1) === 0 ? yHigh : yLow;
-            this.sqParts[s] = s === 0 ? `M ${xStart} ${y} H ${xEnd}` : `V ${y} H ${xEnd}`;
+        // Leise Stimmen werden angehoben, bleiben aber kleiner als laute.
+        const gain = 2 * SCOPE_HALF_HEIGHT / Math.sqrt(Math.max(level, 0.1));
+        const middle = SCOPE_MIDDLES[voice];
+        const zero = isBipolar ? middle : middle + SCOPE_HALF_HEIGHT;
+        const scale = isBipolar ? gain / 2 : gain;
+        this.cache.sqWaves[voice]?.setAttribute('d', buildScopePath(details, offset, YM_SCOPE_POINTS, SCOPE_X, 1, value =>
+            Math.round((zero - value * scale) * 2) / 2));
+    }
+
+    readEffects(details) {
+        for (let voice = 0; voice < 3; voice++) {
+            const effect = this.effects[voice];
+            effect.kind = details[YM_DETAIL.EFFECT + voice];
+            effect.hz = details[YM_DETAIL.EFFECT_HZ + voice];
+            effect.value = details[YM_DETAIL.EFFECT_VALUE + voice];
         }
-        return this.sqParts.slice(0, halfPeriods).join(' ');
+    }
+
+    voicesWith(...kinds) {
+        return CH_NAMES.filter((name, voice) => kinds.includes(this.effects[voice].kind));
+    }
+
+    // Zwei Zeilen für die Digi-Box: was läuft, und welcher Timer es auf welche Stimme legt.
+    describeTimerEffect() {
+        const drums = this.voicesWith(YM_EFFECT_KIND.DIGIDRUM);
+        const samples = this.voicesWith(YM_EFFECT_KIND.PCM);
+        const sidVoices = this.voicesWith(YM_EFFECT_KIND.SID_VOICE, YM_EFFECT_KIND.SINUS_SID);
+        const buzzers = this.voicesWith(YM_EFFECT_KIND.SYNC_BUZZER);
+        const rateOf = name => formatKiloHertz(this.effects[CH_NAMES.indexOf(name)].hz);
+
+        if (drums.length) {
+            const { value } = this.effects[CH_NAMES.indexOf(drums[0])];
+            return [`DIGI: SMP #${String(value).padStart(2, '0')}`, `TIMER ${rateOf(drums[0])} -> DAC ${drums.join('+')}`];
+        }
+        if (samples.length) {
+            // Eine Stimme, deren Pegel stehen bleibt, wird seltener beschrieben; es zählt die schnellste.
+            const rate = Math.max(...samples.map(name => this.effects[CH_NAMES.indexOf(name)].hz));
+            return [`DIGI: ${samples.length}CH PCM`, `${formatKiloHertz(rate)} -> DAC ${samples.join('+')}`];
+        }
+        if (sidVoices.length) return [`SID-VOICE ${sidVoices.join('+')}`, `TIMER ${sidVoices.map(rateOf).join(' / ')}`];
+        if (buzzers.length) return [`SYNC-BUZZER ${buzzers.join('+')}`, `TIMER ${rateOf(buzzers[0])} -> R13`];
+        return ['DIGI: STANDBY', 'MFP TIMER: IDLE'];
+    }
+
+    describeDac(voice, envelopeStep) {
+        const { kind, hz, value } = this.effects[voice];
+        const volume = this.volumeRegs[voice] & 0x0F;
+        switch (kind) {
+            case YM_EFFECT_KIND.DIGIDRUM: return `SMP #${String(value).padStart(2, '0')} ${formatKiloHertz(hz)}`;
+            case YM_EFFECT_KIND.PCM: return `PCM ${formatKiloHertz(hz)}`;
+            case YM_EFFECT_KIND.SID_VOICE: return `SID-VOICE 0<>${value}`;
+            case YM_EFFECT_KIND.SINUS_SID: return `SINUS-SID 0..${value}`;
+        }
+        if (this.envFlags[voice]) return this.isBuzzer ? `BUZZER ${this.cachedEnvHzStr}` : `ENV (${envelopeStep}/31)`;
+        return `FIX ${volume}/15 (${volume === 0 ? 0 : volume * 2 + 1}/31)`;
     }
 
     buildEnvelopeShapePath(shape) {
@@ -204,16 +247,11 @@ export class Ym2149 extends BaseChip {
         }
     }
 
-    update(vols, regs, t = 0) {
-        if (!regs || regs.length < 16) return;
-
-        const dt = this.lastT === 0 ? 0.016 : Math.max(0.001, Math.min(0.1, t - this.lastT));
-        this.lastT = t;
-        const dtScale = dt * 60.0;
-
-        const vA = Math.min(1, vols[0] || 0);
-        const vB = Math.min(1, vols[1] || 0);
-        const vC = Math.min(1, vols[2] || 0);
+    update(vols, regs, t, registerWriteRate, details) {
+        const vA = details[YM_DETAIL.LEVEL];
+        const vB = details[YM_DETAIL.LEVEL + 1];
+        const vC = details[YM_DETAIL.LEVEL + 2];
+        this.readEffects(details);
         this.levels[0] = vA;
         this.levels[1] = vB;
         this.levels[2] = vC;
@@ -268,32 +306,8 @@ export class Ym2149 extends BaseChip {
             }
         }
 
-        // 2. Square-Wave Scopes (quantized dirty-check, zero alloc on idle/steady frames)
-        this.sqPhaseA = (this.sqPhaseA + (vA > 0.02 ? 0.35 * dtScale : 0)) % (Math.PI * 2);
-        this.sqPhaseB = (this.sqPhaseB + (vB > 0.02 ? 0.35 * dtScale : 0)) % (Math.PI * 2);
-        this.sqPhaseC = (this.sqPhaseC + (vC > 0.02 ? 0.35 * dtScale : 0)) % (Math.PI * 2);
-
-        const yMids0 = 226, yMids1 = 294, yMids2 = 362;
-        for (let i = 0; i < 3; i++) {
-            const lvl = this.levels[i];
-            const per = i === 0 ? periods0 : (i === 1 ? periods1 : periods2);
-            const ph = i === 0 ? this.sqPhaseA : (i === 1 ? this.sqPhaseB : this.sqPhaseC);
-            const yMid = i === 0 ? yMids0 : (i === 1 ? yMids1 : yMids2);
-            const active = lvl > 0.02 && this.toneEnabled[i] === 1;
-            const ampQ = active ? Math.round(Math.max(2, lvl * 8) * 2) : 0;
-            const halfPeriods = per < 120 ? 6 : (per < 350 ? 4 : 2);
-            const flip = Math.sin(ph) >= 0 ? 0 : 1;
-            const sqKey = active ? ((ampQ << 4) | (halfPeriods << 1) | flip) : 0;
-            if (this.lastSqKeys[i] !== sqKey) {
-                this.lastSqKeys[i] = sqKey;
-                const sqEl = this.cache.sqWaves[i];
-                if (sqEl) {
-                    sqEl.setAttribute('d', sqKey === 0
-                        ? SQ_IDLE_PATHS[i]
-                        : this.buildSquareWavePath(152, yMid, 74, Math.max(2, lvl * 8), halfPeriods, flip));
-                }
-            }
-        }
+        // 2. Measured output of each voice
+        for (let i = 0; i < 3; i++) this.drawScope(i, details, this.levels[i]);
 
         // 3. Mixer Gate Indicators
         const mixerBits = mixer & 0x3F;
@@ -332,29 +346,33 @@ export class Ym2149 extends BaseChip {
 
         // 5. 5-Bit (32-Step) Hardware Envelope Generator (HEG) & Sync-Buzzer Detection
         const envelopePeriod = ((regs[12] & 0xFF) << 8) | (regs[11] & 0xFF);
-        const envelopeHz = periodFrequency(envelopePeriod || 1, 256);
+        const rampHz = periodFrequency(envelopePeriod || 1, 256);
         const shape = regs[13] & 0x0F;
+        // Dreiecke ($A, $E) brauchen zwei Rampen je Schwingung und klingen eine Oktave tiefer.
+        const envelopeHz = shape === 0x0A || shape === 0x0E ? rampHz / 2 : rampHz;
         const envelopeLevel = Math.max(0, Math.min(1, (Number(regs[31]) || 0) / 255));
 
         this.envFlags[0] = (regs[8] & 0x10) !== 0 ? 1 : 0;
         this.envFlags[1] = (regs[9] & 0x10) !== 0 ? 1 : 0;
         this.envFlags[2] = (regs[10] & 0x10) !== 0 ? 1 : 0;
         const anyEnvActive = (this.envFlags[0] | this.envFlags[1] | this.envFlags[2]) !== 0;
-        const isSyncBuzzer = anyEnvActive && envelopeHz >= 35.0;
+        const isBuzzer = anyEnvActive && rampHz >= BUZZER_MIN_HZ;
+        this.isBuzzer = isBuzzer;
 
-        if (this.lastEnvPeriod !== envelopePeriod) {
-            this.lastEnvPeriod = envelopePeriod;
+        const envelopeKey = envelopePeriod * 16 + shape;
+        if (this.lastEnvPeriod !== envelopeKey) {
+            this.lastEnvPeriod = envelopeKey;
             this.cachedEnvHzStr = envelopeHz >= 1000 ? `${(envelopeHz / 1000).toFixed(1)}kHz` : `${envelopeHz.toFixed(1)}Hz`;
             if (this.cache.envLabel) {
                 this.cache.envLabel.textContent = `P:$${envelopePeriod.toString(16).toUpperCase().padStart(4, '0')} ${this.cachedEnvHzStr}`;
             }
         }
-        const envShapeKey = (shape << 1) | (isSyncBuzzer ? 1 : 0);
+        const envShapeKey = (shape << 1) | (isBuzzer ? 1 : 0);
         if (this.lastEnvShapeKey !== envShapeKey) {
             this.lastEnvShapeKey = envShapeKey;
             if (this.cache.envShapeLabel) {
                 const sHex = shape.toString(16).toUpperCase();
-                this.cache.envShapeLabel.textContent = isSyncBuzzer ? `SHP:$${sHex} BUZZER!` : `SHAPE:$${sHex} (32-ST)`;
+                this.cache.envShapeLabel.textContent = `SHAPE:$${sHex}${isBuzzer ? ' BUZZER' : ''}`;
             }
         }
 
@@ -369,48 +387,19 @@ export class Ym2149 extends BaseChip {
             this.cache.envShape.setAttribute('d', this.buildEnvelopeShapePath(shape));
         }
 
-        // 6. Digidrum / Timer-B DAC Hijack Detection
-        const trigSample = detectDigidrum(regs);
-        const trigVoice = detectDigidrumVoice(regs);
-        if (trigSample > 0) {
-            this.activeDigiSample = trigSample;
-            this.activeDigiVoice = trigVoice || 1;
-            this.digiHoldTimer = 0.18;
-        } else if (this.digiHoldTimer > 0) {
-            this.digiHoldTimer = Math.max(0.0, this.digiHoldTimer - dt);
-            if (this.digiHoldTimer === 0) {
-                this.activeDigiSample = 0;
-                this.activeDigiVoice = 0;
-            }
-        }
+        // 6. MFP timer effects reported by the running core
+        const isTimerActive = this.effects.some(effect => effect.kind !== YM_EFFECT_KIND.NONE);
+        const isSyncBuzzer = this.effects.some(effect => effect.kind === YM_EFFECT_KIND.SYNC_BUZZER);
+        const hegText = isSyncBuzzer ? 'HEG: SYNC-BUZZER' : (isBuzzer ? 'HEG: BUZZER' : (anyEnvActive ? 'HEG: ENVELOPE' : 'HEG: OFF'));
+        this.setBlockOpacity(this.cache.digiEngine, 0.45, (isTimerActive || isBuzzer) ? 1.0 : 0.0);
 
-        const isTimerDigiActive = this.digiHoldTimer > 0;
-        const digiStreamMask = regs[16] & 0x07;
-        this.activeDigiStreamMask = digiStreamMask;
-        const isDigiActive = isTimerDigiActive || digiStreamMask !== 0;
-        this.setBlockOpacity(this.cache.digiEngine, 0.45, (isDigiActive || isSyncBuzzer) ? 1.0 : 0.0);
-
-        const digiKey = (isTimerDigiActive ? ((1 << 12) | (this.activeDigiSample << 4) | this.activeDigiVoice) : 0)
-            | (isSyncBuzzer ? (1 << 13) : 0)
-            | (anyEnvActive ? (1 << 14) : 0)
-            | (digiStreamMask << 16);
+        const [digiStatus, digiTarget] = this.describeTimerEffect();
+        const digiKey = `${digiStatus}|${digiTarget}|${hegText}`;
         if (this.lastDigiKey !== digiKey) {
             this.lastDigiKey = digiKey;
-            if (this.cache.digiStatus) {
-                const streamVoices = (digiStreamMask & 1) + ((digiStreamMask >> 1) & 1) + ((digiStreamMask >> 2) & 1);
-                this.cache.digiStatus.textContent = digiStreamMask
-                    ? `DIGI: ${streamVoices}CH VGM STREAM`
-                    : (isTimerDigiActive ? `DIGI: SMP #${this.activeDigiSample.toString().padStart(2, '0')}` : 'DIGI: STANDBY');
-            }
-            if (this.cache.digiTarget) {
-                const streamTargets = CH_NAMES.filter((name, index) => (digiStreamMask & (1 << index)) !== 0).join('+');
-                this.cache.digiTarget.textContent = digiStreamMask
-                    ? `YM DAC -> ${streamTargets}`
-                    : (isTimerDigiActive ? `INJECT -> ${VOICE_NAMES[this.activeDigiVoice]}` : 'TIMER-B: IDLE');
-            }
-            if (this.cache.hegStatus) {
-                this.cache.hegStatus.textContent = isSyncBuzzer ? 'HEG: SYNC-BUZZER' : (anyEnvActive ? 'HEG: 5-BIT ENV' : 'HEG: FIX 4-BIT');
-            }
+            if (this.cache.digiStatus) this.cache.digiStatus.textContent = digiStatus;
+            if (this.cache.digiTarget) this.cache.digiTarget.textContent = digiTarget;
+            if (this.cache.hegStatus) this.cache.hegStatus.textContent = hegText;
         }
 
         // 7. 3x 32-Step Logarithmic DACs (R08, R09, R10)
@@ -420,30 +409,14 @@ export class Ym2149 extends BaseChip {
         const envStep5 = Math.round(envelopeLevel * 31);
 
         for (let i = 0; i < 3; i++) {
-            const rawReg = this.volumeRegs[i];
             const lvl = this.levels[i];
-            const isHijacked = isTimerDigiActive && this.activeDigiVoice === (i + 1);
-            const isStreamed = (digiStreamMask & (1 << i)) !== 0;
-            const v4 = rawReg & 0x0F;
-            const dacModeKey = isHijacked
-                ? ((1 << 16) | this.activeDigiSample)
-                : (isStreamed ? ((1 << 17) | v4) : (this.envFlags[i] ? ((1 << 15) | envStep5) : v4));
+            const { kind } = this.effects[i];
+            const isInjected = kind !== YM_EFFECT_KIND.NONE && kind !== YM_EFFECT_KIND.SYNC_BUZZER;
 
-            if (this.lastDacModeKeys[i] !== dacModeKey) {
-                this.lastDacModeKeys[i] = dacModeKey;
-                const valEl = this.cache.dacValLabels[i];
-                if (valEl) {
-                    if (isHijacked) {
-                        valEl.textContent = `DIGI SMP #${this.activeDigiSample} (5B)`;
-                    } else if (isStreamed) {
-                        valEl.textContent = `VGM DIGI ${v4}/15`;
-                    } else if (this.envFlags[i]) {
-                        valEl.textContent = `ENV 5-BIT (${envStep5}/31)`;
-                    } else {
-                        const step5 = v4 === 0 ? 0 : (v4 * 2 + 1);
-                        valEl.textContent = `FIX ${v4}/15 (${step5}/31)`;
-                    }
-                }
+            const dacText = this.describeDac(i, envStep5);
+            if (this.lastDacTexts[i] !== dacText) {
+                this.lastDacTexts[i] = dacText;
+                if (this.cache.dacValLabels[i]) this.cache.dacValLabels[i].textContent = dacText;
             }
 
             const dacW = Math.round(lvl * 168);
@@ -459,14 +432,13 @@ export class Ym2149 extends BaseChip {
             this.updateBusFlow(this.cache.noiseSignals[i], (this.noiseEnabled[i] && noiseHigh) ? Math.max(0.25, lvl) : 0);
             this.updateBusFlow(this.cache.mixSignals[i], lvl);
             this.updateBusFlow(this.cache.envSignals[i], this.envFlags[i] ? Math.max(0.35, envelopeLevel) : 0);
-            this.updateBusFlow(this.cache.digiSignals[i], (isHijacked || isStreamed) ? Math.max(0.6, lvl) : 0);
+            this.updateBusFlow(this.cache.digiSignals[i], isInjected ? Math.max(0.6, lvl) : 0);
             this.updateBusFlow(this.cache.outSignals[i], lvl);
             this.updateBusFlow(this.cache.boardInputs[i], lvl);
         }
 
-        // 9. External Atari ST Board Model (linear sum with fixed output scaling)
-        const sumRaw = vA + vB + vC;
-        const normSum = Math.min(1.0, sumRaw / 3.0);
+        // 9. External Atari ST Board Model: measured level at the shared mix node
+        const normSum = details[YM_DETAIL.NODE_LEVEL];
         const sumPct = Math.round(normSum * 100);
 
         this.updateBusFlow(this.cache.boardSumFeed, normSum);
@@ -487,7 +459,7 @@ export class Ym2149 extends BaseChip {
         }
         if (this.lastBoardSumPct !== sumPct) {
             this.lastBoardSumPct = sumPct;
-            if (this.cache.boardSumText) this.cache.boardSumText.textContent = `LINEAR SUM: ${sumPct}%`;
+            if (this.cache.boardSumText) this.cache.boardSumText.textContent = `NODE: ${sumPct}%`;
         }
 
         this.setBlockOpacity(this.cache.boardFilterBlock, 0.40, normSum);
@@ -502,23 +474,18 @@ export class Ym2149 extends BaseChip {
         this.updatePinGlow(this.cache.pinOutA, vA);
         this.updatePinGlow(this.cache.pinOutB, vB);
         this.updatePinGlow(this.cache.pinOutC, vC);
-        this.updatePinGlow(this.cache.pinClock, 0.45 + 0.35 * Math.sin(t * 22.0));
+        this.updatePinGlow(this.cache.pinClock, STEADY_CLOCK_GLOW);
 
-        const portA = regs[14] & 0xFF;
-        const portAKey = (portA << 1) | ((mixer >> 6) & 1);
-        if (this.lastPortAKey !== portAKey) {
-            this.lastPortAKey = portAKey;
-            if (this.cache.ioPortA) {
-                this.cache.ioPortA.textContent = `PA(FLP):$${portA.toString(16).toUpperCase().padStart(2, '0')} ${portDirection(mixer, 6)}`;
-            }
-        }
-        const portB = regs[15] & 0xFF;
-        const portBKey = (portB << 1) | ((mixer >> 7) & 1);
-        if (this.lastPortBKey !== portBKey) {
-            this.lastPortBKey = portBKey;
-            if (this.cache.ioPortB) {
-                this.cache.ioPortB.textContent = `PB(PRT):$${portB.toString(16).toUpperCase().padStart(2, '0')} ${portDirection(mixer, 7)}`;
-            }
+        // YM5/YM6-Dateien legen in R14/R15 Timerwerte ab; Portdaten enthalten sie nicht.
+        const hasPorts = details[YM_DETAIL.HAS_PORTS] === 1;
+        const portKey = hasPorts ? (regs[14] << 10) | (regs[15] << 2) | (mixer >> 6) : -2;
+        if (this.lastPortKey !== portKey) {
+            this.lastPortKey = portKey;
+            const describePort = (name, value, bit) => (hasPorts
+                ? `${name}:$${value.toString(16).toUpperCase().padStart(2, '0')} ${portDirection(mixer, bit)}`
+                : `${name}: NOT IN FILE`);
+            if (this.cache.ioPortA) this.cache.ioPortA.textContent = describePort('PA(FLP)', regs[14], 6);
+            if (this.cache.ioPortB) this.cache.ioPortB.textContent = describePort('PB(PRT)', regs[15], 7);
         }
 
         // 11. Side Chassis Diagnostics (integer dirty-checked)
@@ -527,93 +494,49 @@ export class Ym2149 extends BaseChip {
                 this.lastDiagMixer = mixer;
                 this.cache.diagVals[1].textContent = `$${mixer.toString(16).toUpperCase().padStart(2, '0')}`;
             }
-            const diagHegKey = isDigiActive
-                ? ((1 << 8) | this.activeDigiSample)
-                : (isSyncBuzzer ? 0x80 : (anyEnvActive ? (0x40 | shape) : 0));
-            if (this.lastDiagHegKey !== diagHegKey) {
-                this.lastDiagHegKey = diagHegKey;
-                this.cache.diagVals[2].textContent = isDigiActive
-                    ? `SMP#${this.activeDigiSample}`
-                    : (isSyncBuzzer ? 'BUZZER' : (anyEnvActive ? `SHP $${shape.toString(16).toUpperCase()}` : 'LOG-32'));
+            const diagHeg = isTimerActive
+                ? digiStatus.replace('DIGI: ', '').replace('SID-VOICE', 'SID').replace('SYNC-BUZZER', 'SYNC')
+                : (isBuzzer ? 'BUZZER' : (anyEnvActive ? `SHP $${shape.toString(16).toUpperCase()}` : 'OFF'));
+            if (this.lastDiagHegKey !== diagHeg) {
+                this.lastDiagHegKey = diagHeg;
+                this.cache.diagVals[2].textContent = diagHeg;
             }
             if (this.lastDiagSumPct !== sumPct) {
                 this.lastDiagSumPct = sumPct;
-                this.cache.diagVals[3].textContent = `${sumPct}% LINEAR`;
+                this.cache.diagVals[3].textContent = `${sumPct}%`;
             }
         }
 
-        if (this.isGuideOpen()) {
-            this.updateGuideReadout(
-                noisePeriod,
-                envelopePeriod,
-                shape,
-                anyEnvActive,
-                anyNoiseRouted,
-                isSyncBuzzer,
-                isDigiActive,
-                sumPct
-            );
-        }
+        if (this.isGuideOpen()) this.updateGuideReadout(shape, anyEnvActive, anyNoiseRouted, digiStatus, isTimerActive, sumPct);
     }
 
-    updateGuideReadout(noisePeriod, envelopePeriod, shape, anyEnvActive, anyNoiseRouted, isSyncBuzzer, isDigiActive, sumPct) {
-        let mixKey = 0;
-        for (let i = 0; i < 3; i++) {
-            const isHijacked = isDigiActive && this.activeDigiVoice === (i + 1);
-            const code = isHijacked
-                ? 31
-                : (!this.toneEnabled[i] && !this.noiseEnabled[i]
-                    ? 0
-                    : ((this.volumeRegs[i] & 0x1F) === 0
-                        ? 1
-                        : (2 | (this.toneEnabled[i] ? 4 : 0) | (this.noiseEnabled[i] ? 8 : 0) | (this.envFlags[i] ? 16 : 0))));
-            mixKey |= code << (i * 5);
-        }
-        if (this.lastGuideKeys[0] !== mixKey) {
-            this.lastGuideKeys[0] = mixKey;
-            const formatMix = (i) => {
-                if (isDigiActive && this.activeDigiVoice === (i + 1)) return `${CH_NAMES[i]}:DIGI`;
-                if (!this.toneEnabled[i] && !this.noiseEnabled[i]) return `${CH_NAMES[i]}:--`;
-                if ((this.volumeRegs[i] & 0x1F) === 0) return `${CH_NAMES[i]}:MUTE`;
-                let m = '';
-                if (this.toneEnabled[i]) m += 'T';
-                if (this.noiseEnabled[i]) m += (m ? '+N' : 'N');
-                if (this.envFlags[i]) m += (m ? '+E' : 'E');
-                return `${CH_NAMES[i]}:${m || '--'}`;
-            };
-            this.setGuideCell(0, `${formatMix(0)} · ${formatMix(1)} · ${formatMix(2)}`);
-        }
-
-        const hegKey = (anyEnvActive ? 1 : 0)
-            | (isSyncBuzzer ? 2 : 0)
-            | ((shape & 0x0F) << 2)
-            | ((envelopePeriod & 0xFFFF) << 6)
-            | (anyNoiseRouted ? (1 << 22) : 0)
-            | ((noisePeriod & 0x1F) << 23);
-        if (this.lastGuideKeys[1] !== hegKey) {
-            this.lastGuideKeys[1] = hegKey;
-            const envStr = anyEnvActive
-                ? `SHP:$${shape.toString(16).toUpperCase()} ${this.cachedEnvHzStr}${isSyncBuzzer ? ' BUZ' : ''}`
-                : 'HEG:OFF';
-            const noiseStr = anyNoiseRouted ? `NOI:${this.cachedNoiseHzStr}` : 'NOI:IDLE';
-            this.setGuideCell(1, `${envStr} · ${noiseStr}`);
-        }
-
-        const dacMode = (i) => (this.envFlags[i] ? 16 : (this.volumeRegs[i] & 0x0F));
-        const dacKey = isDigiActive
-            ? ((1 << 18) | (this.activeDigiSample << 2) | this.activeDigiVoice)
-            : (dacMode(0) | (dacMode(1) << 5) | (dacMode(2) << 10));
-        if (this.lastGuideKeys[2] !== dacKey) {
-            this.lastGuideKeys[2] = dacKey;
-            const fmtDac = (i) => (this.envFlags[i] ? 'E' : String(this.volumeRegs[i] & 0x0F));
-            this.setGuideCell(2, isDigiActive
-                ? `SMP#${this.activeDigiSample.toString().padStart(2, '0')} -> ${VOICE_NAMES[this.activeDigiVoice]}`
-                : `A:${fmtDac(0)} B:${fmtDac(1)} C:${fmtDac(2)} · LOG32`);
-        }
-
-        if (this.lastGuideKeys[3] !== sumPct) {
-            this.lastGuideKeys[3] = sumPct;
-            this.setGuideCell(3, `R43–45 1kΩ · SUM ${sumPct}%`);
+    updateGuideReadout(shape, anyEnvActive, anyNoiseRouted, digiStatus, isTimerActive, sumPct) {
+        const formatMix = (i) => {
+            const { kind } = this.effects[i];
+            if (kind === YM_EFFECT_KIND.DIGIDRUM) return `${CH_NAMES[i]}:DIGI`;
+            if (kind === YM_EFFECT_KIND.PCM) return `${CH_NAMES[i]}:PCM`;
+            if ((this.volumeRegs[i] & 0x1F) === 0 && kind === YM_EFFECT_KIND.NONE) return `${CH_NAMES[i]}:MUTE`;
+            const sources = [];
+            if (this.toneEnabled[i]) sources.push('T');
+            if (this.noiseEnabled[i]) sources.push('N');
+            if (this.envFlags[i]) sources.push('E');
+            if (kind === YM_EFFECT_KIND.SID_VOICE || kind === YM_EFFECT_KIND.SINUS_SID) sources.push('SID');
+            return `${CH_NAMES[i]}:${sources.join('+') || '--'}`;
+        };
+        const envelope = anyEnvActive
+            ? `SHP:$${shape.toString(16).toUpperCase()} ${this.cachedEnvHzStr}${this.isBuzzer ? ' BUZ' : ''}`
+            : 'HEG:OFF';
+        const dac = (i) => (this.envFlags[i] ? 'E' : String(this.volumeRegs[i] & 0x0F));
+        const cells = [
+            `${formatMix(0)} · ${formatMix(1)} · ${formatMix(2)}`,
+            `${envelope} · ${anyNoiseRouted ? `NOI:${this.cachedNoiseHzStr}` : 'NOI:IDLE'}`,
+            isTimerActive ? digiStatus : `A:${dac(0)} B:${dac(1)} C:${dac(2)} · LOG32`,
+            `R8 1kΩ · NODE ${sumPct}%`
+        ];
+        for (let i = 0; i < cells.length; i++) {
+            if (this.lastGuideKeys[i] === cells[i]) continue;
+            this.lastGuideKeys[i] = cells[i];
+            this.setGuideCell(i, cells[i]);
         }
     }
 
@@ -633,7 +556,7 @@ export class Ym2149 extends BaseChip {
                 ${this.generatePins(40, 70, 760, 55, 405, true)}
                 <circle cx="60" cy="88" r="7" fill="var(--chassis-dark)" />
                 <text x="450" y="90" class="silicon-chip-label" fill="var(--panel-text)" text-anchor="middle" dominant-baseline="middle">YAMAHA YM2149F · 2.00 MHz SSG / PSG (DIP-40)</text>
-                <text x="55" y="110" class="ym-section-label" fill="var(--highlight-color)">YM2149 SILICON DIE · 3x TONE · 17-BIT LFSR · 5-BIT HEG · 32-STEP LOG DAC</text>
+                <text data-core-label="die" x="55" y="110" class="ym-section-label" fill="var(--highlight-color)">YM2149 SILICON DIE · 3x TONE · 17-BIT LFSR · 5-BIT HEG · 32-STEP LOG DAC</text>
 
                 <!-- =========================================================
                      2. TOP ROW: REGISTERS, 17-BIT NOISE, 5-BIT HEG, I/O PORTS
@@ -661,9 +584,9 @@ export class Ym2149 extends BaseChip {
                 <!-- 2C: Shared 5-Bit (32-Step) Hardware Envelope Generator (ZERO OVERLAP!) -->
                 <g class="ym-env-gen" style="opacity:0.35">
                     <rect x="450" y="118" width="205" height="56" rx="3" />
-                    <text x="458" y="133" fill="var(--highlight-color)">5-BIT ENV (HEG)</text>
+                    <text data-core-label="envelope" x="458" y="133" fill="var(--highlight-color)">5-BIT ENV (HEG)</text>
                     <text class="ym-env-hz" x="458" y="149">P:$0000 0.0Hz</text>
-                    <text class="ym-env-shape-label" x="458" y="164">SHAPE:$0 (32-ST)</text>
+                    <text class="ym-env-shape-label" x="458" y="164">SHAPE:$0</text>
                     <!-- Dedicated CRT Scope Box for Envelope Shape (x=579..645, y=126..156) -->
                     <rect x="579" y="126" width="66" height="30" rx="1" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.8" />
                     <path class="ym-env-shape-preview" d="M 582 133 L 602 151 H 642" />
@@ -683,7 +606,7 @@ export class Ym2149 extends BaseChip {
                 <!-- =========================================================
                      3. THREE CHANNEL ROWS: TONE GEN -> MIXER GATE -> LOG DAC
                      ========================================================= -->
-                <!-- TONE GENERATORS A, B, C (With Live Square-Wave Scopes!) -->
+                <!-- TONE GENERATORS A, B, C (with scopes of the measured voice output) -->
                 <g class="ym-channel ym-tone-a">
                     <rect x="55" y="192" width="180" height="54" rx="3" />
                     <text x="64" y="207" fill="var(--highlight-color)">TONE A</text>
@@ -766,20 +689,20 @@ export class Ym2149 extends BaseChip {
                 <g class="ym-digi-engine" style="opacity:0.45">
                     <rect x="674" y="192" width="171" height="190" rx="3" fill="var(--screen-bg)" stroke="var(--text-color)" stroke-width="1.5" />
                     <text x="759" y="208" text-anchor="middle" fill="var(--highlight-color)">DAC &amp; DIGI CORE</text>
-                    <text x="759" y="222" text-anchor="middle" style="font-size:6px;">32-STEP LOG (-1.5dB)</text>
+                    <text data-core-label="dac" x="759" y="222" text-anchor="middle" style="font-size:6px;">32-STEP LOG (-1.5dB)</text>
 
                     <!-- Logarithmic Staircase Curve Window -->
                     <rect x="686" y="230" width="147" height="44" rx="2" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.7" />
                     <path d="M 692 268 H 712 V 265 H 732 V 260 H 752 V 252 H 772 V 242 H 792 V 234 H 826" fill="none" stroke="var(--highlight-color)" stroke-width="1.4" />
-                    <text x="700" y="244" style="font-size:5.5px;" fill="var(--text-color)">5-BIT EXP CURVE</text>
+                    <text data-core-label="dacCurve" x="700" y="244" style="font-size:5.5px;" fill="var(--text-color)">5-BIT EXP</text>
 
-                    <!-- Live Digidrum / Timer-B Hijack Detector -->
+                    <!-- MFP timer effects: Digidrum, SID-Voice, Sync-Buzzer, PCM -->
                     <rect x="686" y="282" width="147" height="46" rx="2" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.8" />
                     <text class="ym-digi-status" x="759" y="298" text-anchor="middle" fill="var(--highlight-color)">DIGI: STANDBY</text>
-                    <text class="ym-digi-target" x="759" y="315" text-anchor="middle" style="font-size:6px;">TIMER-B: IDLE</text>
+                    <text class="ym-digi-target" x="759" y="315" text-anchor="middle" style="font-size:6px;">MFP TIMER: IDLE</text>
 
-                    <!-- HEG / Sync-Buzzer Status & Pin Legend -->
-                    <text class="ym-heg-status" x="759" y="346" text-anchor="middle" fill="var(--highlight-color)">HEG: FIX 4-BIT</text>
+                    <!-- HEG Status & Pin Legend -->
+                    <text class="ym-heg-status" x="759" y="346" text-anchor="middle" fill="var(--highlight-color)">HEG: OFF</text>
                     <text x="759" y="366" text-anchor="middle" style="font-size:6px;">OUT: A/4 · B/3 · C/38</text>
                 </g>
 
@@ -831,8 +754,8 @@ export class Ym2149 extends BaseChip {
                      ========================================================= -->
                 <g class="ym-board">
                     <rect x="896" y="70" width="324" height="335" rx="6" />
-                    <text x="1058" y="94" class="ym-board-title" text-anchor="middle">ATARI ST · BOARD MODEL</text>
-                    <text x="1058" y="110" class="ym-board-note" text-anchor="middle">LINEAR SUM · RESAMPLE · ANALOG MODEL</text>
+                    <text data-core-label="board" x="1058" y="94" class="ym-board-title" text-anchor="middle">ATARI ST · BOARD MODEL</text>
+                    <text data-core-label="boardNote" x="1058" y="110" class="ym-board-note" text-anchor="middle">ONE MIX NODE · C10 RC · ANALOG MODEL</text>
 
                     <!-- External PCB Traces from Pin 4 (203, 420), Pin 3 (165, 420) & Pin 38 (165, 55) -->
                     <!-- Steps cleanly around Pin Numbers 4 & 3 (at y=431) -->
@@ -845,33 +768,33 @@ export class Ym2149 extends BaseChip {
                     <path class="silicon-bus-wire" d="M 165 55 V 28 H 886 V 216 H 918" marker-end="url(#ym-arrow)" />
                     <path class="silicon-bus-packet ym-board-in-c" d="M 165 55 V 28 H 886 V 216 H 918" />
 
-                    <!-- Stage 6A: Linear passive summing bus (R43, R44, R45 = 1k Ohm) -->
+                    <!-- Stage 6A: The ST ties all three outputs together on one 1k load (R8) -->
                     <rect x="918" y="128" width="280" height="122" rx="4" />
-                    <text x="1058" y="145" text-anchor="middle" fill="var(--highlight-color)">PASSIVE SUMMING (R43-R45 1k)</text>
+                    <text data-core-label="sumTitle" x="1058" y="145" text-anchor="middle" fill="var(--highlight-color)">OUTPUTS TIED TO R8 (1k)</text>
 
                     <text x="928" y="171" style="font-size:6px;">PIN 4 (A)</text>
                     <rect x="992" y="163" width="32" height="10" rx="1" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.8" />
-                    <text x="1008" y="171" style="font-size:5.5px;" text-anchor="middle">R43</text>
+                    <text x="1008" y="171" style="font-size:5.5px;" text-anchor="middle">R DAC</text>
 
                     <text x="928" y="195" style="font-size:6px;">PIN 3 (B)</text>
                     <rect x="992" y="187" width="32" height="10" rx="1" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.8" />
-                    <text x="1008" y="195" style="font-size:5.5px;" text-anchor="middle">R44</text>
+                    <text x="1008" y="195" style="font-size:5.5px;" text-anchor="middle">R DAC</text>
 
                     <text x="928" y="219" style="font-size:6px;">PIN 38 (C)</text>
                     <rect x="992" y="211" width="32" height="10" rx="1" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.8" />
-                    <text x="1008" y="219" style="font-size:5.5px;" text-anchor="middle">R45</text>
+                    <text x="1008" y="219" style="font-size:5.5px;" text-anchor="middle">R DAC</text>
 
                     <path class="silicon-bus-wire" d="M 1024 168 H 1055 V 192 H 1082 M 1024 192 H 1082 M 1024 216 H 1055 V 192" />
                     <path class="silicon-bus-packet ym-board-sum-feed" d="M 1024 168 H 1055 V 192 H 1082 M 1024 192 H 1082 M 1024 216 H 1055 V 192" />
 
                     <circle class="ym-board-sum" cx="1092" cy="192" r="9" fill="var(--highlight-color)" opacity="0.35" />
-                    <text x="1152" y="188" text-anchor="middle" fill="var(--highlight-color)" style="font-size:6px;">ATARI BUS</text>
-                    <text class="ym-board-glue-txt" x="1152" y="201" text-anchor="middle" style="font-size:5.5px;">LINEAR SUM: 0%</text>
+                    <text x="1152" y="188" text-anchor="middle" fill="var(--highlight-color)" style="font-size:6px;">MIX NODE</text>
+                    <text class="ym-board-glue-txt" x="1152" y="201" text-anchor="middle" style="font-size:5.5px;">NODE: 0%</text>
 
-                    <!-- Linear summed-level meter -->
+                    <!-- Measured level at the mix node -->
                     <rect x="932" y="234" width="150" height="6" class="ym-envelope-meter-bg" />
                     <rect class="ym-board-glue-bar" x="932" y="234" width="0" height="6" fill="var(--highlight-color)" />
-                    <text x="1142" y="240" text-anchor="middle" style="font-size:5.5px;">FIXED SCALE × (A+B+C)</text>
+                    <text data-core-label="sumScale" x="1142" y="240" text-anchor="middle" style="font-size:5.5px;">NONLINEAR · 1k</text>
 
                     <!-- Connection from Summing Node to Analog Filter Stage -->
                     <path class="silicon-bus-wire" d="M 1092 201 V 268" marker-end="url(#ym-arrow)" />
@@ -880,14 +803,14 @@ export class Ym2149 extends BaseChip {
                     <!-- Stage 6B: Sinc-FIR Decimator & Atari Analog Filter Stage -->
                     <g class="ym-board-filter" style="opacity:0.45">
                         <rect x="918" y="268" width="280" height="106" rx="4" fill="var(--screen-bg)" stroke="var(--text-color)" stroke-width="1.5" />
-                        <text x="1058" y="286" text-anchor="middle" fill="var(--highlight-color)">ST ANALOG &amp; SINC-FIR STAGE</text>
-                        <text x="1058" y="303" text-anchor="middle" style="font-size:5.4px;">2-STAGE · 256-PH KAISER-SINC · 20kHz · 96dB</text>
-                        <text x="1058" y="319" text-anchor="middle" style="font-size:6px;">15.9kHz LP · 25Hz HP · LINEAR</text>
+                        <text data-core-label="filterTitle" x="1058" y="286" text-anchor="middle" fill="var(--highlight-color)">ST ANALOG &amp; SINC-FIR STAGE</text>
+                        <text data-core-label="filterDecimator" x="1058" y="303" text-anchor="middle" style="font-size:5.4px;">2-STAGE · 256-PH KAISER-SINC · 20kHz · 96dB</text>
+                        <text data-core-label="filterAnalog" x="1058" y="319" text-anchor="middle" style="font-size:6px;">C10 RC · 15.9kHz LP · 25Hz HP</text>
 
-                        <text x="932" y="343" style="font-size:6px;" fill="var(--highlight-color)">MONO OUT</text>
+                        <text x="932" y="343" data-core-label="outputTitle" style="font-size:6px;" fill="var(--highlight-color)">MONO OUT</text>
                         <rect x="996" y="336" width="150" height="7" class="ym-envelope-meter-bg" />
                         <rect class="ym-board-out-bar" x="996" y="336" width="0" height="7" fill="var(--highlight-color)" />
-                        <text x="1058" y="362" class="ym-board-note" text-anchor="middle">PIN 4 + PIN 3 + PIN 38 PASSIVE SUM</text>
+                        <text data-core-label="outputNote" x="1058" y="362" class="ym-board-note" text-anchor="middle">PIN 4 + PIN 3 + PIN 38 TIED</text>
                     </g>
 
                     <!-- Clean Forward-Pointing Audio Output Arrow -->

@@ -2,6 +2,7 @@
 // Gemeinsamer Zustand der App und reine Abfragen darauf. Ändert weder DOM noch Audio.
 // Einzelne Module ändern Felder direkt; wer was ändert, steht bei den Feldern.
 
+import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
 import { isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
 import { VisualSnapshotQueue } from '../visuals/scene-dj.js';
 import { workletRegistry } from '../worklets/registry.js';
@@ -36,7 +37,9 @@ export const state = {
     currentOscValue: 0,
     currentChipRegs: null,
     sidRegisterWriteRate: 0,
-    channelVolumes: new Float32Array(4)
+    channelVolumes: new Float32Array(4),
+    audibleVolumes: new Float32Array(4), // dieselben Pegel, sobald man sie hört
+    chipDetails: new Float32Array(CHIP_DETAIL_COUNT)
 };
 
 export const visualSnapshotQueue = new VisualSnapshotQueue();

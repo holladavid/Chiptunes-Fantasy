@@ -64,7 +64,8 @@ export async function loadModFile(url) {
                 data: byteData,
                 loopStart: loopStart,
                 loopLen: loopLen,
-                baseVolume: volume
+                baseVolume: volume,
+                moduleOffset: currentSampleOffset // Lage in der Datei; daraus wird die gezeigte AUDxLC-Adresse
             };
             loadedSamplesCount++;
             totalSampleBytes += sampleLenBytes;

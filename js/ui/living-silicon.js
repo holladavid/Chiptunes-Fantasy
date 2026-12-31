@@ -5,6 +5,8 @@
 // chip implementations (Strategy Pattern).
 // =========================================================
 
+import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
+import { CORE_LABELS } from './silicon/core-labels.js';
 import { Sid6581 } from './silicon/sid-6581.js';
 import { Paula8364 } from './silicon/paula-8364.js';
 import { Ym2149 } from './silicon/ym-2149.js';
@@ -31,6 +33,9 @@ export class LivingSilicon {
         this.playbackState = 'idle';
         this.lastRedraw = -Infinity;
         this.peakVolumes = new Float32Array(4);
+        this.peakLevels = new Float32Array(4);
+        this.details = new Float32Array(CHIP_DETAIL_COUNT);
+        this.coreId = null;
     }
 
     setSystem(system) {
@@ -48,7 +53,14 @@ export class LivingSilicon {
 
         if (this.activeChip) {
             this.activeChip.mount();
+            this.activeChip.setCoreLabels(CORE_LABELS[this.coreId]);
         }
+    }
+
+    // Register und Pins gehören zum Chip; was dahinter rechnet, hängt vom gewählten Klangkern ab.
+    setCore(coreId) {
+        this.coreId = coreId;
+        this.activeChip?.setCoreLabels(CORE_LABELS[coreId]);
     }
 
     setPlaybackState(state = 'idle') {
@@ -63,21 +75,32 @@ export class LivingSilicon {
         }
     }
 
-    update(channelVolumes, currentRegs, t, sidRegisterWriteRate = 0) {
+    // chip: AudibleChipState mit allen seit dem letzten Aufruf hörbar gewordenen Registerbildern
+    update(chip, t) {
         if (!this.activeChip) return;
-        // Short notes between two redraws still have to light up.
-        for (let i = 0; i < this.peakVolumes.length; i++) {
-            this.peakVolumes[i] = Math.max(this.peakVolumes[i], channelVolumes[i] || 0);
-        }
+        this.keepPeaks(chip.volumes, chip.details);
+        for (const snapshot of chip.snapshots || []) this.keepPeaks(snapshot.channelVolumes, snapshot.details);
+
         const elapsed = t - this.lastRedraw;
         if (elapsed >= 0 && elapsed < REDRAW_INTERVAL - FRAME_JITTER) return;
         this.lastRedraw = t;
 
-        if (this.playbackState === 'playing') {
-            this.activeChip.update(this.peakVolumes, currentRegs, t, sidRegisterWriteRate);
+        if (this.playbackState === 'playing' && chip.isHeard) {
+            this.details.set(chip.details);
+            for (let i = 0; i < this.activeChip.measuredLevels; i++) this.details[i] = this.peakLevels[i];
+            this.activeChip.update(this.peakVolumes, chip.regs, t, chip.busRate, this.details);
             this.activeChip.moveBusPackets(t);
         }
         this.activeChip.syncReadout();
         this.peakVolumes.fill(0);
+        this.peakLevels.fill(0);
+    }
+
+    // Short notes between two redraws still have to light up.
+    keepPeaks(volumes, details) {
+        for (let i = 0; i < this.peakVolumes.length; i++) {
+            this.peakVolumes[i] = Math.max(this.peakVolumes[i], volumes[i] || 0);
+            this.peakLevels[i] = Math.max(this.peakLevels[i], details[i] || 0);
+        }
     }
 }

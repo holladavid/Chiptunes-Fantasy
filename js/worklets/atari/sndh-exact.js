@@ -4,6 +4,7 @@
 
 import { SndhRenderer } from '../lib/sndh-replay.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
+import { YM2149_FULL_SCALE } from '../lib/ym2149-core.js';
 
 class SndhExactProcessor extends AudioWorkletProcessor {
     constructor() {
@@ -103,6 +104,8 @@ class SndhExactProcessor extends AudioWorkletProcessor {
                 if (this.isPlaying && !this.failed) {
                     try {
                         sample = this.renderer.renderSample();
+                        const { core: ym } = this.renderer;
+                        this.visualizer.trace(ym.volA, ym.volB, ym.volC, ym.outputSample / YM2149_FULL_SCALE);
                     } catch (error) {
                         this.reportError(error);
                         sample = 0;
@@ -126,7 +129,9 @@ class SndhExactProcessor extends AudioWorkletProcessor {
             core?.volB || 0,
             core?.volC || 0,
             core?.noiseOut || 0,
-            (core?.envVol5Bit || 0) / 31
+            (core?.envVol5Bit || 0) / 31,
+            machine?.writeMeter,
+            true
         );
 
         if (this.isPlaying && !this.failed && machine) {

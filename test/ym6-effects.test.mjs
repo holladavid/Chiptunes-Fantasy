@@ -85,7 +85,7 @@ test('real Punish YM5 frame 2307 starts sample 0 as a Digidrum on voice C', () =
 
     const effects = new YM6Effects();
     effects.applyFrame(punishFrame, track.digidrums, 'YM5!');
-    assert.equal(effects.digidrumStartMask, 0b10);
+    assert.equal(effects.slots[0].active, false);
     assert.equal(effects.slots[1].active, true);
     assert.equal(effects.slots[1].voice, 3);
     assert.equal(effects.slots[1].sample, track.digidrums[0]);

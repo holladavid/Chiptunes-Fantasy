@@ -13,7 +13,7 @@ import { calculateWaveform8Bit } from '../lib/sid-waveforms.js';
 import { DAC_LUT_8580, PWM_LUT, RATE_COUNTER_PERIOD } from '../lib/sid-luts.js';
 import { DCBlocker } from '../lib/dsp-utils.js';
 import { SidResampler } from '../lib/sid-resampler.js';
-import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+import { SidView } from '../lib/chip-view.js';
 
 const ENV_ATTACK = 0, ENV_DECAY = 1, ENV_RELEASE = 2;
 
@@ -370,7 +370,6 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
         this.songSpeedFlags = 0;
 
         this.isPlaying = false;
-        this.wasPlaying = false;
         this.fadeVol = 0.0;
         this.fadeStep = 1.0 / Math.max(1, Math.round(0.010 * sampleRate));
 
@@ -383,10 +382,7 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
         this.temperature = 55.0;
         this.cpuCyclesRemaining = 0;
 
-        this.visualView = new Float32Array(43);
-        this.visCounter = 0;
-        this.visSamplesAccum = 0;
-        this.wasAudible = false;
+        this.chipView = new SidView(this.port);
 
         this.resampler = new SidResampler(this.clock, sampleRate, { channels: 2 });
 
@@ -598,41 +594,8 @@ class SIDFantasyProcessor extends AudioWorkletProcessor {
             if (i === 0) visualValue = (satL + satR) * 0.5;
         }
 
-        this.visSamplesAccum += outL.length;
-        this.visCounter++;
-        if (this.visCounter % 4 === 0) {
-            const isAudible = Math.abs(visualValue) > 0.001;
-            if (this.isPlaying || this.wasPlaying || isAudible || this.wasAudible) {
-                const view = this.visualView;
-                view[0] = 0;
-                view[1] = this.isPlaying ? 1 : 0;
-                view[2] = this.currentFrame;
-                view[3] = visualValue;
-
-                for (let r = 0; r < 29; r++) view[4 + r] = this.sid.regs[r];
-                // Sub-Frame $D418 Digi & PlaySID DMA Telemetry for Living Silicon
-                const deltaDigi = Math.max(0, this.sid.d418Writes - (this.lastVisD418Writes || 0));
-                this.lastVisD418Writes = this.sid.d418Writes;
-                view[4 + 25] = Math.min(255, deltaDigi);
-                view[4 + 26] = this.cpu.psidSampleActive ? 1 : 0;
-                view[4 + 27] = Math.floor(this.sid.voices[2].waveOut8Bit) & 0xFF;
-                view[4 + 28] = Math.floor(this.sid.voices[2].env8Bit) & 0xFF;
-                view[33] = this.temperature;
-                for (let v = 0; v < 3; v++) view[34 + v] = this.sid.voices[v].envelope_counter / 255.0;
-                const writeTotal = this.sid.registerWrites;
-                const previousWriteTotal = this.lastVisRegisterWrites || 0;
-                const deltaWrites = writeTotal >= previousWriteTotal ? writeTotal - previousWriteTotal : writeTotal;
-                this.lastVisRegisterWrites = writeTotal;
-                const packetDurationSec = this.visSamplesAccum / sampleRate;
-                view[37] = packetDurationSec > 0 ? (deltaWrites / packetDurationSec) : 0;
-                for (let v = 0; v < 3; v++) view[38 + v] = this.sid.voices[v].state;
-                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
-
-                this.port.postMessage(view);
-            }
-            this.visSamplesAccum = 0;
-            this.wasAudible = isAudible;
-            this.wasPlaying = this.isPlaying;
+        if (this.chipView.isDue(outL.length, this.isPlaying, visualValue)) {
+            this.chipView.send(this.sid, this.cpu, this.clock, this.temperature, this.currentFrame);
         }
         return true;
     }

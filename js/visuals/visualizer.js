@@ -4,19 +4,14 @@
 // Modulare DJ-Orchestrierung & Core UI Trennung (v1.2.0)
 // =========================================================
 
+import { AudibleChipState } from './audible-chip-state.js';
 import { SceneDJ } from './scene-dj.js';
 import { dseRegistry } from './dse/registry.js';
 import { FftAnalyzer } from './components/fft-analyzer.js';
 import { Oscilloscope } from './components/oscilloscope.js';
-import { LivingSilicon } from '../ui/living-silicon.js';
 import { CrtGlitch } from './components/crt-glitch.js';
 import { CrtShadowMask } from './components/crt-shadow-mask.js';
 import { displaySettings, toCrtMaskOptions } from './display-settings.js';
-
-// NEU: Statisches, prä-allozierte Null-Array zur Vermeidung von Heap-Garbages bei Inaktivität
-const zeroVolumes = new Float32Array(4);
-const idleRegs = new Uint8Array(32);
-idleRegs[7] = 0xFF; // Schaltet alle Mixer-LED-Gatter des YM2149 im Idle-Modus ab
 
 function getActiveSystemFromDOM() {
     if (document.body.classList.contains('theme-atari')) return 'atari';
@@ -216,17 +211,11 @@ export function initVisuals(stateGetters, callbacks) {
     const startTime = performance.now();
     let hudCounter = 0;
     let lastDrawTime = performance.now();
-    const visualSnapshotBatch = [];
-    const presentedVisualVolumes = new Float32Array(4);
-    const presentedVisualRegs = new Uint8Array(33);
-    let presentedVisualSessionId = null;
-    let presentedVisualHasState = false;
-    let presentedVisualHasRegs = false;
-    let presentedSidBusRate = 0;
+    const chip = new AudibleChipState();
 
     function draw() {
         if (stateGetters.getEcoMode()) {
-            stateGetters.clearVisualSnapshots?.();
+            stateGetters.clearVisualSnapshots();
             callbacks.updateTimelineUI();
             requestAnimationFrame(draw);
             return;
@@ -237,7 +226,7 @@ export function initVisuals(stateGetters, callbacks) {
         // A hidden or not-yet-laid-out canvas has no drawable surface. Skip the
         // complete frame before any offscreen canvas can reach drawImage at 0px.
         if (canvas.width === 0 || canvas.height === 0) {
-            stateGetters.clearVisualSnapshots?.();
+            stateGetters.clearVisualSnapshots();
             requestAnimationFrame(draw);
             return;
         }
@@ -267,85 +256,17 @@ export function initVisuals(stateGetters, callbacks) {
         // 1. AUDIO & REGISTER DATEN ABGREIFEN
         // =========================================================
         const isPlaying = stateGetters.getIsPlaying();
-        const channelVolumes = (isPlaying && stateGetters.getChannelVolumes)
-            ? stateGetters.getChannelVolumes()
-            : zeroVolumes;
-
-        let chipRegs = idleRegs;
-        if (isPlaying && stateGetters.getCurrentChipRegs) {
-            const r = stateGetters.getCurrentChipRegs();
-            if (r) chipRegs = r;
-        }
-
-        const sessionId = stateGetters.getPlaybackSessionId ? stateGetters.getPlaybackSessionId() : 0;
-        const trkData = stateGetters.getTrackData ? stateGetters.getTrackData() : null;
-        const trackMetadata = trkData ? trkData.metadata : null;
-        const immediateSidBusRate = stateGetters.getSidRegisterWriteRate
-            ? stateGetters.getSidRegisterWriteRate()
-            : 0;
-
-        let presentedVolumes = channelVolumes;
-        let presentedRegs = chipRegs;
-        let presentedBusRate = immediateSidBusRate;
-        let visualSnapshots = null;
-
-        if (!isPlaying) {
-            stateGetters.clearVisualSnapshots?.();
-            presentedVisualHasState = false;
-            presentedVisualSessionId = sessionId;
-        }
-
-        // Im Demo-Modus verwenden beide Visualisierungen ausschliesslich
-        // Snapshots, deren Audio bis zu diesem Browserframe hoerbar ist.
-        if (showGimmick && stateGetters.drainVisualSnapshots) {
-            if (presentedVisualSessionId !== sessionId) {
-                presentedVisualSessionId = sessionId;
-                presentedVisualHasState = false;
-                presentedVisualHasRegs = false;
-                presentedSidBusRate = 0;
-            }
-
-            visualSnapshots = isPlaying
-                ? stateGetters.drainVisualSnapshots(visualSnapshotBatch, now)
-                : null;
-
-            if (visualSnapshots) {
-                for (const snapshot of visualSnapshots) {
-                    if (!snapshot || (snapshot.sessionId && snapshot.sessionId !== sessionId)) continue;
-                    presentedVisualVolumes.set(snapshot.channelVolumes || zeroVolumes);
-                    presentedVisualHasRegs = snapshot.hasRegs !== false && Boolean(snapshot.chipRegs || snapshot.regs);
-                    if (presentedVisualHasRegs) {
-                        const sourceRegs = snapshot.chipRegs || snapshot.regs;
-                        for (let i = 0; i < presentedVisualRegs.length; i++) {
-                            presentedVisualRegs[i] = sourceRegs[i] || 0;
-                        }
-                    }
-                    presentedSidBusRate = Number.isFinite(snapshot.sidRegisterWriteRate)
-                        ? snapshot.sidRegisterWriteRate
-                        : 0;
-                    presentedVisualHasState = true;
-                }
-            }
-
-            if (presentedVisualHasState) {
-                presentedVolumes = presentedVisualVolumes;
-                presentedRegs = presentedVisualHasRegs ? presentedVisualRegs : idleRegs;
-                presentedBusRate = presentedSidBusRate;
-            } else {
-                presentedVolumes = zeroVolumes;
-                presentedRegs = idleRegs;
-                presentedBusRate = 0;
-            }
-        } else if (!showGimmick) {
-            presentedVisualHasState = false;
-            presentedVisualSessionId = sessionId;
-        }
+        const sessionId = stateGetters.getPlaybackSessionId();
+        const trackMetadata = stateGetters.getTrackData()?.metadata || null;
+        if (!isPlaying) stateGetters.clearVisualSnapshots();
+        chip.advance(isPlaying, sessionId, target => stateGetters.drainVisualSnapshots(target, now));
+        stateGetters.alignAnalyser(now);
 
         // =========================================================
         // 2. LIVING SILICON UPDATE (Hardware Labor Monitor)
         // =========================================================
         if (activeSilicon && window.siliconVisualizerInstance && !bodyClassList.contains('archive-expanded')) {
-            window.siliconVisualizerInstance.update(presentedVolumes, presentedRegs, t, presentedBusRate);
+            window.siliconVisualizerInstance.update(chip, t);
         }
         
         // =========================================================
@@ -353,11 +274,10 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         if (showGimmick) {
             dss.render(
-                ctx, canvas.width, canvas.height, t, presentedVolumes, isPlaying,
-                sessionId, trackMetadata, presentedRegs, visualSnapshots
+                ctx, canvas.width, canvas.height, t, chip.volumes, isPlaying,
+                sessionId, trackMetadata, chip.regs, chip.snapshots
             );
         } else {
-            stateGetters.clearVisualSnapshots?.();
             osc.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt);
             fft.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt, currentSystem);
         }
@@ -371,8 +291,8 @@ export function initVisuals(stateGetters, callbacks) {
         crtMask.render();
 
         hudCounter++;
-        callbacks.updateTimelineUI();
-        if (hudCounter % 4 === 0) callbacks.updateChipHUD();
+        callbacks.updateTimelineUI(chip);
+        if (hudCounter % 4 === 0) callbacks.updateChipHUD(chip);
 
         requestAnimationFrame(draw);
     }

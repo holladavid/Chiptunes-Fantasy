@@ -4,6 +4,15 @@
 // Dynamic Layouts, Cached DOM/Canvas & Symmetrical Amiga LEDs
 // =========================================================
 
+import { SID_DETAIL, YM_DETAIL, YM_EFFECT_KIND } from '../audio/chip-details.js';
+
+const YM_EFFECT_NAMES = {
+    [YM_EFFECT_KIND.SID_VOICE]: 'SID-VOICE',
+    [YM_EFFECT_KIND.SINUS_SID]: 'SINUS-SID',
+    [YM_EFFECT_KIND.SYNC_BUZZER]: 'SYNC-BUZZER',
+    [YM_EFFECT_KIND.PCM]: 'PCM'
+};
+
 const NOISE_LUT_HZ = [
     125000, 125000,  62500,  41667,  31250,  25000,  20833,  17857,
      15625,  13889,  12500,  11364,  10417,   9615,   8929,   8333,
@@ -102,12 +111,6 @@ function drawSparkline(chart, historyArr, headIdx, color) {
 }
 
 function makeAtariChannelRow(ch, pitchId, volId, hegId, digiId) {
-    const digiHtml = digiId ? `
-        <div class="hud-row">
-            <label>Digi Hack</label>
-            <span id="${digiId}" class="hud-text-sel">--</span>
-        </div>` : '';
-
     return `
         <div class="hud-channel">
             <h4>[ CH ${ch} ]</h4>
@@ -123,7 +126,10 @@ function makeAtariChannelRow(ch, pitchId, volId, hegId, digiId) {
                 <div style="width: 5px;"></div>
                 <div class="hud-led" id="${hegId}-led"></div><span style="font-size:0.8em; color:var(--text-color);">HEG</span>
             </div>
-            ${digiHtml}
+            <div class="hud-row">
+                <label>Timer FX</label>
+                <span id="${digiId}" class="hud-text-sel">--</span>
+            </div>
         </div>
     `;
 }
@@ -186,13 +192,13 @@ function cacheDomForSystem(system) {
 
     if (system === 'atari') {
         return {
-            channels: ['a', 'b', 'c'].map((ch, idx) => ({
+            channels: ['a', 'b', 'c'].map(ch => ({
                 pitchVal: byId(`pitch-${ch}-val`),
                 chart: getChartRef(`pitch-${ch}-chart`),
                 volBar: byId(`vol-${ch}-bar`),
                 volVal: byId(`vol-${ch}-val`),
                 hegLed: byId(`heg-${ch}-led`),
-                digiVal: idx < 2 ? byId(`digi-${ch}`) : null
+                digiVal: byId(`digi-${ch}`)
             })),
             noiseBar: byId('noise-bar'),
             noiseVal: byId('noise-val'),
@@ -200,7 +206,9 @@ function cacheDomForSystem(system) {
             noiseLeds: [byId('noise-a-led'), byId('noise-b-led'), byId('noise-c-led')],
             envBar: byId('env-bar'),
             envVal: byId('env-val'),
-            envShapeVal: byId('env-shape-val')
+            envShapeVal: byId('env-shape-val'),
+            sampleVal: byId('digi-g-val'),
+            sampleLamp: byId('hud-digi-led')
         };
     }
 
@@ -248,13 +256,34 @@ function cacheDomForSystem(system) {
     return null;
 }
 
-export function updateChipHUD(stateGetters) {
+function describeYmEffect(details, voice) {
+    const kind = details[YM_DETAIL.EFFECT + voice];
+    if (kind === YM_EFFECT_KIND.DIGIDRUM) return `SMP #${details[YM_DETAIL.EFFECT_VALUE + voice]}`;
+    return YM_EFFECT_NAMES[kind] || '--';
+}
+
+function showSampleLamp({ sampleVal, sampleLamp }, details) {
+    let text = '--';
+    for (let voice = 0; voice < 3; voice++) {
+        const kind = details[YM_DETAIL.EFFECT + voice];
+        if (kind === YM_EFFECT_KIND.DIGIDRUM || kind === YM_EFFECT_KIND.PCM) text = describeYmEffect(details, voice);
+    }
+    if (sampleVal._hudText === text) return;
+    setText(sampleVal, text);
+    const isOn = text !== '--';
+    sampleVal.style.color = isOn ? '#ffffff' : '';
+    sampleVal.style.textShadow = isOn ? '0 0 10px #ffffff' : 'none';
+    sampleLamp.style.background = isOn ? '#ff0000' : '#440000';
+    sampleLamp.style.boxShadow = isOn ? '0 0 12px #ff0000' : 'none';
+}
+
+// chip: der gerade hörbare Zustand (AudibleChipState), derselbe wie im Living Silicon
+export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
     const matrix = document.getElementById('hud-matrix');
     if (!matrix) return;
 
-    const activeSystem = stateGetters.getActiveSystem();
-    const isPlaying = stateGetters.getIsPlaying();
-    const currentChipRegs = stateGetters.getCurrentChipRegs();
+    const currentChipRegs = chip.regs;
+    const { details } = chip;
 
     if (cachedSystem !== activeSystem) {
         if (activeSystem === 'atari') {
@@ -263,7 +292,7 @@ export function updateChipHUD(stateGetters) {
                     <div>
                         ${makeAtariChannelRow('A', 'pitch-a', 'vol-a', 'heg-a', 'digi-a')}
                         ${makeAtariChannelRow('B', 'pitch-b', 'vol-b', 'heg-b', 'digi-b')}
-                        ${makeAtariChannelRow('C', 'pitch-c', 'vol-c', 'heg-c', null)}
+                        ${makeAtariChannelRow('C', 'pitch-c', 'vol-c', 'heg-c', 'digi-c')}
                     </div>
                     <div>
                         <div class="hud-channel">
@@ -299,7 +328,7 @@ export function updateChipHUD(stateGetters) {
                                 <span id="env-shape-val" class="hud-text-sel">--</span>
                             </div>
                             <div class="hud-row">
-                                <label>Global Trig</label>
+                                <label>Sample</label>
                                 <span id="digi-g-val" class="hud-text-sel" style="flex-grow: 1;">--</span>
                                 <div id="hud-digi-led" style="width: 10px; height: 10px; border-radius: 50%; background: #440000; border: 1px solid #ff0000; box-shadow: none;"></div>
                             </div>
@@ -357,8 +386,8 @@ export function updateChipHUD(stateGetters) {
                 </div>
             `;
         } else if (activeSystem === 'amiga') {
-            const ledState = currentChipRegs && currentChipRegs[29] !== undefined ? currentChipRegs[29] : 1;
-            const overrideState = currentChipRegs && currentChipRegs[30] !== undefined ? currentChipRegs[30] : 0;
+            const ledState = chip.isHeard ? currentChipRegs[29] : 1;
+            const overrideState = currentChipRegs[30];
 
             const ledClass = ledState === 1 ? 'on' : '';
             const ledStyle = ledState === 1
@@ -411,7 +440,7 @@ export function updateChipHUD(stateGetters) {
     // Im eingeklappten Zustand ([ LAB MODE: OFF ]) keine Canvas-/DOM-Arbeit pro Frame verschwenden
     const hudBody = document.getElementById('hud-body');
     if (hudBody?.classList.contains('hidden')) return;
-    if (!isPlaying || !currentChipRegs || !hudDom) return;
+    if (!isPlaying || !chip.isHeard || !hudDom) return;
 
     if (activeSystem === 'atari') {
         const r = currentChipRegs;
@@ -435,11 +464,9 @@ export function updateChipHUD(stateGetters) {
             setText(ch.volVal, String(vol));
             setLed(ch.hegLed, (volReg & 0x10) !== 0);
 
-            if (ch.digiVal) {
-                const digi = (hi & 0xF0) >> 4;
-                setText(ch.digiVal, digi > 0 ? `SMP #${digi}` : '--');
-            }
+            setText(ch.digiVal, describeYmEffect(details, i));
         }
+        showSampleLamp(hudDom, details);
 
         histIdx = (histIdx + 1) % HIST_LEN;
 
@@ -479,7 +506,7 @@ export function updateChipHUD(stateGetters) {
             const base = v * 7;
 
             const freq = r[base] | (r[base + 1] << 8);
-            let hz = freq ? (freq * 985248) / 16777216 : 0;
+            let hz = (freq * details[SID_DETAIL.CLOCK_HZ]) / 16777216;
             if (hz > 15000) hz = 0;
 
             hists[v][histIdx] = hz;
@@ -506,16 +533,7 @@ export function updateChipHUD(stateGetters) {
 
         const temp = r[29] || 55;
         const fcut = (r[21] & 7) | (r[22] << 3);
-        const norm = fcut / 2047.0;
-
-        // S-curve JFET transfer matching MOS 6581 CUTOFF_LUT (30Hz to 6200Hz)
-        let baseHz = 30.0 + (1200.0 * norm) + (7200.0 * norm * norm) - (2230.0 * norm * norm * norm);
-        if (baseHz > 6200.0) baseHz = 6200.0;
-
-        // Exponential thermal semiconductor drift matching sid-chip.js
-        const thermalCoefficient = Math.exp(-(temp - 55.0) * 0.003);
-        const fhz = Math.max(30.0, Math.min(6800.0, baseHz * thermalCoefficient));
-
+        const fhz = details[SID_DETAIL.CUTOFF_HZ];
         const cutStr = fhz >= 1000 ? `${(fhz / 1000).toFixed(1)}k ${temp}°` : `${Math.round(fhz)}Hz ${temp}°`;
         setBarWidth(hudDom.cutBar, (fcut / 2047) * 100);
         setText(hudDom.cutVal, cutStr);
@@ -547,7 +565,6 @@ export function updateChipHUD(stateGetters) {
             const ch = hudDom.channels[c];
             const base = c * 7;
 
-            const address = (r[base] << 8) | r[base + 1];
             const lenWords = (r[base + 2] << 8) | r[base + 3];
             const period = (r[base + 4] << 8) | r[base + 5];
             const vol = r[base + 6];
@@ -563,8 +580,7 @@ export function updateChipHUD(stateGetters) {
             setText(ch.volVal, String(vol));
             setText(ch.lenVal, `${lenWords * 2} B`);
 
-            const isAct = address > 0 && vol > 0 && lenWords > 0;
-            setLed(ch.dmaLed, isAct);
+            setLed(ch.dmaLed, (r[31] & (1 << c)) !== 0 && vol > 0);
         }
 
         histIdx = (histIdx + 1) % HIST_LEN;

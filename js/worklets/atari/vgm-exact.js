@@ -2,6 +2,7 @@
 
 import { VgmRenderer } from '../lib/vgm-replay.js';
 import { YMVisualizer } from '../lib/ym-visualizer.js';
+import { YM2149_FULL_SCALE } from '../lib/ym2149-core.js';
 
 class VgmExactProcessor extends AudioWorkletProcessor {
     constructor() {
@@ -81,6 +82,7 @@ class VgmExactProcessor extends AudioWorkletProcessor {
                 if (this.isPlaying && !this.failed) {
                     try {
                         sample = renderer.renderSample();
+                        this.visualizer.trace(core.volA, core.volB, core.volC, core.outputSample / YM2149_FULL_SCALE);
                     } catch (error) {
                         this.reportError(error);
                         sample = 0;
@@ -105,7 +107,8 @@ class VgmExactProcessor extends AudioWorkletProcessor {
             core?.volC || 0,
             core?.noiseOut || 0,
             (core?.envVol5Bit || 0) / 31,
-            renderer?.digiStreamMask || 0
+            renderer?.writeMeter,
+            true
         );
         return true;
     }

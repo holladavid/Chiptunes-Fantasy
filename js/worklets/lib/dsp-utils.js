@@ -113,45 +113,6 @@ export class C64AnalogFilter {
     }
 }
 
-export function detectDigidrum(frame) {
-    let activeDigiTrigger = 0;
-
-    const fx1Type = (frame[1] & 0xC0) >> 6;
-    const fx1Voice = (frame[1] & 0x30) >> 4;
-
-    if (fx1Type === 1 && fx1Voice > 0) {
-        const sampleReg = 8 + fx1Voice - 1;
-        activeDigiTrigger = (frame[sampleReg] & 0x1F) + 1;
-    } else {
-        const fx2Type = (frame[3] & 0xC0) >> 6;
-        const fx2Voice = (frame[3] & 0x30) >> 4;
-
-        if (fx2Type === 1 && fx2Voice > 0) {
-            const sampleReg = 8 + fx2Voice - 1;
-            activeDigiTrigger = (frame[sampleReg] & 0x1F) + 1;
-        }
-    }
-
-    if (activeDigiTrigger === 0) {
-        if (frame[15] > 0) activeDigiTrigger = frame[15];
-        else if (frame[14] > 0) activeDigiTrigger = frame[14];
-    }
-
-    return activeDigiTrigger;
-}
-
-export function detectDigidrumVoice(frame) {
-    const fx1Type = (frame[1] & 0xC0) >> 6;
-    const fx1Voice = (frame[1] & 0x30) >> 4;
-    if (fx1Type === 1 && fx1Voice > 0) return fx1Voice;
-
-    const fx2Type = (frame[3] & 0xC0) >> 6;
-    const fx2Voice = (frame[3] & 0x30) >> 4;
-    if (fx2Type === 1 && fx2Voice > 0) return fx2Voice;
-
-    return 0; 
-}
-
 // Gemessene 5-Bit-Einzelkanal-Kurve (ymout1c5bit / 65535, ~1,5 dB/Step)
 export const YM2149_DAC32 = new Float32Array([
         0 / 65535,   369 / 65535,   438 / 65535,   521 / 65535,

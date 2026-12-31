@@ -1,6 +1,8 @@
 // YMT1/YMT2 Universal Tracker sample playback.
 // These files contain tracker pattern rows and unsigned 8-bit samples, not YM register frames.
 
+import { YM_EFFECT_KIND } from '../../audio/chip-details.js';
+
 export class YMTPlayer {
     constructor(tracker, outputRate) {
         if (!tracker || !Number.isInteger(tracker.voices) || tracker.voices < 1 || tracker.voices > 4) {
@@ -52,6 +54,13 @@ export class YMTPlayer {
                 voice.position = 0;
                 voice.running = !!(voice.sample && voice.sample.data.length > 0);
             }
+        }
+    }
+
+    describeEffects(visualizer) {
+        for (let index = 0; index < this.voices.length; index++) {
+            const voice = this.voices[index];
+            if (voice.running) visualizer.setEffect(index, YM_EFFECT_KIND.PCM, voice.increment * this.outputRate, 0);
         }
     }
 

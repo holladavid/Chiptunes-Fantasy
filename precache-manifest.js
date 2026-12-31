@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'de84c33a5df2';
+self.PRECACHE_REVISION = '7ed9e0d17189';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -33,6 +33,7 @@ self.PRECACHE_FILES = [
     'js/app/tracklist-panel.js',
     'js/app/transport.js',
     'js/audio/audio-controller.js',
+    'js/audio/chip-details.js',
     'js/audio/master-volume.js',
     'js/audio/media-session.js',
     'js/audio/performance-check.js',
@@ -58,12 +59,15 @@ self.PRECACHE_FILES = [
     'js/ui/living-silicon.js',
     'js/ui/now-playing-console.js',
     'js/ui/silicon/base-chip.js',
+    'js/ui/silicon/core-labels.js',
     'js/ui/silicon/paula-8364.js',
+    'js/ui/silicon/scope-trace.js',
     'js/ui/silicon/sid-6581.js',
     'js/ui/silicon/sid-meter.js',
     'js/ui/silicon/ym-2149.js',
     'js/ui/speed-test-panel.js',
     'js/ui/track-link.js',
+    'js/visuals/audible-chip-state.js',
     'js/visuals/components/crt-glitch.js',
     'js/visuals/components/crt-shadow-mask.js',
     'js/visuals/components/fft-analyzer.js',
@@ -136,6 +140,7 @@ self.PRECACHE_FILES = [
     'js/worklets/c64/sid-fantasy.js',
     'js/worklets/lib/amiga-timing.js',
     'js/worklets/lib/atari-st-bus.js',
+    'js/worklets/lib/chip-view.js',
     'js/worklets/lib/coso-replayer.js',
     'js/worklets/lib/coso-vm.js',
     'js/worklets/lib/cpu6502.js',
@@ -162,6 +167,7 @@ self.PRECACHE_FILES = [
     'js/worklets/lib/vgm-replay.js',
     'js/worklets/lib/ym-offline.js',
     'js/worklets/lib/ym-visualizer.js',
+    'js/worklets/lib/ym-write-meter.js',
     'js/worklets/lib/ym2149-core.js',
     'js/worklets/lib/ym6-effects.js',
     'js/worklets/lib/ymt-player.js',

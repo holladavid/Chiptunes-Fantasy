@@ -4,6 +4,7 @@ import { TensionManager, TENSION_MAX } from './dj/tension-manager.js';
 import { SetlistManager } from './dj/setlist-manager.js';
 import { StageManager } from './dj/stage-manager.js';
 import { SYSTEM_RESOLUTIONS } from './utils/hardware-constraints.js';
+import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
 
 const VISUAL_SNAPSHOT_REGISTERS = 33;
 const VISUAL_SNAPSHOT_CHANNELS = 4;
@@ -12,7 +13,8 @@ const VISUAL_SNAPSHOT_CHANNELS = 4;
 // bereits hoerbare Snapshots frei und wird synchron im selben Browserframe
 // konsumiert; erst danach duerfen die Eintraege erneut beschrieben werden.
 export class VisualSnapshotQueue {
-    constructor(capacity = 32) {
+    // 64 Bilder reichen für rund 0,7 Sekunden; so weit hinkt auch Bluetooth-Ton nicht hinterher.
+    constructor(capacity = 64) {
         if (!Number.isInteger(capacity) || capacity < 1) {
             throw new RangeError('capacity must be a positive integer');
         }
@@ -23,14 +25,15 @@ export class VisualSnapshotQueue {
             sidRegisterWriteRate: 0,
             hasRegs: false,
             chipRegs: new Uint8Array(VISUAL_SNAPSHOT_REGISTERS),
-            channelVolumes: new Float32Array(VISUAL_SNAPSHOT_CHANNELS)
+            channelVolumes: new Float32Array(VISUAL_SNAPSHOT_CHANNELS),
+            details: new Float32Array(CHIP_DETAIL_COUNT)
         }));
         this.head = 0;
         this.size = 0;
         this.dropped = 0;
     }
 
-    push(chipRegs, channelVolumes, sessionId = 0, audioFrame = null, sidRegisterWriteRate = 0) {
+    push(chipRegs, channelVolumes, sessionId = 0, audioFrame = null, sidRegisterWriteRate = 0, details = null) {
         let index;
         if (this.size < this.capacity) {
             index = (this.head + this.size) % this.capacity;
@@ -57,6 +60,8 @@ export class VisualSnapshotQueue {
             const value = channelVolumes ? channelVolumes[channel] : 0;
             item.channelVolumes[channel] = Number.isFinite(value) ? value : 0;
         }
+        if (details) item.details.set(details);
+        else item.details.fill(0);
     }
 
     drain(target, dueAudioFrame = Number.POSITIVE_INFINITY, sessionId = null) {

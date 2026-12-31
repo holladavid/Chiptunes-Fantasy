@@ -2,6 +2,7 @@
 // Nimmt die Nachrichten der Audio-Worklets entgegen: Registerbilder (Float32Array, bis zu
 // 100-mal je Sekunde, deshalb ohne neue Objekte), Technik-Telemetrie, Fehler und das Stückende.
 
+import { CHIP_DETAIL_OFFSET, YM_DETAIL, YM_EFFECT_KIND } from '../audio/chip-details.js';
 import { isStoredLoopTransition, readVisualSnapshotAudioFrame } from '../audio/playback-timing.js';
 import { isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
 import { byId } from './dom.js';
@@ -140,14 +141,26 @@ function latchSidTechniques(regs) {
     return added;
 }
 
-function latchYmTechniques(regs) {
+const YM_EFFECT_BADGES = {
+    [YM_EFFECT_KIND.SID_VOICE]: [1 << 3, 'SID-VOICE'],
+    [YM_EFFECT_KIND.DIGIDRUM]: [1 << 4, 'DIGIDRUM'],
+    [YM_EFFECT_KIND.SINUS_SID]: [1 << 5, 'SINUS-SID'],
+    [YM_EFFECT_KIND.SYNC_BUZZER]: [1 << 6, 'SYNC-BUZZER'],
+    [YM_EFFECT_KIND.PCM]: [1 << 7, 'PCM']
+};
+
+function latchYmTechniques(regs, details) {
     const envelopePeriod = (regs[12] << 8) | regs[11];
     const envelopeOn = ((regs[8] | regs[9] | regs[10]) & 0x10) !== 0;
     const envelopeHz = envelopePeriod > 0 ? 2000000 / (256 * envelopePeriod) : 0;
     let added = false;
-    if (envelopeOn && envelopeHz >= 35) added = latchBinaryBadge(1 << 0, 'SYNC-BUZZER') || added;
+    if (envelopeOn && envelopeHz >= 20) added = latchBinaryBadge(1 << 0, 'BUZZER') || added;
     if (envelopeOn) added = latchBinaryBadge(1 << 1, '5-BIT HEG') || added;
     if ((regs[7] & 0x38) !== 0x38) added = latchBinaryBadge(1 << 2, '17B LFSR') || added;
+    for (let voice = 0; voice < 3; voice++) {
+        const badge = YM_EFFECT_BADGES[details[YM_DETAIL.EFFECT + voice]];
+        if (badge) added = latchBinaryBadge(badge[0], badge[1]) || added;
+    }
     return added;
 }
 
@@ -169,6 +182,7 @@ function copyRegisters(view, systemId) {
         regs[30] = Math.round(view[38]);
         regs[31] = view[39];
     }
+    for (let i = 0; i < state.chipDetails.length; i++) state.chipDetails[i] = view[CHIP_DETAIL_OFFSET + i];
     return regs;
 }
 
@@ -194,7 +208,7 @@ function handleRegisterFrame(view) {
 
     if (state.isPlaying) {
         if (hasMuseumTrack()) {
-            const added = systemId === 0 ? latchSidTechniques(regs) : (systemId === 2 && latchYmTechniques(regs));
+            const added = systemId === 0 ? latchSidTechniques(regs) : (systemId === 2 && latchYmTechniques(regs, state.chipDetails));
             if (added) syncBinaryAnalysisDOM(true);
         }
         visualSnapshotQueue.push(
@@ -202,7 +216,8 @@ function handleRegisterFrame(view) {
             state.channelVolumes,
             state.playbackSessionId,
             readVisualSnapshotAudioFrame(view),
-            systemId === 0 ? state.sidRegisterWriteRate : 0
+            systemId === 0 ? state.sidRegisterWriteRate : 0,
+            state.chipDetails
         );
     }
 
@@ -211,7 +226,7 @@ function handleRegisterFrame(view) {
     checkTrackEnd();
 }
 
-// --- Fehler und Digidrum-Lampe ---
+// --- Fehler ---
 
 function handlePlaybackError({ code, message }) {
     if (!isSndhTrack(state.trackData) && !isVgmTrack(state.trackData)) return;
@@ -221,34 +236,9 @@ function handlePlaybackError({ code, message }) {
     setPlaybackState('error', `${code || 'ATARI_PLAYBACK_FAILED'} · ${message || 'Atari-Wiedergabe angehalten'}`);
 }
 
-let drumLampTimer = null;
-
-function flashDrumLamp(message) {
-    const lamp = byId('hud-digi-led');
-    const label = byId('digi-g-val');
-    if (state.isEcoMode || !lamp || !label) return;
-
-    const drum = message.match(/Drum (\d+)/);
-    label.innerText = drum ? `SMP #${drum[1]}` : 'TRIG';
-    label.style.color = '#ffffff';
-    label.style.textShadow = '0 0 10px #ffffff';
-    lamp.style.background = '#ff0000';
-    lamp.style.boxShadow = '0 0 12px #ff0000';
-
-    clearTimeout(drumLampTimer);
-    drumLampTimer = setTimeout(() => {
-        lamp.style.background = '#440000';
-        lamp.style.boxShadow = 'none';
-        label.style.color = '';
-        label.style.textShadow = 'none';
-        label.innerText = '--';
-    }, 120);
-}
-
 export function handleWorkletMessage({ data }) {
     if (data instanceof Float32Array) handleRegisterFrame(data);
     else if (data?.type === 'TRACK_TELEMETRY') handleTelemetry(data);
     else if (data?.type === 'PLAYBACK_ERROR') handlePlaybackError(data);
-    else if (data?.type === 'DEBUG') flashDrumLamp(data.msg);
     else if (data?.type === 'LAB_LOG') console.log(data.msg);
 }

@@ -15,7 +15,7 @@
 import { findTimelineRow } from '../lib/tracker-timeline.js';
 import { CosoVirtualMachine, COSO_TICK_HZ } from '../lib/coso-vm.js';
 import { PAL_PAULA_CLOCK } from '../lib/amiga-timing.js';
-import { writeVisualSnapshotAudioFrame } from '../../audio/playback-timing.js';
+import { moduleSampleAddress, PaulaView } from '../lib/chip-view.js';
 
 const XM_REFERENCE_RATE = 8363.0;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -452,10 +452,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
 
         this.samples = {};
         this.isPlaying = false;
-        this.wasPlaying = false;
-        this.wasAudible = false;
-        this.visCounter = 0;
-        this.visualView = new Float32Array(42);
+        this.chipView = new PaulaView(this.port);
         this.effectsMask = 0;
         this.teleLastBpm = -1;
         this.teleLastSpeed = -1;
@@ -541,16 +538,13 @@ class PaulaProcessor extends AudioWorkletProcessor {
                 // Zustand wie ein frisch instanziiertes Worklet. Koeffizienten,
                 // Filtermodus und die eigentliche DSP-Kette bleiben unverändert.
                 this.isPlaying = false;
-                this.wasPlaying = false;
                 this.a500L.reset();
                 this.a500R.reset();
                 this.ringBufferL.fill(0);
                 this.ringBufferR.fill(0);
                 this.ringIndex = 0;
 
-                this.visualView.fill(0);
-                this.visCounter = 0;
-                this.wasAudible = false;
+                this.chipView.reset();
                 this.effectsMask = 0;
                 this.teleLastBpm = -1;
                 this.teleLastSpeed = -1;
@@ -781,7 +775,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                             currentSmpObj.data,
                             currentSmpObj.loopStart,
                             currentSmpObj.loopLen,
-                            0x00020000,
+                            moduleSampleAddress(currentSmpObj),
                             0,
                             effect === 0x09 ? channel.sampleOffset : 0
                         );
@@ -1027,6 +1021,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                 for (let c = 0; c < this.numChannels; c++) {
                     const channel = this.channels[c];
                     const smp = channel.step(clockTicksPerSample);
+                    if (os === 0) this.chipView.traceChannel(c, smp);
                     if (smp !== 0) {
                         if (channel.pan >= 0) {
                             // XM-Panning mit konstanter Leistung (Headroom konsistent zu Paula L-R-R-L)
@@ -1051,6 +1046,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                     rawR *= globalGain;
                 }
                 if (this.diagnosticTap) this.diagnosticTap(0, rawL, rawR);
+                this.chipView.traceOutputs(rawL, rawR);
 
                 const bleedL = rawL * (1.0 - CROSSTALK_BLEED) + rawR * CROSSTALK_BLEED;
                 const bleedR = rawR * (1.0 - CROSSTALK_BLEED) + rawL * CROSSTALK_BLEED;
@@ -1082,90 +1078,49 @@ class PaulaProcessor extends AudioWorkletProcessor {
             if (i === 0) oscValue = (decL + decR) / 2.0;
         }
 
-        this.visCounter++;
-        if (this.visCounter % 4 === 0) {
-            const isAudible = Math.abs(oscValue) > 0.001;
-            if (this.isPlaying || this.wasPlaying || isAudible || this.wasAudible) {
-                const view = this.visualView;
-                view[0] = 1; // Amiga
-                view[1] = this.isPlaying ? 1 : 0;
-
-                let currentFrameVal = 0;
-                if (this.isSequenced) {
-                    if (this.seqType === 'HIPC' || this.seqType === 'COSO') {
-                        currentFrameVal = this.cosoVM ? this.cosoVM.position : 0;      // Ticks im aktuellen Durchlauf (springt beim Loop auf 1)
-                    } else {
-                        currentFrameVal = Math.floor(this.elapsedFrames);
-                    }
-                } else {
-                    currentFrameVal = this.currentFrame;
-                }
-                view[2] = currentFrameVal;
-                view[3] = oscValue;
-
-                for (let c = 0; c < 4; c++) {
-                    const offset = c * 7;
-                    const ch = this.channels[c];
-
-                    const lc = ch.audLc || 0;
-                    view[4 + offset] = (lc >> 8) & 0xFF;
-                    view[4 + offset + 1] = lc & 0xFF;
-
-                    const len = ch.audLen || 0;
-                    view[4 + offset + 2] = (len >> 8) & 0xFF;
-                    view[4 + offset + 3] = len & 0xFF;
-
-                    view[4 + offset + 4] = (ch.audPer >> 8) & 0xFF;
-                    view[4 + offset + 5] = ch.audPer & 0xFF;
-
-                    view[4 + offset + 6] = ch.audVol & 0xFF;
-                }
-
-                view[33] = this.ledFilterOn ? 1.0 : 0.0;
-
-                let dmaMask = 0;
-                for (let c = 0; c < 4; c++) {
-                    const ch = this.channels[c];
-                    view[34 + c] = ch.dmaEnabled ? (ch.audVol / 64.0) : 0.0;
-                    if (ch.dmaEnabled) dmaMask |= 1 << c;
-                }
-
-                view[38] = this.filterModeState;
-                view[39] = dmaMask;
-                writeVisualSnapshotAudioFrame(view, globalThis.currentFrame + outL.length);
-
-                this.port.postMessage(view);
-
-                const isCoso = this.seqType === 'HIPC' || this.seqType === 'COSO';
-                const teleBpm = isCoso ? 0 : this.bpm;
-                const teleSpeed = isCoso ? 0 : this.speed;
-                const teleOrder = isCoso ? 0 : this.currentOrder;
-                const teleLed = this.ledFilterOn ? 1 : 0;
-                if (this.teleLastBpm !== teleBpm || this.teleLastSpeed !== teleSpeed ||
-                    this.teleLastOrder !== teleOrder || this.teleLastLed !== teleLed ||
-                    this.teleLastMode !== this.filterModeState || this.teleLastMask !== this.effectsMask) {
-                    this.teleLastBpm = teleBpm;
-                    this.teleLastSpeed = teleSpeed;
-                    this.teleLastOrder = teleOrder;
-                    this.teleLastLed = teleLed;
-                    this.teleLastMode = this.filterModeState;
-                    this.teleLastMask = this.effectsMask;
-                    this.port.postMessage({
-                        type: 'TRACK_TELEMETRY',
-                        system: 'amiga',
-                        bpm: teleBpm,
-                        speed: teleSpeed,
-                        tickHz: isCoso ? COSO_TICK_HZ : Math.round(teleBpm * 4) / 10,
-                        order: teleOrder,
-                        songLength: this.songLength,
-                        ledFilterOn: this.ledFilterOn,
-                        filterModeState: this.filterModeState,
-                        effectsMask: this.effectsMask
-                    });
-                }
+        if (this.chipView.isDue(outL.length, this.isPlaying, oscValue)) {
+            const isCoso = this.seqType === 'HIPC' || this.seqType === 'COSO';
+            for (let c = 0; c < 4; c++) {
+                const ch = this.channels[c];
+                this.chipView.setChannel(
+                    c, ch.audLc || 0, ch.hw, ch.audLen || 0, ch.audPer, ch.audVol, ch.dmaEnabled,
+                    ch.dmaEnabled ? ch.audVol / 64.0 : 0.0
+                );
             }
-            this.wasAudible = isAudible;
-            this.wasPlaying = this.isPlaying;
+            let position = this.currentFrame;
+            if (this.isSequenced) {
+                position = isCoso
+                    ? (this.cosoVM ? this.cosoVM.position : 0) // Ticks im aktuellen Durchlauf (springt beim Loop auf 1)
+                    : Math.floor(this.elapsedFrames);
+            }
+            this.chipView.send(position, this.numChannels, this.ledFilterOn ? 1 : 0, this.filterModeState);
+
+            const teleBpm = isCoso ? 0 : this.bpm;
+            const teleSpeed = isCoso ? 0 : this.speed;
+            const teleOrder = isCoso ? 0 : this.currentOrder;
+            const teleLed = this.ledFilterOn ? 1 : 0;
+            if (this.teleLastBpm !== teleBpm || this.teleLastSpeed !== teleSpeed ||
+                this.teleLastOrder !== teleOrder || this.teleLastLed !== teleLed ||
+                this.teleLastMode !== this.filterModeState || this.teleLastMask !== this.effectsMask) {
+                this.teleLastBpm = teleBpm;
+                this.teleLastSpeed = teleSpeed;
+                this.teleLastOrder = teleOrder;
+                this.teleLastLed = teleLed;
+                this.teleLastMode = this.filterModeState;
+                this.teleLastMask = this.effectsMask;
+                this.port.postMessage({
+                    type: 'TRACK_TELEMETRY',
+                    system: 'amiga',
+                    bpm: teleBpm,
+                    speed: teleSpeed,
+                    tickHz: isCoso ? COSO_TICK_HZ : Math.round(teleBpm * 4) / 10,
+                    order: teleOrder,
+                    songLength: this.songLength,
+                    ledFilterOn: this.ledFilterOn,
+                    filterModeState: this.filterModeState,
+                    effectsMask: this.effectsMask
+                });
+            }
         }
         return true;
     }
