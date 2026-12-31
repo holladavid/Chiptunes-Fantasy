@@ -21,7 +21,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.21205208801091968,
+            "rms": 0.22211416742389525,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -40,7 +40,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35702890157699585,
-            "rms": 0.11128599196083692,
+            "rms": 0.11287746425485862,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -59,7 +59,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015694625675678253,
-            "rms": 0.004865229460824524,
+            "rms": 0.005056413051926218,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -86,7 +86,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.621096134185791,
-            "rms": 0.2319554247073458,
+            "rms": 0.2123513054713044,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -151,7 +151,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.6196902990341187,
-            "rms": 0.21217375349425413,
+            "rms": 0.21104645747046943,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -188,8 +188,8 @@
           "contextRate": 44100,
           "contextState": "running",
           "output": {
-            "peak": 0.015694625675678253,
-            "rms": 0.004865229460824524,
+            "peak": 0.01285826601088047,
+            "rms": 0.005056413051926218,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -235,7 +235,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.35680484771728516,
-            "rms": 0.11450348072091716,
+            "rms": 0.11208550792129218,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -254,7 +254,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.015691785141825676,
-            "rms": 0.004710285665385684,
+            "rms": 0.005036641871300595,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.43996328115463257,
-        "rms": 0.0874603772731819,
+        "peak": 0.6861077547073364,
+        "rms": 0.13522363820726396,
         "nonFinite": 0
       },
       "viewportWidth": 1280,

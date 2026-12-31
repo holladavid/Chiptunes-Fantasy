@@ -26,6 +26,10 @@ const BLOCK_OPACITY_TABLES = {
     45: Array.from({ length: 21 }, (_, q) => (0.45 + (q / 20) * 0.55).toFixed(2))
 };
 
+// One packet per 59 units of wire, matching the stroke-dasharray in style.css.
+const PACKET_SPACING = 59;
+const PACKET_SECONDS = 1.2;
+
 function createSvgEl(tag, attrs) {
     const el = document.createElementNS(SVG_NS, tag);
     if (attrs) {
@@ -104,6 +108,7 @@ export class BaseChip {
         this.cache = {};
         this.guideEl = null;
         this.hasCustomGuideReadout = false;
+        this.activePackets = new Set();
     }
 
     // Erzeugt physikalisch korrekte DIP-Pins
@@ -335,6 +340,7 @@ export class BaseChip {
             if (el._busQuant === 0) return;
             el._busQuant = 0;
             el._busActive = false;
+            this.activePackets.delete(el);
             el.style.opacity = '0';
             this.setElementSvgFilterUrl(el, '');
             if (wire) {
@@ -348,6 +354,7 @@ export class BaseChip {
         const quant = Math.max(1, Math.min(20, Math.round(volume * 20)));
         if (el._busQuant === quant) return;
         el._busQuant = quant;
+        this.activePackets.add(el);
 
         // 1. Traveling Discrete Energy Packet (Photon): 1 static blur filter, opacity scales brightness
         el.style.opacity = BUS_OPACITY_STRS[quant];
@@ -364,6 +371,13 @@ export class BaseChip {
             const wireUrls = this.getBusGlowFilterUrls(wire, false);
             if (wireUrls) this.setElementSvgFilterUrl(wire, wireUrls[wireTier]);
         }
+    }
+
+    // Moves the packets together with all other changes. A CSS animation would
+    // repaint the die in every browser frame, even for invisible packets.
+    moveBusPackets(t) {
+        const offset = (-(t % PACKET_SECONDS) / PACKET_SECONDS * PACKET_SPACING).toFixed(1);
+        for (const el of this.activePackets) el.style.strokeDashoffset = offset;
     }
 
     updatePinGlow(el, val) {

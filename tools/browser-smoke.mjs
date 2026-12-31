@@ -470,3 +470,107 @@ test('Leistungstest: startet auch aus der Pause, und wer dabei ein anderes Stüc
     assert.equal(await page.isVisible('#btn-speed-test-copy'), false);
     await assertAudible(page);
 }));
+
+// Der Pixelspeicher (js/visuals/utils/pixel-surface.js) muss dieselben Bilder liefern wie die Leinwand.
+test('Demo-Effekte: Pixelspeicher und Leinwand zeichnen Pixel für Pixel dasselbe', () => withApp({}, async (page) => {
+    const result = await page.evaluate(async () => {
+        const { dseRegistry } = await import('/js/visuals/dse/registry.js');
+        const { createPixelSurface } = await import('/js/visuals/utils/pixel-surface.js');
+        const [WIDTH, HEIGHT] = [480, 200];
+        const STATES = ['starting', 'playing', 'buildup', 'climax', 'afterglow', 'stopping'];
+        const FRAMES_PER_STATE = 16;
+        const nativeRandom = Math.random;
+        const seedRandom = () => {
+            let seed = 1;
+            Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        };
+        const createContext = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = WIDTH;
+            canvas.height = HEIGHT;
+            return canvas.getContext('2d', { willReadFrequently: true });
+        };
+
+        function drawFrames({ Class, metadata }, usePixelSurface) {
+            seedRandom();
+            const context = createContext();
+            const surface = usePixelSurface ? createPixelSurface(context) : null;
+            const effect = new Class();
+            effect.metadata = metadata;
+            effect.resize?.(WIDTH, HEIGHT);
+            const metrics = {
+                energy: 0.5, system: metadata.systems[0] === 'all' ? 'c64' : metadata.systems[0], rawEnergyState: 'medium',
+                pulse: new Float32Array(1), beat: new Float32Array(1), beatImpulse: new Float32Array(1),
+                smooth: new Float32Array([0.6, 0.4, 0.5, 0.3]), regs: new Uint8Array(33).map((_, i) => i * 37),
+                climaxHoldTime: 10, climaxTimer: 0, isClimaxLocked: false, beatCount: 0
+            };
+            const pictures = [];
+            let directFrames = 0;
+            for (let frame = 0; frame < STATES.length * FRAMES_PER_STATE; frame++) {
+                const step = Math.floor(frame / FRAMES_PER_STATE);
+                const isBeat = frame % 6 === 0;
+                if (isBeat) metrics.beatCount++;
+                metrics.beatStarted = isBeat;
+                metrics.beatLevel = 1 + metrics.beatCount % 3;
+                metrics.beatStrength = metrics.beatLevel / 3;
+                metrics.tensionPct = [0.2, 0.4, 0.7, 1, 0.2, 0.1][step];
+                for (const envelope of [metrics.beat, metrics.beatImpulse, metrics.pulse]) envelope[0] = isBeat ? 1 : envelope[0] * 0.85;
+                const drawing = [WIDTH, HEIGHT, 10 + frame * 0.02, STATES[step], (frame % FRAMES_PER_STATE) * 0.09, metrics];
+                if (surface) {
+                    surface.begin();
+                    effect.render(surface, ...drawing);
+                    if (surface.isDirect) directFrames++;
+                    surface.end();
+                } else {
+                    context.clearRect(0, 0, WIDTH, HEIGHT);
+                    context.globalAlpha = 1;
+                    context.imageSmoothingEnabled = false;
+                    effect.render(context, ...drawing);
+                }
+                if (frame % 4 === 3) pictures.push(new Uint32Array(context.getImageData(0, 0, WIDTH, HEIGHT).data.buffer));
+            }
+            return { pictures, directFrames };
+        }
+
+        const report = dseRegistry.map((entry) => {
+            const canvas = drawFrames(entry, false);
+            const pixels = drawFrames(entry, true);
+            return {
+                name: entry.metadata.name,
+                isBlank: canvas.pictures.every((picture) => picture.every((pixel) => pixel === 0)),
+                directFrames: pixels.directFrames,
+                differentPictures: canvas.pictures.filter((picture, i) => picture.some((pixel, k) => pixel !== pixels.pictures[i][k])).length
+            };
+        });
+        Math.random = nativeRandom;
+
+        // Ränder, Löschen, Transparenz und Wechsel auf die echte Leinwand mitten im Bild
+        const draw = (target) => {
+            target.fillStyle = '#336699';
+            target.fillRect(-5, -5, 20, 20);
+            target.fillRect(WIDTH - 3, HEIGHT - 3, 50, 50);
+            target.fillRect(20, 20, 0, 5);
+            target.clearRect(4, 4, 3, 3);
+            target.fillStyle = 'rgba(255, 0, 0, 0.5)';
+            target.fillRect(10, 10, 40, 40);
+            target.globalAlpha = 0.25;
+            target.fillStyle = '#ffffff';
+            target.fillRect(12, 12, 9, 9);
+            target.clearRect(14, 14, 2, 2);
+        };
+        const plain = createContext();
+        draw(plain);
+        const surface = createPixelSurface(createContext());
+        surface.begin();
+        draw(surface);
+        surface.end();
+        const read = (context) => Array.from(context.getImageData(0, 0, WIDTH, HEIGHT).data).join();
+        return { report, isMixedDrawingEqual: read(plain) === read(surface.context), mixedPixels: read(plain).length };
+    });
+
+    assert.deepEqual(result.report.filter(({ differentPictures }) => differentPictures > 0), []);
+    assert.equal(result.isMixedDrawingEqual, true);
+    const drawn = result.report.filter(({ isBlank }) => !isBlank);
+    assert.ok(drawn.length >= 36, `nur ${drawn.length} Effekte haben etwas gezeichnet`);
+    assert.equal(result.report.find(({ name }) => name === 'AtariEnchantedCastle').directFrames, 0);
+}));

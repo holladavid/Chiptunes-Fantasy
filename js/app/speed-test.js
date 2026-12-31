@@ -4,7 +4,7 @@
 // Wege wie die Bedienung, damit er die App misst und nicht einen Nachbau.
 
 import { getAudioContext, startPerformanceProbe } from '../audio/audio-controller.js';
-import { formatReport, summarizeAudio, summarizeFrames, summarizeVerdict } from '../audio/performance-check.js';
+import { describePicture, formatReport, summarizeAudio, summarizeFrames, summarizeVerdict } from '../audio/performance-check.js';
 import { SpeedTestPanel } from '../ui/speed-test-panel.js';
 import { workletRegistry } from '../worklets/registry.js';
 import { getCoreChoice, restoreCoreChoice, switchCore } from './cores.js';
@@ -30,6 +30,7 @@ let stopReason = '';
 let report = '';
 let expectedTrack = -1;
 let frameTimes = null;
+let frameWork = [];
 
 function readPlaybackStats() {
     const stats = getAudioContext()?.playbackStats;
@@ -80,6 +81,7 @@ async function measureStep(step, showProgress) {
     const statsBefore = readPlaybackStats();
     const stopProbe = startPerformanceProbe((values) => windows.push(values));
     frameTimes = [];
+    frameWork = [];
     requestAnimationFrame(recordFrame);
     try {
         await waitUndisturbed(MEASURE_SECONDS, (done) => showProgress(0.3 + done * 0.7));
@@ -93,14 +95,28 @@ async function measureStep(step, showProgress) {
         name: step.name,
         core: step.core,
         ...summarizeAudio(windows, statsBefore, readPlaybackStats()),
-        ...summarizeFrames(times)
+        ...summarizeFrames(times, frameWork)
     };
 }
+
+// Eine Nachricht an sich selbst kommt erst an, wenn der Hauptthread dieses Bild fertig hat.
+const frameDone = new MessageChannel();
+frameDone.port1.onmessage = ({ data: startedAt }) => frameWork.push(performance.now() - startedAt);
 
 function recordFrame(time) {
     if (!frameTimes) return;
     frameTimes.push(time);
+    frameDone.port2.postMessage(time); // Bildbeginn, damit auch die Bühne mitzählt, die vor dieser Funktion zeichnet
     requestAnimationFrame(recordFrame);
+}
+
+function describeGraphics() {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return 'no WebGL';
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name;
 }
 
 async function describeDevice() {
@@ -113,7 +129,8 @@ async function describeDevice() {
         'sample rate': `${context.sampleRate} Hz`,
         'audio buffer': milliseconds(context.baseLatency),
         'output latency': milliseconds(context.outputLatency),
-        stage: `${canvas.width} x ${canvas.height}`
+        stage: `${canvas.width} x ${canvas.height}`,
+        graphics: describeGraphics()
     };
     try {
         const details = await navigator.userAgentData?.getHighEntropyValues(['model', 'platformVersion']);
@@ -180,7 +197,7 @@ async function runSpeedTest() {
     });
     if (error === CANCELLED) panel.reset();
     else if (error) panel.showStopped(`TEST STOPPED: ${error}`);
-    else panel.showVerdict(summarizeVerdict(results), isCounted ? '' : ESTIMATE_NOTE);
+    else panel.showVerdict(summarizeVerdict(results), [describePicture(results), ...(isCounted ? [] : [ESTIMATE_NOTE])].join(' '));
     await restore({ keepPlayback: error === PLAYBACK_CHANGED });
     wakeLock?.release().catch(() => {});
     isRunning = false;

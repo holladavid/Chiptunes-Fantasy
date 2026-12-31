@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-import { formatReport, rateResult, summarizeAudio, summarizeFrames, summarizeVerdict } from '../js/audio/performance-check.js';
+import { describePicture, formatReport, rateResult, summarizeAudio, summarizeFrames, summarizeVerdict } from '../js/audio/performance-check.js';
 import { SPEED_TEST_STEPS } from '../js/app/speed-test-steps.js';
 import { workletRegistry } from '../js/worklets/registry.js';
 
@@ -35,9 +35,15 @@ test('without that counter only lasting delay counts as lost audio', () => {
 
 test('frame rate and long frames', () => {
     const smooth = Array.from({ length: 61 }, (_, i) => i * 1000 / 60);
-    assert.deepEqual(summarizeFrames(smooth), { fps: 60, longFrames: 0 });
-    assert.deepEqual(summarizeFrames([0, 20, 100]), { fps: 20, longFrames: 1 });
-    assert.deepEqual(summarizeFrames([5]), { fps: 0, longFrames: 0 });
+    assert.deepEqual(summarizeFrames(smooth, [9, 5, 7]), { fps: 60, longFrames: 0, frameWorkMs: 7 });
+    assert.deepEqual(summarizeFrames([0, 20, 100]), { fps: 20, longFrames: 1, frameWorkMs: null });
+    assert.deepEqual(summarizeFrames([5]), { fps: 0, longFrames: 0, frameWorkMs: null });
+});
+
+test('a stuttering picture is reported even when the sound is fine', () => {
+    assert.equal(describePicture([{ fps: 60 }, { fps: 60 }]), 'PICTURE: 60 FPS');
+    assert.equal(describePicture([{ fps: 60 }, { fps: 30 }]), 'PICTURE: 30 TO 60 FPS');
+    assert.match(describePicture([{ fps: 37 }, { fps: 7 }]), /7 TO 37 FPS\. THE DEMO EFFECTS STUTTER/);
 });
 
 test('the verdict names the cores that need attention, the worst kind first', () => {
