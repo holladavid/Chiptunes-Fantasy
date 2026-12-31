@@ -2,7 +2,7 @@
   "format": "chiptunes-fantasy-amiga-phase5-browser-v1",
   "referenceStatus": "Real headless Chromium production playback; no hardware/UADE, physical-device or underrun-proof claim.",
   "browser": "159.0.8154.112",
-  "chromiumPath": "Playwright default",
+  "chromiumPath": "/usr/bin/google-chrome",
   "workletSha256": "6ef24d5f25e7769abc5e24c8c492270820234365320e298325e0095c85c21a33",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
   "registrySha256": "91f9cb18caa7a5a048f738e2389e25862fca9fee1ad45f8aeb9b79692bc8210f",
@@ -64,7 +64,7 @@
           },
           "output": {
             "peak": 0.10355591773986816,
-            "rms": 0.03408652063500667,
+            "rms": 0.0340528357553675,
             "nonFinite": 0
           },
           "cycles": [
@@ -360,7 +360,7 @@
           },
           "output": {
             "peak": 0.31590592861175537,
-            "rms": 0.12909737157946405,
+            "rms": 0.13420980797124338,
             "nonFinite": 0
           },
           "cycles": [
@@ -436,11 +436,11 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 14
           },
           "output": {
             "peak": 0.2608194947242737,
-            "rms": 0.05751480965584683,
+            "rms": 0.06462980022105608,
             "nonFinite": 0
           },
           "cycles": [
@@ -607,8 +607,8 @@
             "dmaMask": 12
           },
           "output": {
-            "peak": 0.191417396068573,
-            "rms": 0.047905289383591135,
+            "peak": 0.259912371635437,
+            "rms": 0.05673662253639818,
             "nonFinite": 0
           },
           "cycles": [
@@ -689,8 +689,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.2805573642253876,
-        "rms": 0.0781733183510048,
+        "peak": 0.311198890209198,
+        "rms": 0.08750808084738568,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -713,8 +713,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.3135673403739929,
-        "rms": 0.0995822125221672,
+        "peak": 0.31600242853164673,
+        "rms": 0.10991977572336495,
         "nonFinite": 0
       },
       "ledExists": true,

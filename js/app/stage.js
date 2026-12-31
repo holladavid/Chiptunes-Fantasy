@@ -1,6 +1,7 @@
 // === js/app/stage.js ===
 // Die Bühne: Vollbild (echt oder als iOS-Ersatz), Pure Audio und der Scene-DJ.
 
+import { closeChipZoom, isChipZoomed } from './chip-zoom.js';
 import { byId, focusControl, isVisualFullscreen, restoreFocus } from './dom.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import { syncStageModeUI, updateNowPlayingLive } from './playback-view.js';
@@ -187,9 +188,10 @@ export function toggleSceneDj() {
     if (state.playbackState === 'idle') requestPlay(); // eine Demo ohne Musik bliebe leer
 }
 
-// Escape schließt der Reihe nach Pure Audio, Setup und Ersatz-Vollbild; true, wenn etwas offen war.
+// Escape schließt der Reihe nach Großansicht, Pure Audio, Setup und Ersatz-Vollbild; true, wenn etwas offen war.
 export function closeTopmostLayer() {
-    if (state.isEcoMode) disableEcoMode();
+    if (isChipZoomed()) closeChipZoom();
+    else if (state.isEcoMode) disableEcoMode();
     else if (ui.displaySetup?.isOpen()) ui.displaySetup.close();
     else if (isPseudoFullscreen()) exitPseudoFullscreen();
     else return false;

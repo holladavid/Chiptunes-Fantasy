@@ -42,6 +42,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `shortcuts.js` | All keyboard shortcuts |
 | `speed-test.js` | Speed test: plays every demanding core and measures it |
 | `stage.js` | Fullscreen, Pure Audio, Scene-DJ |
+| `chip-zoom.js` | Full-window view of the chip |
 | `system-switch.js` | Changing the machine |
 | `track-loader.js` | Selecting, loading and advancing tunes and subsongs |
 | `track-dossier.js` | Turns file metadata into the binary analysis and ticker text |

@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.8.0",
+      "softwareVersion": "1.8.1",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.0 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.1 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -484,6 +484,16 @@
     <!-- CRT & OSCILLOSCOPE CALIBRATION DECK -->
     <aside id="display-setup-dialog" class="display-setup-dialog hidden" role="dialog" aria-modal="false"
         aria-labelledby="display-setup-title" aria-hidden="true"></aside>
+
+    <!-- LIVING SILICON FENSTERFÜLLEND: js/app/chip-zoom.js holt den Chip hier hinein -->
+    <dialog id="chip-zoom" class="chip-zoom" aria-labelledby="chip-zoom-title">
+        <header class="chip-zoom-bar">
+            <h2 id="chip-zoom-title"></h2>
+            <span id="chip-zoom-track"></span>
+            <button id="btn-chip-zoom-close" type="button" class="workspace-mode-btn" title="Großansicht schließen [Esc]"
+                aria-keyshortcuts="Escape Z">[ CLOSE ]</button>
+        </header>
+    </dialog>
 
     <!-- WICHTIG: Das Skript MUSS ans Ende des Bodys! -->
     <script type="module" src="js/app.js"></script>

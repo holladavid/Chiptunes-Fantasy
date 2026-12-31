@@ -9,7 +9,7 @@ test('SID visualization labels all 28 package pins without changing the SVG view
     const pinLabels = [...svg.matchAll(/class="silicon-pin-number"[^>]*>(\d+)<\/text>/g)]
         .map(([, pin]) => Number(pin));
 
-    assert.equal((svg.match(/viewBox="0 0 500 200"/g) || []).length, 1);
+    assert.equal((svg.match(/viewBox="44 0 412 200"/g) || []).length, 1);
     assert.deepEqual(pinLabels, [
         1, 28, 2, 27, 3, 26, 4, 25, 5, 24, 6, 23, 7, 22,
         8, 21, 9, 20, 10, 19, 11, 18, 12, 17, 13, 16, 14, 15

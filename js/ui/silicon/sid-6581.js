@@ -403,13 +403,16 @@ export class Sid6581 extends BaseChip {
             const isGate = (ctrl & 1) !== 0;
 
             // Frequency or TEST-Bit Lock Display (integer dirty-checked)
-            const hzKey = (freqReg << 1) | (isTest ? 1 : 0);
+            const hasWaveform = (ctrl & 0xF0) !== 0;
+            const hzKey = (freqReg << 2) | (hasWaveform ? 2 : 0) | (isTest ? 1 : 0);
             if (this.lastOscHzKeys[v] !== hzKey) {
                 this.lastOscHzKeys[v] = hzKey;
                 const hzEl = this.cache.oscHzLabels[v];
                 if (hzEl) {
-                    const hz = freqReg ? Math.round((freqReg * clockHz) / 16777216) : 0;
-                    hzEl.textContent = isTest ? 'TEST' : (hz > 0 ? (hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`) : 'IDLE');
+                    const hz = Math.round((freqReg * clockHz) / 16777216);
+                    if (isTest) hzEl.textContent = 'TEST';
+                    else if (hz === 0) hzEl.textContent = hasWaveform ? '0Hz' : 'IDLE'; // der Oszillator steht, die Stimme kann trotzdem klingen
+                    else hzEl.textContent = hz >= 1000 ? `${(hz / 1000).toFixed(1)}k` : `${hz}Hz`;
                 }
             }
 
@@ -724,7 +727,7 @@ export class Sid6581 extends BaseChip {
 
     getSvg() {
         return `
-            <svg class="sid-visualization" viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sid-title sid-description">
+            <svg class="sid-visualization" viewBox="44 0 412 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sid-title sid-description">
                 <title id="sid-title">MOS 6581 SID Living Silicon Signalfluss</title>
                 <desc id="sid-description">Drei 24-Bit-Oszillatoren mit 12-Bit-PWM, Kreuzmodulation und 8-Bit-ADSR-Hüllkurven speisen das Multimode-Filter mit seinen externen Kondensatoren oder den Bypass zum 4-Bit-Master-VCA.</desc>
 

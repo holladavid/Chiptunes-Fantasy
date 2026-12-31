@@ -10,6 +10,7 @@ import { loadMasterVolume, saveMasterVolume } from './audio/master-volume.js';
 import { getVisualSnapshotDueAudioFrame } from './audio/playback-timing.js';
 import { hasPlayableTrackData } from './audio/sndh-track.js';
 import { getAddressLink, shareTrackLink, syncBootLink } from './app/address-bar.js';
+import { initChipZoom, isChipZoomed } from './app/chip-zoom.js';
 import { initCores, loadDefaultCores } from './app/cores.js';
 import { byId, isVisualFullscreen } from './app/dom.js';
 import { initLabPanel } from './app/lab-panel.js';
@@ -131,6 +132,7 @@ async function boot() {
     startVisuals();
     startScroller();
     initMuseumPanel();
+    initChipZoom();
     initOverlays();
     createPanels();
 
@@ -143,6 +145,7 @@ async function boot() {
 function startVisuals() {
     ui.sceneDj = initVisuals({
         getEcoMode: () => state.isEcoMode,
+        getChipZoomed: isChipZoomed,
         getTrackData: () => state.trackData,
         getAnalyserNode,
         getIsPlaying: () => state.isPlaying,
@@ -167,7 +170,7 @@ function startVisuals() {
 }
 
 function startScroller() {
-    initScroller(() => state.currentScrollerText, () => state.isEcoMode, () => {
+    initScroller(() => state.currentScrollerText, () => state.isEcoMode || isChipZoomed(), () => {
         const loaded = state.loadedTrackIndex === state.currentTrackIndex && hasPlayableTrackData(state.trackData);
         return {
             system: state.activeSystem,

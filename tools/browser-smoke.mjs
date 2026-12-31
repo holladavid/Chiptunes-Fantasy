@@ -296,6 +296,73 @@ test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe 
     assert.equal(await board.textContent(), 'STUDIO MIX · NO BOARD MODEL');
 }));
 
+// Zustand der Großansicht: Wo ist der Chip, und wie groß ist seine kleinste Schrift?
+const chipView = (page) => page.evaluate(() => {
+    const svg = document.querySelector('.silicon-die-wrapper svg');
+    const matrix = svg.getScreenCTM();
+    const scale = Math.hypot(matrix.a, matrix.b);
+    const { width, height } = svg.getBoundingClientRect();
+    return {
+        open: document.getElementById('chip-zoom').open,
+        parent: document.getElementById('living-silicon-container').parentElement.id,
+        smallestText: Math.min(...[...svg.querySelectorAll('text')].map((text) => parseFloat(getComputedStyle(text).fontSize) * scale)),
+        isUpright: height > width,
+        scrollY: Math.round(window.scrollY)
+    };
+});
+
+test('die Großansicht zeigt den Chip lesbar im ganzen Fenster und gibt ihn unversehrt zurück', () => withApp({
+    hash: '#/atari/games/wings-of-death/level-1.ym'
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Wing of Death Level');
+    const successor = () => page.evaluate(() => document.getElementById('living-silicon-container').nextElementSibling.className);
+    const before = await successor();
+
+    await page.click('.silicon-die-wrapper');
+    let view = await chipView(page);
+    assert.equal(view.open && view.parent, 'chip-zoom');
+    assert.ok(view.smallestText >= 6, `kleinste Schrift ${view.smallestText} px`);
+    assert.equal(await page.textContent('#chip-zoom-title'), 'YM2149F CYCLE-EXACT');
+    assert.match(await page.textContent('#chip-zoom-track'), /Wing of Death Level/i);
+
+    await page.keyboard.press('n'); // Wechsel bei offener Großansicht: Der Chip zeigt das neue Stück.
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'playing' && window.location.hash.endsWith('/level-2.ym'));
+    await page.waitForFunction(() => /[1-9]\d* Hz/.test(document.querySelector('.ym-visualization').textContent));
+
+    await page.keyboard.press('Escape');
+    view = await chipView(page);
+    assert.equal(view.open, false);
+    assert.equal(view.parent, 'museum-panel');
+    await page.waitForFunction(() => document.activeElement.classList.contains('silicon-zoom-btn'));
+    assert.equal(await successor(), before);
+
+    await page.keyboard.press('a'); // Das Museum verdeckt den Chip, Z zeigt ihn trotzdem.
+    await page.keyboard.press('z');
+    assert.ok(await page.locator('.silicon-die-wrapper svg').isVisible());
+    await page.keyboard.press('m'); // Alles andere schließt zuerst die Großansicht.
+    assert.equal((await chipView(page)).open, false);
+    assert.equal(await page.evaluate(() => document.body.dataset.stageMode), 'pure-audio');
+    await page.keyboard.press('z');
+    assert.equal((await chipView(page)).open, false, 'ohne Grafik keine Großansicht');
+}));
+
+test('auf dem Handy liegt der große Chip quer, und die Zurück-Geste schließt ihn', () => withApp({
+    hash: '#/amiga/demoscene/space-debris.mod', device: PHONE
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'space_debris');
+    await page.locator('.silicon-die-wrapper').scrollIntoViewIfNeeded();
+    const before = await chipView(page);
+    await page.tap('.silicon-die-wrapper');
+    const view = await chipView(page);
+    assert.ok(view.open && view.isUpright && view.smallestText > before.smallestText * 2, JSON.stringify({ before, view }));
+
+    await page.evaluate(() => document.getElementById('chip-zoom').close());
+    await page.waitForFunction(() => document.getElementById('living-silicon-container').parentElement.id === 'museum-panel');
+    assert.equal((await chipView(page)).scrollY, before.scrollY);
+}));
+
 test('ein Kernwechsel während des Ladens spielt das neue Stück, nicht das alte', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');

@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '7ed9e0d17189';
+self.PRECACHE_REVISION = 'cfd9841820b2';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -13,6 +13,7 @@ self.PRECACHE_FILES = [
     'index.html',
     'js/app.js',
     'js/app/address-bar.js',
+    'js/app/chip-zoom.js',
     'js/app/cores.js',
     'js/app/dom.js',
     'js/app/lab-panel.js',

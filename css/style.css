@@ -3279,6 +3279,20 @@ body.theme-atari .silicon-chip-label {
     pointer-events: none;
 }
 
+/* Schein einer Leitung oder eines Pakets: gestapelte Striche, deren Breite base-chip.js setzt */
+.silicon-bus-halo {
+    fill: none;
+    stroke: var(--bus-active-color);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.silicon-bus-halo.is-packet {
+    stroke: var(--highlight-color);
+    stroke-dasharray: 4 55;
+}
+
 .silicon-chassis:has(.paula-visualization),
 .silicon-chassis:has(.ym-visualization) {
     height: clamp(152px, 19dvh, 208px);
@@ -3719,6 +3733,168 @@ body.chip-expanded .silicon-chassis:has(.ym-visualization) {
 }
 
 /* =========================================
+   10b. LIVING SILICON FENSTERFÜLLEND (js/app/chip-zoom.js)
+   Der Chip zieht mit seinem Container in diesen Dialog um. Beide IDs zusammen schlagen alle
+   Größenregeln, die für seinen Platz in der rechten Spalte gelten.
+   ========================================= */
+.silicon-chassis {
+    position: relative;
+    cursor: zoom-in;
+}
+
+/* Unten links ist neben allen drei Chips Platz. Der Knopf darf klein sein: der ganze Chip ist anklickbar. */
+.silicon-chassis .silicon-zoom-btn {
+    position: absolute;
+    bottom: 2px;
+    left: 4px;
+    min-height: 0;
+    padding: 2px;
+    border: 0;
+    background: none;
+    font-size: var(--font-size-xs);
+    line-height: 1;
+}
+
+.silicon-chassis:hover .silicon-zoom-btn { color: var(--highlight-color); }
+
+/* Ab hier füllt der SID die linke Ecke; frei ist die unter der Aktivitätsanzeige. */
+@media (min-width: 1900px) and (min-height: 700px) {
+    .silicon-chassis.sid-chassis .silicon-zoom-btn { left: auto; right: 4px; }
+}
+
+body.eco-mode .silicon-chassis { cursor: default; }
+body.eco-mode .silicon-zoom-btn { visibility: hidden; }
+
+.chip-zoom {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    border: 0;
+    box-sizing: border-box;
+    background: var(--screen-bg);
+    color: var(--panel-text);
+    font-family: var(--font-main);
+    overflow: hidden;
+}
+
+.chip-zoom[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+html:has(.chip-zoom[open]) { overflow: hidden; }
+
+.chip-zoom-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.chip-zoom-bar h2 {
+    margin: 0;
+    color: var(--highlight-color);
+    font-size: var(--font-size-title);
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+#chip-zoom-track {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--font-size-base);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#chip-zoom #living-silicon-container {
+    display: block !important; /* auch wenn das Museum den Chip in der Spalte ausblendet */
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+#chip-zoom #living-silicon-container .silicon-guide,
+#chip-zoom #living-silicon-container .silicon-zoom-btn { display: none; }
+
+#chip-zoom #living-silicon-container .silicon-chassis {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: zoom-out;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+}
+
+#chip-zoom #living-silicon-container .silicon-chassis.sid-chassis { grid-template-columns: minmax(0, 70fr) minmax(0, 30fr); }
+#chip-zoom #living-silicon-container .silicon-die-wrapper { grid-area: 1 / 1 / 2 / 3; }
+#chip-zoom #living-silicon-container .sid-chassis .silicon-die-wrapper { grid-column: 1; }
+#chip-zoom #living-silicon-container .sid-activity { grid-area: 1 / 2; display: flex; }
+
+#chip-zoom #living-silicon-container .silicon-die-wrapper svg,
+#chip-zoom #living-silicon-container .sid-activity svg {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+}
+
+#chip-zoom #living-silicon-container .ym-visualization .silicon-pin-number { font-size: 7px; }
+
+#chip-zoom #living-silicon-container .silicon-diagnostics {
+    grid-row: 2;
+    display: flex;
+    flex-direction: row;
+    height: auto;
+}
+
+#chip-zoom #living-silicon-container .sid-chassis .diag-left { grid-column: 1 / -1; }
+#chip-zoom #living-silicon-container .sid-chassis .diag-right { display: none; }
+#chip-zoom #living-silicon-container .d-lbl { font-size: clamp(7px, 0.75vw, 12px); }
+#chip-zoom #living-silicon-container .d-val { font-size: clamp(8px, 0.95vw, 15px); }
+
+/* Auf dem quer gehaltenen Handy zählt jede Zeile; diese Werte stehen auch auf dem Chip. */
+@media (max-height: 500px) {
+    #chip-zoom #living-silicon-container .silicon-diagnostics { display: none; }
+}
+
+/* Hochkant ist der Chip auf dem Handy winzig. Quer gelegt nutzt er die ganze Höhe; wer das Handy
+   dreht, liest ihn richtig herum. */
+@media (orientation: portrait) and (max-width: 600px) {
+    @supports (width: 1cqh) {
+        #chip-zoom #living-silicon-container { container-type: size; }
+
+        #chip-zoom #living-silicon-container .silicon-chassis {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100cqh;
+            height: 100cqw;
+            transform: translate(-50%, -50%) rotate(90deg);
+        }
+    }
+}
+
+/* =========================================
    11. CINEMATIC BOOT & ECO STANDBY STATES
    ========================================= */
 body.system-transitioning #ui-zone,
@@ -3747,13 +3923,6 @@ body.eco-mode .silicon-chassis {
     transition: filter 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-body.eco-mode .silicon-bus-packet,
-body.eco-mode .sid-bus-packet {
-    filter: none !important;
-}
-
-body.eco-mode .silicon-bus-wire,
-body.eco-mode .sid-bus-wire,
 body.eco-mode .silicon-pin,
 body.eco-mode .paula-filt-l,
 body.eco-mode .paula-filt-r,
@@ -4576,6 +4745,7 @@ body:has(#visual-zone:fullscreen) {
     body.chip-expanded .silicon-chassis:has(.ym-visualization) {
         height: auto;
         min-height: 132px;
+        padding-bottom: 16px; /* Platz für [ ZOOM ] */
     }
 
     .silicon-chassis:has(.paula-visualization) .silicon-die-wrapper,

@@ -1,6 +1,7 @@
 // === js/app/shortcuts.js ===
 // Alle Tastenkürzel an einer Stelle. In Textfeldern und vor dem Start bleiben sie stumm.
 
+import { closeChipZoom, isChipZoomed, toggleChipZoom } from './chip-zoom.js';
 import { byId, isTextEntryTarget } from './dom.js';
 import { toggleLabPanel } from './lab-panel.js';
 import { toggleMuseumExpanded } from './museum-panel.js';
@@ -20,9 +21,14 @@ const SHORTCUTS = {
     m: toggleEcoMode,
     l: toggleLabPanel,
     a: toggleMuseumExpanded,
+    z: toggleChipZoom,
     c: () => { if (!state.isEcoMode) ui.displaySetup.toggle(); },
     '/': focusTrackSearch
 };
+
+// Diese Tasten bedienen auch die Großansicht des Chips. Alle anderen schließen sie zuerst,
+// denn was sie öffnen, läge sonst unsichtbar dahinter.
+const CHIP_ZOOM_KEYS = new Set(['n', 'p', '.', ',', 'z']);
 
 const isIgnored = event => event.ctrlKey || event.metaKey || event.altKey
     || isTextEntryTarget(event.target) || !byId('boot-screen').classList.contains('hidden');
@@ -42,6 +48,7 @@ function handleShortcut(event) {
     if (!Object.hasOwn(SHORTCUTS, key)) return;
     event.preventDefault();
     resetMouseIdleTimer();
+    if (isChipZoomed() && !CHIP_ZOOM_KEYS.has(key)) closeChipZoom();
     SHORTCUTS[key]();
 }
 

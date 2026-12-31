@@ -155,7 +155,9 @@ export function advanceScrollerOffset(offset, deltaSeconds, unitWidth, viewportW
     return next;
 }
 
-export function initScroller(getScrollerText, getEcoMode, getScrollerContext = () => ({}), options = {}) {    const canvas = document.getElementById('scroller-canvas');
+// isHidden: der Lauftext ist gerade nicht zu sehen (Pure Audio, Großansicht des Chips) und muss nicht zeichnen
+export function initScroller(getScrollerText, isHidden, getScrollerContext = () => ({}), options = {}) {
+    const canvas = document.getElementById('scroller-canvas');
     const zone = document.getElementById('scroller-zone');
     if (!canvas || !zone) {
         console.warn('[SCROLLER] Canvas-Element #scroller-canvas nicht gefunden.');
@@ -260,7 +262,7 @@ export function initScroller(getScrollerText, getEcoMode, getScrollerContext = (
     function draw(now) {
         const deltaSeconds = Math.max(0, (now - previousTime) / 1000);
         previousTime = now;
-        if (getEcoMode()) {
+        if (isHidden()) {
             requestAnimationFrame(draw);
             return;
         }

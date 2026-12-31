@@ -59,7 +59,9 @@ export function syncActiveCore() {
     const element = byId('now-playing-system');
     element.textContent = label;
     element.title = label;
-    byId('living-silicon-title').textContent = `> LIVING SILICON · ${SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName()}`;
+    const siliconTitle = SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName();
+    byId('living-silicon-title').textContent = `> LIVING SILICON · ${siliconTitle}`;
+    byId('chip-zoom-title').textContent = siliconTitle;
     ui.silicon?.setCore(getActiveCore()?.id);
 }
 
@@ -159,7 +161,7 @@ export function syncSubsongDisplay() {
     ui.fullscreen?.updateSubsongs({ visible: totalSongs > 1, hasPrevious, hasNext });
 }
 
-function getFullscreenTitle() {
+function getTitleWithSubsong() {
     if (!state.currentTrackTitle) return '[ AWAITING INJECTION ]';
     const totalSongs = getSubsongCount();
     return totalSongs > 1
@@ -189,10 +191,11 @@ export function setPlaybackState(nextState, detail = '') {
     syncEcoPlaybackUI();
     syncStageModeUI();
 
+    byId('chip-zoom-track').textContent = getTitleWithSubsong();
     if (ui.silicon) ui.silicon.setPlaybackState(nextState);
 
     if (ui.fullscreen) {
-        ui.fullscreen.updateTrack(getFullscreenTitle());
+        ui.fullscreen.updateTrack(getTitleWithSubsong());
         ui.fullscreen.updatePlaybackState(nextState);
     }
 

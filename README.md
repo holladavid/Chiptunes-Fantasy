@@ -66,7 +66,7 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 ## More than a jukebox
 
 - **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
-- **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
+- **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. Click the chip (or press `Z`) and it fills the whole window. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
 
@@ -105,6 +105,7 @@ Found a favourite? The address bar always points at the current tune, down to th
 | `D` | Scene-DJ: start / stop the demo |
 | `F` | Fullscreen |
 | `A` | Museum full size |
+| `Z` | Chip full window |
 | `L` | Lab Mode (register view) |
 | `C` | CRT & scope setup (`B` compares with factory settings) |
 | `M` | Halt the graphics, keep the music |

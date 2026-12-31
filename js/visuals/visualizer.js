@@ -265,10 +265,18 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         // 2. LIVING SILICON UPDATE (Hardware Labor Monitor)
         // =========================================================
-        if (activeSilicon && window.siliconVisualizerInstance && !bodyClassList.contains('archive-expanded')) {
+        const isChipZoomed = stateGetters.getChipZoomed();
+        if (activeSilicon && window.siliconVisualizerInstance && (isChipZoomed || !bodyClassList.contains('archive-expanded'))) {
             window.siliconVisualizerInstance.update(chip, t);
         }
-        
+        callbacks.updateTimelineUI(chip);
+
+        // Hinter der Großansicht des Chips ist die Bühne nicht zu sehen; ihre Rechenzeit gehört dem Chip.
+        if (isChipZoomed) {
+            requestAnimationFrame(draw);
+            return;
+        }
+
         // =========================================================
         // 3. CANVAS RENDER ROUTING
         // =========================================================
@@ -291,7 +299,6 @@ export function initVisuals(stateGetters, callbacks) {
         crtMask.render();
 
         hudCounter++;
-        callbacks.updateTimelineUI(chip);
         if (hudCounter % 4 === 0) callbacks.updateChipHUD(chip);
 
         requestAnimationFrame(draw);

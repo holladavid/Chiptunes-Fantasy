@@ -13,8 +13,6 @@ const PACKET_STD = 2.2;
 
 const PIN_FILTER_URLS = ['', 'url(#silicon-glow-pin-1)', 'url(#silicon-glow-pin-2)'];
 const STAGE_FILTER_URLS = ['', 'url(#silicon-glow-stage-1)', 'url(#silicon-glow-stage-2)'];
-const WIRE_VB_URLS = ['', 'url(#silicon-glow-wire-vb-1)', 'url(#silicon-glow-wire-vb-2)'];
-const PACKET_VB_URL = 'url(#silicon-glow-packet-vb)';
 const STAGE_VB_URLS = ['', 'url(#silicon-glow-stage-vb-1)', 'url(#silicon-glow-stage-vb-2)'];
 
 const BUS_OPACITY_STRS = Array.from({ length: 21 }, (_, q) => Math.min(1.0, 0.25 + (q / 20) * 0.75).toFixed(2));
@@ -29,6 +27,43 @@ const BLOCK_OPACITY_TABLES = {
 // One packet per 59 units of wire, matching the stroke-dasharray in style.css.
 const PACKET_SPACING = 59;
 const PACKET_SECONDS = 1.2;
+const PACKET_LENGTH = 6;
+
+const WIRE_SELECTOR = '.silicon-bus-wire, .sid-bus-wire';
+const PACKET_SELECTOR = '.silicon-bus-packet, .sid-bus-packet';
+const WIRE_WIDTH = 1.2;
+const PACKET_WIDTH = 2.2;
+
+// The glow of wires and packets is a stack of translucent strokes instead of a blur filter: a filter
+// works on the bounding box, and for a wire around the whole chip that is the whole picture, 30 times
+// per second. The widths follow a bell curve, one stroke per step of height, in standard deviations.
+const bellWidths = steps => Array.from({ length: steps }, (_, step) => 2 * Math.sqrt(-2 * Math.log((step + 0.5) / steps)));
+const WIRE_HALO = bellWidths(6);
+const PACKET_HALO = bellWidths(4); // dashes are small and cost more
+
+// How much of a stroke is left in the middle after blurring it.
+const blurredPeak = (size, std) => size / Math.hypot(size, std * Math.sqrt(2 * Math.PI));
+
+function addHalo(el, isPacket) {
+    const widths = isPacket ? PACKET_HALO : WIRE_HALO;
+    const halo = createSvgEl('g', { class: isPacket ? 'silicon-bus-halo is-packet' : 'silicon-bus-halo' });
+    for (let i = 0; i < widths.length; i++) halo.appendChild(createSvgEl('path', { d: el.getAttribute('d') }));
+    halo.style.display = 'none';
+    el.before(halo);
+    el._halo = halo;
+    halo._widths = widths;
+}
+
+function setHalo(el, std, opacity) {
+    const halo = el._halo;
+    if (!halo) return;
+    halo.style.display = opacity > 0 ? '' : 'none';
+    if (opacity === 0) return;
+    halo.style.strokeOpacity = (opacity / halo._widths.length).toFixed(3);
+    if (halo._std === std) return;
+    halo._std = std;
+    halo._widths.forEach((width, i) => halo.children[i].setAttribute('stroke-width', (width * std).toFixed(2)));
+}
 
 function createSvgEl(tag, attrs) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -77,31 +112,6 @@ function appendFloodGlowFilter(defs, id, region, std, floodClass, fallbackColor,
     defs.appendChild(filter);
 }
 
-function appendStrokeGlowFilter(defs, id, region, std, mergeLayers = 2) {
-    if (defs.querySelector(`#${id}`)) return;
-
-    const filter = createSvgEl('filter', {
-        id,
-        'color-interpolation-filters': 'sRGB',
-        ...region
-    });
-
-    filter.appendChild(createSvgEl('feGaussianBlur', {
-        in: 'SourceGraphic',
-        stdDeviation: std.toFixed(2),
-        result: 'blur'
-    }));
-
-    const merge = createSvgEl('feMerge');
-    for (let i = 0; i < mergeLayers; i++) {
-        merge.appendChild(createSvgEl('feMergeNode', { in: 'blur' }));
-    }
-    merge.appendChild(createSvgEl('feMergeNode', { in: 'SourceGraphic' }));
-    filter.appendChild(merge);
-
-    defs.appendChild(filter);
-}
-
 export class BaseChip {
     constructor(container) {
         this.container = container;
@@ -109,6 +119,7 @@ export class BaseChip {
         this.guideEl = null;
         this.hasCustomGuideReadout = false;
         this.activePackets = new Set();
+        this.glowScale = 1;
     }
 
     // Erzeugt physikalisch korrekte DIP-Pins
@@ -204,66 +215,10 @@ export class BaseChip {
             appendFloodGlowFilter(defs, `silicon-glow-pin-${tier}`, pinRegion, PIN_STDS[i] * scale, 'silicon-glow-flood-text', '#ffffff', 1);
             appendFloodGlowFilter(defs, `silicon-glow-stage-${tier}`, boxRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
             appendFloodGlowFilter(defs, `silicon-glow-stage-vb-${tier}`, vbRegion, STAGE_STDS[i] * scale, 'silicon-glow-flood-active', '#ff8800', 2);
-            appendStrokeGlowFilter(defs, `silicon-glow-wire-vb-${tier}`, vbRegion, WIRE_STDS[i] * scale, 2);
         }
-        appendStrokeGlowFilter(defs, 'silicon-glow-packet-vb', vbRegion, PACKET_STD * scale, 1);
 
         svg._siliconGlowReady = true;
         return defs;
-    }
-
-    getBusGlowFilterUrls(el, isPacket) {
-        const cached = isPacket ? el._busPacketUrl : el._busWireUrls;
-        if (cached) return cached;
-
-        const svg = el.ownerSVGElement;
-        if (!svg) return null;
-        const defs = this.ensureSvgGlowDefs(svg);
-        if (!defs) return null;
-
-        let bbox = null;
-        try {
-            bbox = el.getBBox();
-        } catch (_) {
-            bbox = null;
-        }
-
-        if (!bbox || (bbox.width === 0 && bbox.height === 0)) {
-            return isPacket ? PACKET_VB_URL : WIRE_VB_URLS;
-        }
-
-        const scale = svg._glowScale || 1.0;
-        const pad = Math.ceil((isPacket ? 12 : 14) * scale);
-        const rx = Math.floor(bbox.x - pad);
-        const ry = Math.floor(bbox.y - pad);
-        const rw = Math.max(pad * 2, Math.ceil(bbox.width + pad * 2));
-        const rh = Math.max(pad * 2, Math.ceil(bbox.height + pad * 2));
-        const fmt = (n) => (n < 0 ? `n${-n}` : `${n}`);
-        const regionKey = `${fmt(rx)}-${fmt(ry)}-${rw}-${rh}`;
-        const region = {
-            filterUnits: 'userSpaceOnUse',
-            x: rx,
-            y: ry,
-            width: rw,
-            height: rh
-        };
-
-        if (isPacket) {
-            const id = `silicon-glow-packet-u-${regionKey}`;
-            appendStrokeGlowFilter(defs, id, region, PACKET_STD * scale, 1);
-            const url = `url(#${id})`;
-            el._busPacketUrl = url;
-            return url;
-        }
-
-        const urls = ['', '', ''];
-        for (let i = 0; i < 2; i++) {
-            const id = `silicon-glow-wire-u-${regionKey}-${i + 1}`;
-            appendStrokeGlowFilter(defs, id, region, WIRE_STDS[i] * scale, 2);
-            urls[i + 1] = `url(#${id})`;
-        }
-        el._busWireUrls = urls;
-        return urls;
     }
 
     getStageGlowFilterUrls(el) {
@@ -330,11 +285,19 @@ export class BaseChip {
         }
     }
 
+    // Verbindet jedes Paket mit der Leitung davor und legt unter beide ihren Schein.
+    prepareBuses(svg) {
+        for (const packet of svg.querySelectorAll(PACKET_SELECTOR)) {
+            const previous = packet.previousElementSibling;
+            packet._wire = previous?.matches(WIRE_SELECTOR) ? previous : null;
+            if (packet._wire) addHalo(packet._wire, false);
+            addHalo(packet, true);
+        }
+    }
+
     updateBusFlow(el, volume) {
         if (!el) return;
-        const wire = el._wire !== undefined
-            ? el._wire
-            : (el._wire = (el.previousElementSibling && (el.previousElementSibling.classList.contains('silicon-bus-wire') || el.previousElementSibling.classList.contains('sid-bus-wire'))) ? el.previousElementSibling : null);
+        const wire = el._wire;
 
         if (volume <= 0.04) {
             if (el._busQuant === 0) return;
@@ -342,11 +305,11 @@ export class BaseChip {
             el._busActive = false;
             this.activePackets.delete(el);
             el.style.opacity = '0';
-            this.setElementSvgFilterUrl(el, '');
+            setHalo(el, 0, 0);
             if (wire) {
                 wire.style.stroke = 'var(--text-color)';
                 wire.style.opacity = '0.20';
-                this.setElementSvgFilterUrl(wire, '');
+                setHalo(wire, 0, 0);
             }
             return;
         }
@@ -355,21 +318,22 @@ export class BaseChip {
         if (el._busQuant === quant) return;
         el._busQuant = quant;
         this.activePackets.add(el);
+        const scale = this.glowScale;
 
-        // 1. Traveling Discrete Energy Packet (Photon): 1 static blur filter, opacity scales brightness
+        // 1. Traveling energy packet: opacity scales brightness
+        const packetStd = PACKET_STD * scale;
         el.style.opacity = BUS_OPACITY_STRS[quant];
-        this.setElementSvgFilterUrl(el, this.getBusGlowFilterUrls(el, true));
+        setHalo(el, packetStd, BUS_OPACITY_STRS[quant] * blurredPeak(PACKET_WIDTH, packetStd) * blurredPeak(PACKET_LENGTH, packetStd));
 
-        // 2. Base Circuit Wire Gentle Glow in System Color (C64 Blue, Amiga Orange, Atari Green)
+        // 2. Base circuit wire glows gently in the system color (C64 blue, Amiga orange, Atari green)
         if (wire) {
             if (!el._busActive) {
                 el._busActive = true;
                 wire.style.stroke = 'var(--bus-active-color)';
             }
             wire.style.opacity = WIRE_OPACITY_STRS[quant];
-            const wireTier = quant <= 10 ? 1 : 2;
-            const wireUrls = this.getBusGlowFilterUrls(wire, false);
-            if (wireUrls) this.setElementSvgFilterUrl(wire, wireUrls[wireTier]);
+            const wireStd = WIRE_STDS[quant <= 10 ? 0 : 1] * scale;
+            setHalo(wire, wireStd, WIRE_OPACITY_STRS[quant] * (1 - (1 - blurredPeak(WIRE_WIDTH, wireStd)) ** 2));
         }
     }
 
@@ -377,7 +341,10 @@ export class BaseChip {
     // repaint the die in every browser frame, even for invisible packets.
     moveBusPackets(t) {
         const offset = (-(t % PACKET_SECONDS) / PACKET_SECONDS * PACKET_SPACING).toFixed(1);
-        for (const el of this.activePackets) el.style.strokeDashoffset = offset;
+        for (const el of this.activePackets) {
+            el.style.strokeDashoffset = offset;
+            if (el._halo) el._halo.style.strokeDashoffset = offset;
+        }
     }
 
     updatePinGlow(el, val) {
@@ -557,6 +524,8 @@ export class BaseChip {
                     ${diagnostics[3]}
                 </div>
                 ${this.getSidePanelHTML()}
+                <button type="button" class="workspace-mode-btn silicon-zoom-btn" aria-haspopup="dialog"
+                    aria-keyshortcuts="Z" title="Chip fensterfüllend zeigen [Z]">[ ZOOM ]</button>
             </div>
             <details class="silicon-guide">
                 <summary>&gt; SIGNAL GUIDE <span>LIVE READOUT</span></summary>
@@ -583,6 +552,8 @@ export class BaseChip {
                 diagram.setAttribute('aria-label', profile.diagramLabel);
             }
             this.ensureSvgGlowDefs(diagram);
+            this.glowScale = diagram._glowScale;
+            this.prepareBuses(diagram);
         }
 
         this.cacheDOM();

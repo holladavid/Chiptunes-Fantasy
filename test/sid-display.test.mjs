@@ -41,6 +41,14 @@ test('pitch follows the PAL or NTSC clock of the tune', () => {
     assert.equal(diagnostics()[0], '1.023 MHz');
 });
 
+test('a voice with a stopped oscillator is not idle', () => {
+    const { chip, text } = mountChip(Sid6581);
+    chip.update([1, 0, 0], registers({ 4: 0x41 }), 1, 0, details());
+    assert.equal(text('.sid-osc1-hz'), '0Hz');
+    chip.update([1, 0, 0], registers(), 2, 0, details());
+    assert.equal(text('.sid-osc1-hz'), 'IDLE');
+});
+
 test('a fade is no digi; samples are named with their rate', () => {
     const { chip, text } = mountChip(Sid6581);
     chip.update([1, 0, 0], registers({ 24: 0x0F }), 1, 0, details());
