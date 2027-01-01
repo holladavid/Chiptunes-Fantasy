@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'ae82275bd5a2';
+self.PRECACHE_REVISION = 'f870115658c4';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -9,6 +9,7 @@ self.PRECACHE_FILES = [
     'assets/icons/chiptunes-fantasy-icon.svg',
     'assets/icons/icon-192.png',
     'assets/icons/icon-512.png',
+    'assets/icons/icon-maskable-512.png',
     'css/style.css',
     'index.html',
     'js/app.js',

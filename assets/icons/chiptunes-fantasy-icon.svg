@@ -1,30 +1,39 @@
-<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-    <rect width="44" height="44" fill="#141040"/>
-    <!-- Gold/Indigo DIP-IC Pins -->
-    <g fill="#b9afff">
-        <rect x="1" y="8" width="4" height="3" />
-        <rect x="1" y="16" width="4" height="3" />
-        <rect x="1" y="25" width="4" height="3" />
-        <rect x="1" y="33" width="4" height="3" />
-        <rect x="39" y="8" width="4" height="3" />
-        <rect x="39" y="16" width="4" height="3" />
-        <rect x="39" y="25" width="4" height="3" />
-        <rect x="39" y="33" width="4" height="3" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+    <!-- Drei Kristalle über einem Chip: C64, Amiga, Atari ST. 32 x 32 Felder, große Formen auf geraden
+         Feldern, damit das Symbol auch mit 16 px sauber bleibt. Der Himmel reicht über den Rand hinaus,
+         weil tools/render-icons.mjs für iOS und Android Luft um das Motiv lässt. -->
+    <g id="sky">
+        <path fill="#0c0822" d="M-8-8h48v16h-48z"/>
+        <path fill="#130d32" d="M-8 8h48v8h-48z"/>
+        <path fill="#1b1344" d="M-8 16h48v6h-48z"/>
+        <path fill="#251b5c" d="M-8 22h48v18h-48z"/>
+        <path fill="#b9b0ff" d="M8 2h1v1h-1zM27 3h1v1h-1zM4 4h1v1h-1zM30 10h1v1h-1zM2 11h1v1h-1z"/>
     </g>
-    <!-- IC Package -->
-    <rect x="5" y="4" width="34" height="36" fill="#07060d" stroke="#4a3d99" stroke-width="2" />
-    <rect x="7" y="6" width="30" height="32" fill="#1c1544" stroke="#88d8ff" stroke-width="1" />
-    <!-- Chip Notch -->
-    <rect x="18" y="4" width="8" height="3" fill="#ffcc33" />
-    <!-- Demoscene Raster Bars -->
-    <rect x="9" y="10" width="26" height="2" fill="#ff4455" />
-    <rect x="9" y="14" width="26" height="2" fill="#ffcc33" />
-    <rect x="9" y="18" width="26" height="2" fill="#5c94fc" />
-    <!-- 4-Channel Pulse Wave -->
-    <rect x="10" y="24" width="5" height="11" fill="#76d6ff" />
-    <rect x="17" y="17" width="4" height="18" fill="#ffffff" />
-    <rect x="23" y="13" width="4" height="22" fill="#ff4455" />
-    <rect x="29" y="21" width="5" height="14" fill="#76d6ff" />
-    <!-- Specular Highlight -->
-    <rect x="9" y="8" width="5" height="2" fill="#ffffff" />
+    <g id="crystal-c64">
+        <path fill="#d2caff" d="M6 10h1v1h-1zM5 11h1v2h-1zM4 12h1v8h-1zM5 15h1v6h-1zM6 20h1v2h-1z"/>
+        <path fill="#4f41a8" d="M7 10h1v1h-1zM8 11h1v9h-1zM9 12h1v7h-1z"/>
+        <path fill="#8f82ee" d="M6 11h2v9h-2zM7 20h1v1h-1z"/>
+        <path fill="#ffffff" d="M5 13h1v2h-1z"/>
+    </g>
+    <g id="crystal-amiga">
+        <path fill="#ffd98a" d="M15 2h1v1h-1zM14 3h1v4h-1zM13 4h1v17h-1zM12 6h1v14h-1zM11 7h1v12h-1zM14 10h1v12h-1zM15 21h1v2h-1z"/>
+        <path fill="#b04400" d="M16 2h1v1h-1zM17 3h1v3h-1zM18 5h1v15h-1zM19 6h1v13h-1zM20 7h1v11h-1zM17 19h1v2h-1z"/>
+        <path fill="#ff9416" d="M15 3h2v18h-2zM17 6h1v13h-1zM16 21h1v1h-1z"/>
+        <path fill="#fff6dc" d="M14 7h1v3h-1z"/>
+    </g>
+    <g id="crystal-atari">
+        <path fill="#c9ffb4" d="M24 8h1v1h-1zM23 9h1v2h-1zM22 10h1v10h-1zM23 13h1v8h-1zM24 20h1v2h-1z"/>
+        <path fill="#0c8426" d="M25 8h1v1h-1zM26 9h1v11h-1zM27 10h1v9h-1z"/>
+        <path fill="#44e628" d="M24 9h2v11h-2zM25 20h1v1h-1z"/>
+        <path fill="#f4fff0" d="M23 11h1v2h-1z"/>
+    </g>
+    <g id="chip">
+        <path fill="#5a4bb4" d="M2 24h2v1h-2zM10 24h2v1h-2zM20 24h2v1h-2zM28 24h2v1h-2z"/>
+        <path fill="#d2caff" d="M4 24h6v1h-6z"/>
+        <path fill="#ff9416" d="M12 24h8v1h-8z"/>
+        <path fill="#44e628" d="M22 24h6v1h-6z"/>
+        <path fill="#07050f" d="M2 25h28v3h-28z"/>
+        <path fill="#e8e4ff" d="M4 28h2v2h-2zM8 28h2v2h-2zM12 28h2v2h-2zM18 28h2v2h-2zM22 28h2v2h-2zM26 28h2v2h-2z"/>
+        <path fill="#9a92c8" d="M4 30h2v1h-2zM8 30h2v1h-2zM12 30h2v1h-2zM18 30h2v1h-2zM22 30h2v1h-2zM26 30h2v1h-2z"/>
+    </g>
 </svg>

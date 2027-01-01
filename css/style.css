@@ -61,9 +61,6 @@
     --logo-raster-1: #ff4455;
     --logo-raster-2: #ffcc33;
     --logo-raster-3: #5c94fc;
-    --logo-pin-color: #b9afff;
-    --logo-wave-idle: #7c6fd6;
-    --logo-wave-active: #76d6ff;
     --logo-glow-primary: rgba(92, 148, 252, 0.58);
     --logo-glow-secondary: rgba(167, 153, 255, 0.35);
     --logo-plaque-bg: rgba(18, 13, 48, 0.72);
@@ -112,9 +109,6 @@ body.theme-amiga {
     --logo-raster-1: #ff1e56;
     --logo-raster-2: #ffaa00;
     --logo-raster-3: #00e5ff;
-    --logo-pin-color: #ffbb55;
-    --logo-wave-idle: #ff8800;
-    --logo-wave-active: #00e5ff;
     --logo-glow-primary: rgba(255, 136, 0, 0.6);
     --logo-glow-secondary: rgba(255, 30, 86, 0.38);
     --logo-plaque-bg: rgba(18, 8, 2, 0.76);
@@ -157,9 +151,6 @@ body.theme-atari {
     --logo-raster-1: #39ff14;
     --logo-raster-2: #00ffcc;
     --logo-raster-3: #bfff00;
-    --logo-pin-color: #66ff88;
-    --logo-wave-idle: #2acc44;
-    --logo-wave-active: #bfff00;
     --logo-glow-primary: rgba(57, 255, 20, 0.55);
     --logo-glow-secondary: rgba(0, 255, 170, 0.32);
     --logo-plaque-bg: rgba(2, 20, 6, 0.76);
@@ -1989,8 +1980,8 @@ body.theme-atari .museum-essay p {
 .brand-emblem {
     position: relative;
     flex: 0 0 auto;
-    width: clamp(30px, 2.5vw, 38px);
-    height: clamp(30px, 2.5vw, 38px);
+    width: 32px;  /* ein Bildpunkt je Feld des Motivs */
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2004,41 +1995,20 @@ body.theme-atari .museum-essay p {
     overflow: visible;
 }
 
-.brand-crest-svg .crest-pins {
-    fill: var(--logo-pin-color);
-    transition: fill 0.3s ease;
+/* Der Kristall des gewählten Rechners leuchtet, die beiden anderen warten im Halbdunkel. */
+.brand-crest-svg .crest-crystal {
+    opacity: 0.45;
+    transition: opacity 0.3s ease;
 }
 
-.brand-crest-svg .crest-package {
-    fill: #07060d;
-    stroke: var(--logo-extrude-1);
-    stroke-width: 1.5;
-}
+.brand-crest-svg .crest-light { opacity: 0; transition: opacity 0.3s ease; }
+.brand-crest-svg .crest-light.is-c64 { fill: #d2caff; }
+.brand-crest-svg .crest-light.is-amiga { fill: #ff9416; }
+.brand-crest-svg .crest-light.is-atari { fill: #44e628; }
 
-.brand-crest-svg .crest-bevel {
-    fill: var(--screen-bg);
-    stroke: var(--logo-plaque-border);
-    stroke-width: 1;
-}
-
-.brand-crest-svg .crest-notch { fill: var(--logo-raster-2); }
-.brand-crest-svg .crest-raster.r1 { fill: var(--logo-raster-1); opacity: 0.78; }
-.brand-crest-svg .crest-raster.r2 { fill: var(--logo-raster-2); opacity: 0.58; }
-.brand-crest-svg .crest-raster.r3 { fill: var(--logo-raster-3); opacity: 0.42; }
-
-.brand-crest-svg .wave-bar {
-    fill: var(--logo-wave-idle);
-    transform-box: fill-box;
-    transform-origin: center bottom;
-    transition: fill 0.25s ease, transform 0.25s ease;
-}
-
-.brand-crest-svg .wave-bar.b2,
-.brand-crest-svg .wave-bar.b3 {
-    fill: var(--highlight-color);
-}
-
-.brand-crest-svg .crest-glint { fill: rgba(255, 255, 255, 0.72); }
+body.theme-c64 .brand-crest-svg .is-c64,
+body.theme-amiga .brand-crest-svg .is-amiga,
+body.theme-atari .brand-crest-svg .is-atari { opacity: 1; }
 
 .brand-lockup {
     display: flex;
@@ -2232,32 +2202,15 @@ body.theme-atari #brand-logo[aria-pressed="true"] .brand-main {
         drop-shadow(0 0 10px rgba(57, 255, 20, 0.78));
 }
 
-#brand-logo.demo-mode-active .crest-wave .wave-bar,
-#brand-logo[aria-pressed="true"] .crest-wave .wave-bar {
-    fill: var(--logo-wave-active);
+/* Läuft die Demo, schweben alle drei. */
+#brand-logo:is(.demo-mode-active, [aria-pressed="true"]) .crest-crystal {
+    opacity: 1;
+    animation: crystal-float 0.96s steps(1, end) infinite;
 }
 
-#brand-logo.demo-mode-active .crest-wave .wave-bar.b1,
-#brand-logo[aria-pressed="true"] .crest-wave .wave-bar.b1 {
-    animation: chip-wave-bounce 0.48s steps(4, end) infinite alternate;
-}
-
-#brand-logo.demo-mode-active .crest-wave .wave-bar.b2,
-#brand-logo[aria-pressed="true"] .crest-wave .wave-bar.b2 {
-    fill: var(--highlight-color);
-    animation: chip-wave-bounce 0.34s steps(4, end) -0.15s infinite alternate;
-}
-
-#brand-logo.demo-mode-active .crest-wave .wave-bar.b3,
-#brand-logo[aria-pressed="true"] .crest-wave .wave-bar.b3 {
-    fill: var(--logo-raster-1);
-    animation: chip-wave-bounce 0.42s steps(4, end) -0.28s infinite alternate;
-}
-
-#brand-logo.demo-mode-active .crest-wave .wave-bar.b4,
-#brand-logo[aria-pressed="true"] .crest-wave .wave-bar.b4 {
-    animation: chip-wave-bounce 0.38s steps(4, end) -0.08s infinite alternate;
-}
+#brand-logo:is(.demo-mode-active, [aria-pressed="true"]) .crest-crystal.is-amiga { animation-delay: -0.32s; }
+#brand-logo:is(.demo-mode-active, [aria-pressed="true"]) .crest-crystal.is-atari { animation-delay: -0.64s; }
+#brand-logo:is(.demo-mode-active, [aria-pressed="true"]) .crest-light { opacity: 1; }
 
 #brand-logo.demo-mode-active .brand-raster-bar span,
 #brand-logo[aria-pressed="true"] .brand-raster-bar span {
@@ -2310,10 +2263,11 @@ body.theme-atari #brand-logo[aria-pressed="true"] .brand-main {
     100% { background-position: -200% 0; }
 }
 
-@keyframes chip-wave-bounce {
-    0%   { transform: scaleY(0.32); }
-    50%  { transform: scaleY(0.72); }
-    100% { transform: scaleY(1.05); }
+/* Ganze Felder des 32er-Rasters, wie ein Sprite */
+@keyframes crystal-float {
+    0%, 100% { transform: translateY(0); }
+    25%, 75% { transform: translateY(-1px); }
+    50% { transform: translateY(-2px); }
 }
 
 @keyframes raster-bar-cycle {
@@ -4298,10 +4252,6 @@ body:has(#visual-zone:fullscreen) {
         padding: 5px 8px 5px 7px;
     }
 
-    .brand-emblem {
-        width: 28px;
-        height: 28px;
-    }
 }
 
 /* Lab Mode auf flacher Bühne: alle Stimmen nebeneinander statt einer Spalte, von der nur die Überschrift passt. */
@@ -4542,11 +4492,6 @@ body:has(#visual-zone:fullscreen) {
         padding: 7px 12px 7px 9px;
     }
 
-    .brand-emblem {
-        width: 38px;
-        height: 38px;
-    }
-
     .brand-main {
         font-size: clamp(13px, min(1.1vw, 2.2vh), 18px);
     }
@@ -4781,10 +4726,9 @@ body:has(#visual-zone:fullscreen) {
         top: 10px;
         left: 10px;
         gap: 7px;
-        padding: 5px 8px 5px 6px;
+        padding: 4px 8px 4px 6px;
         max-width: min(215px, calc(100vw - 20px));
     }
-    .brand-emblem { width: 25px; height: 25px; }
     .brand-lockup { gap: 4px; }
     .brand-main { font-size: clamp(10px, 3vw, 12px); letter-spacing: 1px; }
     .brand-sub { font-size: 7px; letter-spacing: 2px; }
@@ -5096,6 +5040,10 @@ body:has(#visual-zone:fullscreen) {
     .museum-scroll-hint { display: none !important; }
 }
 
+@media (max-width: 340px) {
+    .brand-emblem { width: 24px; height: 24px; }
+}
+
 @media (max-width: 720px) {
     .silicon-chassis { height: 190px; }
 
@@ -5212,7 +5160,6 @@ body:has(#visual-zone:fullscreen) {
         padding: 4px 8px 4px 6px;
         max-width: 195px;
     }
-    .brand-emblem { width: 24px; height: 24px; }
     .brand-main { font-size: 10px; }
     .brand-sub { font-size: 7px; letter-spacing: 1.5px; }
 

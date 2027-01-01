@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.8.7",
+      "softwareVersion": "1.8.8",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.7 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.8 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -127,36 +127,35 @@
             <!-- Das animierte Chiptunes Fantasy Logo (Demoscene Soundchip Crest & Copper Lockup) -->
             <div id="brand-logo" role="button" tabindex="0" aria-label="Scene-DJ Demo-Modus umschalten" aria-pressed="false" title="Scene-DJ Demo-Modus umschalten">
                 <div class="brand-emblem" aria-hidden="true">
-                    <svg class="brand-crest-svg" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
-                        <!-- Gold/Metall DIP-IC Pins -->
-                        <g class="crest-pins">
-                            <rect x="0" y="8" width="5" height="3" />
-                            <rect x="0" y="16" width="5" height="3" />
-                            <rect x="0" y="25" width="5" height="3" />
-                            <rect x="0" y="33" width="5" height="3" />
-                            <rect x="39" y="8" width="5" height="3" />
-                            <rect x="39" y="16" width="5" height="3" />
-                            <rect x="39" y="25" width="5" height="3" />
-                            <rect x="39" y="33" width="5" height="3" />
+                    <svg class="brand-crest-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+                        <!-- Dasselbe Motiv wie assets/icons/chiptunes-fantasy-icon.svg. Der Kristall des gewählten Rechners leuchtet. -->
+                        <g class="crest-crystal is-c64">
+                            <path fill="#d2caff" d="M6 10h1v1h-1zM5 11h1v2h-1zM4 12h1v8h-1zM5 15h1v6h-1zM6 20h1v2h-1z"/>
+                            <path fill="#4f41a8" d="M7 10h1v1h-1zM8 11h1v9h-1zM9 12h1v7h-1z"/>
+                            <path fill="#8f82ee" d="M6 11h2v9h-2zM7 20h1v1h-1z"/>
+                            <path fill="#ffffff" d="M5 13h1v2h-1z"/>
                         </g>
-                        <!-- Keramik/Epoxid IC-Gehäuse -->
-                        <rect class="crest-package" x="5" y="4" width="34" height="36" />
-                        <rect class="crest-bevel" x="7" y="6" width="30" height="32" />
-                        <!-- IC-Orientierungskerbe -->
-                        <rect class="crest-notch" x="18" y="4" width="8" height="3" />
-                        <!-- Demoscene Raster-Horizont im Chip-Inneren -->
-                        <rect class="crest-raster r1" x="9" y="10" width="26" height="2" />
-                        <rect class="crest-raster r2" x="9" y="14" width="26" height="2" />
-                        <rect class="crest-raster r3" x="9" y="18" width="26" height="2" />
-                        <!-- 4-Kanal Chiptune Pulse/Equalizer -->
-                        <g class="crest-wave">
-                            <rect class="wave-bar b1" x="10" y="24" width="5" height="11" />
-                            <rect class="wave-bar b2" x="17" y="17" width="4" height="18" />
-                            <rect class="wave-bar b3" x="23" y="13" width="4" height="22" />
-                            <rect class="wave-bar b4" x="29" y="21" width="5" height="14" />
+                        <g class="crest-crystal is-amiga">
+                            <path fill="#ffd98a" d="M15 2h1v1h-1zM14 3h1v4h-1zM13 4h1v17h-1zM12 6h1v14h-1zM11 7h1v12h-1zM14 10h1v12h-1zM15 21h1v2h-1z"/>
+                            <path fill="#b04400" d="M16 2h1v1h-1zM17 3h1v3h-1zM18 5h1v15h-1zM19 6h1v13h-1zM20 7h1v11h-1zM17 19h1v2h-1z"/>
+                            <path fill="#ff9416" d="M15 3h2v18h-2zM17 6h1v13h-1zM16 21h1v1h-1z"/>
+                            <path fill="#fff6dc" d="M14 7h1v3h-1z"/>
                         </g>
-                        <!-- Lichtreflex oben links -->
-                        <rect class="crest-glint" x="9" y="8" width="5" height="2" />
+                        <g class="crest-crystal is-atari">
+                            <path fill="#c9ffb4" d="M24 8h1v1h-1zM23 9h1v2h-1zM22 10h1v10h-1zM23 13h1v8h-1zM24 20h1v2h-1z"/>
+                            <path fill="#0c8426" d="M25 8h1v1h-1zM26 9h1v11h-1zM27 10h1v9h-1z"/>
+                            <path fill="#44e628" d="M24 9h2v11h-2zM25 20h1v1h-1z"/>
+                            <path fill="#f4fff0" d="M23 11h1v2h-1z"/>
+                        </g>
+                        <g class="crest-chip">
+                            <path fill="#5a4bb4" d="M2 24h28v1h-28z"/>
+                            <path fill="#241b52" d="M2 25h28v3h-28z"/>
+                            <path fill="#e8e4ff" d="M4 28h2v2h-2zM8 28h2v2h-2zM12 28h2v2h-2zM18 28h2v2h-2zM22 28h2v2h-2zM26 28h2v2h-2z"/>
+                            <path fill="#9a92c8" d="M4 30h2v1h-2zM8 30h2v1h-2zM12 30h2v1h-2zM18 30h2v1h-2zM22 30h2v1h-2zM26 30h2v1h-2z"/>
+                        </g>
+                        <rect class="crest-light is-c64" x="4" y="24" width="6" height="1" />
+                        <rect class="crest-light is-amiga" x="12" y="24" width="8" height="1" />
+                        <rect class="crest-light is-atari" x="22" y="24" width="6" height="1" />
                     </svg>
                 </div>
                 <div class="brand-lockup">
