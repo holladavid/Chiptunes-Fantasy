@@ -11,9 +11,30 @@
 // Rest dieses Bildes auf dem echten Kontext weiter.
 
 const SHORT_RUN = 12; // darunter ist eine Schleife schneller als TypedArray.fill()
-const FREE_CELL = 255;
 const OPAQUE_HEX = /^#[0-9a-f]{6}$/i;
 const OWN_MEMBERS = new Set(['constructor', 'canvas', 'fillStyle', 'fillRect', 'clearRect', 'globalAlpha', 'imageSmoothingEnabled']);
+
+// Farbe als 32-Bit-Wort in der Bytefolge des Pixelspeichers
+const colorBytes = new Uint8Array(4);
+const colorWord = new Uint32Array(colorBytes.buffer);
+
+function wordOf(style) {
+    const rgb = parseInt(style.slice(1), 16);
+    colorBytes.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]);
+    return colorWord[0];
+}
+
+// Für alle Effekte gemeinsam: Die Amiga-Palette hat 4096 Einträge.
+const paletteWords = new WeakMap();
+
+function wordsOf(palette) {
+    let words = paletteWords.get(palette);
+    if (!words) {
+        words = Uint32Array.from(palette, wordOf);
+        paletteWords.set(palette, words);
+    }
+    return words;
+}
 
 class PixelSurface {
     constructor(context) {
@@ -25,11 +46,8 @@ class PixelSurface {
         this.height = 0;
         this.isDirect = false;
         this.colors = new Map();
-        this.palettes = new WeakMap();
-        this.colorBytes = new Uint8Array(4);
-        this.colorWord = new Uint32Array(this.colorBytes.buffer);
         this.style = '#000000';
-        this.color = this.wordOf(this.style); // 0 wäre durchsichtig
+        this.color = wordOf(this.style); // 0 wäre durchsichtig
     }
 
     begin() {
@@ -76,7 +94,7 @@ class PixelSurface {
                 this.context.fillStyle = value;
                 return;
             }
-            color = this.wordOf(value);
+            color = wordOf(value);
             this.colors.set(value, color);
         }
         this.style = value;
@@ -110,41 +128,34 @@ class PixelSurface {
         else this.paint(x, y, width, height, 0);
     }
 
-    // Zeichnet ein Feld aus Farbnummern, eine Zeile hoch und cellWidth Pixel breit je Zelle.
-    // Nummer 255 bleibt frei. false: Das Bild entsteht gerade auf der echten Leinwand, dort geht
-    // das nicht.
-    paintCells(cells, columns, rows, cellWidth, palette) {
+    // Zeichnet einen Ausschnitt eines Farbfelds (CellField), jede Zelle eine Zeile hoch und cellWidth
+    // Pixel breit. false: Das Bild entsteht gerade auf der echten Leinwand, dort geht das nicht.
+    paintCells({ cells, columns, cellWidth, palette, free, top }, { left, right, first, last }) {
         if (this.isDirect) return false;
         const { pixels, width } = this;
-        const words = this.wordsOf(palette);
-        const lines = Math.min(rows, this.height);
-        for (let line = 0; line < lines; line++) {
-            let cell = line * columns;
-            let pixel = line * width;
-            const end = pixel + Math.min(width, columns * cellWidth);
+        const words = wordsOf(palette);
+        const lastRow = Math.min(last, this.height - top);
+        const from = left * cellWidth;
+        const to = Math.min(width, right * cellWidth);
+        for (let row = first; row < lastRow; row++) {
+            let cell = row * columns + left;
+            let pixel = (top + row) * width + from;
+            const end = (top + row) * width + to;
+            if (cellWidth === 1) {
+                for (; pixel < end; pixel++, cell++) {
+                    const color = cells[cell];
+                    if (color !== free) pixels[pixel] = words[color];
+                }
+                continue;
+            }
             for (; pixel < end; cell++) {
                 const color = cells[cell];
                 const next = Math.min(end, pixel + cellWidth);
-                if (color === FREE_CELL) pixel = next;
+                if (color === free) pixel = next;
                 else for (const word = words[color]; pixel < next; pixel++) pixels[pixel] = word;
             }
         }
         return true;
-    }
-
-    wordsOf(palette) {
-        let words = this.palettes.get(palette);
-        if (!words) {
-            words = Uint32Array.from(palette, (style) => this.wordOf(style));
-            this.palettes.set(palette, words);
-        }
-        return words;
-    }
-
-    wordOf(style) {
-        const rgb = parseInt(style.slice(1), 16);
-        this.colorBytes.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]);
-        return this.colorWord[0];
     }
 
     paint(x, y, width, height, color) {

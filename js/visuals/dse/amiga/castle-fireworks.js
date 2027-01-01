@@ -1,26 +1,15 @@
 // === js/visuals/dse/amiga/castle-fireworks.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: AMIGA CASTLE FIREWORKS (Background DSE)
-// Romantic Masterpiece & "Defender of the Crown" (Jim Sachs / Schinkel)
-// castle landscape composed along the Golden Ratio (Phi = 0.618):
-// - Razor-sharp pixel-accurate Gothic conical slate roofs with swept eaves,
-//   dormer lucarnes, wrought-iron finials, and crisp rim-lit sky contours.
-// - Asymmetrical Grand Citadel atop a craggy cliff promontory with 3D
-//   cylindrical stonework, circular Rose Window, pointed lancets, and viaduct.
-// - Organic Highland Loch with pine-clad peninsulas, curved bays, and
-//   real-time BPLCON1 scanline reflections for moon, windows, and fireworks.
-// - Continuous multi-arch stone viaduct & S-curve cobblestone causeway.
-// - Full musical synchronization: beatLevel (1=soft, 2=medium, 3=hard),
-//   beatStrength, and tensionPct drive Blitter fireworks, directional
-//   rim-lighting, battlement fountains, horizon aurora, bats, and lightning.
-// 100% Amiga 12-bit quantized 27-color OCS palette, zero-GC render loop.
-// =========================================================
+// Burg am Hochlandsee, darüber ein Feuerwerk. Die Szene entsteht in einem Feld aus Farbregistern:
+// Himmel vom Copper, Wolken als Playfield, Mond und Burg aus einer festen Palette. Der See malt nichts
+// Eigenes, er liest die Zeilen über dem Ufer rückwärts und verschiebt sie im Takt der Wellen.
+//
+// Jeder Beat zündet: Stärke, Zustand und Spannung bestimmen Art und Größe der Rakete. Ihr Schein
+// hellt Himmel, Mauern und Wasser auf. Harte Beats bringen Blitze, höchstens alle 0,9 Sekunden.
 
 import {
-    applyOrderedDitherFade,
-    quantizeAmiga12Bit,
-    rgbToHex
-} from '../../utils/hardware-constraints.js';
+    CLOUD_STEPS, ColorFade, Mirror, OcsField, Pace,
+    approach, clamp01, cloudBank, copperColor, dither, hash, mix, noiseField, paintClouds, ramp, smoothstep
+} from './amiga-kit.js';
 
 const RAW_PALETTE = [
     [0, 0, 0], [8, 8, 35], [12, 16, 61], [26, 16, 82],
@@ -32,14 +21,17 @@ const RAW_PALETTE = [
     [64, 69, 105], [110, 122, 157], [28, 52, 104]
 ];
 
-export const AMIGA_CASTLE_FIREWORKS_PALETTE = Object.freeze(
-    RAW_PALETTE.map(color => rgbToHex(...quantizeAmiga12Bit(...color)))
-);
+// Als 12-Bit-Register
+const PALETTE = Uint16Array.from(RAW_PALETTE, ([red, green, blue]) => (
+    (Math.round(red / 17) << 8) | (Math.round(green / 17) << 4) | Math.round(blue / 17)
+));
 export const MAX_FIREWORK_BURSTS = 6;
 const MAX_BATS = 4;
 const MAX_FOUNTAINS = 4;
 const MAX_COMETS = 3;
 const LIGHTNING_DURATION = 0.22;
+const LIGHTNING_GAP = 0.9;
+const SHORT_RUN = 12;       // darunter ist eine Schleife schneller als TypedArray.fill()
 const MAIN_BOLT_SEGMENTS = 32;
 const MAX_LIGHTNING_BRANCHES = 8;
 const MAX_BRANCH_POINTS = 9;
@@ -74,34 +66,39 @@ const COLOR = Object.freeze({
     copperBlue: 26
 });
 
-const STAR_POSITIONS = [
-    [0.04, 0.09], [0.11, 0.28], [0.18, 0.07], [0.27, 0.14],
-    [0.33, 0.26], [0.41, 0.08], [0.47, 0.21], [0.53, 0.06],
-    [0.61, 0.15], [0.68, 0.09], [0.74, 0.24], [0.81, 0.11],
-    [0.87, 0.29], [0.93, 0.14], [0.97, 0.25], [0.07, 0.41],
-    [0.15, 0.36], [0.38, 0.35], [0.66, 0.33], [0.79, 0.38],
-    [0.89, 0.42], [0.95, 0.36]
-];
+// Himmel von oben bis hinter die Berge, dazu Licht und Schatten der Wolken
+const SKY_STOPS = 6;
+const SKIES = [
+    [[0x001, 0x013, 0x217, 0x42a, 0x84a, 0xd77], [0x013, 0x226, 0x449, 0x88c, 0xccf]],
+    [[0x001, 0x012, 0x026, 0x148, 0x47a, 0xa9a], [0x012, 0x024, 0x357, 0x79c, 0xcdf]],
+    [[0x101, 0x203, 0x416, 0x726, 0xb45, 0xf84], [0x103, 0x315, 0x637, 0xa6a, 0xfbc]],
+    [[0x000, 0x001, 0x012, 0x024, 0x136, 0x358], [0x001, 0x012, 0x135, 0x369, 0x69c]]
+].map(([sky, cloud]) => Uint16Array.from([...sky, ...ramp(cloud, CLOUD_STEPS)]));
+const NIGHT = 3;
+const HALO = 16;
+const HALO_STEPS = 4;
+const GLOWS = 10;           // Stufen für den Schein der Raketen
+const MOON = ramp([0x347, 0x68a, 0xbcd, 0xffe, 0xfff], 12);
+const BLOOD_MOON = ramp([0x301, 0x713, 0xc42, 0xf95, 0xfda], 12);
 
-const DIRECTIONS_X = [100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38, 0, 38, 71, 92];
-const DIRECTIONS_Y = [0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38];
-const SUB_DIRS_X = [70, -70, 0, 0];
-const SUB_DIRS_Y = [0, 0, 70, -70];
+// Leuchtsätze von glühend bis fast weiß, dazu die Farbe, in der Mauern ihren Schein zurückwerfen
+const FIRE_STEPS = 10;
+const FIRES = [
+    [[0x310, 0x940, 0xf92, 0xfe7, 0xffd], COLOR.gold],
+    [[0x013, 0x16a, 0x3bf, 0xaff, 0xfff], COLOR.cyan],
+    [[0x302, 0xa17, 0xf4b, 0xfad, 0xfff], COLOR.magenta],
+    [[0x021, 0x174, 0x3e8, 0xafc, 0xfff], COLOR.jade],
+    [[0x200, 0x911, 0xf33, 0xf98, 0xfed], COLOR.red],
+    [[0x114, 0x54c, 0x98f, 0xdcf, 0xfff], COLOR.silver]
+].map(([stops, rim]) => ({ colors: ramp(stops, FIRE_STEPS), rim }));
+const PEONY = 0;
+const HOOP = 1;
+const WILLOW = 2;
+const PALM = 3;
+const CROWN = 4;
 
-// Fallback 8x8 moon table for ultra-tiny test canvases
-const MOON_ROWS = [
-    [3, 4], [2, 6], [1, 7], [0, 7],
-    [0, 6], [1, 5], [2, 4], [3, 4]
-];
-
-// Circular chord profile for the Gothic Rose Window (9 rows, half-widths)
+// Umriss der Fensterrose: halbe Breite je Zeile
 const ROSE_CHORDS = [1, 3, 4, 4, 4, 4, 4, 3, 1];
-
-const SKY_BAND_EDGES = [0, 0.13, 0.28, 0.43, 0.56, 0.67, 0.77, 1];
-const SKY_BAND_COLORS = [
-    COLOR.black, COLOR.deepSky, COLOR.blueSky, COLOR.indigo,
-    COLOR.purple, COLOR.horizon, COLOR.wine
-];
 
 const FOUNTAIN_X_OFFSETS = [0.23, 0.44, 0.59, 0.76];
 const TORCH_DEPTHS = [0.18, 0.44, 0.72, 0.92];
@@ -124,8 +121,6 @@ function lightningEnvelope(timer) {
     return 0.42 * (1 - (tNorm - 0.68) / 0.32);
 }
 
-const paletteColor = index => AMIGA_CASTLE_FIREWORKS_PALETTE[index];
-
 function macroTension(state) {
     if (state === 'climax') return 0.9;
     if (state === 'buildup') return 0.72;
@@ -137,23 +132,28 @@ function macroTension(state) {
 export class AmigaCastleFireworks {
     constructor() {
         this.name = 'Amiga Castle Fireworks';
-        this.lastT = 0;
-        this.hasRendered = false;
-        this.lastBeatCount = -1;
-        this.fallbackBeatCount = 0;
-        this.lastBeatEvent = false;
+        this.pace = new Pace();
+        this.skies = new ColorFade(SKIES);
+        this.field = new OcsField();
+        this.lake = new Mirror(0.82, 0.3);
+        this.curtain = new Mirror(1, 0);     // dunkelt beim Ein- und Ausblenden alle Farben ab
+        this.clouds = [];
+        this.skyRows = 0;
+        this.moon = null;
+        this.halos = Array.from({ length: HALO_STEPS }, (_, step) => new Mirror(1, (step + 1) * 0.085));
+        this.glows = FIRES.map(({ colors }) => Array.from({ length: GLOWS }, (_, step) => ({ light: colors[6], mirror: new Mirror(1, step / GLOWS) })));
+        this.blood = 0;                      // 0 bis 1: So rot steht der Mond
         this.burstCursor = 0;
         this.batCursor = 0;
         this.fountainCursor = 0;
         this.cometCursor = 0;
-        this.tension = 0.4;
         this.beatPulse = 0;
         this.softPulse = 0;
         this.medPulse = 0;
         this.heavyPulse = 0;
         this.currentBeatLevel = 1;
-        this.copperPhase = 0;
         this.lightningTimer = 0;
+        this.lightningAge = Infinity;
         this.lightningX = 0.5;
         this.lightningSeed = 0;
         this.leftGlow = 0;
@@ -172,16 +172,15 @@ export class AmigaCastleFireworks {
             active: false,
             x: 0,
             y: 0,
-            launchY: 0.72,
             startTime: 0,
             duration: 0,
             radiusFactor: 0,
             strength: 0,
-            beatLevel: 1,
             particleCount: 0,
-            pattern: 0,
+            pattern: PEONY,
+            fire: 0,
             color: COLOR.gold,
-            secondaryColor: COLOR.orange
+            seed: 0
         }));
 
         this.bats = Array.from({ length: MAX_BATS }, () => ({
@@ -200,9 +199,7 @@ export class AmigaCastleFireworks {
             slot: 0,
             startTime: -100,
             duration: 0.55,
-            level: 1,
-            color: COLOR.gold,
-            secondaryColor: COLOR.white
+            level: 1
         }));
 
         this.comets = Array.from({ length: MAX_COMETS }, () => ({
@@ -217,25 +214,24 @@ export class AmigaCastleFireworks {
         }));
     }
 
-    rect(ctx, width, height, x, y, rectWidth, rectHeight, colorIndex) {
-        if (!Number.isFinite(x) || !Number.isFinite(y) ||
-            !Number.isFinite(rectWidth) || !Number.isFinite(rectHeight) ||
-            rectWidth <= 0 || rectHeight <= 0) return;
-
+    rect(x, y, rectWidth, rectHeight, colorIndex) {
+        const { cells, columns, rows } = this.field;
         const left = Math.max(0, Math.floor(x));
         const top = Math.max(0, Math.floor(y));
-        const right = Math.min(width, Math.ceil(x + rectWidth));
-        const bottom = Math.min(height, Math.ceil(y + rectHeight));
-        if (right <= left || bottom <= top) return;
-
-        ctx.fillStyle = paletteColor(colorIndex);
-        ctx.fillRect(left, top, right - left, bottom - top);
+        const right = Math.min(columns, Math.ceil(x + rectWidth));
+        const bottom = Math.min(rows, Math.ceil(y + rectHeight));
+        if (!(right > left)) return;
+        const color = PALETTE[colorIndex];
+        for (let line = top; line < bottom; line++) {
+            const start = line * columns + left;
+            const end = line * columns + right;
+            if (right - left > SHORT_RUN) cells.fill(color, start, end);
+            else for (let cell = start; cell < end; cell++) cells[cell] = color;
+        }
     }
 
-    scaledRect(ctx, width, height, left, top, castleWidth, castleHeight, x, y, rectWidth, rectHeight, color) {
-        this.rect(
-            ctx, width, height,
-            left + x * castleWidth,
+    scaledRect(left, top, castleWidth, castleHeight, x, y, rectWidth, rectHeight, color) {
+        this.rect(left + x * castleWidth,
             top + y * castleHeight,
             rectWidth * castleWidth,
             rectHeight * castleHeight,
@@ -243,216 +239,62 @@ export class AmigaCastleFireworks {
         );
     }
 
-    drawSky(ctx, width, height, time, tension, beatImpulse) {
-        // 1. Amiga Copper sky gradient with scanline interleave dithering
-        const ditherSpan = clamp(Math.floor(height / 40), 1, 10);
-        for (let i = 0; i < SKY_BAND_COLORS.length; i++) {
-            const edgeOffset = i >= 4 ? tension * 0.035 : 0;
-            const top = Math.floor(height * Math.min(1, SKY_BAND_EDGES[i] + edgeOffset));
-            const nextEdge = i === SKY_BAND_COLORS.length - 1
-                ? 1
-                : Math.min(1, SKY_BAND_EDGES[i + 1] + (i + 1 >= 4 ? tension * 0.035 : 0));
-            const bottom = Math.floor(height * nextEdge);
-            if (bottom > top) {
-                this.rect(ctx, width, height, 0, top, width, bottom - top, SKY_BAND_COLORS[i]);
+    drawSky(width, height, skyRows, time) {
+        const { field: { cells }, skies: { colors }, clouds } = this;
+        const stops = colors.subarray(0, SKY_STOPS);
+        for (let y = 0; y < skyRows; y++) cells.fill(copperColor(stops, (y / skyRows) ** 1.15, y), y * width, y * width + width);
+        cells.fill(PALETTE[COLOR.farHill], skyRows * width);
 
-                if (i < SKY_BAND_COLORS.length - 1 && height >= 48) {
-                    const nextColor = SKY_BAND_COLORS[i + 1];
-                    const seamStart = Math.max(top, bottom - ditherSpan);
-                    for (let sy = seamStart; sy < bottom; sy++) {
-                        if ((sy & 1) === 1) {
-                            this.rect(ctx, width, height, 0, sy, width, 1, nextColor);
-                        }
-                    }
-                }
-            }
+        const twinkling = 0.55 + 0.35 * this.softPulse;
+        for (let i = 0; i < 70; i++) {
+            const row = Math.floor(hash(i * 3 + 1) ** 1.3 * skyRows * 0.7);
+            const at = row * width + Math.floor(hash(i * 3) * width);
+            const light = clamp01((twinkling + 0.35 * Math.sin(time * (1.2 + 3 * hash(i + 40)) + i * 2.1)) * (1 - row / skyRows));
+            cells[at] = mix(cells[at], 0xeff, light);
         }
+        this.drawComets(width, height, time);
+        this.drawMoon(width, height);
 
-        // 2. Organic Undulating Horizon Aurora / Twilight Glow behind distant mountains
-        const auroraBaseY = Math.floor(height * (0.54 + tension * 0.03));
-        const phase = this.copperPhase || (time * 2.5);
-        const colOuter = tension > 0.68 ? COLOR.blood : COLOR.purple;
-        const colMid = this.heavyPulse > 0.4
-            ? COLOR.gold
-            : (tension > 0.65 ? COLOR.rust : COLOR.horizon);
-        const colCore = this.heavyPulse > 0.4
-            ? COLOR.white
-            : (beatImpulse > 0.42 ? (tension > 0.65 ? COLOR.orange : COLOR.cyan) : COLOR.wine);
+        for (const bank of clouds) paintClouds(this.field, bank, bank.top, skyRows, Math.floor(time * bank.speed), colors, SKY_STOPS);
+    }
 
-        if (width < 48 || height < 48) {
-            this.rect(ctx, width, height, 0, auroraBaseY, width, 1, colCore);
-        } else {
-            const segW = Math.max(3, Math.ceil(width / 64));
-            const waveScale = Math.max(2, Math.floor(height * (0.013 + beatImpulse * 0.011)));
-            for (let ax = 0; ax < width; ax += segW) {
-                const nx = ax / width;
-                const yOff = Math.floor(
-                    Math.sin(nx * Math.PI * 3.5 + phase) * waveScale +
-                    Math.cos(nx * Math.PI * 6.0 - phase * 0.7) * (waveScale * 0.45)
-                );
-                const ay = auroraBaseY + yOff;
-                this.rect(ctx, width, height, ax, ay - 2, segW, 5, colOuter);
-                this.rect(ctx, width, height, ax, ay - 1, segW, 3, colMid);
-                if (beatImpulse > 0.25 || tension > 0.55 || (Math.floor(ax / segW) & 1) === 0) {
-                    this.rect(ctx, width, height, ax, ay, segW, 1, colCore);
-                }
-            }
-        }
-
-        // 3. Twinkling stars with beat-level cross-glints
-        const twinkle = Math.floor(time * (1.8 + tension * 2.2));
-        for (let i = 0; i < STAR_POSITIONS.length; i++) {
-            const x = Math.floor(STAR_POSITIONS[i][0] * width);
-            const y = Math.floor(STAR_POSITIONS[i][1] * height * 0.60);
-            const isGlintStar = (i + twinkle) % 5 === 0;
-
-            if (isGlintStar && (beatImpulse > 0.22 || this.softPulse > 0.30)) {
-                const arm = (this.heavyPulse > 0.4 && i % 2 === 0) ? 2 : 1;
-                const armCol = tension > 0.7 ? COLOR.gold : COLOR.silver;
-                this.rect(ctx, width, height, x - arm, y, arm * 2 + 1, 1, armCol);
-                this.rect(ctx, width, height, x, y - arm, 1, arm * 2 + 1, COLOR.cyan);
-                this.rect(ctx, width, height, x, y, 1, 1, COLOR.white);
-            } else {
-                const color = (i + twinkle) % 4 === 0
-                    ? COLOR.white
-                    : ((i + twinkle) % 6 === 0 ? COLOR.cyan : COLOR.silver);
-                this.rect(ctx, width, height, x, y, 1, 1, color);
-            }
-        }
-
-        // 4. Shooting Comets on medium/hard beats
-        for (let c = 0; c < this.comets.length; c++) {
-            const comet = this.comets[c];
-            if (!comet.active) continue;
+    drawComets(width, height, time) {
+        for (const comet of this.comets) {
             const age = time - comet.startTime;
-            if (age < 0 || age >= comet.duration) {
-                comet.active = false;
-                continue;
-            }
-            const prog = age / comet.duration;
-            const cx = Math.floor((comet.startX + comet.dx * prog) * width);
-            const cy = Math.floor((comet.startY + comet.dy * prog) * height);
-            const tailStepX = Math.sign(comet.dx) * 2 || 2;
-            const tailStepY = Math.sign(comet.dy) || 1;
-            this.rect(ctx, width, height, cx - tailStepX * 2, cy - tailStepY * 2, 1, 1, COLOR.indigo);
-            this.rect(ctx, width, height, cx - tailStepX, cy - tailStepY, 2, 1, comet.color);
-            this.rect(ctx, width, height, cx, cy, 2, 1, COLOR.white);
-        }
-
-        this.drawMoon(ctx, width, height, tension);
-        this.drawCloud(ctx, width, height, time, 0.14, 0.22, 0.007 + tension * 0.004, COLOR.cloud);
-        this.drawCloud(ctx, width, height, time, 0.48, 0.15, 0.011 + tension * 0.006, COLOR.cloud);
-        this.drawCloud(ctx, width, height, time, 0.78, 0.28, -0.009 - tension * 0.005, COLOR.cloudLight);
-    }
-
-    drawMoon(ctx, width, height, tension) {
-        const minDim = Math.min(width, height);
-        if (minDim < 8) return;
-
-        if (minDim < 56) {
-            const unit = clamp(Math.floor(minDim / 55), 1, 7);
-            if (width < unit * 8 || height < unit * 8) return;
-            const x = clamp(Math.floor(width * 0.16), 0, width - unit * 8);
-            const y = clamp(Math.floor(height * 0.12), 0, height - unit * 8);
-            const moonColor = tension > 0.72 ? COLOR.orange : COLOR.moon;
-            for (let row = 0; row < MOON_ROWS.length; row++) {
-                const [start, end] = MOON_ROWS[row];
-                this.rect(ctx, width, height, x + start * unit, y + row * unit, (end - start + 1) * unit, unit, moonColor);
-            }
-            return;
-        }
-
-        // Pixel-smooth Spherical Amiga Moon via exact integer circle chords
-        const px = Math.max(1, Math.floor(minDim / 300));
-        const radius = clamp(Math.floor(minDim * 0.072), 8, 64);
-        if (width < radius * 2 + 4 || height < radius * 2 + 4) return;
-
-        const centerX = clamp(Math.floor(width * 0.20), radius + 2, width - radius - 2);
-        const centerY = clamp(Math.floor(height * 0.16), radius + 2, height - radius - 2);
-
-        const isBloodMoon = tension > 0.74;
-        const rimCol = isBloodMoon ? COLOR.gold : COLOR.white;
-        const bodyCol = isBloodMoon ? COLOR.orange : COLOR.moon;
-        const shadeCol = isBloodMoon ? COLOR.rust : COLOR.silver;
-        const mariaCol = isBloodMoon ? COLOR.blood : COLOR.cloudLight;
-
-        for (let dy = -radius; dy <= radius; dy += px) {
-            const ny = dy / radius;
-            const halfSpan = Math.floor(Math.sqrt(Math.max(0, radius * radius - dy * dy)));
-            if (halfSpan < 1) continue;
-
-            const leftX = centerX - halfSpan;
-            const span = halfSpan * 2;
-            const rowY = centerY + dy;
-
-            this.rect(ctx, width, height, leftX, rowY, span, px, bodyCol);
-
-            const rimW = Math.max(px, Math.floor(span * (0.20 - ny * 0.04)));
-            this.rect(ctx, width, height, leftX, rowY, rimW, px, rimCol);
-
-            const ditherJig = ((Math.floor(dy / px)) & 1) === 0 ? Math.floor(px * 2) : 0;
-            const shadeW = Math.max(px, Math.floor(span * (0.26 + ny * 0.06)) + ditherJig);
-            if (shadeW < span) {
-                this.rect(ctx, width, height, leftX + span - shadeW, rowY, shadeW, px, shadeCol);
-            }
-
-            if (ny > -0.55 && ny < -0.05) {
-                const mCurve = Math.sin(((ny + 0.55) / 0.50) * Math.PI);
-                const mw = Math.floor(radius * 0.55 * mCurve);
-                if (mw >= px) {
-                    this.rect(ctx, width, height, centerX - Math.floor(radius * 0.10), rowY, mw, px, mariaCol);
-                }
-            } else if (ny >= 0.08 && ny < 0.48) {
-                const mCurve = Math.sin(((ny - 0.08) / 0.40) * Math.PI);
-                const mw = Math.floor(radius * 0.42 * mCurve);
-                if (mw >= px) {
-                    this.rect(ctx, width, height, centerX - Math.floor(radius * 0.38), rowY, mw, px, mariaCol);
-                }
+            comet.active = comet.active && age >= 0 && age < comet.duration;
+            if (!comet.active) continue;
+            const share = age / comet.duration;
+            for (let i = 0; i < 9; i++) {
+                const back = share - i * 0.035;
+                const x = Math.floor((comet.startX + comet.dx * back) * width);
+                const y = Math.floor((comet.startY + comet.dy * back) * height);
+                if (back < 0 || x < 0 || x >= width || y < 0 || y >= height) continue;
+                const at = y * width + x;
+                this.field.cells[at] = mix(this.field.cells[at], i === 0 ? 0xfff : PALETTE[comet.color], (1 - i / 9) * (1 - share));
             }
         }
     }
 
-    drawCloud(ctx, width, height, time, baseX, baseY, speed, color) {
-        const minDim = Math.min(width, height);
-        if (minDim < 12) return;
-        const unit = clamp(Math.floor(minDim / 150), 1, 3);
-        const cloudWidth = unit * 34;
-        if (cloudWidth >= width) return;
-
-        const travel = width + cloudWidth;
-        const offset = time * minDim * speed;
-        const x = Math.floor(((baseX * width + offset + cloudWidth) % travel + travel) % travel - cloudWidth);
-        const y = Math.floor(baseY * height);
-
-        let rimColor = color === COLOR.cloudLight ? COLOR.silver : COLOR.cloudLight;
-        let midCol = color;
-
-        const flashEnv = lightningEnvelope(this.lightningTimer);
-        if (flashEnv > 0.45) {
-            rimColor = COLOR.white;
-            midCol = COLOR.cyan;
-        } else if (flashEnv > 0.20) {
-            rimColor = COLOR.silver;
-            midCol = COLOR.blue;
-        } else if (baseX < 0.5 && this.leftGlow > 0.22) {
-            rimColor = this.leftGlowColor;
-        } else if (baseX >= 0.5 && this.rightGlow > 0.22) {
-            rimColor = this.rightGlowColor;
+    // Steigt die Spannung, wird der Mond zum Blutmond.
+    drawMoon(width, height) {
+        const { field: { cells }, blood, moon, halos } = this;
+        const { size, steps } = moon;
+        const left = Math.floor(width * 0.2) - (size >> 1);
+        const top = Math.floor(height * 0.17) - (size >> 1);
+        const colors = MOON.map((color, step) => mix(color, BLOOD_MOON[step], blood));
+        const light = mix(0x9ae, 0xf73, blood);
+        const tables = halos.map((halo) => halo.tint(light));
+        for (let row = Math.max(0, -top); row < size && top + row < this.skyRows; row++) {
+            for (let column = Math.max(0, -left); column < size && left + column < width; column++) {
+                const step = steps[row * size + column];
+                if (step === 0) continue;
+                const at = (top + row) * width + left + column;
+                cells[at] = step > HALO ? tables[step - HALO - 1][cells[at]] : colors[step - 1];
+            }
         }
-
-        // Smoothly tapered nocturnal cloud bank with fine feathered contours
-        this.rect(ctx, width, height, x + unit * 12, y - unit * 4, unit * 7, unit, rimColor);
-        this.rect(ctx, width, height, x + unit * 9, y - unit * 3, unit * 13, unit, midCol);
-        this.rect(ctx, width, height, x + unit * 9, y - unit * 3, unit * 4, unit, rimColor);
-        this.rect(ctx, width, height, x + unit * 5, y - unit * 2, unit * 21, unit, midCol);
-        this.rect(ctx, width, height, x + unit * 2, y - unit, unit * 28, unit, color);
-        this.rect(ctx, width, height, x, y, unit * 33, unit, color);
-        this.rect(ctx, width, height, x + unit * 3, y + unit, unit * 27, unit, COLOR.indigo);
-        this.rect(ctx, width, height, x - unit * 3, y, unit * 3, 1, COLOR.cloud);
-        this.rect(ctx, width, height, x + unit * 32, y - unit, unit * 4, 1, midCol);
     }
 
-    drawBoltSegment(ctx, width, height, x0, y0, x1, y1, thickness, colorIndex) {
+    drawBoltSegment(x0, y0, x1, y1, thickness, colorIndex) {
         if (!Number.isFinite(x0) || !Number.isFinite(y0) ||
             !Number.isFinite(x1) || !Number.isFinite(y1)) return;
 
@@ -469,7 +311,7 @@ export class AmigaCastleFireworks {
         let guard = dx + dy + 2;
 
         while (guard-- > 0) {
-            this.rect(ctx, width, height, ix0 - half, iy0 - half, thickness, thickness, colorIndex);
+            this.rect(ix0 - half, iy0 - half, thickness, thickness, colorIndex);
             if (ix0 === ix1 && iy0 === iy1) break;
             const e2 = err << 1;
             if (e2 > -dy) {
@@ -483,7 +325,7 @@ export class AmigaCastleFireworks {
         }
     }
 
-    drawLightning(ctx, width, height) {
+    drawLightning(width, height) {
         if (this.lightningTimer <= 0) return;
         const minDim = Math.min(width, height);
         if (!Number.isFinite(minDim) || minDim < 4) return;
@@ -510,8 +352,8 @@ export class AmigaCastleFireworks {
             const midX = clamp(Math.floor((startX + endX) * 0.5 + boltHash(seed, 4) * width * 0.12), 0, Math.max(0, width - 1));
             const midY = Math.floor((startY + endY) * 0.5);
             const col = env > 0.5 ? COLOR.white : COLOR.cyan;
-            this.drawBoltSegment(ctx, width, height, startX, startY, midX, midY, 1, col);
-            this.drawBoltSegment(ctx, width, height, midX, midY, endX, endY, 1, col);
+            this.drawBoltSegment(startX, startY, midX, midY, 1, col);
+            this.drawBoltSegment(midX, midY, endX, endY, 1, col);
             return;
         }
 
@@ -676,12 +518,12 @@ export class AmigaCastleFireworks {
             const off = b * MAX_BRANCH_POINTS;
             const pts = this.branchPoints[b];
             for (let i = 0; i < pts - 2; i++) {
-                this.drawBoltSegment(ctx, width, height, fx[off + i], fy[off + i], fx[off + i + 1], fy[off + i + 1], px * 2, branchHalo);
+                this.drawBoltSegment(fx[off + i], fy[off + i], fx[off + i + 1], fy[off + i + 1], px * 2, branchHalo);
             }
         }
         for (let i = 0; i < N; i++) {
             const tThick = i < N * 0.72 ? outerThick : Math.max(px, outerThick - px);
-            this.drawBoltSegment(ctx, width, height, bx[i], by[i], bx[i + 1], by[i + 1], tThick, outerCol);
+            this.drawBoltSegment(bx[i], by[i], bx[i + 1], by[i + 1], tThick, outerCol);
         }
 
         for (let b = 0; b < branchCount; b++) {
@@ -692,24 +534,24 @@ export class AmigaCastleFireworks {
             const tipCol = env > 0.45 ? COLOR.blue : COLOR.indigo;
             for (let i = 0; i < pts - 1; i++) {
                 const segCol = i < pts - 3 ? baseCol : tipCol;
-                this.drawBoltSegment(ctx, width, height, fx[off + i], fy[off + i], fx[off + i + 1], fy[off + i + 1], px, segCol);
+                this.drawBoltSegment(fx[off + i], fy[off + i], fx[off + i + 1], fy[off + i + 1], px, segCol);
             }
             if (tier === 1 && env > 0.58) {
-                this.drawBoltSegment(ctx, width, height, fx[off], fy[off], fx[off + 1], fy[off + 1], px, env < 0.8 ? COLOR.cyan : COLOR.white);
+                this.drawBoltSegment(fx[off], fy[off], fx[off + 1], fy[off + 1], px, env < 0.8 ? COLOR.cyan : COLOR.white);
             }
         }
         for (let i = 0; i < N; i++) {
-            this.drawBoltSegment(ctx, width, height, bx[i], by[i], bx[i + 1], by[i + 1], midThick, midCol);
+            this.drawBoltSegment(bx[i], by[i], bx[i + 1], by[i + 1], midThick, midCol);
         }
 
         for (let i = 0; i < N; i++) {
             const tCore = (env > 0.78 && i < N * 0.35 && px === 1) ? px + 1 : coreThick;
             const tCol = (env > 0.45 || i < N - 6) ? coreCol : midCol;
-            this.drawBoltSegment(ctx, width, height, bx[i], by[i], bx[i + 1], by[i + 1], tCore, tCol);
+            this.drawBoltSegment(bx[i], by[i], bx[i + 1], by[i + 1], tCore, tCol);
         }
     }
 
-    drawBats(ctx, width, height, time) {
+    drawBats(width, height, time) {
         for (let i = 0; i < this.bats.length; i++) {
             const bat = this.bats[i];
             if (!bat.active) continue;
@@ -733,23 +575,23 @@ export class AmigaCastleFireworks {
                 Math.max(0, height - 5)
             );
             const flap = Math.floor((age * bat.flapSpeed) % 3);
-            const wingCol = this.tension > 0.72 ? COLOR.blood : COLOR.castle;
+            const wingCol = this.pace.tension > 0.72 ? COLOR.blood : COLOR.castle;
 
             if (flap === 0) {
-                this.rect(ctx, width, height, curX + 2, curY + 1, 3, 2, COLOR.black);
-                this.rect(ctx, width, height, curX, curY, 2, 2, wingCol);
-                this.rect(ctx, width, height, curX + 5, curY, 2, 2, wingCol);
+                this.rect(curX + 2, curY + 1, 3, 2, COLOR.black);
+                this.rect(curX, curY, 2, 2, wingCol);
+                this.rect(curX + 5, curY, 2, 2, wingCol);
             } else if (flap === 1) {
-                this.rect(ctx, width, height, curX + 2, curY + 1, 3, 2, COLOR.black);
-                this.rect(ctx, width, height, curX, curY + 1, 2, 1, wingCol);
-                this.rect(ctx, width, height, curX + 5, curY + 1, 2, 1, wingCol);
+                this.rect(curX + 2, curY + 1, 3, 2, COLOR.black);
+                this.rect(curX, curY + 1, 2, 1, wingCol);
+                this.rect(curX + 5, curY + 1, 2, 1, wingCol);
             } else {
-                this.rect(ctx, width, height, curX + 2, curY, 3, 2, COLOR.black);
-                this.rect(ctx, width, height, curX + 1, curY + 2, 2, 2, wingCol);
-                this.rect(ctx, width, height, curX + 4, curY + 2, 2, 2, wingCol);
+                this.rect(curX + 2, curY, 3, 2, COLOR.black);
+                this.rect(curX + 1, curY + 2, 2, 2, wingCol);
+                this.rect(curX + 4, curY + 2, 2, 2, wingCol);
             }
             const eyeCol = this.heavyPulse > 0.4 ? COLOR.gold : COLOR.red;
-            this.rect(ctx, width, height, curX + 3, curY + 1, 1, 1, eyeCol);
+            this.rect(curX + 3, curY + 1, 1, 1, eyeCol);
         }
     }
 
@@ -772,10 +614,6 @@ export class AmigaCastleFireworks {
             fountain.startTime = time;
             fountain.duration = 0.42 + level * 0.14 + tension * 0.12;
             fountain.level = level;
-            fountain.color = level === 3
-                ? COLOR.white
-                : (level === 2 ? (index % 2 === 0 ? COLOR.cyan : COLOR.magenta) : COLOR.gold);
-            fountain.secondaryColor = level >= 2 ? COLOR.gold : COLOR.orange;
         }
     }
 
@@ -798,176 +636,172 @@ export class AmigaCastleFireworks {
         const burst = this.bursts[this.burstCursor];
         this.burstCursor = (this.burstCursor + 1) % MAX_FIREWORK_BURSTS;
 
-        const variation = (index * 7) % 5;
-        const leftSide = (index & 1) === 0;
+        const fromLeft = (index & 1) === 0;
+        const isFinale = beatLevel === 3 || state === 'climax';
         burst.active = true;
-        burst.x = leftSide ? 0.14 + variation * 0.03 : 0.86 - variation * 0.03;
-        burst.y = 0.16 + ((index * 3) % 5) * 0.052;
-        burst.launchY = 0.72;
+        burst.seed = index * 53 + 7;
+        burst.x = fromLeft ? 0.1 + 0.22 * hash(burst.seed) : 0.9 - 0.22 * hash(burst.seed);
+        burst.y = 0.14 + 0.24 * hash(burst.seed + 1);
         burst.startTime = time;
-        burst.duration = 0.85 + tension * 0.40;
-        burst.radiusFactor = 0.028 + strength * 0.088 + tension * 0.036;
         burst.strength = strength;
-        burst.beatLevel = beatLevel;
-        burst.particleCount = 6 + Math.round(strength * 10);
-        burst.pattern = (beatLevel === 3 || state === 'climax')
-            ? ((index % 2 === 0) ? 4 : 1)
-            : (index + (state === 'buildup' ? 2 : 0)) % 4;
-        burst.color = 14 + (index % 10);
-        burst.secondaryColor = 18 + (index % 6);
+        burst.radiusFactor = 0.1 + strength * 0.13 + tension * 0.055;
+        burst.particleCount = 20 + Math.round(strength * 50);
+        burst.pattern = isFinale ? [CROWN, WILLOW, HOOP, PEONY][index & 3] : [PEONY, PALM, HOOP][index % 3];
+        burst.duration = (burst.pattern === WILLOW ? 1.9 : 1.25) + tension * 0.4;
+        burst.fire = burst.pattern === WILLOW ? 0 : (index * 5 + (index >> 3)) % FIRES.length;
+        burst.color = FIRES[burst.fire].rim;
+        if (strength >= 0.5 || tension >= 0.58) this.startleBat(index, strength, time);
+    }
 
-        if (strength >= 0.50 || tension >= 0.58 || state === 'climax' || beatLevel >= 2) {
-            const bat = this.bats[this.batCursor];
-            this.batCursor = (this.batCursor + 1) % this.bats.length;
-            bat.active = true;
-            bat.startTime = time;
-            bat.duration = 2.1 + ((index * 7) % 3) * 0.45;
-            const spawnLeft = (index & 1) === 0;
-            bat.startX = spawnLeft ? 0.28 : 0.72;
-            bat.startY = 0.38 + ((index % 3) * 0.04);
-            bat.targetX = spawnLeft ? -0.08 : 1.08;
-            bat.targetY = 0.09 + ((index * 5) % 5) * 0.05;
-            bat.flapSpeed = 10 + Math.round(strength * 6);
+    startleBat(index, strength, time) {
+        const bat = this.bats[this.batCursor];
+        this.batCursor = (this.batCursor + 1) % this.bats.length;
+        bat.active = true;
+        bat.startTime = time;
+        bat.duration = 2.1 + ((index * 7) % 3) * 0.45;
+        const spawnLeft = (index & 1) === 0;
+        bat.startX = spawnLeft ? 0.28 : 0.72;
+        bat.startY = 0.38 + ((index % 3) * 0.04);
+        bat.targetX = spawnLeft ? -0.08 : 1.08;
+        bat.targetY = 0.09 + ((index * 5) % 5) * 0.05;
+        bat.flapSpeed = 10 + Math.round(strength * 6);
+    }
+
+    drawFireworks(width, height, horizon, time) {
+        const minimum = Math.min(width, height);
+        for (const burst of this.bursts) {
+            const age = time - burst.startTime;
+            burst.active = burst.active && age >= 0 && age < burst.duration;
+            if (!burst.active) continue;
+            const flight = {
+                burst, age, minimum, width, horizon,
+                share: age / burst.duration,
+                x: burst.x * width,
+                y: burst.y * height,
+                radius: Math.max(2, minimum * burst.radiusFactor)
+            };
+            this.lightSky(flight);
+            this.drawRocket(flight);
+            for (let spark = 0; spark < burst.particleCount; spark++) this.drawSpark(flight, spark);
+        }
+        this.drawFountains(width, horizon, time);
+    }
+
+    // Schein der Explosion am Himmel, in Blöcken von 2 × 2 Pixeln
+    lightSky({ burst, share, x, y, radius, width, horizon }) {
+        const { cells } = this.field;
+        const strength = 0.42 * (1 - share) ** 3 * (0.4 + 0.6 * burst.strength);
+        if (strength < 0.03) return;
+        const glows = this.glows[burst.fire];
+        const reach = radius * 2;
+        const bright = strength * GLOWS / (reach * reach);
+        const firstRow = Math.max(0, Math.floor((y - reach) / 2) * 2);
+        const lastRow = Math.min(horizon - 1, y + reach);
+        for (let top = firstRow; top < lastRow; top += 2) {
+            const dy = top - y;
+            const half = Math.sqrt(Math.max(0, reach * reach - dy * dy));
+            const last = Math.min(width - 1, x + half);
+            for (let left = Math.max(0, Math.floor((x - half) / 2) * 2); left < last; left += 2) {
+                const near = Math.max(0, reach - Math.sqrt((left - x) ** 2 + dy * dy));
+                const level = dither(near * near * bright, left >> 1, top >> 1);
+                if (level === 0) continue;
+                const table = glows[level].mirror.tint(glows[level].light);
+                const at = top * width + left;
+                cells[at] = table[cells[at]];
+                cells[at + 1] = table[cells[at + 1]];
+                cells[at + width] = table[cells[at + width]];
+                cells[at + width + 1] = table[cells[at + width + 1]];
+            }
         }
     }
 
-    drawFireworks(ctx, width, height, horizon, time) {
-        const minDim = Math.min(width, height);
-        if (minDim <= 0 || horizon <= 0) return;
-
-        for (let i = 0; i < this.bursts.length; i++) {
-            const burst = this.bursts[i];
-            if (!burst.active) continue;
-
-            const age = time - burst.startTime;
-            if (!Number.isFinite(age) || age < 0 || age >= burst.duration) {
-                burst.active = false;
-                continue;
-            }
-
-            const progress = age / burst.duration;
-            const rawRadius = minDim * burst.radiusFactor * (0.24 + progress * 0.76);
-            const radius = Math.max(1, Math.floor(Math.min(
-                rawRadius,
-                Math.max(1, width * 0.16),
-                Math.max(1, horizon * 0.17)
-            )));
-            const maxParticleSize = burst.strength > 0.66 ? 3 : burst.strength > 0.33 ? 2 : 1;
-            const safeRadius = Math.max(0, Math.min(radius, (width - maxParticleSize) / 2));
-            const centerX = clamp(
-                Math.floor(burst.x * width),
-                Math.ceil(safeRadius + maxParticleSize / 2),
-                Math.floor(width - safeRadius - maxParticleSize / 2)
-            );
-            const centerY = clamp(
-                Math.floor(burst.y * height),
-                Math.ceil(safeRadius + maxParticleSize / 2),
-                Math.floor(Math.min(horizon * 0.63, height - safeRadius - maxParticleSize / 2))
-            );
-
-            if (progress < 0.24) {
-                const rocketProg = progress / 0.24;
-                const launchBaseline = Math.floor(horizon * 0.90);
-                const curRocketY = clamp(
-                    Math.floor(launchBaseline + (centerY - launchBaseline) * rocketProg),
-                    0,
-                    Math.max(0, horizon - 2)
-                );
-                const corkscrew = Math.floor(Math.sin(rocketProg * Math.PI * 5 + i) * 2);
-                const rx = clamp(centerX + corkscrew, 0, Math.max(0, width - 2));
-                this.rect(ctx, width, height, rx, curRocketY, 2, 2, COLOR.white);
-
-                if (curRocketY + 3 < horizon) {
-                    this.rect(ctx, width, height, clamp(centerX - corkscrew, 0, Math.max(0, width - 1)), curRocketY + 3, 1, 2, burst.secondaryColor);
-                }
-                if (curRocketY + 6 < horizon) {
-                    const sparkX = clamp(centerX + ((Math.floor(time * 40)) % 3 - 1), 0, Math.max(0, width - 1));
-                    this.rect(ctx, width, height, sparkX, curRocketY + 6, 1, 1, COLOR.orange);
-                }
-            }
-
-            const fadeColor = progress > 0.68 ? burst.secondaryColor : burst.color;
-            const particleSize = progress > 0.77 ? 1 : maxParticleSize;
-
-            for (let particle = 0; particle < burst.particleCount; particle++) {
-                const direction = particle % DIRECTIONS_X.length;
-                const isOdd = (particle & 1) === 1;
-                const rayScale = (burst.pattern === 1 || burst.pattern === 4) && isOdd
-                    ? 0.54
-                    : (burst.pattern === 0 && isOdd ? 0.74 : 1);
-
-                let dx = DIRECTIONS_X[direction] / 100 * radius * rayScale;
-                let dy = DIRECTIONS_Y[direction] / 100 * radius * rayScale;
-
-                if (burst.pattern === 2) {
-                    dy += Math.floor(progress * progress * minDim * 0.08);
-                } else if (burst.pattern === 3) {
-                    const sway = Math.sin(progress * 8 + particle) * minDim * 0.012;
-                    dx = (dx + sway) * 0.72;
-                    dy += Math.floor(progress * progress * minDim * 0.06);
-                } else if (burst.pattern === 4) {
-                    dx *= 0.92;
-                    dy *= 0.92;
-                }
-
-                const px = clamp(Math.floor(centerX + dx), 0, Math.max(0, width - particleSize));
-                const py = clamp(Math.floor(centerY + dy), 0, Math.max(0, horizon - particleSize));
-                const sparkColor = (burst.pattern === 4 && isOdd) ? COLOR.white : fadeColor;
-                this.rect(ctx, width, height, px, py, particleSize, particleSize, sparkColor);
-
-                if ((burst.pattern >= 2 || burst.strength > 0.48) && progress > 0.18) {
-                    const trailX = clamp(Math.floor(px - dx * 0.18), 0, Math.max(0, width - 1));
-                    const trailY = clamp(Math.floor(py - dy * 0.18), 0, Math.max(0, horizon - 1));
-                    this.rect(ctx, width, height, trailX, trailY, 1, 1, burst.secondaryColor);
-
-                    if ((burst.pattern === 2 || burst.pattern === 4) && progress > 0.38) {
-                        const cascadeX = clamp(Math.floor(px - dx * 0.36), 0, Math.max(0, width - 1));
-                        const cascadeY = clamp(Math.floor(py - dy * 0.36), 0, Math.max(0, horizon - 1));
-                        this.rect(ctx, width, height, cascadeX, cascadeY, 1, 1, COLOR.gold);
-                    }
-                }
-
-                if ((burst.pattern === 4 || burst.beatLevel === 3) && progress > 0.52 && (particle % 3 === 0)) {
-                    const subRadius = Math.max(1, Math.floor(radius * 0.14 * ((progress - 0.52) / 0.48)));
-                    for (let s = 0; s < 4; s++) {
-                        const sx = clamp(Math.floor(px + (SUB_DIRS_X[s] * subRadius) / 100), 0, Math.max(0, width - 1));
-                        const sy = clamp(Math.floor(py + (SUB_DIRS_Y[s] * subRadius) / 100), 0, Math.max(0, horizon - 1));
-                        this.rect(ctx, width, height, sx, sy, 1, 1, COLOR.white);
-                    }
-                }
-            }
-
-            if (burst.pattern === 1 || burst.pattern === 4 || burst.strength > 0.60) {
-                const coreCol = progress < 0.40 ? COLOR.white : burst.secondaryColor;
-                const cLeft = clamp(centerX - 1, 0, Math.max(0, width - 3));
-                const cTop = clamp(centerY - 1, 0, Math.max(0, horizon - 3));
-                this.rect(ctx, width, height, cLeft, clamp(centerY, 0, Math.max(0, horizon - 1)), 3, 1, coreCol);
-                this.rect(ctx, width, height, clamp(centerX, 0, Math.max(0, width - 1)), cTop, 1, 3, coreCol);
-            }
+    // Die Spur der Rakete steht noch kurz am Himmel, wenn sie mit dem Beat zerplatzt.
+    drawRocket({ burst, age, x, y, horizon }) {
+        if (age > 0.35) return;
+        const { colors } = FIRES[burst.fire];
+        const from = horizon * 0.95;
+        for (let line = Math.ceil(y); line < from; line++) {
+            const far = (line - y) / (from - y);
+            const level = (1 - far) * (1 - age / 0.35) * 8;
+            if (level < 1.2 || hash(line * 7 + burst.seed) > 0.7) continue;
+            this.plotSpark(x + Math.sin(far * 9 + burst.seed) * 2 * far + far * far * 12 * (burst.x < 0.5 ? 1 : -1), line, colors[Math.floor(level)], 1);
         }
+    }
 
-        // Castle Battlement Sparkler Fountains (strictly above horizon)
-        for (let f = 0; f < this.fountains.length; f++) {
-            const fountain = this.fountains[f];
-            if (!fountain.active) continue;
+    // Ein Funke mit Schweif: sein Ort folgt allein aus dem Alter.
+    drawSpark(flight, spark) {
+        const { burst, age, share, minimum } = flight;
+        const { pattern, seed, particleCount } = burst;
+        const isSecond = pattern === CROWN && (spark & 1) === 1;
+        const { colors } = FIRES[isSecond ? (burst.fire + 1) % FIRES.length : burst.fire];
+        const tail = pattern === WILLOW ? 11 : (pattern === PALM ? 9 : 5);
+        const isBig = pattern === PALM || burst.strength > 0.6;
+        const light = (1 - share ** 2.2) * (FIRE_STEPS - 0.5);
+        const twinkle = share > 0.62 ? hash(spark * 31 + Math.floor(age * 25) + seed) * 6 : 0;
+        for (let step = tail; step >= 0; step--) {
+            const then = age - step * (pattern === WILLOW ? 0.04 : 0.026);
+            if (then < 0) continue;
+            const level = Math.floor(light - step * (8 / tail) - twinkle);
+            if (level < 1) continue;
+            const [x, y] = this.sparkPlace(flight, spark, then, particleCount, minimum, isSecond);
+            this.plotSpark(x, y, colors[Math.min(FIRE_STEPS - 1, level)], step === 0 && isBig && share < 0.6 ? 2 : 1);
+        }
+    }
+
+    sparkPlace({ burst: { pattern, seed, duration }, x, y, radius }, spark, age, count, minimum, isSecond) {
+        const spread = 1 - Math.exp(-age / duration * (pattern === WILLOW ? 3.4 : 5));
+        let fall = age * age * minimum * (pattern === WILLOW ? 0.075 : 0.045);
+        let across;
+        let down;
+        if (pattern === HOOP) {                       // gekippter Ring, der zweite steht quer dazu
+            const angle = spark / count * 4 * Math.PI;
+            const tilt = seed + (spark & 1 ? 1.4 : 0);
+            across = Math.cos(angle) * Math.cos(tilt) - Math.sin(angle) * Math.sin(tilt) * 0.35;
+            down = Math.cos(angle) * Math.sin(tilt) + Math.sin(angle) * Math.cos(tilt) * 0.35;
+        } else if (pattern === PALM) {                // wenige dicke Arme
+            const arm = spark % 9;
+            const angle = arm / 9 * 2 * Math.PI + seed;
+            const reach = 0.72 + 0.4 * hash(arm + seed) - Math.floor(spark / 9) * 0.09;
+            across = Math.cos(angle) * reach;
+            down = Math.sin(angle) * reach - 0.15;
+            fall *= 1.7;
+        } else {                                      // Kugelschale, gleichmäßig verteilt
+            const height = 1 - (spark + 0.5) / count * 2;
+            const ring = Math.sqrt(1 - height * height);
+            const angle = spark * 2.39996 + seed;
+            const reach = (isSecond ? 0.55 : 1) * (0.92 + 0.16 * hash(spark + seed));
+            across = Math.cos(angle) * ring * reach;
+            down = height * reach;
+        }
+        return [x + across * radius * spread, y + down * radius * spread + fall];
+    }
+
+    plotSpark(x, y, color, size) {
+        const { cells, columns } = this.field;
+        const left = Math.round(x);
+        const top = Math.round(y);
+        for (let line = Math.max(0, top); line < Math.min(this.skyRows, top + size); line++) {
+            for (let column = Math.max(0, left); column < Math.min(columns, left + size); column++) cells[line * columns + column] = color;
+        }
+    }
+
+    // Goldregen von den Zinnen
+    drawFountains(width, horizon, time) {
+        for (const fountain of this.fountains) {
             const age = time - fountain.startTime;
-            if (!Number.isFinite(age) || age < 0 || age >= fountain.duration) {
-                fountain.active = false;
-                continue;
-            }
-            const prog = age / fountain.duration;
-            const baseX = Math.floor(FOUNTAIN_X_OFFSETS[fountain.slot] * width);
-            const baseY = Math.floor(horizon * 0.62);
-            const maxRise = Math.max(2, Math.floor(horizon * (0.08 + fountain.level * 0.04)));
-            const spread = Math.max(1, Math.floor(width * 0.028));
-
-            for (let p = -2; p <= 2; p++) {
-                const jetProg = clamp(prog * 1.2 - Math.abs(p) * 0.08, 0, 1);
-                const archY = Math.sin(jetProg * Math.PI) * maxRise;
-                const fx = clamp(Math.floor(baseX + p * spread * jetProg), 0, Math.max(0, width - 1));
-                const fy = clamp(Math.floor(baseY - archY), 0, Math.max(0, horizon - 1));
-                const col = jetProg < 0.45 ? COLOR.white : (jetProg < 0.75 ? fountain.color : fountain.secondaryColor);
-                this.rect(ctx, width, height, fx, fy, 1, 1, col);
+            fountain.active = fountain.active && age >= 0 && age < fountain.duration;
+            if (!fountain.active) continue;
+            const { colors } = FIRES[fountain.level === 1 ? 0 : fountain.level];
+            const x = FOUNTAIN_X_OFFSETS[fountain.slot] * width;
+            const force = horizon * (0.28 + fountain.level * 0.09);
+            for (let spark = 0; spark < 14 + fountain.level * 6; spark++) {
+                const born = hash(spark + fountain.slot * 40) * fountain.duration * 0.6;
+                const life = age - born;
+                if (life < 0) continue;
+                const side = (hash(spark * 3 + 1) - 0.5) * width * 0.1;
+                const lift = life * force * (1 + 0.5 * hash(spark * 5)) - life * life * force * 2.4;
+                const level = Math.floor((1 - life / (fountain.duration * 0.9)) * FIRE_STEPS);
+                if (level > 0) this.plotSpark(x + side * life * 2.2, horizon * 0.62 - lift, colors[Math.min(FIRE_STEPS - 1, level)], 1);
             }
         }
     }
@@ -976,9 +810,9 @@ export class AmigaCastleFireworks {
     // PIXEL-ACCURATE GOTHIC ARCHITECTURE HELPERS (Clean 1px Contours, Zero Seams)
     // =========================================================================
 
-    drawConicalRoof(ctx, width, height, centerX, baseY, baseHalfW, roofH, px, leftRimCol, rightContourCol, hasDormer) {
+    drawConicalRoof(centerX, baseY, baseHalfW, roofH, px, leftRimCol, rightContourCol, hasDormer) {
         if (roofH < 2 || baseHalfW < 2) {
-            this.rect(ctx, width, height, centerX - 1, baseY - 2, 2, 2, leftRimCol);
+            this.rect(centerX - 1, baseY - 2, 2, 2, leftRimCol);
             return baseY - 2;
         }
 
@@ -999,7 +833,7 @@ export class AmigaCastleFireworks {
             const totalW = hw * 2 + px;
 
             if (totalW <= px * 2) {
-                this.rect(ctx, width, height, centerX, rowY, px, px, COLOR.silver);
+                this.rect(centerX, rowY, px, px, COLOR.silver);
                 continue;
             }
 
@@ -1013,36 +847,36 @@ export class AmigaCastleFireworks {
 
             const isShingleLine = (Math.floor(dy / (px * 4)) & 1) === 0 && (dy % (px * 4) < px);
 
-            this.rect(ctx, width, height, c0, rowY, c1 - c0, px, leftRimCol);
-            if (c2 > c1) this.rect(ctx, width, height, c1, rowY, c2 - c1, px, litSlate);
-            if (c3 > c2) this.rect(ctx, width, height, c2, rowY, c3 - c2, px, isShingleLine ? COLOR.indigo : midSlate);
-            if (c4 > c3) this.rect(ctx, width, height, c3, rowY, c4 - c3, px, darkSlate);
-            if (c5 > c4) this.rect(ctx, width, height, c4, rowY, c5 - c4, px, deepShadow);
-            if (cEnd > c5) this.rect(ctx, width, height, c5, rowY, cEnd - c5, px, rightContourCol);
+            this.rect(c0, rowY, c1 - c0, px, leftRimCol);
+            if (c2 > c1) this.rect(c1, rowY, c2 - c1, px, litSlate);
+            if (c3 > c2) this.rect(c2, rowY, c3 - c2, px, isShingleLine ? COLOR.indigo : midSlate);
+            if (c4 > c3) this.rect(c3, rowY, c4 - c3, px, darkSlate);
+            if (c5 > c4) this.rect(c4, rowY, c5 - c4, px, deepShadow);
+            if (cEnd > c5) this.rect(c5, rowY, cEnd - c5, px, rightContourCol);
         }
 
-        this.rect(ctx, width, height, centerX - baseHalfW, baseY, baseHalfW * 2 + px, px, COLOR.stoneLight);
-        this.rect(ctx, width, height, centerX - baseHalfW + px, baseY + px, Math.max(px, baseHalfW * 2 - px), px * 2, COLOR.black);
+        this.rect(centerX - baseHalfW, baseY, baseHalfW * 2 + px, px, COLOR.stoneLight);
+        this.rect(centerX - baseHalfW + px, baseY + px, Math.max(px, baseHalfW * 2 - px), px * 2, COLOR.black);
 
         if (hasDormer && baseHalfW >= px * 7 && roofH >= px * 12) {
             const dormCx = centerX - Math.floor(baseHalfW * 0.25);
             const dormBaseY = topY + Math.floor(roofH * 0.72);
             const dormW = Math.max(3, px * 3);
             const dormH = Math.max(4, px * 5);
-            this.rect(ctx, width, height, dormCx - Math.floor(dormW * 0.5) - px, dormBaseY - dormH, dormW + px * 2, dormH, COLOR.black);
-            this.rect(ctx, width, height, dormCx - Math.floor(dormW * 0.5), dormBaseY - dormH, dormW, dormH, COLOR.stoneLight);
-            this.rect(ctx, width, height, dormCx - px, dormBaseY - dormH - px, px * 2, px, COLOR.silver);
-            this.rect(ctx, width, height, dormCx, dormBaseY - dormH + px * 2, px, Math.max(2, dormH - px * 2), COLOR.gold);
+            this.rect(dormCx - Math.floor(dormW * 0.5) - px, dormBaseY - dormH, dormW + px * 2, dormH, COLOR.black);
+            this.rect(dormCx - Math.floor(dormW * 0.5), dormBaseY - dormH, dormW, dormH, COLOR.stoneLight);
+            this.rect(dormCx - px, dormBaseY - dormH - px, px * 2, px, COLOR.silver);
+            this.rect(dormCx, dormBaseY - dormH + px * 2, px, Math.max(2, dormH - px * 2), COLOR.gold);
         }
 
         const finialH = Math.max(4, Math.floor(roofH * 0.24));
         const apexY = topY - finialH;
-        this.rect(ctx, width, height, centerX, apexY, px, finialH, COLOR.silver);
-        this.rect(ctx, width, height, centerX - px, apexY + Math.floor(finialH * 0.45), px * 3, px, COLOR.gold);
+        this.rect(centerX, apexY, px, finialH, COLOR.silver);
+        this.rect(centerX - px, apexY + Math.floor(finialH * 0.45), px * 3, px, COLOR.gold);
         return apexY;
     }
 
-    drawPixelTower(ctx, width, height, castleX, castleY, castleWidth, castleHeight, tx, ty, tw, th, roofH, merlonCount, leftRim, rightRim, rightSkyContour, hasDormer = false) {
+    drawPixelTower(castleX, castleY, castleWidth, castleHeight, tx, ty, tw, th, roofH, merlonCount, leftRim, rightRim, rightSkyContour, hasDormer = false) {
         const px = Math.max(1, Math.floor(Math.min(castleWidth, castleHeight) / 260));
         const x0 = Math.floor(castleX + tx * castleWidth);
         const xEnd = Math.floor(castleX + (tx + tw) * castleWidth);
@@ -1058,18 +892,18 @@ export class AmigaCastleFireworks {
         const s4 = x0 + Math.floor(totalW * 0.86);
         const s5 = xEnd - px;
 
-        this.rect(ctx, width, height, x0, yTop, s1 - x0, totalH, leftRim);
-        this.rect(ctx, width, height, s1, yTop, s2 - s1, totalH, COLOR.stoneLight);
-        this.rect(ctx, width, height, s2, yTop, s3 - s2, totalH, COLOR.stone);
-        this.rect(ctx, width, height, s3, yTop, s4 - s3, totalH, COLOR.castle);
-        this.rect(ctx, width, height, s4, yTop, Math.max(0, s5 - s4), totalH, rightRim);
-        this.rect(ctx, width, height, s5, yTop, px, totalH, rightSkyContour);
+        this.rect(x0, yTop, s1 - x0, totalH, leftRim);
+        this.rect(s1, yTop, s2 - s1, totalH, COLOR.stoneLight);
+        this.rect(s2, yTop, s3 - s2, totalH, COLOR.stone);
+        this.rect(s3, yTop, s4 - s3, totalH, COLOR.castle);
+        this.rect(s4, yTop, Math.max(0, s5 - s4), totalH, rightRim);
+        this.rect(s5, yTop, px, totalH, rightSkyContour);
 
         const coursePx = Math.max(6, Math.floor(castleHeight * 0.052));
         for (let cy = yTop + coursePx; cy < yBot - px * 2; cy += coursePx) {
-            this.rect(ctx, width, height, s1, cy, s4 - s1, 1, COLOR.castle);
+            this.rect(s1, cy, s4 - s1, 1, COLOR.castle);
             const staggerX = ((Math.floor((cy - yTop) / coursePx)) & 1) === 0 ? s1 + px * 2 : s2;
-            this.rect(ctx, width, height, staggerX, cy - Math.floor(coursePx * 0.45), Math.max(2, Math.floor(totalW * 0.14)), px, COLOR.silver);
+            this.rect(staggerX, cy - Math.floor(coursePx * 0.45), Math.max(2, Math.floor(totalW * 0.14)), px, COLOR.silver);
         }
 
         const overhangPx = Math.max(px, Math.floor(totalW * 0.07));
@@ -1077,30 +911,30 @@ export class AmigaCastleFireworks {
         const pWidth = totalW + overhangPx * 2;
         const collarH = Math.max(2, px * 2);
 
-        this.rect(ctx, width, height, x0 - Math.floor(overhangPx * 0.5), yTop + collarH, totalW + overhangPx, collarH, COLOR.black);
+        this.rect(x0 - Math.floor(overhangPx * 0.5), yTop + collarH, totalW + overhangPx, collarH, COLOR.black);
         const corbels = Math.max(3, Math.floor(pWidth / (px * 4)));
         const corbelSpan = pWidth / corbels;
         for (let c = 0; c < corbels; c++) {
             const cx = Math.floor(pLeft + c * corbelSpan + px);
             const cCol = c < corbels * 0.45 ? COLOR.stoneLight : (c < corbels * 0.78 ? COLOR.stone : COLOR.castle);
-            this.rect(ctx, width, height, cx, yTop + collarH, Math.max(1, Math.floor(corbelSpan * 0.45)), collarH, cCol);
+            this.rect(cx, yTop + collarH, Math.max(1, Math.floor(corbelSpan * 0.45)), collarH, cCol);
         }
 
-        this.rect(ctx, width, height, pLeft, yTop, Math.floor(pWidth * 0.36), collarH, leftRim);
-        this.rect(ctx, width, height, pLeft + Math.floor(pWidth * 0.36), yTop, Math.floor(pWidth * 0.42), collarH, COLOR.stone);
-        this.rect(ctx, width, height, pLeft + Math.floor(pWidth * 0.78), yTop, pWidth - Math.floor(pWidth * 0.78) - px, collarH, rightRim);
-        this.rect(ctx, width, height, pLeft + pWidth - px, yTop, px, collarH, rightSkyContour);
+        this.rect(pLeft, yTop, Math.floor(pWidth * 0.36), collarH, leftRim);
+        this.rect(pLeft + Math.floor(pWidth * 0.36), yTop, Math.floor(pWidth * 0.42), collarH, COLOR.stone);
+        this.rect(pLeft + Math.floor(pWidth * 0.78), yTop, pWidth - Math.floor(pWidth * 0.78) - px, collarH, rightRim);
+        this.rect(pLeft + pWidth - px, yTop, px, collarH, rightSkyContour);
 
         let apexY = yTop;
 
         if (roofH > 0 && merlonCount === 0) {
             const rHeightPx = Math.max(4, Math.floor(roofH * castleHeight));
             const rHalfW = Math.floor(pWidth * 0.5) + px;
-            apexY = this.drawConicalRoof(ctx, width, height, centerX, yTop, rHalfW, rHeightPx, px, leftRim, rightSkyContour, hasDormer);
+            apexY = this.drawConicalRoof(centerX, yTop, rHalfW, rHeightPx, px, leftRim, rightSkyContour, hasDormer);
         } else if (roofH > 0 && merlonCount > 0) {
             const rHeightPx = Math.max(4, Math.floor(roofH * castleHeight));
             const rHalfW = Math.max(2, Math.floor(totalW * 0.43));
-            apexY = this.drawConicalRoof(ctx, width, height, centerX, yTop - px, rHalfW, rHeightPx, px, leftRim, rightSkyContour, hasDormer);
+            apexY = this.drawConicalRoof(centerX, yTop - px, rHalfW, rHeightPx, px, leftRim, rightSkyContour, hasDormer);
         }
 
         if (merlonCount > 0) {
@@ -1111,10 +945,10 @@ export class AmigaCastleFireworks {
                 const mx = Math.floor(pLeft + m * mSpan + (mSpan - mWidth) * 0.5);
                 const my = yTop - mHeight;
                 const faceCol = m < merlonCount * 0.45 ? COLOR.stoneLight : (m < merlonCount * 0.78 ? COLOR.stone : COLOR.castle);
-                this.rect(ctx, width, height, mx, my, mWidth, mHeight, faceCol);
-                this.rect(ctx, width, height, mx, my, px, mHeight, leftRim);
-                this.rect(ctx, width, height, mx + mWidth - px, my, px, mHeight, COLOR.black);
-                this.rect(ctx, width, height, mx, my, mWidth, 1, COLOR.silver);
+                this.rect(mx, my, mWidth, mHeight, faceCol);
+                this.rect(mx, my, px, mHeight, leftRim);
+                this.rect(mx + mWidth - px, my, px, mHeight, COLOR.black);
+                this.rect(mx, my, mWidth, 1, COLOR.silver);
             }
             if (roofH <= 0) apexY = yTop - mHeight;
         }
@@ -1122,32 +956,32 @@ export class AmigaCastleFireworks {
         return apexY;
     }
 
-    drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, wx, wy, ww, wh, outerGlow, coreGlow) {
+    drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, wx, wy, ww, wh, outerGlow, coreGlow) {
         const px = Math.max(1, Math.floor(Math.min(castleWidth, castleHeight) / 280));
         const cx = Math.floor(castleX + (wx + ww * 0.5) * castleWidth);
         const halfW = Math.max(1, Math.floor(ww * castleWidth * 0.5));
         const topY = Math.floor(castleY + wy * castleHeight);
         const winH = Math.max(3, Math.floor(wh * castleHeight));
 
-        this.rect(ctx, width, height, cx - halfW - px, topY, (halfW + px) * 2, winH + px, COLOR.black);
-        this.rect(ctx, width, height, cx - halfW - px, topY + winH, (halfW + px) * 2 + 1, px, COLOR.stoneLight);
-        this.rect(ctx, width, height, cx + halfW, topY + px * 2, px, Math.max(1, winH - px * 2), COLOR.stone);
+        this.rect(cx - halfW - px, topY, (halfW + px) * 2, winH + px, COLOR.black);
+        this.rect(cx - halfW - px, topY + winH, (halfW + px) * 2 + 1, px, COLOR.stoneLight);
+        this.rect(cx + halfW, topY + px * 2, px, Math.max(1, winH - px * 2), COLOR.stone);
 
         if (halfW >= 2) {
-            this.rect(ctx, width, height, cx - 1, topY - px * 2, 2, px, outerGlow);
-            this.rect(ctx, width, height, cx - halfW + 1, topY - px, Math.max(2, (halfW - 1) * 2), px, outerGlow);
+            this.rect(cx - 1, topY - px * 2, 2, px, outerGlow);
+            this.rect(cx - halfW + 1, topY - px, Math.max(2, (halfW - 1) * 2), px, outerGlow);
         } else {
-            this.rect(ctx, width, height, cx, topY - px, 1, px, outerGlow);
+            this.rect(cx, topY - px, 1, px, outerGlow);
         }
 
-        this.rect(ctx, width, height, cx - halfW, topY, halfW * 2, winH, outerGlow);
+        this.rect(cx - halfW, topY, halfW * 2, winH, outerGlow);
         if (halfW >= 2 && winH >= 5) {
-            this.rect(ctx, width, height, cx - halfW + 1, topY + px, Math.max(1, (halfW - 1) * 2), Math.max(2, winH - px * 2), coreGlow);
-            this.rect(ctx, width, height, cx - halfW, topY + Math.floor(winH * 0.45), halfW * 2, 1, COLOR.castle);
+            this.rect(cx - halfW + 1, topY + px, Math.max(1, (halfW - 1) * 2), Math.max(2, winH - px * 2), coreGlow);
+            this.rect(cx - halfW, topY + Math.floor(winH * 0.45), halfW * 2, 1, COLOR.castle);
         }
     }
 
-    drawRoseWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, cxNorm, cyNorm, outerColor, coreColor) {
+    drawRoseWindow(castleX, castleY, castleWidth, castleHeight, cxNorm, cyNorm, outerColor, coreColor) {
         const unit = Math.max(1, Math.floor(Math.min(castleWidth, castleHeight) / 210));
         const cx = Math.floor(castleX + cxNorm * castleWidth);
         const cy = Math.floor(castleY + cyNorm * castleHeight);
@@ -1156,18 +990,18 @@ export class AmigaCastleFireworks {
             const dy = r - 4;
             const hw = ROSE_CHORDS[r];
             const rowY = cy + dy * unit;
-            this.rect(ctx, width, height, cx - (hw + 1) * unit, rowY, (hw * 2 + 3) * unit, unit, COLOR.black);
-            this.rect(ctx, width, height, cx - hw * unit, rowY, (hw * 2 + 1) * unit, unit, outerColor);
+            this.rect(cx - (hw + 1) * unit, rowY, (hw * 2 + 3) * unit, unit, COLOR.black);
+            this.rect(cx - hw * unit, rowY, (hw * 2 + 1) * unit, unit, outerColor);
             if (Math.abs(dy) <= 1) {
-                this.rect(ctx, width, height, cx - unit, rowY, unit * 3, unit, coreColor);
+                this.rect(cx - unit, rowY, unit * 3, unit, coreColor);
             }
         }
-        this.rect(ctx, width, height, cx, cy - 4 * unit, unit, 9 * unit, COLOR.castle);
-        this.rect(ctx, width, height, cx - 4 * unit, cy, 9 * unit, unit, COLOR.castle);
-        this.rect(ctx, width, height, cx, cy, unit, unit, COLOR.white);
+        this.rect(cx, cy - 4 * unit, unit, 9 * unit, COLOR.castle);
+        this.rect(cx - 4 * unit, cy, 9 * unit, unit, COLOR.castle);
+        this.rect(cx, cy, unit, unit, COLOR.white);
     }
 
-    drawCastle(ctx, width, height, baseline, castleX, castleY, castleWidth, castleHeight, time, tension, beatPulse, glowIntensity, glowColor) {
+    drawCastle(width, height, baseline, castleX, castleY, castleWidth, castleHeight, time, tension, beatPulse) {
         const px = Math.max(1, Math.floor(Math.min(castleWidth, castleHeight) / 260));
         const flashEnv = lightningEnvelope(this.lightningTimer);
 
@@ -1182,8 +1016,8 @@ export class AmigaCastleFireworks {
             const mtnCol = farSlope > 0.1 ? COLOR.midHill : COLOR.farHill;
             const ridgeCol = flashEnv > 0.70
             ? COLOR.white
-            : (flashEnv > 0.35 ? COLOR.silver : (farSlope > 0 ? COLOR.stone : COLOR.castle));            this.rect(ctx, width, height, x, farY, mtnStep, baseline - farY + 4, mtnCol);
-            this.rect(ctx, width, height, x, farY, mtnStep, 2, ridgeCol);
+            : (flashEnv > 0.35 ? COLOR.silver : (farSlope > 0 ? COLOR.stone : COLOR.castle));            this.rect(x, farY, mtnStep, baseline - farY + 4, mtnCol);
+            this.rect(x, farY, mtnStep, 2, ridgeCol);
         }
 
         const leftRim = flashEnv > 0.45
@@ -1215,14 +1049,14 @@ export class AmigaCastleFireworks {
 
             const localSlope = Math.cos(cnx * 52);
             const rockCol = localSlope > 0.25 ? COLOR.stoneLight : (localSlope > -0.2 ? COLOR.stone : COLOR.castle);
-            this.rect(ctx, width, height, rx, cragTopY, cliffStep, cragH, COLOR.black);
-            this.rect(ctx, width, height, rx, cragTopY, cliffStep, Math.floor(cragH * 0.78), rockCol);
+            this.rect(rx, cragTopY, cliffStep, cragH, COLOR.black);
+            this.rect(rx, cragTopY, cliffStep, Math.floor(cragH * 0.78), rockCol);
             if (localSlope > 0) {
-                this.rect(ctx, width, height, rx, cragTopY, cliffStep, px * 2, leftRim);
+                this.rect(rx, cragTopY, cliffStep, px * 2, leftRim);
             }
             const strataY = cragTopY + Math.floor(((cnx * 180) % 1) * cragH * 0.55) + px * 4;
             if (strataY < cliffBottom - 4) {
-                this.rect(ctx, width, height, rx, strataY, cliffStep, px, COLOR.castle);
+                this.rect(rx, strataY, cliffStep, px, COLOR.castle);
             }
         }
 
@@ -1231,23 +1065,23 @@ export class AmigaCastleFireworks {
         const viaW = Math.floor(0.115 * castleWidth);
         const viaTop = Math.floor(castleY + 0.50 * castleHeight);
         const viaH = Math.floor(0.24 * castleHeight);
-        this.rect(ctx, width, height, viaLeft, viaTop, viaW, viaH, COLOR.stone);
-        this.rect(ctx, width, height, viaLeft, viaTop, viaW, px * 2, leftRim);
+        this.rect(viaLeft, viaTop, viaW, viaH, COLOR.stone);
+        this.rect(viaLeft, viaTop, viaW, px * 2, leftRim);
         const chasmCx = viaLeft + Math.floor(viaW * 0.5);
         const chasmHalfW = Math.max(2, Math.floor(viaW * 0.32));
         for (let ay = 0; ay < viaH - px * 5; ay += px) {
             const archT = ay / Math.max(1, viaH * 0.35);
             const curHW = archT < 1 ? Math.max(1, Math.floor(chasmHalfW * Math.sin(archT * Math.PI * 0.5))) : chasmHalfW;
-            this.rect(ctx, width, height, chasmCx - curHW, viaTop + px * 5 + ay, curHW * 2, px, COLOR.indigo);
+            this.rect(chasmCx - curHW, viaTop + px * 5 + ay, curHW * 2, px, COLOR.indigo);
         }
 
         // 3. Western Bastion & Tall Western Wizard Watchtower
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.105, 0.54, 0.075, 0.23, 0, 3, leftRim, rightRim, rightSkyContour, false
         );
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.175, 0.35, 0.105, 0.39, 0.16, 0, leftRim, rightRim, rightSkyContour, true
         );
 
@@ -1258,9 +1092,9 @@ export class AmigaCastleFireworks {
         const hallH = Math.floor(0.36 * castleHeight);
         const hallRoofH = Math.floor(0.105 * castleHeight);
 
-        this.rect(ctx, width, height, hallX, hallY, hallW, hallH, COLOR.stone);
-        this.rect(ctx, width, height, hallX, hallY, Math.floor(hallW * 0.26), hallH, COLOR.stoneLight);
-        this.rect(ctx, width, height, hallX + Math.floor(hallW * 0.76), hallY, hallW - Math.floor(hallW * 0.76), hallH, COLOR.castle);
+        this.rect(hallX, hallY, hallW, hallH, COLOR.stone);
+        this.rect(hallX, hallY, Math.floor(hallW * 0.26), hallH, COLOR.stoneLight);
+        this.rect(hallX + Math.floor(hallW * 0.76), hallY, hallW - Math.floor(hallW * 0.76), hallH, COLOR.castle);
 
         for (let ry = 0; ry <= hallRoofH; ry += px) {
             const rt = ry / Math.max(1, hallRoofH);
@@ -1269,24 +1103,24 @@ export class AmigaCastleFireworks {
             const rw = Math.max(4, hallW - inset);
             const rowY = hallY - hallRoofH + ry;
             const slateCol = ((Math.floor(ry / (px * 3)) & 1) === 0) ? COLOR.copperBlue : COLOR.blue;
-            this.rect(ctx, width, height, rx, rowY, rw, px, slateCol);
-            this.rect(ctx, width, height, rx, rowY, px * 2, px, leftRim);
-            this.rect(ctx, width, height, rx + Math.floor(rw * 0.72), rowY, rw - Math.floor(rw * 0.72), px, COLOR.castle);
+            this.rect(rx, rowY, rw, px, slateCol);
+            this.rect(rx, rowY, px * 2, px, leftRim);
+            this.rect(rx + Math.floor(rw * 0.72), rowY, rw - Math.floor(rw * 0.72), px, COLOR.castle);
         }
-        this.rect(ctx, width, height, hallX + Math.floor(hallW * 0.14), hallY - hallRoofH - px, Math.floor(hallW * 0.86), px, COLOR.silver);
-        this.rect(ctx, width, height, hallX, hallY, hallW, px * 2, COLOR.black);
+        this.rect(hallX + Math.floor(hallW * 0.14), hallY - hallRoofH - px, Math.floor(hallW * 0.86), px, COLOR.silver);
+        this.rect(hallX, hallY, hallW, px * 2, COLOR.black);
 
         // 5. Soaring Grand Donjon / Keep on the Right Golden Ratio Axis
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.545, 0.22, 0.18, 0.51, 0, 6, leftRim, rightRim, rightSkyContour, false
         );
         const highestApexY = this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.580, 0.11, 0.11, 0.11, 0.13, 0, leftRim, rightRim, rightSkyContour, true
         );
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.520, 0.27, 0.048, 0.18, 0.075, 0, leftRim, rightRim, rightSkyContour, false
         );
 
@@ -1299,16 +1133,16 @@ export class AmigaCastleFireworks {
             const waveY = Math.round(Math.sin(ft * Math.PI * 2.2 - time * (7 + tension * 9)) * px * 1.6 * ft);
             const fh = Math.max(px, Math.round((1 - ft * 0.55) * px * 3));
             const fCol = ft > 0.62 ? COLOR.gold : flagCol;
-            this.rect(ctx, width, height, mastX + fx, highestApexY + px + waveY, px, fh, fCol);
+            this.rect(mastX + fx, highestApexY + px + waveY, px, fh, fCol);
         }
 
         // 6. Eastern Flanking Watchtower & Outer Cliff Bastion
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.720, 0.39, 0.105, 0.35, 0.14, 0, leftRim, rightRim, rightSkyContour, true
         );
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.815, 0.54, 0.075, 0.23, 0, 3, leftRim, rightRim, rightSkyContour, false
         );
 
@@ -1320,17 +1154,17 @@ export class AmigaCastleFireworks {
             ? COLOR.white
             : (this.medPulse > 0.3 ? COLOR.gold : COLOR.cyan);
 
-        this.drawRoseWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.635, 0.285, roseOuter, roseCore);
-        this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.585, 0.365, 0.018, 0.085, roseOuter, roseCore);
-        this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.626, 0.355, 0.020, 0.095, roseOuter, roseCore);
-        this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.668, 0.365, 0.018, 0.085, roseOuter, roseCore);
+        this.drawRoseWindow(castleX, castleY, castleWidth, castleHeight, 0.635, 0.285, roseOuter, roseCore);
+        this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.585, 0.365, 0.018, 0.085, roseOuter, roseCore);
+        this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.626, 0.355, 0.020, 0.095, roseOuter, roseCore);
+        this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.668, 0.365, 0.018, 0.085, roseOuter, roseCore);
 
         for (let w = 0; w < 4; w++) {
             const wx = 0.390 + w * 0.036;
             const flicker = Math.sin(time * 8 + w * 1.7) > 0.05;
             const wOuter = flicker ? COLOR.orange : COLOR.rust;
             const wCore = beatPulse > 0.5 ? COLOR.white : (flicker ? COLOR.gold : COLOR.orange);
-            this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, wx, 0.435, 0.016, 0.065, wOuter, wCore);
+            this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, wx, 0.435, 0.016, 0.065, wOuter, wCore);
         }
 
         for (let tier = 0; tier < 3; tier++) {
@@ -1338,35 +1172,35 @@ export class AmigaCastleFireworks {
             const flicker = Math.sin(time * 9 + tier * 2.3) > 0.1;
             const wOuter = flicker ? COLOR.orange : COLOR.rust;
             const wCore = beatPulse > 0.5 ? COLOR.white : COLOR.gold;
-            this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.218, wy, 0.016, 0.052, wOuter, wCore);
-            this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.763, wy + 0.035, 0.016, 0.052, wOuter, wCore);
+            this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.218, wy, 0.016, 0.052, wOuter, wCore);
+            this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.763, wy + 0.035, 0.016, 0.052, wOuter, wCore);
         }
-        this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.135, 0.59, 0.012, 0.045, COLOR.rust, COLOR.gold);
-        this.drawSlenderWindow(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.845, 0.59, 0.012, 0.045, COLOR.rust, COLOR.gold);
+        this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.135, 0.59, 0.012, 0.045, COLOR.rust, COLOR.gold);
+        this.drawSlenderWindow(castleX, castleY, castleWidth, castleHeight, 0.845, 0.59, 0.012, 0.045, COLOR.rust, COLOR.gold);
 
         // Foreground Twin-Drum Gatehouse Barbican
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.392, 0.56, 0.062, 0.21, 0, 3, leftRim, rightRim, rightSkyContour, false
         );
         this.drawPixelTower(
-            ctx, width, height, castleX, castleY, castleWidth, castleHeight,
+            castleX, castleY, castleWidth, castleHeight,
             0.506, 0.56, 0.062, 0.21, 0, 3, leftRim, rightRim, rightSkyContour, false
         );
-        this.scaledRect(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.448, 0.57, 0.064, 0.20, COLOR.stone);
-        this.scaledRect(ctx, width, height, castleX, castleY, castleWidth, castleHeight, 0.448, 0.56, 0.064, 0.012, leftRim);
+        this.scaledRect(castleX, castleY, castleWidth, castleHeight, 0.448, 0.57, 0.064, 0.20, COLOR.stone);
+        this.scaledRect(castleX, castleY, castleWidth, castleHeight, 0.448, 0.56, 0.064, 0.012, leftRim);
 
         const gateCx = Math.floor(castleX + 0.480 * castleWidth);
         const gateHW = Math.max(3, Math.floor(0.024 * castleWidth));
         const gateTop = Math.floor(castleY + 0.645 * castleHeight);
         const gateH = Math.max(4, Math.floor(0.125 * castleHeight));
-        this.rect(ctx, width, height, gateCx - gateHW - px, gateTop, (gateHW + px) * 2, gateH, COLOR.black);
-        this.rect(ctx, width, height, gateCx - gateHW + px, gateTop - px * 2, (gateHW - px) * 2, px * 2, COLOR.black);
-        this.rect(ctx, width, height, gateCx - gateHW + px, gateTop + px, (gateHW - px) * 2, gateH - px, COLOR.rust);
-        this.rect(ctx, width, height, gateCx - Math.floor(gateHW * 0.6), gateTop + px * 2, Math.floor(gateHW * 1.2), gateH - px * 2, beatPulse > 0.4 ? COLOR.gold : COLOR.orange);
-        this.rect(ctx, width, height, gateCx - Math.floor(gateHW * 0.4), gateTop + px, 1, gateH - px * 2, COLOR.castle);
-        this.rect(ctx, width, height, gateCx + Math.floor(gateHW * 0.35), gateTop + px, 1, gateH - px * 2, COLOR.castle);
-        this.rect(ctx, width, height, gateCx - gateHW + px, gateTop + Math.floor(gateH * 0.38), (gateHW - px) * 2, 1, COLOR.castle);
+        this.rect(gateCx - gateHW - px, gateTop, (gateHW + px) * 2, gateH, COLOR.black);
+        this.rect(gateCx - gateHW + px, gateTop - px * 2, (gateHW - px) * 2, px * 2, COLOR.black);
+        this.rect(gateCx - gateHW + px, gateTop + px, (gateHW - px) * 2, gateH - px, COLOR.rust);
+        this.rect(gateCx - Math.floor(gateHW * 0.6), gateTop + px * 2, Math.floor(gateHW * 1.2), gateH - px * 2, beatPulse > 0.4 ? COLOR.gold : COLOR.orange);
+        this.rect(gateCx - Math.floor(gateHW * 0.4), gateTop + px, 1, gateH - px * 2, COLOR.castle);
+        this.rect(gateCx + Math.floor(gateHW * 0.35), gateTop + px, 1, gateH - px * 2, COLOR.castle);
+        this.rect(gateCx - gateHW + px, gateTop + Math.floor(gateH * 0.38), (gateHW - px) * 2, 1, COLOR.castle);
 
         const flameBoost = beatPulse * 0.015;
         const flameH = 0.020 + flameBoost + Math.sin(time * 13) * 0.004;
@@ -1380,13 +1214,15 @@ export class AmigaCastleFireworks {
         ];
         for (let b = 0; b < beacons.length; b++) {
             const [bx, by] = beacons[b];
-            this.scaledRect(ctx, width, height, castleX, castleY, castleWidth, castleHeight, bx - 0.004, by - flameH * 0.45, 0.012, flameH * 0.45, COLOR.rust);
-            this.scaledRect(ctx, width, height, castleX, castleY, castleWidth, castleHeight, bx - 0.002, by - flameH * 0.80, 0.008, flameH * 0.55, midFlameCol);
-            this.scaledRect(ctx, width, height, castleX, castleY, castleWidth, castleHeight, bx, by - flameH, 0.004, flameH * 0.35, tipCol);
+            this.scaledRect(castleX, castleY, castleWidth, castleHeight, bx - 0.004, by - flameH * 0.45, 0.012, flameH * 0.45, COLOR.rust);
+            this.scaledRect(castleX, castleY, castleWidth, castleHeight, bx - 0.002, by - flameH * 0.80, 0.008, flameH * 0.55, midFlameCol);
+            this.scaledRect(castleX, castleY, castleWidth, castleHeight, bx, by - flameH, 0.004, flameH * 0.35, tipCol);
         }
     }
 
-    drawHills(ctx, width, height, baseline, time, tension) {
+    drawHills(width, height, baseline, time) {
+        const { cells } = this.field;
+        const mirror = this.lake.tint(this.skies.colors[2]);
         const step = Math.max(1, Math.ceil(width / 360));
         const lakeTop = Math.floor(baseline - height * 0.005);
         const lakeBottom = Math.min(height, Math.floor(baseline + height * 0.145));
@@ -1401,17 +1237,17 @@ export class AmigaCastleFireworks {
             const hillUndulation = Math.sin(nx * Math.PI * 5 + 1.2) * height * 0.018;
             const slopeY = Math.floor(baseline + height * 0.01 - valleyMask * height * 0.105 + hillUndulation);
 
-            this.rect(ctx, width, height, x, slopeY, step, height - slopeY, COLOR.farHill);
-            this.rect(ctx, width, height, x, slopeY + 3, step, height - slopeY, COLOR.midHill);
+            this.rect(x, slopeY, step, 3, COLOR.farHill);
+            this.rect(x, slopeY + 3, step, lakeBottom + 4 - slopeY, COLOR.midHill); // darunter liegt das Ufer
 
             if (valleyMask > 0.08) {
                 const treeWave = Math.abs(Math.sin(nx * 55) * Math.cos(nx * 23));
                 const treeH = Math.max(2, Math.floor(height * (0.015 + treeWave * 0.032) * valleyMask));
                 const treeTop = slopeY - treeH;
-                this.rect(ctx, width, height, x, treeTop + 2, step, treeH, COLOR.black);
-                this.rect(ctx, width, height, x, treeTop + 1, step, Math.max(1, Math.floor(treeH * 0.55)), COLOR.castle);
+                this.rect(x, treeTop + 2, step, treeH, COLOR.black);
+                this.rect(x, treeTop + 1, step, Math.max(1, Math.floor(treeH * 0.55)), COLOR.castle);
                 if ((Math.floor(x / step) & 1) === 0) {
-                    this.rect(ctx, width, height, x, treeTop, step, 2, COLOR.copperBlue);
+                    this.rect(x, treeTop, step, 2, COLOR.copperBlue);
                 }
             }
         }
@@ -1443,83 +1279,36 @@ export class AmigaCastleFireworks {
 
                 const bplShift = Math.floor(Math.sin(wy * 0.75 + time * 6.5) * (1.5 + depth * 3.0));
 
-                this.rect(ctx, width, height, lakeLeft, wy, spanW, 1, COLOR.black);
-                if ((wy & 1) === 0) {
-                    const waterTone = depth < 0.35 ? COLOR.deepSky : (depth < 0.72 ? COLOR.blueSky : COLOR.indigo);
-                    this.rect(ctx, width, height, lakeLeft + 4, wy, Math.max(2, spanW - 8), 1, waterTone);
+                // Der See liest das Bild über dem Ufer rückwärts, gestaucht und Zeile für Zeile verschoben.
+                const ripple = Math.sin(wy * 1.7 - time * 5.2) * depth * 3;
+                const source = clamp(Math.round(lakeTop - 2 - (wy - lakeTop) * 2.6 + ripple), 0, lakeTop - 1) * width;
+                const row = wy * width;
+                for (let x = lakeLeft + 2; x < lakeRight - 2; x++) {
+                    cells[row + x] = mirror[cells[source + clamp(x + bplShift, 0, width - 1)]];
                 }
 
-                // Shimmering Moon Reflection Path
-                const moonCenterX = Math.floor(width * 0.20 + bplShift * 1.3);
-                const moonRippleW = Math.max(2, Math.floor(width * (0.025 + depth * 0.035) * (0.7 + 0.3 * Math.sin(wy * 1.3 + time * 4))));
-                if (moonCenterX > lakeLeft + 4 && moonCenterX + moonRippleW < lakeRight - 4) {
-                    const mCol = tension > 0.74
-                        ? ((wy & 1) ? COLOR.orange : COLOR.rust)
-                        : ((wy & 1) ? COLOR.moon : COLOR.silver);
-                    this.rect(ctx, width, height, moonCenterX - Math.floor(moonRippleW * 0.5), wy, moonRippleW, 1, mCol);
-                }
-
-                // Reflected Castle Towers & Warm Window Shimmers
-                if (depth < 0.78) {
-                    const donjonRefX = Math.floor(width * 0.61 + bplShift);
-                    const palasRefX = Math.floor(width * 0.46 - bplShift * 0.8);
-                    const westRefX = Math.floor(width * 0.27 + bplShift * 0.6);
-
-                    if ((wy & 1) === 1) {
-                        this.rect(ctx, width, height, donjonRefX, wy, Math.floor(width * 0.08), 1, COLOR.castle);
-                        this.rect(ctx, width, height, palasRefX, wy, Math.floor(width * 0.07), 1, COLOR.castle);
-                    }
-                    if ((wy % 3) === 0) {
-                        const winRefCol = this.heavyPulse > 0.35 ? COLOR.cyan : COLOR.orange;
-                        this.rect(ctx, width, height, donjonRefX + Math.floor(width * 0.025), wy, Math.max(2, Math.floor(width * 0.022)), 1, winRefCol);
-                        this.rect(ctx, width, height, palasRefX + Math.floor(width * 0.02), wy, Math.max(2, Math.floor(width * 0.025)), 1, COLOR.gold);
-                        if (westRefX > lakeLeft + 6) {
-                            this.rect(ctx, width, height, westRefX, wy, Math.max(2, Math.floor(width * 0.015)), 1, COLOR.orange);
-                        }
-                    }
-                }
-
-                // Active Firework Reflection Ripples
-                for (let b = 0; b < this.bursts.length; b++) {
-                    const burst = this.bursts[b];
+                // Lichtwege von Mond, Raketen und Blitz reichen weiter, als der gestauchte Spiegel zeigt.
+                const glitter = (middle, wide, color, light) => {
+                    const half = wide * (0.35 + depth * 0.8) * (0.55 + 0.45 * Math.sin(wy * 1.3 + time * 4)) / 2;
+                    const from = Math.max(lakeLeft + 3, Math.round(middle + bplShift * 1.3 - half));
+                    const to = Math.min(lakeRight - 3, middle + bplShift * 1.3 + half);
+                    for (let x = from; x < to; x++) cells[row + x] = mix(cells[row + x], color, light);
+                };
+                glitter(width * 0.2, width * 0.055, mix(0xdef, 0xf83, this.blood), 0.75);
+                for (const burst of this.bursts) {
                     if (!burst.active) continue;
-                    const age = time - burst.startTime;
-                    if (age >= 0.15 && age < burst.duration * 0.85 && ((wy + b) & 1) === 0) {
-                        const fx = Math.floor(burst.x * width + bplShift * 1.8);
-                        const fw = Math.max(2, Math.floor(width * 0.035 * (1 - age / burst.duration)));
-                        if (fx > lakeLeft + 3 && fx + fw < lakeRight - 3) {
-                            this.rect(ctx, width, height, fx - Math.floor(fw * 0.5), wy, fw, 1, burst.color);
-                        }
-                    }
+                    const share = (time - burst.startTime) / burst.duration;
+                    glitter(burst.x * width, width * 0.13, FIRES[burst.fire].colors[6], clamp01((1 - share) ** 1.6) * 0.75);
                 }
-
-                if (this.lightningTimer > 0) {
-                    const flashEnv = lightningEnvelope(this.lightningTimer);
-                    if (flashEnv > 0.28 && ((wy + (this.lightningSeed | 0)) % 3 === 0)) {
-                        let boltDrift = boltHash(this.lightningSeed | 0, 3) * width * 0.13;
-                        if (this.lightningX < 0.15 && boltDrift > 0) boltDrift = -Math.abs(boltDrift) * 0.55;
-                        const boltRefX = Math.floor(this.lightningX * width + boltDrift * 0.7 + bplShift * 1.8);
-                        const ripple = Math.sin(wy * 1.9 + this.lightningSeed);
-                        if (ripple > -0.2) {
-                            const refW = Math.max(1, Math.floor(width * (0.008 + depth * 0.016) * flashEnv * (0.5 + 0.5 * ripple)));
-                            if (boltRefX > lakeLeft + 4 && boltRefX + refW < lakeRight - 4) {
-                                const refCol = flashEnv < 0.65 ? COLOR.blue : COLOR.cyan;
-                                this.rect(ctx, width, height, boltRefX - Math.floor(refW * 0.5), wy, refW, 1, refCol);
-                                if (flashEnv > 0.72 && refW >= 3 && (wy & 3) === 0) {
-                                    const coreW = Math.max(1, Math.floor(refW * 0.35));
-                                    this.rect(ctx, width, height, boltRefX - Math.floor(coreW * 0.5), wy, coreW, 1, COLOR.silver);
-                                }
-                            }
-                        }
-                    }
-                }
+                const flash = lightningEnvelope(this.lightningTimer);
+                if (flash > 0.28) glitter(this.lightningX * width, width * 0.07, 0xcef, flash * 0.7);
 
                 // Organic Shoreline Banks & Water-Edge Ripples
                 const bankW = Math.max(3, Math.floor(width * (0.022 + depth * 0.025)));
-                this.rect(ctx, width, height, lakeLeft - bankW, wy, bankW, 1, (wy & 1) ? COLOR.stone : COLOR.castle);
-                this.rect(ctx, width, height, lakeLeft, wy, Math.max(2, Math.floor(bankW * 0.35)), 1, COLOR.copperBlue);
-                this.rect(ctx, width, height, lakeRight - Math.max(2, Math.floor(bankW * 0.35)), wy, Math.max(2, Math.floor(bankW * 0.35)), 1, COLOR.indigo);
-                this.rect(ctx, width, height, lakeRight, wy, bankW, 1, (wy & 1) ? COLOR.castle : COLOR.black);
+                this.rect(lakeLeft - bankW, wy, bankW, 1, (wy & 1) ? COLOR.stone : COLOR.castle);
+                this.rect(lakeLeft, wy, Math.max(2, Math.floor(bankW * 0.35)), 1, COLOR.copperBlue);
+                this.rect(lakeRight - Math.max(2, Math.floor(bankW * 0.35)), wy, Math.max(2, Math.floor(bankW * 0.35)), 1, COLOR.indigo);
+                this.rect(lakeRight, wy, bankW, 1, (wy & 1) ? COLOR.castle : COLOR.black);
             }
         }
 
@@ -1529,12 +1318,12 @@ export class AmigaCastleFireworks {
         for (let x = 0; x < leftPenW; x += step) {
             const pt = 1 - x / Math.max(1, leftPenW);
             const penH = Math.max(1, Math.floor(height * 0.024 * Math.pow(pt, 0.75)));
-            this.rect(ctx, width, height, x, leftPenY - penH, step, penH + 2, COLOR.black);
-            this.rect(ctx, width, height, x, leftPenY - penH, step, 1, COLOR.stone);
+            this.rect(x, leftPenY - penH, step, penH + 2, COLOR.black);
+            this.rect(x, leftPenY - penH, step, 1, COLOR.stone);
             if (pt > 0.22 && (Math.floor(x / (step * 4)) & 1) === 0) {
                 const pineH = Math.floor(height * 0.028 * pt);
-                this.rect(ctx, width, height, x, leftPenY - penH - pineH, Math.max(1, step), pineH, COLOR.black);
-                this.rect(ctx, width, height, x - 1, leftPenY - penH - Math.floor(pineH * 0.55), step + 2, Math.floor(pineH * 0.55), COLOR.castle);
+                this.rect(x, leftPenY - penH - pineH, Math.max(1, step), pineH, COLOR.black);
+                this.rect(x - 1, leftPenY - penH - Math.floor(pineH * 0.55), step + 2, Math.floor(pineH * 0.55), COLOR.castle);
             }
         }
 
@@ -1543,11 +1332,11 @@ export class AmigaCastleFireworks {
         for (let x = rightPenStart; x < width; x += step) {
             const pt = (x - rightPenStart) / Math.max(1, width - rightPenStart);
             const penH = Math.max(1, Math.floor(height * 0.026 * Math.pow(pt, 0.75)));
-            this.rect(ctx, width, height, x, rightPenY - penH, step, penH + 2, COLOR.black);
-            this.rect(ctx, width, height, x, rightPenY - penH, step, 1, COLOR.castle);
+            this.rect(x, rightPenY - penH, step, penH + 2, COLOR.black);
+            this.rect(x, rightPenY - penH, step, 1, COLOR.castle);
             if (pt > 0.20 && (Math.floor(x / (step * 4)) & 1) === 1) {
                 const pineH = Math.floor(height * 0.026 * pt);
-                this.rect(ctx, width, height, x, rightPenY - penH - pineH, Math.max(1, step), pineH, COLOR.black);
+                this.rect(x, rightPenY - penH - pineH, Math.max(1, step), pineH, COLOR.black);
             }
         }
 
@@ -1559,9 +1348,9 @@ export class AmigaCastleFireworks {
             const fgWave = Math.sin(nx * Math.PI * 6 + 0.8) * height * 0.008;
             const fgTopY = Math.floor(lakeBottom - leftBluff - rightBluff + fgWave);
 
-            this.rect(ctx, width, height, x, fgTopY, step, height - fgTopY, COLOR.black);
-            this.rect(ctx, width, height, x, fgTopY, step, 3, (nx < 0.45) ? COLOR.stone : COLOR.castle);
-            this.rect(ctx, width, height, x, fgTopY + 3, step, Math.max(2, Math.floor((height - fgTopY) * 0.35)), COLOR.farHill);
+            this.rect(x, fgTopY, step, height - fgTopY, COLOR.black);
+            this.rect(x, fgTopY, step, 3, (nx < 0.45) ? COLOR.stone : COLOR.castle);
+            this.rect(x, fgTopY + 3, step, Math.max(2, Math.floor((height - fgTopY) * 0.35)), COLOR.farHill);
         }
 
         // 5. Soft Drifting Highland Mist Wisps over the Loch
@@ -1573,13 +1362,13 @@ export class AmigaCastleFireworks {
                 const px = ((mx + mistOffset) % width + width) % width;
                 if (px > width * 0.14 && px < width * 0.82) {
                     const wave = Math.sin(mx * 0.05 + time * 2.0 + m) * 2;
-                    this.rect(ctx, width, height, px, Math.floor(mistY + wave), 7, 1, COLOR.copperBlue);
+                    this.rect(px, Math.floor(mistY + wave), 7, 1, COLOR.copperBlue);
                 }
             }
         }
     }
 
-    drawPath(ctx, width, height, time, tension, beatPulse) {
+    drawPath(width, height, time, tension, beatPulse) {
         const startY = Math.floor(height * 0.72);
         const lakeEndY = Math.floor(height * 0.855);
         const maxWidth = Math.max(2, Math.floor(Math.min(width * 0.24, height * 0.20)));
@@ -1600,9 +1389,9 @@ export class AmigaCastleFireworks {
                 const wallLeft = Math.floor(center - roadW * 0.56);
                 const wallW = Math.floor(roadW * 1.12);
 
-                this.rect(ctx, width, height, wallLeft, wy, wallW, wallDrop, COLOR.stone);
-                this.rect(ctx, width, height, wallLeft, wy, Math.max(1, Math.floor(wallW * 0.22)), wallDrop, COLOR.stoneLight);
-                this.rect(ctx, width, height, wallLeft + Math.floor(wallW * 0.78), wy, Math.max(1, Math.floor(wallW * 0.22)), wallDrop, COLOR.castle);
+                this.rect(wallLeft, wy, wallW, wallDrop, COLOR.stone);
+                this.rect(wallLeft, wy, Math.max(1, Math.floor(wallW * 0.22)), wallDrop, COLOR.stoneLight);
+                this.rect(wallLeft + Math.floor(wallW * 0.78), wy, Math.max(1, Math.floor(wallW * 0.22)), wallDrop, COLOR.castle);
 
                 // Carve 4 crisp rounded arches out of the viaduct wall showing shimmering water underneath
                 const archPhase = (bProg * 4) % 1;
@@ -1613,8 +1402,8 @@ export class AmigaCastleFireworks {
                         const openY = wy + wallDrop - archOpenH;
                         const openX = wallLeft + Math.floor(wallW * 0.24);
                         const openW = Math.max(2, Math.floor(wallW * 0.52));
-                        this.rect(ctx, width, height, openX, openY, openW, archOpenH, COLOR.black);
-                        this.rect(ctx, width, height, openX, openY + archOpenH - 1, openW, 1, COLOR.copperBlue);
+                        this.rect(openX, openY, openW, archOpenH, COLOR.black);
+                        this.rect(openX, openY + archOpenH - 1, openW, 1, COLOR.copperBlue);
                     }
                 }
             }
@@ -1631,11 +1420,11 @@ export class AmigaCastleFireworks {
 
             const courseIdx = Math.floor((y - startY) / (rowStep * 2));
             const isMerlon = (courseIdx & 1) === 0;
-            this.rect(ctx, width, height, leftEdge - curbW, y, curbW, rowStep, isMerlon ? COLOR.silver : COLOR.stoneLight);
-            this.rect(ctx, width, height, leftEdge + pathWidth, y, curbW, rowStep, isMerlon ? COLOR.stone : COLOR.castle);
+            this.rect(leftEdge - curbW, y, curbW, rowStep, isMerlon ? COLOR.silver : COLOR.stoneLight);
+            this.rect(leftEdge + pathWidth, y, curbW, rowStep, isMerlon ? COLOR.stone : COLOR.castle);
 
             const baseStoneCol = isMerlon ? COLOR.stone : COLOR.castle;
-            this.rect(ctx, width, height, leftEdge, y, pathWidth, rowStep, baseStoneCol);
+            this.rect(leftEdge, y, pathWidth, rowStep, baseStoneCol);
 
             if (pathWidth >= 8) {
                 const stones = 4;
@@ -1645,14 +1434,14 @@ export class AmigaCastleFireworks {
                     const sx = leftEdge + s * stoneW + stagger;
                     if (sx + stoneW * 0.72 < leftEdge + pathWidth) {
                         const cobbleCol = s === 0 ? COLOR.stoneLight : (s === stones - 1 ? COLOR.midHill : COLOR.stone);
-                        this.rect(ctx, width, height, sx, y, Math.max(1, Math.floor(stoneW * 0.70)), rowStep, cobbleCol);
+                        this.rect(sx, y, Math.max(1, Math.floor(stoneW * 0.70)), rowStep, cobbleCol);
                     }
                 }
             }
 
             if (depth < 0.11) {
                 const plankCol = isMerlon ? COLOR.rust : COLOR.blood;
-                this.rect(ctx, width, height, leftEdge + 1, y, Math.max(1, pathWidth - 2), rowStep, plankCol);
+                this.rect(leftEdge + 1, y, Math.max(1, pathWidth - 2), rowStep, plankCol);
             }
         }
 
@@ -1673,13 +1462,13 @@ export class AmigaCastleFireworks {
 
                 const poolW = Math.max(2, Math.floor(3 + depth * 4 + beatPulse * 2));
                 const poolX = side < 0 ? torchX + 2 : torchX - poolW - 1;
-                this.rect(ctx, width, height, poolX, y, poolW, Math.max(1, rowStep), COLOR.rust);
+                this.rect(poolX, y, poolW, Math.max(1, rowStep), COLOR.rust);
                 if (beatPulse > 0.35) {
-                    this.rect(ctx, width, height, poolX + 1, y, Math.max(1, poolW - 2), 1, COLOR.orange);
+                    this.rect(poolX + 1, y, Math.max(1, poolW - 2), 1, COLOR.orange);
                 }
 
-                this.rect(ctx, width, height, torchX, y - postH, 2, postH + 1, COLOR.black);
-                this.rect(ctx, width, height, torchX - 1, y - postH - 1, 4, 1, COLOR.stoneLight);
+                this.rect(torchX, y - postH, 2, postH + 1, COLOR.black);
+                this.rect(torchX - 1, y - postH - 1, 4, 1, COLOR.stoneLight);
 
                 const flamePulse = beatPulse * 3.0 + this.heavyPulse * 2.0;
                 const flameFlicker = Math.sin(time * 13 + t * 3.5 + s * 2) * 1.2;
@@ -1689,153 +1478,132 @@ export class AmigaCastleFireworks {
                     ? COLOR.cyan
                     : (beatPulse > 0.5 ? COLOR.white : COLOR.gold);
 
-                this.rect(ctx, width, height, torchX - 1, y - postH - 1 - Math.floor(flameH * 0.7), 3, Math.max(1, Math.floor(flameH * 0.7)), outerFlame);
-                this.rect(ctx, width, height, torchX, y - postH - 1 - flameH, 1, flameH, innerFlame);
+                this.rect(torchX - 1, y - postH - 1 - Math.floor(flameH * 0.7), 3, Math.max(1, Math.floor(flameH * 0.7)), outerFlame);
+                this.rect(torchX, y - postH - 1 - flameH, 1, flameH, innerFlame);
             }
         }
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        if (!Number.isFinite(width) || !Number.isFinite(height) ||
-            width <= 0 || height <= 0 || !Number.isFinite(width / height)) {
-            this.lastT = Number.isFinite(t) ? t : this.lastT;
-            return;
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        const time = pace.lastT;
+        this.skyRows = Math.max(1, Math.floor(h * 0.74));
+        if (field.fit(w, h)) {
+            this.clouds = driftingClouds(this.skyRows);
+            this.moon = moonPicture(Math.max(2, Math.min(w, h) * 0.083));
         }
+        this.fade(state);
+        if (pace.level > 0) this.hit(state, metrics, time);
+        this.gatherGlow(time);
 
-        const time = Number.isFinite(t) ? t : this.lastT;
-        if (state === 'idle') {
-            this.lastT = time;
-            return;
+        const minimum = Math.min(w, h);
+        const horizon = Math.floor(h * 0.72);
+        const castleWidth = Math.max(1, Math.min(w * 0.92, minimum * 0.82));
+        const castleHeight = Math.max(1, Math.min(h * 0.52, minimum * 0.86));
+        const castleX = Math.floor((w - castleWidth) / 2);
+        const castleY = Math.floor(horizon - castleHeight);
+        this.drawSky(w, h, this.skyRows, time);
+        this.drawLightning(w, h);
+        this.drawBats(w, h, time);
+        this.drawFireworks(w, h, horizon, time);
+        this.drawCastle(w, h, horizon, castleX, castleY, castleWidth, castleHeight, time, pace.tension, this.beatPulse);
+        this.drawHills(w, h, horizon, time);
+        this.drawPath(w, h, time, pace.tension, this.beatPulse);
+
+        if (pace.visibility < 1) {
+            this.curtain.light = pace.visibility;
+            this.curtain.material = -1;
+            const dark = this.curtain.tint(0x000);
+            for (let cell = 0; cell < field.cells.length; cell++) field.cells[cell] = dark[field.cells[cell]];
         }
+        field.draw(ctx, w);
+    }
 
-        const dt = this.hasRendered ? clamp(time - this.lastT, 0, 0.1) : 0.02;
-        this.lastT = time;
-        this.hasRendered = true;
-
+    fade(state) {
+        const { pace } = this;
+        const { dt } = pace;
         this.beatPulse = Math.max(0, this.beatPulse - dt * 2.8);
         this.softPulse = Math.max(0, this.softPulse - dt * 3.4);
         this.medPulse = Math.max(0, this.medPulse - dt * 2.9);
         this.heavyPulse = Math.max(0, this.heavyPulse - dt * 2.4);
         this.lightningTimer = Math.max(0, this.lightningTimer - dt);
+        this.lightningAge += dt;
+        this.skies.follow(pace, NIGHT);
+        this.blood += ((pace.tension > 0.72 && state !== 'afterglow' ? 1 : 0) - this.blood) * approach(0.8, dt);
+    }
 
-        const fallbackTension = macroTension(state);
-        const requestedTension = Number.isFinite(metrics?.tensionPct)
-            ? clamp(metrics.tensionPct, 0, 1)
-            : fallbackTension;
-        this.tension += (requestedTension - this.tension) * Math.min(1, dt * 2.5);
-        this.copperPhase += dt * (2.2 + this.tension * 3.4 + this.beatPulse * 2.0);
-
-        const rawBeatCount = Number.isFinite(metrics?.beatCount)
-            ? Math.max(0, Math.floor(metrics.beatCount))
-            : null;
-        const beatStarted = metrics?.beatStarted === true;
-        if (beatStarted) {
-            const isNewEvent = rawBeatCount === null
-                ? !this.lastBeatEvent
-                : rawBeatCount !== this.lastBeatCount;
-            if (isNewEvent) {
-                const beatIndex = rawBeatCount === null ? this.fallbackBeatCount++ : rawBeatCount;
-                if (rawBeatCount !== null) this.lastBeatCount = rawBeatCount;
-
-                const rawStrength = Number.isFinite(metrics?.beatStrength)
-                    ? clamp(metrics.beatStrength, 0, 1)
-                    : metrics?.beatLevel === 3 ? 0.9
-                        : metrics?.beatLevel === 2 ? 0.5
-                            : metrics?.beatLevel === 1 ? 0.2
-                                : Number.isFinite(metrics?.beatImpulse?.[0])
-                                    ? clamp(metrics.beatImpulse[0], 0, 1)
-                                    : 0.5;
-
-                const beatLevel = (metrics?.beatLevel === 1 || metrics?.beatLevel === 2 || metrics?.beatLevel === 3)
-                    ? metrics.beatLevel
-                    : (rawStrength >= 0.68 ? 3 : (rawStrength >= 0.35 ? 2 : 1));
-                this.currentBeatLevel = beatLevel;
-
-                const stateTension = Math.max(requestedTension, macroTension(state));
-                this.spawnBurst(beatIndex, rawStrength, stateTension, state, time, beatLevel);
-
-                if (state !== 'stopping') {
-                    this.spawnFountain(beatIndex, beatLevel, stateTension, time);
-                    if (beatLevel >= 2 || stateTension > 0.65) {
-                        this.spawnComet(beatIndex, time);
-                    }
-                }
-
-                this.beatPulse = Math.max(this.beatPulse, rawStrength);
-                this.softPulse = Math.max(this.softPulse, 0.6 + rawStrength * 0.4);
-                if (beatLevel >= 2 || rawStrength >= 0.45) {
-                    this.medPulse = Math.max(this.medPulse, 0.85);
-                }
-                if (beatLevel === 3 || rawStrength >= 0.68) {
-                    this.heavyPulse = 1.0;
-                }
-
-                if ((rawStrength >= 0.72 && this.tension >= 0.55) ||
-                    (beatLevel === 3 && this.tension >= 0.50) ||
-                    (state === 'climax' && beatIndex % 3 === 0 && rawStrength >= 0.55)) {
-                    this.lightningTimer = LIGHTNING_DURATION;
-                    const rawSlot = ((beatIndex * 73 + 19) % 76) / 100;
-                    this.lightningX = rawSlot < 0.09
-                        ? 0.06 + rawSlot
-                        : 0.28 + ((rawSlot - 0.09) / 0.67) * 0.64;
-                    this.lightningSeed = beatIndex;
-                }
-            }
-        }
-        this.lastBeatEvent = beatStarted;
-
-        const beatImpulse = Number.isFinite(metrics?.beatImpulse?.[0])
-            ? clamp(metrics.beatImpulse[0], 0, 1)
-            : this.beatPulse;
-
-        let maxGlow = 0;
-        let glowColor = COLOR.stoneLight;
-        this.leftGlow = 0;
-        this.rightGlow = 0;
-
-        for (let i = 0; i < this.bursts.length; i++) {
-            const burst = this.bursts[i];
-            if (!burst.active) continue;
-            const age = time - burst.startTime;
-            if (age >= 0 && age < burst.duration) {
-                const prog = age / burst.duration;
-                const glow = Math.max(0, 1 - prog * 2.0) * burst.strength;
-                if (glow > maxGlow) {
-                    maxGlow = glow;
-                    glowColor = burst.color;
-                }
-                if (burst.x < 0.5 && glow > this.leftGlow) {
-                    this.leftGlow = glow;
-                    this.leftGlowColor = burst.color;
-                } else if (burst.x >= 0.5 && glow > this.rightGlow) {
-                    this.rightGlow = glow;
-                    this.rightGlowColor = burst.color;
-                }
-            }
-        }
-
-        const horizon = Math.floor(height * 0.72);
-        const minDim = Math.min(width, height);
-        const castleWidth = Math.max(1, Math.min(width * 0.92, minDim * 0.82));
-        const castleHeight = Math.max(1, Math.min(height * 0.52, minDim * 0.86));
-        const baseline = Math.floor(height * 0.72);
-        const castleX = Math.floor((width - castleWidth) / 2);
-        const castleY = Math.floor(baseline - castleHeight);
-
-        this.drawSky(ctx, width, height, time, this.tension, beatImpulse);
-        this.drawLightning(ctx, width, height);
-        this.drawBats(ctx, width, height, time);
-        this.drawFireworks(ctx, width, height, horizon, time);
-        this.drawCastle(ctx, width, height, baseline, castleX, castleY, castleWidth, castleHeight, time, this.tension, this.beatPulse, maxGlow, glowColor);
-        this.drawHills(ctx, width, height, baseline, time, this.tension);
-        this.drawPath(ctx, width, height, time, this.tension, this.beatPulse);
-
-        if (state === 'starting' || state === 'stopping') {
-            const transitionTime = Number.isFinite(stateTime) ? Math.max(0, stateTime) : 0;
-            const visibility = state === 'starting'
-                ? clamp(transitionTime / 1.5, 0, 1)
-                : clamp(1 - transitionTime / 1.5, 0, 1);
-            applyOrderedDitherFade(ctx, width, height, visibility);
+    hit(state, metrics, time) {
+        const { pace } = this;
+        const beat = pace.count;
+        const strength = clamp01(metrics.beatStrength ?? [0, 0.2, 0.5, 0.9][pace.level]);
+        const tension = Math.max(pace.tension, macroTension(state));
+        this.currentBeatLevel = pace.level;
+        this.beatPulse = Math.max(this.beatPulse, strength);
+        this.softPulse = Math.max(this.softPulse, 0.6 + strength * 0.4);
+        if (pace.level >= 2) this.medPulse = 0.85;
+        if (pace.level === 3) this.heavyPulse = 1;
+        this.spawnBurst(beat, strength, tension, state, time, pace.level);
+        if (state === 'stopping') return;
+        this.spawnFountain(beat, pace.level, tension, time);
+        if (pace.level >= 2 || tension > 0.65) this.spawnComet(beat, time);
+        if (state !== 'afterglow' && beat > 0 && beat % 16 === 0) this.skies.go((this.skies.next + 1) % NIGHT);
+        if (pace.level === 3 && pace.tension >= 0.5 && this.lightningAge >= LIGHTNING_GAP) {
+            this.lightningTimer = LIGHTNING_DURATION;
+            this.lightningAge = 0;
+            this.lightningX = 0.28 + 0.64 * hash(beat * 73 + 19);
+            this.lightningSeed = beat;
         }
     }
+
+    // Hellste Rakete links und rechts: In ihrer Farbe leuchten die Kanten der Burg.
+    gatherGlow(time) {
+        this.leftGlow = 0;
+        this.rightGlow = 0;
+        for (const burst of this.bursts) {
+            if (!burst.active) continue;
+            const glow = Math.max(0, 1 - (time - burst.startTime) / burst.duration * 2) * burst.strength;
+            if (burst.x < 0.5 && glow > this.leftGlow) {
+                this.leftGlow = glow;
+                this.leftGlowColor = burst.color;
+            } else if (burst.x >= 0.5 && glow > this.rightGlow) {
+                this.rightGlow = glow;
+                this.rightGlowColor = burst.color;
+            }
+        }
+    }
+}
+
+// Mondscheibe mit Meeren, Kratern und Hof. 1 bis 12: Helligkeit der Kugel, über HALO: Stufe des Hofs
+function moonPicture(radius) {
+    const size = Math.ceil(radius * 6.4);
+    const seas = noiseField(16, 16, 9);
+    const craters = noiseField(32, 32, 17);
+    const steps = Uint8Array.from({ length: size * size }, (_, cell) => {
+        const x = cell % size;
+        const y = Math.floor(cell / size);
+        const dx = (x + 0.5 - size / 2) / radius;
+        const dy = (y + 0.5 - size / 2) / radius;
+        const distance = dx * dx + dy * dy;
+        if (distance < 1) {
+            const facing = Math.max(0, -0.5 * dx - 0.45 * dy + 0.75 * Math.sqrt(1 - distance));
+            const sea = smoothstep(0.52, 0.68, seas(dx * 2.1 + 5, dy * 2.1 + 5)) * 2.6;
+            const crater = smoothstep(0.7, 0.85, craters(dx * 6 + 12, dy * 6 + 12)) * 1.6;
+            return 1 + Math.max(0, Math.min(MOON.length - 1, dither(1.6 + facing * 10 - sea - crater, x, y)));
+        }
+        const near = 1 - Math.sqrt(distance) / 3.2;
+        const level = near > 0 ? dither(near * near * 7, x, y) : 0;
+        return level > 0 ? HALO + Math.min(HALO_STEPS, level) : 0;
+    });
+    return { size, steps };
+}
+
+// Zwei Wolkenbänke: hoch und fern, tief und schneller
+function driftingClouds(skyRows) {
+    return [
+        { top: Math.round(skyRows * 0.05), speed: 3, ...cloudBank(Math.max(1, Math.round(skyRows * 0.3)), { cells: 9, flat: 0.26, light: -1, cover: 0.47, seed: 51 }) },
+        { top: Math.round(skyRows * 0.5), speed: 7, ...cloudBank(Math.max(1, Math.round(skyRows * 0.3)), { cells: 12, flat: 0.17, light: -1, cover: 0.44, seed: 71 }) }
+    ];
 }

@@ -1,822 +1,205 @@
 // === js/visuals/dse/amiga/glenz-cube.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: AMIGA OCS GLENZ-CUBE (Foreground DSE)
-// 100% DOM-free & alpha-free. Phase-shifted Amiga 12-bit
-// checkerboard dither, 1024-step mechanical rotation LUT,
-// normal-aligned facet explosion, inner crystal core, and
-// full musical sync (tensionPct, beatLevel 1-3, beatImpulse,
-// smooth[0..2], climax wireframe echoes, and afterglow).
-// =========================================================
+// Glenz-Vektor: ein Körper aus 24 Dreiecken, durch den man hindurchsieht. Es wird nichts sortiert und
+// nichts verdeckt. Jede Flächensorte liegt auf einer eigenen Bitplane, die Vorderseiten auf zwei, die
+// Rückseiten auf zwei weiteren, der Kern im Inneren auf den letzten beiden. Wo sie sich überlagern,
+// ergibt die Kombination der Bits die Mischfarbe: sechs Planes, 64 Farben, wie im EHB-Modus.
+//
+// Der Körper ist ein Würfel mit sechs Zacken. Paulas Stimmen strecken sie, jeder Takt formt ihn um.
 
-import {
-    quantizeAmiga12Bit,
-    rgbToHex,
-    drawAliasedLine
-} from '../../utils/hardware-constraints.js';
+import { ColorFade, LINE_ORDER, OcsField, Pace, Voices, approach, castShadow, lerp, rgb } from './amiga-kit.js';
 
-const SHADE_STEPS = 16;
-const MAX_TRAILS = 2;
-const TRAIL_SAMPLE_INTERVAL = 0.045;
-const CAMERA_Z = 5.2;
+const FRONT = [1, 2];          // Bitplanes der beiden Flächensorten
+const BACK = [4, 8];
+const CORE = [16, 32];
 
-const BAYER_4X4 = [
-    0, 8, 2, 10,
-    12, 4, 14, 6,
-    3, 11, 1, 9,
-    15, 7, 13, 5
-];
-
-const CUBE_VERTICES = [
+const CORNERS = [
     [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
     [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
 ];
-
-const CUBE_EDGES = [
-    [0, 1], [1, 2], [2, 3], [3, 0],
-    [4, 5], [5, 6], [6, 7], [7, 4],
-    [0, 4], [1, 5], [2, 6], [3, 7]
+// Zacke: Achse, Richtung und die vier Würfelecken ihrer Grundfläche der Reihe nach
+const SPIKES = [
+    [0, 1, [1, 2, 6, 5]], [0, -1, [0, 4, 7, 3]],
+    [1, 1, [3, 7, 6, 2]], [1, -1, [0, 1, 5, 4]],
+    [2, 1, [4, 5, 6, 7]], [2, -1, [0, 3, 2, 1]]
 ];
+const FACES = SPIKES.flatMap(([, , base], spike) => base.map((corner, i) => [8 + spike, corner, base[(i + 1) % 4], (spike + i) & 1]));
+const POINTS = CORNERS.length + SPIKES.length;
+// Kantenlänge des Würfels und Länge der Zacken: Kristall, Stern, Oktaeder, Würfel mit Mulden
+const SHAPES = [[0.6, 0.95], [0.5, 1.12], [0.42, 1.0], [0.68, 0.42]];
 
-const CUBE_FACES_DEF = [
-    { idxs: [4, 5, 6, 7], baseColorIdx: 0 }, // +Z
-    { idxs: [1, 0, 3, 2], baseColorIdx: 1 }, // -Z
-    { idxs: [3, 7, 6, 2], baseColorIdx: 2 }, // +Y (korrigiertes Outward-Winding)
-    { idxs: [1, 5, 4, 0], baseColorIdx: 3 }, // -Y
-    { idxs: [0, 4, 7, 3], baseColorIdx: 4 }, // -X
-    { idxs: [5, 1, 2, 6], baseColorIdx: 5 }  // +X
-];
-
-// Innerer Crystal-Core (Oktaeder)
-const CORE_VERTICES = [
-    [0.48, 0, 0], [-0.48, 0, 0],
-    [0, 0.48, 0], [0, -0.48, 0],
-    [0, 0, 0.48], [0, 0, -0.48]
-];
-
-const CORE_EDGES = [
-    [0, 2], [0, 3], [0, 4], [0, 5],
-    [1, 2], [1, 3], [1, 4], [1, 5],
-    [2, 4], [4, 3], [3, 5], [5, 2]
-];
-
-const NORMAL_BASE_COLORS = [
-    [255, 102, 0],   // Orange
-    [255, 187, 0],   // Gold
-    [34, 102, 255],  // Blue
-    [34, 221, 255],  // Cyan
-    [204, 34, 170],  // Purple
-    [255, 68, 136]   // Pink
-];
-
-const COOL_BASE_COLORS = [
-    [68, 85, 187],   // Deep Indigo
-    [85, 136, 221],  // Slate Blue
-    [102, 204, 238], // Ice Cyan
-    [170, 204, 255], // Moonlight Silver
-    [136, 68, 187],  // Twilight Violet
-    [170, 85, 153]   // Dusk Rose
-];
-
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const qHex = (r, g, b) => rgbToHex(...quantizeAmiga12Bit(r, g, b));
-
-function buildPaletteGroup(colors, minBright, maxBright) {
-    return Object.freeze(colors.map(rgb => {
-        const shades = new Array(SHADE_STEPS);
-        for (let i = 0; i < SHADE_STEPS; i++) {
-            const factor = minBright + (maxBright - minBright) * (i / (SHADE_STEPS - 1));
-            shades[i] = qHex(
-                Math.round(rgb[0] * factor),
-                Math.round(rgb[1] * factor),
-                Math.round(rgb[2] * factor)
-            );
-        }
-        return Object.freeze(shades);
-    }));
-}
-
-const COLOR_LUT = Object.freeze({
-    frontNormal: buildPaletteGroup(NORMAL_BASE_COLORS, 0.45, 1.0),
-    backNormal: buildPaletteGroup(NORMAL_BASE_COLORS, 0.22, 0.52),
-    frontCool: buildPaletteGroup(COOL_BASE_COLORS, 0.38, 0.90),
-    backCool: buildPaletteGroup(COOL_BASE_COLORS, 0.18, 0.42)
-});
-
-const LINE_COLORS = Object.freeze({
-    frontDim: qHex(170, 187, 221),
-    frontBright: qHex(255, 255, 255),
-    frontGold: qHex(255, 221, 102),
-    back: qHex(85, 85, 119),
-    backCool: qHex(51, 68, 102),
-    coreCyan: qHex(68, 221, 255),
-    coreGold: qHex(255, 204, 68),
-    coreWhite: qHex(255, 255, 255),
-    trailFar: qHex(51, 34, 102),
-    trailNear: qHex(102, 51, 153)
-});
-
-const SIN_LUT = new Float32Array(1024);
-const COS_LUT = new Float32Array(1024);
-for (let i = 0; i < 1024; i++) {
-    const angle = (i / 1024) * Math.PI * 2;
-    SIN_LUT[i] = Math.sin(angle);
-    COS_LUT[i] = Math.cos(angle);
-}
-
-function macroFallbackTension(state) {
-    if (state === 'climax') return 0.90;
-    if (state === 'buildup') return 0.70;
-    if (state === 'afterglow') return 0.22;
-    if (state === 'starting') return 0.35;
-    return 0.42;
-}
+// Licht je Farbwelt: beide Flächensorten und der Kern
+const WORLDS = [
+    [[15, 3, 2], [13, 13, 15], [15, 11, 2]],
+    [[1, 8, 15], [12, 14, 15], [15, 5, 9]],
+    [[1, 13, 8], [13, 15, 11], [4, 9, 15]],
+    [[11, 3, 14], [15, 11, 13], [3, 14, 15]],
+    [[2, 5, 11], [7, 9, 13], [6, 5, 11]]
+].map(mixPlanes);
+const NIGHT = 4;
+const ZONES = 9; // so oft setzt der Copper die Palette von oben nach unten neu
 
 export class AmigaCube {
     constructor() {
         this.name = 'Amiga Glenz Cube';
+        this.pace = new Pace();
+        this.voices = new Voices();
+        this.colors = new ColorFade(WORLDS);
+        this.field = new OcsField();
+        this.planes = new Uint8Array(0);
 
-        // Vorallokierte Geometrie-Puffer (0 Bytes Allokation im Renderloop)
-        this.rotatedBase = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0 }));
-        this.coreProjected = Array.from({ length: 6 }, () => ({ x: 0, y: 0 }));
-        this.trailProjected = Array.from({ length: 8 }, () => ({ x: 0, y: 0 }));
-        this.faceProjected = Array.from({ length: 6 }, () =>
-            Array.from({ length: 4 }, () => ({ x: 0, y: 0 }))
-        );
-        this.facesToDraw = Array.from({ length: 6 }, (_, idx) => ({
-            pts: this.faceProjected[idx],
-            z: 0,
-            isBackface: false,
-            hex: LINE_COLORS.back,
-            isSpecular: false
-        }));
-
-        this.trailHistory = Array.from({ length: MAX_TRAILS }, () => ({
-            active: false,
-            normX: 0,
-            normY: 0,
-            phaseX: 0,
-            phaseY: 0,
-            phaseZ: 0,
-            scale: 1
-        }));
-        this.trailHead = 0;
-        this.trailTimer = 0;
-
-        // Kontinuierliche Float-Phasen für 1024-LUT (verhindert Einfrieren bei kleinem dt)
-        this.phaseX = 0;
-        this.phaseY = 128;
-        this.phaseZ = 256;
-        this.corePhaseY = 0;
-        this.corePhaseX = 0;
-        this.driftPhase = 0;
-
-        this.spinDirX = 1;
-        this.spinDirY = 1;
-        this.spinDirZ = 1;
-
-        this.lastT = 0;
-        this.hasRendered = false;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-
-        this.smoothedSpeed = 1.0;
-        this.tension = 0.42;
-        this.afterglowMix = 0.0;
-        this.faceExplode = 0.0;
-        this.beatPop = 0.0;
-        this.beatPulse = 0.0;
-        this.rotKick = 0.0;
-        this.shakeTimer = 0.0;
-        this.activeBeatLevel = 1;
-        this.paletteOffset = 0;
-
-        this.lastBeatCount = -1;
-        this.fallbackBeatCount = 0;
-        this.lastBeatEvent = false;
-    }
-
-    resize() {
-        // Alle Positionen & Projektionen passen sich im nächsten render() nahtlos an.
-    }
-
-    resetTransients() {
-        this.faceExplode = 0.0;
-        this.beatPop = 0.0;
-        this.beatPulse = 0.0;
-        this.rotKick = 0.0;
-        this.shakeTimer = 0.0;
-        this.trailTimer = 0.0;
-        for (let i = 0; i < MAX_TRAILS; i++) {
-            this.trailHistory[i].active = false;
-        }
-    }
-
-    drawDitheredLine(ctx, width, height, x0, y0, x1, y1, hex, bayerThreshold) {
-        let ix0 = Math.round(x0);
-        let iy0 = Math.round(y0);
-        const ix1 = Math.round(x1);
-        const iy1 = Math.round(y1);
-        const dx = Math.abs(ix1 - ix0);
-        const dy = Math.abs(iy1 - iy0);
-        const sx = ix0 < ix1 ? 1 : -1;
-        const sy = iy0 < iy1 ? 1 : -1;
-        let err = dx - dy;
-        let guard = dx + dy + 2;
-
-        ctx.fillStyle = hex;
-        while (guard-- > 0) {
-            if (ix0 >= 0 && ix0 < width && iy0 >= 0 && iy0 < height) {
-                if (bayerThreshold >= 16 || BAYER_4X4[((iy0 & 3) << 2) | (ix0 & 3)] < bayerThreshold) {
-                    ctx.fillRect(ix0, iy0, 1, 1);
-                }
-            }
-            if (ix0 === ix1 && iy0 === iy1) break;
-            const e2 = err << 1;
-            if (e2 > -dy) {
-                err -= dy;
-                ix0 += sx;
-            }
-            if (e2 < dx) {
-                err += dx;
-                iy0 += sy;
-            }
-        }
-    }
-
-    drawLine(ctx, width, height, x0, y0, x1, y1, hex, bayerThreshold) {
-        if (bayerThreshold < 16) {
-            this.drawDitheredLine(ctx, width, height, x0, y0, x1, y1, hex, bayerThreshold);
-        } else {
-            const cx0 = clamp(x0, 0, width - 1);
-            const cy0 = clamp(y0, 0, height - 1);
-            const cx1 = clamp(x1, 0, width - 1);
-            const cy1 = clamp(y1, 0, height - 1);
-            drawAliasedLine(ctx, cx0, cy0, cx1, cy1, hex);
-        }
-    }
-
-    fillGlenzQuad(ctx, width, height, pts, hex, isBackface, bayerThreshold) {
-        let minY = pts[0].y;
-        let maxY = pts[0].y;
-        let minX = pts[0].x;
-        let maxX = pts[0].x;
-        for (let i = 1; i < 4; i++) {
-            const px = pts[i].x;
-            const py = pts[i].y;
-            if (py < minY) minY = py;
-            if (py > maxY) maxY = py;
-            if (px < minX) minX = px;
-            if (px > maxX) maxX = px;
-        }
-        if (maxX < 0 || minX >= width) return;
-
-        const yStart = Math.max(0, minY);
-        const yEnd = Math.min(height - 1, maxY);
-        if (yStart > yEnd) return;
-
-        ctx.fillStyle = hex;
-
-        for (let y = yStart; y <= yEnd; y++) {
-            // Backfaces zeichnen nur ungerade Zeilen (y & 1 === 1) im versetzten Raster,
-            // Frontfaces auf (x + y) & 1 === 0 -> 50% Front, 25% Back, 25% Hintergrund!
-            if (isBackface && (y & 1) === 0) continue;
-
-            let spanMin = width;
-            let spanMax = -1;
-
-            for (let i = 0; i < 4; i++) {
-                const a = pts[i];
-                const b = pts[(i + 1) & 3];
-                const y0 = a.y;
-                const y1 = b.y;
-                if ((y0 <= y && y1 > y) || (y1 <= y && y0 > y)) {
-                    const ix = a.x + ((y - y0) * (b.x - a.x)) / (y1 - y0);
-                    if (ix < spanMin) spanMin = ix;
-                    if (ix > spanMax) spanMax = ix;
-                }
-            }
-
-            if (spanMax < spanMin) continue;
-
-            const xLeft = Math.max(0, Math.round(spanMin));
-            const xRight = Math.min(width - 1, Math.round(spanMax));
-            if (xLeft > xRight) continue;
-
-            // Exakte Parität für phasengetrenntes Glenz-Dither
-            let startX = xLeft;
-            if (isBackface) {
-                if ((startX & 1) !== 0) startX++;
-            } else {
-                if (((startX + y) & 1) !== 0) startX++;
-            }
-
-            if (bayerThreshold >= 16) {
-                for (let x = startX; x <= xRight; x += 2) {
-                    ctx.fillRect(x, y, 1, 1);
-                }
-            } else {
-                const rowShift = (y & 3) << 2;
-                for (let x = startX; x <= xRight; x += 2) {
-                    if (BAYER_4X4[rowShift | (x & 3)] < bayerThreshold) {
-                        ctx.fillRect(x, y, 1, 1);
-                    }
-                }
-            }
-        }
-    }
-
-    drawWireframeEcho(ctx, width, height, cx, cy, fov, trail, hex, bayerThreshold) {
-        const ix = Math.floor(trail.phaseX) & 1023;
-        const iy = Math.floor(trail.phaseY) & 1023;
-        const iz = Math.floor(trail.phaseZ) & 1023;
-        const sx = SIN_LUT[ix];
-        const cxr = COS_LUT[ix];
-        const sy = SIN_LUT[iy];
-        const cyr = COS_LUT[iy];
-        const sz = SIN_LUT[iz];
-        const czr = COS_LUT[iz];
-        const s = trail.scale;
-
-        for (let i = 0; i < 8; i++) {
-            const x = CUBE_VERTICES[i][0] * s;
-            const y = CUBE_VERTICES[i][1] * s;
-            const z = CUBE_VERTICES[i][2] * s;
-
-            const y1 = y * cxr - z * sx;
-            const z1 = y * sx + z * cxr;
-            const x2 = x * cyr + z1 * sy;
-            const z2 = -x * sy + z1 * cyr;
-            const x3 = x2 * czr - y1 * sz;
-            const y3 = x2 * sz + y1 * czr;
-
-            const zOff = z2 + CAMERA_Z;
-            this.trailProjected[i].x = Math.round(cx + (x3 * fov) / zOff);
-            this.trailProjected[i].y = Math.round(cy + (y3 * fov) / zOff);
-        }
-
-        for (let e = 0; e < 12; e++) {
-            const a = this.trailProjected[CUBE_EDGES[e][0]];
-            const b = this.trailProjected[CUBE_EDGES[e][1]];
-            this.drawLine(ctx, width, height, a.x, a.y, b.x, b.y, hex, bayerThreshold);
-        }
-    }
-
-    drawCrystalCore(ctx, width, height, cx, cy, fov, coreScale, hex, bayerThreshold) {
-        const ix = Math.floor(this.corePhaseX) & 1023;
-        const iy = Math.floor(this.corePhaseY) & 1023;
-        const sx = SIN_LUT[ix];
-        const cxr = COS_LUT[ix];
-        const sy = SIN_LUT[iy];
-        const cyr = COS_LUT[iy];
-
-        for (let i = 0; i < 6; i++) {
-            const x = CORE_VERTICES[i][0] * coreScale;
-            const y = CORE_VERTICES[i][1] * coreScale;
-            const z = CORE_VERTICES[i][2] * coreScale;
-
-            const y1 = y * cxr - z * sx;
-            const z1 = y * sx + z * cxr;
-            const x2 = x * cyr + z1 * sy;
-            const z2 = -x * sy + z1 * cyr;
-
-            const zOff = z2 + CAMERA_Z;
-            this.coreProjected[i].x = Math.round(cx + (x2 * fov) / zOff);
-            this.coreProjected[i].y = Math.round(cy + (y1 * fov) / zOff);
-        }
-
-        for (let e = 0; e < 12; e++) {
-            const a = this.coreProjected[CORE_EDGES[e][0]];
-            const b = this.coreProjected[CORE_EDGES[e][1]];
-            this.drawLine(ctx, width, height, a.x, a.y, b.x, b.y, hex, bayerThreshold);
-        }
+        this.angles = [0.5, 0.3, 0];
+        this.speed = 1;
+        this.direction = 1;
+        this.path = 0;
+        this.shape = 0;
+        this.edge = SHAPES[0][0];
+        this.reach = SHAPES[0][1];
+        this.core = 0;               // 0 bis 1: Größe des Körpers im Inneren
+        this.punch = 0;
+        this.space = Array.from({ length: POINTS }, () => [0, 0]);
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        if (!Number.isFinite(width) || !Number.isFinite(height) ||
-            width <= 0 || height <= 0 || !Number.isFinite(width / height)) {
-            this.lastT = Number.isFinite(t) ? t : this.lastT;
-            return;
-        }
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        if (field.fit(w, h)) this.planes = new Uint8Array(w * h);
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics);
 
-        const time = Number.isFinite(t) ? t : this.lastT;
-        if (state === 'idle') {
-            this.lastT = time;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
-        }
+        field.wipe();
+        const minimum = Math.min(w, h);
+        const size = minimum * (0.29 + 0.03 * pace.tension + 0.035 * this.punch) * pace.visibility ** 0.6;
+        const x = w / 2 + Math.sin(this.path * 0.7) * Math.max(0, w / 2 - minimum * 0.4) * 0.75;
+        const y = h * 0.43 + Math.sin(this.path * 1.1 + 1) * h * 0.08;
+        this.body(x, y, size, 1, [...FRONT, ...BACK]);
+        const box = this.claim();
+        if (this.core > 0.05) this.body(x, y, size * 0.45 * this.core, -1.6, [...CORE, 0, 0]);
+        this.combine(box);
+        const ground = h * 0.9;
+        const spread = size * (0.95 - 0.25 * (ground - y) / h);
+        field.use(x + size * 0.12 - spread, ground - spread * 0.17, x + size * 0.12 + spread, ground + spread * 0.17);
+        castShadow(field, x + size * 0.12, ground, spread, spread * 0.17);
+        field.draw(ctx, w);
+    }
 
-        const dt = this.hasRendered ? clamp(time - this.lastT, 0, 0.1) : 0.02;
-        this.lastT = time;
-        this.hasRendered = true;
+    // Ausschnitt um alle Ecken des äußeren Körpers; der Kern liegt immer darin.
+    claim() {
+        const across = this.space.map((point) => point[0]);
+        const down = this.space.map((point) => point[1]);
+        return this.field.use(Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down));
+    }
 
-        if (this.lastState !== state) {
-            if (state === 'starting' && this.lastState === 'idle') {
-                this.resetTransients();
+    hit(state) {
+        const { pace } = this;
+        this.punch = pace.level / 3;
+        this.direction = pace.count & 1 ? 1 : -1;
+        if (state === 'afterglow' || state === 'stopping' || pace.count <= 0) return;
+        if (pace.count % 4 === 0) this.shape = (this.shape + 1) % SHAPES.length;
+        if (pace.count % 8 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
+    }
+
+    move(state, metrics) {
+        const { pace, angles } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.4 : 1;
+        this.voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT);
+        const speed = lerp(0.7, 1.7, tension) * calm;
+        this.speed += (speed - this.speed) * approach(0.4, dt);
+        const turn = this.speed * (1 + 1.1 * pace.impulse) * dt;
+        angles[0] += turn * 0.83;
+        angles[1] += turn * 1.17;
+        angles[2] += turn * 0.4 * this.direction;
+        this.path += dt * this.speed;
+        this.punch *= Math.exp(-dt / 0.14);
+        this.edge += (SHAPES[this.shape][0] - this.edge) * approach(0.22, dt);
+        this.reach += (SHAPES[this.shape][1] - this.reach) * approach(0.22, dt);
+        const core = { buildup: 0.75, climax: 1.05 }[state] ?? 0;
+        this.core += (core - this.core) * approach(0.4, dt);
+    }
+
+    // Projiziert den Körper und füllt seine Dreiecke in die Bitplanes. turn: Drehsinn und Tempo
+    body(middleX, middleY, size, turn, bits) {
+        const { space, voices, angles, edge, reach, punch } = this;
+        const [sinX, sinY, sinZ] = angles.map((angle) => Math.sin(angle * turn));
+        const [cosX, cosY, cosZ] = angles.map((angle) => Math.cos(angle * turn));
+        for (let point = 0; point < POINTS; point++) {
+            let [x, y, z] = [0, 0, 0];
+            if (point < 8) [x, y, z] = CORNERS[point].map((value) => value * edge);
+            else {
+                const [axis, sign] = SPIKES[point - 8];
+                const long = sign * reach * (0.82 + 0.38 * voices.levels[(point - 8) & 3] + 0.12 * punch);
+                if (axis === 0) x = long;
+                else if (axis === 1) y = long;
+                else z = long;
             }
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
-
-        // =========================================================
-        // 1. DEFENSIVE METRICS & TENSION / BEAT-LEVEL AUSWERTUNG
-        // =========================================================
-        const requestedTension = Number.isFinite(metrics?.tensionPct)
-            ? clamp(metrics.tensionPct, 0, 1)
-            : macroFallbackTension(state);
-        this.tension += (requestedTension - this.tension) * Math.min(1, dt * 3.0);
-
-        const smoothArr = metrics?.smooth;
-        const hasSmooth = Array.isArray(smoothArr) || ArrayBuffer.isView(smoothArr);
-        const chBass = hasSmooth && Number.isFinite(smoothArr[0]) ? clamp(smoothArr[0], 0, 1) : 0;
-        const chMid = hasSmooth && Number.isFinite(smoothArr[1]) ? clamp(smoothArr[1], 0, 1) : 0;
-        const chHigh = hasSmooth && Number.isFinite(smoothArr[2]) ? clamp(smoothArr[2], 0, 1) : 0;
-
-        const rawEnv = Number.isFinite(metrics?.beat?.[0]) ? clamp(metrics.beat[0], 0, 1) : 0;
-        const rawImpulse = Number.isFinite(metrics?.beatImpulse?.[0])
-            ? clamp(metrics.beatImpulse[0], 0, 1)
-            : rawEnv;
-
-        // Zeitbasiertes Abklingen (PAL-Tick-unabhängig)
-        const decayFactor = Math.min(1, dt * 7.5);
-        this.faceExplode += (0.0 - this.faceExplode) * decayFactor;
-        this.beatPop = Math.max(0, this.beatPop - dt * 4.5);
-        this.beatPulse = Math.max(0, this.beatPulse - dt * 3.2);
-        this.rotKick = Math.max(0, this.rotKick - dt * 4.0);
-        this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-
-        const beatStarted = metrics?.beatStarted === true;
-        const rawBeatCount = Number.isFinite(metrics?.beatCount)
-            ? Math.max(0, Math.floor(metrics.beatCount))
-            : null;
-
-        if (beatStarted) {
-            const isNewBeat = rawBeatCount === null
-                ? !this.lastBeatEvent
-                : rawBeatCount !== this.lastBeatCount;
-
-            if (isNewBeat) {
-                const beatIndex = rawBeatCount === null ? this.fallbackBeatCount++ : rawBeatCount;
-                if (rawBeatCount !== null) this.lastBeatCount = rawBeatCount;
-
-                const strength = Number.isFinite(metrics?.beatStrength)
-                    ? clamp(metrics.beatStrength, 0, 1)
-                    : metrics?.beatLevel === 3 ? 0.90
-                        : metrics?.beatLevel === 2 ? 0.50
-                            : metrics?.beatLevel === 1 ? 0.20
-                                : (rawImpulse > 0 ? rawImpulse : 0.50);
-
-                const level = (metrics?.beatLevel === 1 || metrics?.beatLevel === 2 || metrics?.beatLevel === 3)
-                    ? metrics.beatLevel
-                    : (strength >= 2 / 3 ? 3 : (strength >= 1 / 3 ? 2 : 1));
-
-                this.activeBeatLevel = level;
-                this.beatPulse = Math.max(this.beatPulse, strength);
-                this.beatPop = Math.max(this.beatPop, level === 3 ? 1.0 : (level === 2 ? 0.55 : 0.20));
-
-                // Echte Facetten-Explosion entlang der Flächennormalen nach Beat-Level
-                const explodeTarget = level === 3 ? 0.34 : (level === 2 ? 0.18 : 0.06);
-                this.faceExplode = Math.max(this.faceExplode, explodeTarget);
-                this.rotKick = Math.max(this.rotKick, level === 3 ? 1.5 : (level === 2 ? 0.75 : 0.25));
-
-                if (state !== 'afterglow' && state !== 'stopping') {
-                    if (level === 3) {
-                        this.paletteOffset = (this.paletteOffset + (state === 'climax' ? 2 : 1)) % 6;
-                        if (state === 'climax' || state === 'buildup') {
-                            this.shakeTimer = Math.max(this.shakeTimer, 0.08);
-                        }
-                        // Deterministische Achsen-Umkehr auf jedem 4. harten Beat (ohne Math.random)
-                        if (beatIndex > 0 && beatIndex % 4 === 0) {
-                            this.spinDirX = -this.spinDirX;
-                            if ((beatIndex & 7) === 0) this.spinDirY = -this.spinDirY;
-                        }
-                    } else if (level === 2 && (beatIndex & 1) === 0) {
-                        this.paletteOffset = (this.paletteOffset + 1) % 6;
-                    }
-                }
-            }
-        }
-        this.lastBeatEvent = beatStarted;
-
-        // =========================================================
-        // 2. MAKROZUSTÄNDE, TRANSITIONS & ROTATIONS-AKKUMULATION
-        // =========================================================
-        let visibility = 1.0;
-        let transitionScale = 1.0;
-
-        if (state === 'starting') {
-            const tt = Number.isFinite(stateTime) ? Math.max(0, stateTime) : this.stateAge;
-            visibility = clamp(tt / 1.5, 0, 1);
-            transitionScale = 0.20 + 0.80 * (1 - Math.pow(1 - visibility, 2));
-        } else if (state === 'stopping') {
-            const tt = Number.isFinite(stateTime) ? Math.max(0, stateTime) : this.stateAge;
-            visibility = clamp(1 - tt / 1.5, 0, 1);
-            transitionScale = 0.35 + 0.65 * visibility;
-        }
-
-        let targetSpeed = 0.90 + this.tension * 0.80;
-        let targetAfterglow = 0.0;
-        let driftScale = 0.30 + this.tension * 0.55;
-
-        if (state === 'buildup') {
-            targetSpeed = 1.25 + this.tension * 0.95;
-            driftScale = 0.55 + this.tension * 0.45;
-        } else if (state === 'climax') {
-            targetSpeed = 1.95 + this.tension * 1.15;
-            driftScale = 0.90;
-        } else if (state === 'afterglow') {
-            targetSpeed = 0.38 + this.tension * 0.22;
-            targetAfterglow = 1.0;
-            driftScale = 0.22;
-        } else if (state === 'stopping') {
-            targetSpeed = 0.55;
-            driftScale = 0.25 * visibility;
-        }
-
-        this.smoothedSpeed += (targetSpeed - this.smoothedSpeed) * Math.min(1, dt * 3.5);
-        this.afterglowMix += (targetAfterglow - this.afterglowMix) * Math.min(1, dt * 1.6);
-
-        const spinMult = this.smoothedSpeed + this.rotKick;
-        this.phaseX = (this.phaseX + dt * 145 * spinMult * this.spinDirX + 1024) % 1024;
-        this.phaseY = (this.phaseY + dt * 210 * spinMult * this.spinDirY + 1024) % 1024;
-        this.phaseZ = (this.phaseZ + dt * 105 * spinMult * this.spinDirZ + 1024) % 1024;
-        this.corePhaseY = (this.corePhaseY - dt * 290 * (0.8 + this.tension) + 1024) % 1024;
-        this.corePhaseX = (this.corePhaseX + dt * 175 * (0.8 + this.tension) + 1024) % 1024;
-        this.driftPhase += dt * (0.45 + this.tension * 0.55);
-
-        if (visibility <= 0) {
-            return;
-        }
-
-        // =========================================================
-        // 3. RESPONSIVE PROJEKTION & SICHERE WELTGRENZEN
-        // =========================================================
-        const minDim = Math.min(width, height);
-        if (minDim < 8) {
-            ctx.fillStyle = LINE_COLORS.coreCyan;
-            ctx.fillRect(Math.floor(width * 0.5), Math.floor(height * 0.5), 1, 1);
-            return;
-        }
-
-        const activeSignal = Math.max(rawImpulse, this.beatPulse);
-        const cubeScale = transitionScale * (1.0 + chBass * 0.06 + this.beatPop * 0.08 + activeSignal * 0.02);
-        const fov = minDim * 0.88;
-
-        // Maximal möglicher Screen-Radius inkl. Explosion -> garantiert null Clipping
-        const maxSafeScreenRadius = 0.415 * minDim;
-        const driftAmpX = Math.max(0, width * 0.5 - maxSafeScreenRadius - 2) * driftScale;
-        const driftAmpY = Math.max(0, height * 0.5 - maxSafeScreenRadius - 2) * driftScale * 0.70;
-
-        const normDriftX = Math.sin(this.driftPhase);
-        const normDriftY = Math.sin(this.driftPhase * 2.0) * 0.85;
-
-        let shakeX = 0;
-        let shakeY = 0;
-        if (this.shakeTimer > 0) {
-            const palTick = Math.floor(this.shakeTimer * 50);
-            shakeX = (palTick & 1) === 0 ? 1 : -1;
-            shakeY = (palTick & 1) === 0 ? 0 : 1;
-        }
-
-        const centerX = Math.floor(width * 0.5 + normDriftX * driftAmpX) + shakeX;
-        const centerY = Math.floor(height * 0.5 + normDriftY * driftAmpY) + shakeY;
-        const bayerThreshold = Math.ceil(visibility * 16);
-
-        // =========================================================
-        // 4. CLIMAX WIREFRAME ECHOES (Ringpuffer in normierten Koordinaten)
-        // =========================================================
-        this.trailTimer += dt;
-        if (this.trailTimer >= TRAIL_SAMPLE_INTERVAL) {
-            this.trailTimer %= TRAIL_SAMPLE_INTERVAL;
-            const slot = this.trailHistory[this.trailHead];
-            slot.active = true;
-            slot.normX = normDriftX * driftScale;
-            slot.normY = normDriftY * driftScale;
-            slot.phaseX = this.phaseX;
-            slot.phaseY = this.phaseY;
-            slot.phaseZ = this.phaseZ;
-            slot.scale = cubeScale;
-            this.trailHead = (this.trailHead + 1) % MAX_TRAILS;
-        }
-
-        let targetTrails = 0;
-        if (state === 'climax') {
-            targetTrails = 2;
-        } else if (state === 'buildup' && this.tension > 0.70) {
-            targetTrails = 1;
-        } else if (state === 'afterglow' && this.stateAge < 0.70) {
-            targetTrails = 1;
-        }
-
-        if (targetTrails > 0 && visibility > 0.85) {
-            const maxAmpX = Math.max(0, width * 0.5 - maxSafeScreenRadius - 2);
-            const maxAmpY = Math.max(0, height * 0.5 - maxSafeScreenRadius - 2) * 0.70;
-            for (let g = targetTrails; g >= 1; g--) {
-                const idx = (this.trailHead - 1 - g + MAX_TRAILS * 2) % MAX_TRAILS;
-                const trail = this.trailHistory[idx];
-                if (!trail.active) continue;
-                const tx = Math.floor(width * 0.5 + trail.normX * maxAmpX);
-                const ty = Math.floor(height * 0.5 + trail.normY * maxAmpY);
-                const echoHex = g === 1 ? LINE_COLORS.trailNear : LINE_COLORS.trailFar;
-                this.drawWireframeEcho(ctx, width, height, tx, ty, fov, trail, echoHex, bayerThreshold);
-            }
-        }
-
-        // =========================================================
-        // 5. 3D-ROTATION DER 8 BASIS-ECKEN (1024-LUT)
-        // =========================================================
-        const ix = Math.floor(this.phaseX) & 1023;
-        const iy = Math.floor(this.phaseY) & 1023;
-        const iz = Math.floor(this.phaseZ) & 1023;
-
-        const sinX = SIN_LUT[ix];
-        const cosX = COS_LUT[ix];
-        const sinY = SIN_LUT[iy];
-        const cosY = COS_LUT[iy];
-        const sinZ = SIN_LUT[iz];
-        const cosZ = COS_LUT[iz];
-
-        for (let i = 0; i < 8; i++) {
-            const x = CUBE_VERTICES[i][0] * cubeScale;
-            const y = CUBE_VERTICES[i][1] * cubeScale;
-            const z = CUBE_VERTICES[i][2] * cubeScale;
-
             const y1 = y * cosX - z * sinX;
             const z1 = y * sinX + z * cosX;
             const x2 = x * cosY + z1 * sinY;
-            const z2 = -x * sinY + z1 * cosY;
-            const x3 = x2 * cosZ - y1 * sinZ;
-            const y3 = x2 * sinZ + y1 * cosZ;
-
-            this.rotatedBase[i].x = x3;
-            this.rotatedBase[i].y = y3;
-            this.rotatedBase[i].z = z2;
+            const z2 = z1 * cosY - x * sinY;
+            const scale = size * 3.2 / (3.2 + z2);
+            space[point][0] = middleX + (x2 * cosZ - y1 * sinZ) * scale;
+            space[point][1] = middleY + (x2 * sinZ + y1 * cosZ) * scale;
         }
-
-        // =========================================================
-        // 6. FACETTEN-EXPLOSION, LAMBERT-SHADING & BACKFACE-CULLING
-        // =========================================================
-        const lx = 0.35;
-        const ly = -0.62;
-        const lz = -0.70;
-        const lLen = Math.sqrt(lx * lx + ly * ly + lz * lz);
-        const nlx = lx / lLen;
-        const nly = ly / lLen;
-        const nlz = lz / lLen;
-
-        const explodeDist = this.faceExplode * transitionScale;
-        const lightFillBoost = chMid * 0.16 + activeSignal * 0.20;
-        let maxFrontDot = -1.0;
-        let specFrontIdx = -1;
-
-        for (let i = 0; i < 6; i++) {
-            const faceDef = CUBE_FACES_DEF[i];
-            const idxs = faceDef.idxs;
-            const p0 = this.rotatedBase[idxs[0]];
-            const p1 = this.rotatedBase[idxs[1]];
-            const p2 = this.rotatedBase[idxs[2]];
-            const p3 = this.rotatedBase[idxs[3]];
-
-            const abX = p1.x - p0.x;
-            const abY = p1.y - p0.y;
-            const abZ = p1.z - p0.z;
-            const acX = p2.x - p0.x;
-            const acY = p2.y - p0.y;
-            const acZ = p2.z - p0.z;
-
-            let nx = abY * acZ - abZ * acY;
-            let ny = abZ * acX - abX * acZ;
-            let nz = abX * acY - abY * acX;
-            const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (len > 1e-6) {
-                nx /= len;
-                ny /= len;
-                nz /= len;
-            }
-
-            const ex = nx * explodeDist;
-            const ey = ny * explodeDist;
-            const ez = nz * explodeDist;
-
-            // 4 explodierte Face-Ecken direkt in faceProjected[i] projizieren
-            const pts = this.faceProjected[i];
-            for (let k = 0; k < 4; k++) {
-                const v = this.rotatedBase[idxs[k]];
-                const zOff = v.z + ez + CAMERA_Z;
-                pts[k].x = Math.round(centerX + ((v.x + ex) * fov) / zOff);
-                pts[k].y = Math.round(centerY + ((v.y + ey) * fov) / zOff);
-            }
-
-            const cx3 = (p0.x + p1.x + p2.x + p3.x) * 0.25 + ex;
-            const cy3 = (p0.y + p1.y + p2.y + p3.y) * 0.25 + ey;
-            const cz3 = (p0.z + p1.z + p2.z + p3.z) * 0.25 + ez;
-
-            // Exaktes perspektivisches Backface-Culling gegen Kamera (0, 0, 0)
-            const isBackface = (nx * cx3 + ny * cy3 + nz * (cz3 + CAMERA_Z)) >= 0;
-            const colorIdx = (faceDef.baseColorIdx + this.paletteOffset) % 6;
-
-            const dotLight = nx * nlx + ny * nly + nz * nlz;
-            const shadeVal = clamp(0.30 + lightFillBoost + 0.65 * Math.max(0.0, dotLight), 0, 1);
-            const shadeIdx = clamp(Math.round(shadeVal * (SHADE_STEPS - 1)), 0, SHADE_STEPS - 1);
-
-            const useCool = this.afterglowMix > 0.02 &&
-                BAYER_4X4[((i & 3) << 2) | (colorIdx & 3)] < this.afterglowMix * 16;
-
-            let hex;
-            if (useCool) {
-                hex = isBackface
-                    ? COLOR_LUT.backCool[colorIdx][shadeIdx]
-                    : COLOR_LUT.frontCool[colorIdx][shadeIdx];
-            } else {
-                hex = isBackface
-                    ? COLOR_LUT.backNormal[colorIdx][shadeIdx]
-                    : COLOR_LUT.frontNormal[colorIdx][shadeIdx];
-            }
-
-            const f = this.facesToDraw[i];
-            f.pts = pts;
-            f.z = cz3;
-            f.isBackface = isBackface;
-            f.hex = hex;
-            f.isSpecular = false;
-
-            if (!isBackface && dotLight > maxFrontDot) {
-                maxFrontDot = dotLight;
-                specFrontIdx = i;
-            }
+        for (const [a, b, c, kind] of FACES) {
+            const [p, q, r] = [space[a], space[b], space[c]];
+            const isFront = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0;
+            const bit = bits[kind + (isFront ? 0 : 2)];
+            if (bit) this.fill(p, q, r, bit);
         }
+    }
 
-        // Specular-Flash auf der hellsten Frontfläche bei Medium/Hard-Impuls
-        if (specFrontIdx !== -1 && (this.beatPop > 0.45 || activeSignal > 0.55) && maxFrontDot > 0.45) {
-            this.facesToDraw[specFrontIdx].isSpecular = true;
-            if (this.activeBeatLevel === 3 && this.beatPop > 0.65) {
-                this.facesToDraw[specFrontIdx].hex = LINE_COLORS.frontGold;
+    // Der Blitter füllt ein Dreieck: Pixelmitten zwischen den Kanten, gemeinsame Kanten ohne Lücke.
+    fill(p, q, r, bit) {
+        const { planes, field: { columns, rows } } = this;
+        const [top, middle, bottom] = [p, q, r].sort((a, b) => a[1] - b[1]);
+        const first = Math.max(0, Math.ceil(top[1] - 0.5));
+        const last = Math.min(rows, Math.ceil(bottom[1] - 0.5));
+        const at = (from, to, y) => from[0] + (to[0] - from[0]) * (y - from[1]) / (to[1] - from[1]);
+        for (let line = first; line < last; line++) {
+            const y = line + 0.5;
+            const long = at(top, bottom, y);
+            const short = y < middle[1] ? at(top, middle, y) : at(middle, bottom, y);
+            const left = Math.max(0, Math.ceil(Math.min(long, short) - 0.5));
+            const right = Math.min(columns, Math.ceil(Math.max(long, short) - 0.5));
+            for (let cell = line * columns + left; cell < line * columns + right; cell++) planes[cell] |= bit;
+        }
+    }
+
+    // Aus den Bits werden Farben. Der Copper hellt oben auf und dunkelt unten ab, der Beat gibt Licht dazu.
+    combine({ left, right, first, last }) {
+        const { planes, field: { cells, columns }, punch, colors: { colors } } = this;
+        const tall = Math.max(1, last - first);
+        for (let line = first, zone = -1, glow = colors; line < last; line++) {
+            const next = Math.floor((line - first) / tall * ZONES + LINE_ORDER[line & 3] - 0.5);
+            if (next !== zone) {
+                zone = next;
+                const light = 1.7 - 3.6 * zone / ZONES + punch * 2.6;
+                glow = Uint16Array.from({ length: 64 }, (_, bits) => brighten(colors[bits], light));
             }
-        }
-
-        // In-Place-Insertion-Sort (Back-to-front Painter's Order, 0 Allokation)
-        for (let i = 1; i < 6; i++) {
-            const current = this.facesToDraw[i];
-            const currentZ = current.z;
-            let j = i - 1;
-            while (j >= 0 && this.facesToDraw[j].z < currentZ) {
-                this.facesToDraw[j + 1] = this.facesToDraw[j];
-                j--;
-            }
-            this.facesToDraw[j + 1] = current;
-        }
-
-        // =========================================================
-        // 7. RENDERING: BACKFACES -> CRYSTAL CORE -> FRONTFACES
-        // =========================================================
-        const backLineHex = this.afterglowMix > 0.5 ? LINE_COLORS.backCool : LINE_COLORS.back;
-        const frontLineHex = (this.activeBeatLevel === 3 && this.beatPop > 0.55)
-            ? LINE_COLORS.frontGold
-            : ((activeSignal > 0.35 || chHigh > 0.45 || this.beatPop > 0.30)
-                ? LINE_COLORS.frontBright
-                : LINE_COLORS.frontDim);
-
-        // Pass A: Backfaces zuerst (inkl. Back-Wireframe)
-        for (let i = 0; i < 6; i++) {
-            const face = this.facesToDraw[i];
-            if (!face.isBackface) continue;
-
-            this.fillGlenzQuad(ctx, width, height, face.pts, face.hex, true, bayerThreshold);
-            const pts = face.pts;
-            for (let e = 0; e < 4; e++) {
-                const a = pts[e];
-                const b = pts[(e + 1) & 3];
-                this.drawLine(ctx, width, height, a.x, a.y, b.x, b.y, backLineHex, bayerThreshold);
-            }
-        }
-
-        // Pass B: Innerer Crystal-Core (leuchtet durch die Glenz-Lücken & offenen Fugen)
-        const showCore = state === 'climax' ||
-            (state === 'buildup' && (this.tension > 0.50 || activeSignal > 0.25)) ||
-            this.faceExplode > 0.04;
-        if (showCore) {
-            const coreHex = (this.activeBeatLevel === 3 && this.beatPop > 0.50)
-                ? LINE_COLORS.coreWhite
-                : (this.beatPop > 0.30 || state === 'climax' ? LINE_COLORS.coreGold : LINE_COLORS.coreCyan);
-            const coreScale = transitionScale * (0.95 + this.beatPop * 0.22 + activeSignal * 0.10);
-            this.drawCrystalCore(ctx, width, height, centerX, centerY, fov, coreScale, coreHex, bayerThreshold);
-        }
-
-        // Pass C: Frontfaces (Checkerboard + leuchtende Kristall-Kanten)
-        for (let i = 0; i < 6; i++) {
-            const face = this.facesToDraw[i];
-            if (face.isBackface) continue;
-
-            this.fillGlenzQuad(ctx, width, height, face.pts, face.hex, false, bayerThreshold);
-            const pts = face.pts;
-            const edgeCol = face.isSpecular ? LINE_COLORS.frontBright : frontLineHex;
-            for (let e = 0; e < 4; e++) {
-                const a = pts[e];
-                const b = pts[(e + 1) & 3];
-                this.drawLine(ctx, width, height, a.x, a.y, b.x, b.y, edgeCol, bayerThreshold);
+            for (let cell = line * columns + left; cell < line * columns + right; cell++) {
+                if (planes[cell] === 0) continue;
+                cells[cell] = glow[planes[cell]];
+                planes[cell] = 0;
             }
         }
     }
+}
+
+const brighten = (color, light) => rgb((color >> 8) + light, ((color >> 4) & 15) + light, (color & 15) + light);
+
+// Alle 64 Kombinationen der Bitplanes: Glas schluckt Licht, jede weitere Schicht gibt Farbe dazu.
+function mixPlanes([first, second, core]) {
+    return Uint16Array.from({ length: 64 }, (_, bits) => rgb(...[0, 1, 2].map((channel) => {
+        let light = 0.4;
+        if (bits & FRONT[0]) light += first[channel] * 0.62;
+        if (bits & FRONT[1]) light += second[channel] * 0.62;
+        if (bits & BACK[0]) light += first[channel] * 0.31;
+        if (bits & BACK[1]) light += second[channel] * 0.31;
+        if (bits & CORE[0]) light += core[channel] * 0.42;
+        if (bits & CORE[1]) light += core[channel] * 0.26;
+        return light;
+    })));
 }

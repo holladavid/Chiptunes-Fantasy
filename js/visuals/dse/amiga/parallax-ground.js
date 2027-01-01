@@ -1,688 +1,335 @@
-// =========================================================
-// DEMO-SCENE-ELEMENT: AMIGA PARALLAX GROUND (Floor)
-// Dual-Playfield / Copper-Parallax-Boden mit 8 Tiefenbaendern
-// ab horizon = floor(height * 0.55), 4 Themen mit kaskadierendem
-// Wipe, Paula-Bandzonen (0..3), 8x10 Pixel-Art-Objekten und
-// 50-Hz-Staubpartikeln.
-// =========================================================
+// === js/visuals/dse/amiga/parallax-ground.js ===
+// Parallax-Boden, wie ihn die großen Amiga-Spiele gezeigt haben: neun Streifen, die sich überlappen,
+// jeder mit eigenem Tempo. Hinten Dunst, dann Wiese, ein Bach, ein Steinweg und vorn hohes Gras, das
+// sich im Wind legt. Dazwischen stehen Büsche, Steine, Pilze und ein Zaun.
+//
+// Der Wind kommt aus der Musik: Jeder Streifen hört auf eine von Paulas Stimmen, ein Beat schickt eine
+// Böe durchs Bild und lässt Glühwürmchen aufsteigen.
 
-import { createXorshift32, bayerFadeCells } from '../../utils/hardware-constraints.js';
-import {
-    RAMPS,
-    INK,
-    SNOW,
-    TRANSITION_IN,
-    TRANSITION_OUT
-} from './amiga-kit.js';
+import { BAYER, Bob, ColorFade, FREE, OcsField, Pace, Voices, approach, clamp01, hash, isLaid, lerp, mix, ramp, smoothstep } from './amiga-kit.js';
 
-const NUM_BANDS = 8;
-const OBJ_POOL_SIZE = 6;
-const DUST_POOL_SIZE = 16;
-const BAND_WEIGHT_SUM = 20.6; // sum_{i=0..7} (1 + 0.45 * i)
+const HORIZON = 0.55;
+const WIDTH = 512;                       // Breite eines Streifens, Zweierpotenz
+const MASK = WIDTH - 1;
+const GRASS = 0;
+const BROOK = 1;
+const PATH = 2;
+// Lage der Streifen: Unterkante des Horizonts = 0, vorn = 1
+const STRIPS = [
+    [0.02, GRASS], [0.09, GRASS], [0.18, GRASS], [0.27, BROOK], [0.36, GRASS], [0.47, GRASS], [0.59, PATH], [0.76, GRASS], [0.93, GRASS]
+];
+const FIREFLIES = 14;
+const SOIL_ROWS = 32;
+const GUST_STEP = 4;                     // so viele Bildpunkte legt sich das Gras gemeinsam
+const SWELL = Float32Array.from({ length: WIDTH }, (_, x) => Math.sin(x / WIDTH * 2 * Math.PI)); // eine Welle
 
-const THEME_RAMPS = Object.freeze(['JADE', 'STEEL', 'GOLD', 'OCEAN']);
-const FALLBACK_TENSION = Object.freeze({
-    playing: 0.30,
-    buildup: 0.65,
-    climax: 1.0,
-    afterglow: 0.20
-});
+// Aufbau einer Farbwelt
+const BLADES = 0;                        // Gras: Schatten bis Spitze
+const BLADE_STEPS = 10;
+const STONES = BLADES + BLADE_STEPS;
+const STONE_STEPS = 8;
+const WATERS = STONES + STONE_STEPS;
+const WATER_STEPS = 6;
+const HAZE = WATERS + WATER_STEPS;
+const BLOOM = HAZE + 1;                  // Blüten und Pilzhüte: dunkel, hell
+const SPARK = BLOOM + 2;
 
-// 8x10 Bitmaps je Thema: '.' transparent, '#' INK, '1' dunkel, '2' mittel, '3' hell/Spitze
-const OBJECT_SPRITES = Object.freeze([
-    // 0: Wiese - Holzpfosten / Wegweiser
-    Object.freeze([
-        '..####..',
-        '.#3322#.',
-        '.#2221#.',
-        '..####..',
-        '...#2#..',
-        '...#2#..',
-        '...#1#..',
-        '...#1#..',
-        '..#111#.',
-        '.#######'
-    ]),
-    // 1: Fels - Moosiger Findling
-    Object.freeze([
-        '..####..',
-        '.#3322#.',
-        '#322211#',
-        '#222111#',
-        '#221111#',
-        '#111111#',
-        '#111111#',
-        '#111111#',
-        '.######.',
-        '........'
-    ]),
-    // 2: Sand - Wuestenbusch / Kaktus
-    Object.freeze([
-        '...##...',
-        '..#32#..',
-        '.##22#..',
-        '#3222#..',
-        '#2122##.',
-        '.##2232#',
-        '..#2121#',
-        '..#11##.',
-        '..#11#..',
-        '.######.'
-    ]),
-    // 3: Schnee - Eiskristall-Monolith
-    Object.freeze([
-        '...##...',
-        '..#33#..',
-        '.#3322#.',
-        '.#3221#.',
-        '#322111#',
-        '#222111#',
-        '#221111#',
-        '#111111#',
-        '.######.',
-        '........'
-    ])
+const world = (grass, stone, water, haze, bloom, spark) => Uint16Array.from([
+    ...ramp(grass, BLADE_STEPS), ...ramp(stone, STONE_STEPS), ...ramp(water, WATER_STEPS), haze, ...bloom, spark
 ]);
+const WORLDS = [
+    world([0x020, 0x151, 0x382, 0x8c3, 0xdf8], [0x222, 0x554, 0x987, 0xddb], [0x024, 0x15a, 0x4ad, 0xdff], 0x487, [0xa23, 0xf76], 0xffa),
+    world([0x210, 0x620, 0xb52, 0xe94, 0xfe9], [0x212, 0x534, 0x968, 0xdbb], [0x113, 0x347, 0x88b, 0xfdc], 0x856, [0x913, 0xe48], 0xfd6),
+    world([0x011, 0x034, 0x167, 0x3b9, 0xafd], [0x112, 0x336, 0x66a, 0xbbe], [0x103, 0x318, 0x74c, 0xecf], 0x237, [0x718, 0xd5c], 0x7fd),
+    world([0x112, 0x235, 0x68a, 0xacd, 0xeff], [0x112, 0x446, 0x88a, 0xcde], [0x013, 0x147, 0x48b, 0xcef], 0x68a, [0x625, 0xc7a], 0xeff),
+    world([0x001, 0x012, 0x124, 0x246, 0x57a], [0x001, 0x123, 0x346, 0x68a], [0x001, 0x013, 0x136, 0x48b], 0x013, [0x214, 0x537], 0x8ac)
+];
+const NIGHT = 4;
 
-const clamp01 = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
-const lerp = (a, b, k) => a + (b - a) * k;
+const BUSH = new Bob([
+    '......44........', '....443344......', '...43332334.44..', '..4333222333434.', '.433322322333334',
+    '.332223222232233', '33222122221222323', '.222112211222122.', '..1111111111111..'
+]);
+const ROCK = new Bob(['....4444....', '..44433333..', '.4433333222.', '.4333332222.', '433333222211', '333322222111', '.1111111111.']);
+const MUSHROOM = new Bob([
+    '...6666....', '..666556...', '.665666655.', '66665566655', '65566655655', '.555555555.', '....443....', '....432....', '....432....', '...44322...'
+]);
+const FLOWER = new Bob(['.66.', '6656', '.65.', '..3.', '3.3.', '.33.', '..2.', '..2.']);
+const POST = new Bob(['.443.', '44332', '44332', '43322', '43322', '43322', '43322', '43322', '43322', '33221', '33221']);
+// Streifen, Abstand der Wiederholung, Versatz, Größe
+const THINGS = [
+    [BUSH, 1, 128, 30, 0.8], [BUSH, 2, 256, 90, 1.1], [ROCK, 2, 256, 210, 0.8], [FLOWER, 4, 64, 10, 1.2], [BUSH, 4, 256, 180, 1.6],
+    [MUSHROOM, 5, 256, 60, 1.35], [ROCK, 5, 512, 420, 1.5], [POST, 7, 64, 20, 1.5], [MUSHROOM, 7, 256, 170, 1.7], [FLOWER, 7, 128, 100, 1.7], [ROCK, 8, 512, 330, 1.9]
+];
 
 export class AmigaParallaxGround {
     constructor() {
         this.name = 'Amiga Parallax Ground';
+        this.pace = new Pace();
+        this.voices = new Voices(0.1);
+        this.colors = new ColorFade(WORLDS);
+        this.field = new OcsField();
 
-        // Zeit- und Zustandsverfolgung
-        this.lastT = null;
-        this.simTime = 0;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-        this.palAcc = 0;
-
-        // Kontinuierliche Simulation (bleibt bei Resize/Rotation erhalten)
-        this.scroll = new Float64Array(NUM_BANDS);
-        this.ten = 0.2;
-        this.dirTarget = 1;
-        this.dirSlew = 1;
-
-        // Diskreter Beat- und Themenzustand
-        this.lastBeatCount = 0;
-        this.hardCooldown = 0;
-        this.theme = 0;
-        this.themePrev = 0;
-        this.themeWipeT0 = -10;
-
-        // Beat-Sondereffekte
-        this.softLineTimer = 0;
-        this.softLineBand = 0;
-        this.medFlashTimer = 0;
-        this.quakeTimer = 0;
-
-        // Instanzeigener Xorshift32 (kein Math.random)
-        this.rng = createXorshift32(0x414d4947);
-
-        // Feste Pools (Objekte max 6, Staub max 16)
-        this.objects = new Array(OBJ_POOL_SIZE);
-        for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-            this.objects[i] = { active: false, band: 4, x: 0, theme: 0 };
-        }
-        this.objSpawnTimer = 0.4;
-
-        this.dust = new Array(DUST_POOL_SIZE);
-        for (let i = 0; i < DUST_POOL_SIZE; i++) {
-            this.dust[i] = { active: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, maxLife: 0.4 };
-        }
-
-        // Band-Layout-Puffer
-        this.bandY = new Int16Array(NUM_BANDS);
-        this.bandH = new Int16Array(NUM_BANDS);
-        this.lastActiveObjects = 0;
-        this.lastActiveDust = 0;
-    }
-
-    resize() {
-        // Bandhoehen berechnen sich direkt aus (width, height);
-        // Scroll-Offsets, Thema, Objekte und Staub bleiben erhalten.
-    }
-
-    _computeBands(horizon, h) {
-        const H = h - horizon;
-        let curY = horizon;
-        for (let i = 0; i < NUM_BANDS; i++) {
-            this.bandY[i] = curY;
-            if (i === NUM_BANDS - 1) {
-                this.bandH[i] = Math.max(0, h - curY);
-            } else {
-                const remain = (NUM_BANDS - 1) - i;
-                const w_i = 1 + 0.45 * i;
-                let bh = Math.round((H * w_i) / BAND_WEIGHT_SUM);
-                if (bh < 1) bh = 1;
-                if (curY + bh > h - remain) {
-                    bh = Math.max(0, h - curY - remain);
-                }
-                this.bandH[i] = bh;
-                curY += bh;
-            }
-        }
-    }
-
-    _spawnObject(w, dirSign, theme) {
-        let slot = -1;
-        for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-            if (!this.objects[i].active) {
-                slot = i;
-                break;
-            }
-        }
-        if (slot === -1) return;
-
-        const band = 4 + this.rng.int(4); // Baender 4..7
-        const spawnX = dirSign >= 0 ? w + 12 : -20;
-
-        // Mindestabstand 40px auf demselben Band pruefen
-        for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-            const o = this.objects[i];
-            if (o.active && o.band === band && Math.abs(o.x - spawnX) < 40) {
-                return;
-            }
-        }
-
-        const obj = this.objects[slot];
-        obj.active = true;
-        obj.band = band;
-        obj.x = spawnX;
-        obj.theme = theme;
-    }
-
-    _spawnDust(count, w, dirSign, v0) {
-        let spawned = 0;
-        for (let i = 0; i < DUST_POOL_SIZE && spawned < count; i++) {
-            const p = this.dust[i];
-            if (p.active) continue;
-
-            const band = 6 + this.rng.int(2); // Baender 6..7
-            const fBand = 0.15 + 0.85 * Math.pow((band + 1) / NUM_BANDS, 1.5);
-            p.active = true;
-            p.x = this.rng.float() * Math.max(1, w - 1);
-            p.y = this.bandY[band];
-            p.vx = -dirSign * v0 * fBand * 0.4 + (this.rng.float() - 0.5) * 14;
-            p.vy = -(20 + this.rng.float() * 30);
-            p.age = 0;
-            p.maxLife = 0.28 + this.rng.float() * 0.22; // <= 0.5s
-            spawned++;
-        }
-    }
-
-    _stepPhysics(dt, w, horizon, objMax, allowSpawn, v0) {
-        // Vorhandene Objekte bewegen (scrollt auch bei Afterglow aus)
-        for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-            const o = this.objects[i];
-            if (!o.active) continue;
-            const n_i = (o.band + 1) / NUM_BANDS;
-            const f_i = 0.15 + 0.85 * Math.pow(n_i, 1.5);
-            o.x -= this.dirSlew * v0 * f_i * dt;
-            if (o.x < -32 || o.x > w + 32) {
-                o.active = false;
-            }
-        }
-
-        // Neue Objekte spawnen (nur ausserhalb Afterglow/Stopping bis objMax)
-        if (allowSpawn && objMax > 0) {
-            let activeObjs = 0;
-            for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-                if (this.objects[i].active) activeObjs++;
-            }
-            this.objSpawnTimer -= dt;
-            if (this.objSpawnTimer <= 0) {
-                if (activeObjs < objMax) {
-                    this._spawnObject(w, this.dirSlew >= 0 ? 1 : -1, this.theme);
-                }
-                this.objSpawnTimer = 0.45 + this.rng.float() * 0.65;
-            }
-        }
-
-        // Staubpartikel integrieren
-        for (let i = 0; i < DUST_POOL_SIZE; i++) {
-            const p = this.dust[i];
-            if (!p.active) continue;
-            p.age += dt;
-            if (p.age >= p.maxLife) {
-                p.active = false;
-                continue;
-            }
-            p.vy += 120 * dt;
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            if (p.y < horizon) {
-                p.y = horizon;
-                if (p.vy < 0) p.vy = 0;
-            }
-        }
-    }
-
-    _drawFoliageTile(ctx, fr, x, yBase, tw, th, worldK, theme, stemHex, tipHex, lean, maxH) {
-        const clampedTh = Math.min(th, maxH);
-        if (clampedTh < 1) return;
-
-        if (theme === 0) {
-            // Wiese: 2 Halme mit Neigung
-            const h1 = Math.max(1, Math.floor(clampedTh * 0.6));
-            const hTip = clampedTh - h1;
-            ctx.fillStyle = stemHex;
-            fr(x, yBase - h1, 1, h1);
-            if (hTip > 0) {
-                ctx.fillStyle = tipHex;
-                fr(x + lean, yBase - clampedTh, 1, hTip);
-            }
-            const x2 = x + Math.max(2, Math.floor(tw * 0.42)) + Math.round(lean * 0.5);
-            const h2 = Math.max(1, Math.round(clampedTh * 0.68));
-            ctx.fillStyle = tipHex;
-            fr(x2, yBase - h2, 1, h2);
-            return;
-        }
-
-        if (theme === 1) {
-            // Fels: gestockter Block mit heller Oberkante
-            const fw = Math.max(3, Math.round(tw * 0.48));
-            const hBase = Math.max(1, Math.floor(clampedTh * 0.6));
-            ctx.fillStyle = stemHex;
-            fr(x, yBase - hBase, fw, hBase);
-            ctx.fillStyle = tipHex;
-            fr(x + 1, yBase - clampedTh, Math.max(1, fw - 2), Math.max(1, clampedTh - hBase + 1));
-            return;
-        }
-
-        if (theme === 2) {
-            // Sand: zweistufige Duene
-            const w1 = Math.max(4, Math.round(tw * 0.72));
-            const h1 = Math.max(1, Math.floor(clampedTh * 0.55));
-            ctx.fillStyle = stemHex;
-            fr(x, yBase - h1, w1, h1);
-            const w2 = Math.max(2, Math.round(tw * 0.36));
-            const off2 = Math.round(tw * 0.16) + Math.round(lean * 0.4);
-            ctx.fillStyle = tipHex;
-            fr(x + off2, yBase - clampedTh, w2, Math.max(1, clampedTh - h1 + 1));
-            return;
-        }
-
-        // Schnee: kleiner Hang + 3x3-Eiskristall in SNOW
-        const sw = Math.max(3, Math.round(tw * 0.5));
-        const sh = Math.max(1, clampedTh - 2);
-        ctx.fillStyle = stemHex;
-        fr(x + 1, yBase - sh, sw, sh);
-        const cx = x + Math.floor(sw * 0.5) + 1;
-        const cy = yBase - clampedTh + 1;
-        ctx.fillStyle = SNOW;
-        fr(cx - 1, cy, 3, 1);
-        fr(cx, cy - 1, 1, 3);
-    }
-
-    _drawObjectSprite(ctx, fr, x0, yBottom, scale, ramp, theme) {
-        const sprite = OBJECT_SPRITES[theme];
-        const rows = 10;
-        const topY = yBottom - rows * scale;
-        const tipCol = theme === 3 ? SNOW : ramp[5];
-
-        for (let r = 0; r < rows; r++) {
-            const line = sprite[r];
-            let c = 0;
-            while (c < 8) {
-                const ch = line[c];
-                if (ch === '.') {
-                    c++;
-                    continue;
-                }
-                let end = c + 1;
-                while (end < 8 && line[end] === ch) end++;
-
-                ctx.fillStyle = ch === '#'
-                    ? INK
-                    : (ch === '1' ? ramp[1] : (ch === '2' ? ramp[3] : tipCol));
-                fr(x0 + c * scale, topY + r * scale, (end - c) * scale, scale);
-                c = end;
-            }
-        }
+        this.scroll = 0;
+        this.speed = 1;
+        this.direction = 1;
+        this.time = 0;
+        this.gustAge = Infinity;
+        this.gustStrength = 0;
+        this.strips = null;
+        this.sparkCount = 0;
+        this.sparks = Array.from({ length: FIREFLIES }, () => ({ age: Infinity, x: 0, near: 0, seed: 0 }));
+        this.tones = new Uint16Array(BLADE_STEPS);
+        this.things = new Uint16Array(7);
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        const safeT = Number.isFinite(t) ? t : (this.lastT !== null ? this.lastT : 0);
-
-        if (
-            !ctx ||
-            !Number.isFinite(width) ||
-            !Number.isFinite(height) ||
-            width <= 0 ||
-            height <= 0 ||
-            !Number.isFinite(width / height)
-        ) {
-            this.lastT = safeT;
-            return;
-        }
-
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = safeT;
-            return;
+        const horizon = Math.min(h - 1, Math.floor(h * HORIZON));
+        const depth = h - horizon;
+        field.fit(w, h, horizon);
+        if (this.strips?.depth !== depth) this.strips = growStrips(depth);
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics);
+
+        field.cells.fill(this.colors.colors[HAZE]);
+        this.strips.list.forEach((strip, i) => {
+            if (strip.kind === GRASS) this.paintGrass(strip, i, w);
+            else if (strip.kind === BROOK) this.paintBrook(strip, i, w);
+            else this.paintPath(strip, i, w);
+            for (const thing of THINGS) if (thing[1] === i) this.placeThing(thing, strip, w, depth);
+        });
+        this.paintSparks(w, depth);
+        this.reveal(w, depth);
+        field.draw(ctx, w);
+    }
+
+    hit(state) {
+        const { pace, sparks } = this;
+        this.gustAge = 0;
+        this.gustStrength = pace.level / 3;
+        for (let i = 0; i < pace.level; i++) {
+            const spark = sparks[this.sparkCount++ % FIREFLIES];
+            const seed = this.sparkCount * 17;
+            Object.assign(spark, { age: 0, seed, x: hash(seed), near: 0.3 + 0.65 * hash(seed + 1) });
         }
+        if (state === 'afterglow' || state === 'stopping' || pace.count <= 0) return;
+        if (pace.count % 8 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
+        if (pace.count % 16 === 0) this.direction = -this.direction;
+    }
 
-        if (state === 'idle') {
-            this.lastT = safeT;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
-        }
+    move(state, metrics) {
+        const { pace } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.35 : 1;
+        this.voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT);
+        const speed = this.direction * calm * lerp(38, 125, tension) * (1 + 0.5 * pace.impulse);
+        this.speed += (speed - this.speed) * approach(0.6, dt);
+        this.scroll += this.speed * dt;
+        this.time += dt * calm;
+        this.gustAge += dt;
+        for (const spark of this.sparks) spark.age += dt;
+    }
 
-        let dt = this.lastT === null ? 0.02 : (safeT - this.lastT);
-        this.lastT = safeT;
-        if (!Number.isFinite(dt) || dt < 0) {
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.1;
-        }
+    // Farben eines Streifens: hinten mischt sich Dunst hinein.
+    toneAt(first, count, near, into) {
+        const { colors } = this.colors;
+        const haze = 0.8 * (1 - near) ** 2.2;
+        for (let i = 0; i < count; i++) into[i] = mix(colors[first + i], colors[HAZE], haze);
+        return into;
+    }
 
-        if (this.lastState !== state) {
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
+    // Verschiebung im Wind an einer Stelle des Bildes
+    wind(x, w, near, index) {
+        const gust = this.gustAge < 1.2 ? this.gustStrength * Math.max(0, 1 - Math.abs(x / w - this.gustAge * 1.3 + 0.1) * 5) : 0;
+        const breeze = Math.sin(x * 0.035 + this.time * 2.1 + index) + 0.5 * Math.sin(x * 0.09 - this.time * 3.3);
+        return (breeze * (0.35 + 1.1 * this.voices.levels[index & 3]) + 4 * gust) * near * 2.2;
+    }
 
-        this.simTime += dt;
-        this.hardCooldown = Math.max(0, this.hardCooldown - dt);
-        this.softLineTimer = Math.max(0, this.softLineTimer - dt);
-        this.medFlashTimer = Math.max(0, this.medFlashTimer - dt);
-        this.quakeTimer = Math.max(0, this.quakeTimer - dt);
-
-        // Sichtbarkeit & harter Horizont-Schnitt
-        const stTime = Number.isFinite(stateTime) ? stateTime : this.stateAge;
-        let vis = 1;
-        if (state === 'starting') {
-            vis = clamp01(stTime / TRANSITION_IN);
-        } else if (state === 'stopping') {
-            vis = 1 - clamp01(stTime / TRANSITION_OUT);
-            if (vis <= 0) {
-                return;
+    paintGrass(strip, index, w) {
+        const { field: { cells } } = this;
+        const { base, end, near, blades, tones, soil, length } = strip;
+        const colors = this.toneAt(BLADES, BLADE_STEPS, near, this.tones);
+        const shift = Math.round(this.scroll * near) + index * 97;
+        const slope = 6 / length;
+        for (let x = 0, bend = 0; x < w; x++) {
+            if (x % GUST_STEP === 0) bend = Math.round(this.wind(x, w, near, index));
+            const at = (x + shift) & MASK;
+            const bent = (at + bend) & MASK;
+            const top = base - blades[bent];
+            const tone = tones[bent];
+            for (let y = Math.max(0, top); y < end; y++) {
+                const down = y - top;
+                // Spitzen im Licht, nach unten dunkel; darunter fleckiger Boden
+                const level = down < length ? 8.6 - down * slope + tone : soil[(y % SOIL_ROWS) * WIDTH + at] + tone * 0.6;
+                const step = (level + BAYER[(y & 3) * 4 + (at & 3)]) | 0;
+                cells[y * w + x] = colors[step < 0 ? 0 : (step >= BLADE_STEPS ? BLADE_STEPS - 1 : step)];
             }
-        }
-
-        const horizon = Math.floor(h * 0.55);
-        const H = h - horizon;
-        if (H <= 0) return;
-
-        this._computeBands(horizon, h);
-
-        // Defensives Metrik-Parsing (ohne Audio lebendig)
-        const safeMetrics = metrics || {};
-        const fallbackTen = FALLBACK_TENSION[state] ?? 0.2;
-        let targetTen = clamp01(safeMetrics.tensionPct ?? fallbackTen);
-        if (state === 'afterglow') targetTen = Math.min(targetTen, 0.30);
-        if (state === 'starting' || state === 'stopping') targetTen = Math.min(targetTen, 0.25);
-
-        this.ten += (targetTen - this.ten) * (1 - Math.exp(-dt / (targetTen > this.ten ? 0.30 : 0.90)));
-
-        const impulseArr = safeMetrics.beatImpulse;
-        const beatArr = safeMetrics.beat;
-        const impulse = clamp01(
-            (impulseArr && impulseArr.length > 0 ? impulseArr[0] : undefined) ??
-            (beatArr && beatArr.length > 0 ? beatArr[0] : 0)
-        );
-
-        const hasBeatCount = Number.isFinite(safeMetrics.beatCount);
-        const count = hasBeatCount ? Math.floor(safeMetrics.beatCount) : (this.lastBeatCount + 1);
-        const onBeat = safeMetrics.beatStarted === true && (!hasBeatCount || count !== this.lastBeatCount);
-        let level = 0;
-        if (onBeat) {
-            if ([1, 2, 3].includes(safeMetrics.beatLevel)) {
-                level = safeMetrics.beatLevel;
-            } else {
-                const s = Number.isFinite(safeMetrics.beatStrength) ? safeMetrics.beatStrength : 1;
-                level = s < 1 / 3 ? 1 : (s < 2 / 3 ? 2 : 3);
-            }
-            this.lastBeatCount = count;
-        }
-
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const ch = [
-            smooth && smooth.length > 0 ? clamp01(smooth[0]) : 0,
-            smooth && smooth.length > 1 ? clamp01(smooth[1]) : 0,
-            smooth && smooth.length > 2 ? clamp01(smooth[2]) : 0,
-            smooth && smooth.length > 3 ? clamp01(smooth[3]) : 0
-        ];
-
-        let loudestCh = 0;
-        for (let c = 1; c < 4; c++) {
-            if (ch[c] > ch[loudestCh]) loudestCh = c;
-        }
-
-        // ---------------------------------------------------------
-        // Diskrete Beat-Reaktionen
-        // ---------------------------------------------------------
-        const isAfterglow = state === 'afterglow';
-        const allowDiscrete = !isAfterglow && state !== 'stopping';
-        const v0 = lerp(10, 70, this.ten) * (isAfterglow ? 0.25 : 1.0);
-
-        if (onBeat && allowDiscrete) {
-            if (level === 1) {
-                this.softLineTimer = 0.1;
-                this.softLineBand = Math.min(NUM_BANDS - 1, loudestCh * 2 + 1);
-            } else if (level === 2) {
-                this.medFlashTimer = 0.15;
-                this._spawnDust(4, w, this.dirSlew >= 0 ? 1 : -1, v0);
-            } else if (level === 3) {
-                if (this.hardCooldown <= 0) {
-                    this.quakeTimer = 0.1;
-                    this._spawnDust(12, w, this.dirSlew >= 0 ? 1 : -1, v0);
-                    this.hardCooldown = 0.25;
-                }
-            }
-
-            if (count > 0 && count % 4 === 0) {
-                this.themePrev = this.theme;
-                this.theme = (this.theme + 1) & 3;
-                this.themeWipeT0 = this.simTime;
-            }
-            if (count > 0 && count % 8 === 0) {
-                this.dirTarget = -this.dirTarget;
-            }
-        }
-
-        // ---------------------------------------------------------
-        // Scroll-, Slew- und 50-Hz-Physikschritte
-        // ---------------------------------------------------------
-        if (this.dirSlew !== this.dirTarget) {
-            const maxStep = (2 * dt) / 0.4;
-            const diff = this.dirTarget - this.dirSlew;
-            this.dirSlew = Math.abs(diff) <= maxStep ? this.dirTarget : this.dirSlew + Math.sign(diff) * maxStep;
-        }
-
-        const scrollMul = this.dirSlew * v0 * (1 + 0.9 * impulse) * dt;
-        for (let i = 0; i < NUM_BANDS; i++) {
-            const n_i = (i + 1) / NUM_BANDS;
-            const f_i = 0.15 + 0.85 * Math.pow(n_i, 1.5);
-            this.scroll[i] += scrollMul * f_i;
-        }
-
-        const objMax = isAfterglow || state === 'stopping'
-            ? 0
-            : (this.ten < 0.35 ? 0 : (this.ten < 0.70 ? 3 : 6));
-        const allowSpawn = !isAfterglow && state !== 'stopping' && state !== 'starting';
-
-        this.palAcc += dt;
-        let steps = 0;
-        while (this.palAcc >= 0.02 && steps++ < 4) {
-            this._stepPhysics(0.02, w, horizon, objMax, allowSpawn, v0 * (1 + 0.9 * impulse));
-            this.palAcc -= 0.02;
-        }
-
-        // ---------------------------------------------------------
-        // Clipping-Helfer: hart auf [0..w] x [horizon..h]
-        // ---------------------------------------------------------
-        const fr = (rx, ry, rw, rh) => {
-            const x0 = Math.max(0, Math.round(rx));
-            const y0 = Math.max(horizon, Math.round(ry));
-            const x1 = Math.min(w, Math.round(rx + rw));
-            const y1 = Math.min(h, Math.round(ry + rh));
-            const fw = x1 - x0;
-            const fh = y1 - y0;
-            if (fw > 0 && fh > 0) {
-                ctx.fillRect(x0, y0, fw, fh);
-            }
-        };
-
-        const minDim = Math.min(w, h);
-        const twScale = Math.min(1.4, Math.max(0.6, minDim / 200));
-        const wind = isAfterglow ? 0.5 : lerp(0.5, 3.0, this.ten);
-        const isClimax = state === 'climax';
-        const bVis = (state === 'starting' || state === 'stopping')
-            ? Math.min(NUM_BANDS, Math.max(0, Math.ceil(NUM_BANDS * vis)))
-            : NUM_BANDS;
-
-        const wipeElapsed = this.simTime - this.themeWipeT0;
-        const hasQuake = this.quakeTimer > 0;
-        const medFlash = this.medFlashTimer > 0;
-
-        // ---------------------------------------------------------
-        // Baender von fern (0) nach nah (bVis - 1) zeichnen
-        // ---------------------------------------------------------
-        for (let i = 0; i < bVis; i++) {
-            const by = this.bandY[i];
-            const bh = this.bandH[i];
-            if (bh <= 0) continue;
-
-            const n_i = (i + 1) / NUM_BANDS;
-            const chIdx = i >> 1; // 0-1->0, 2-3->1, 4-5->2, 6-7->3
-            const chVal = ch[chIdx];
-
-            // Kaskadierender Themen-Wipe (70ms Versatz pro Band, 0.25s Kantenlauf R->L)
-            const localAge = wipeElapsed - i * 0.07;
-            let sweepX = -1;
-            let bandThemeA = this.theme;
-            let bandThemeB = this.theme;
-            if (localAge <= 0) {
-                bandThemeA = this.themePrev;
-                bandThemeB = this.themePrev;
-                sweepX = w + 1;
-            } else if (localAge < 0.25) {
-                bandThemeA = this.themePrev;
-                bandThemeB = this.theme;
-                sweepX = Math.round(w * (1 - localAge / 0.25));
-            }
-
-            const resolveBandRampName = (tId) => {
-                if (isAfterglow) return i < 4 ? 'STEEL' : 'OCEAN';
-                if (isClimax && i < 4) return 'MAGMA';
-                return THEME_RAMPS[tId];
-            };
-
-            let baseLvl = 1 + Math.floor(n_i * 2.99);
-            if (medFlash && i >= 6) baseLvl = Math.min(4, baseLvl + 1);
-            const litLvl = Math.min(5, baseLvl + 1);
-            const topH = Math.max(1, Math.round(bh * 0.35));
-            const restH = bh - topH;
-
-            // Bandhintergrund (bei aktivem Band-Wipe gesplittet)
-            const rampA = RAMPS[resolveBandRampName(bandThemeA)];
-            if (sweepX <= 0) {
-                const rampB = RAMPS[resolveBandRampName(bandThemeB)];
-                ctx.fillStyle = rampB[litLvl];
-                fr(0, by, w, topH);
-                if (restH > 0) {
-                    ctx.fillStyle = rampB[baseLvl];
-                    fr(0, by + topH, w, restH);
-                }
-            } else if (sweepX >= w) {
-                ctx.fillStyle = rampA[litLvl];
-                fr(0, by, w, topH);
-                if (restH > 0) {
-                    ctx.fillStyle = rampA[baseLvl];
-                    fr(0, by + topH, w, restH);
-                }
-            } else {
-                const rampB = RAMPS[resolveBandRampName(bandThemeB)];
-                ctx.fillStyle = rampA[litLvl];
-                fr(0, by, sweepX, topH);
-                ctx.fillStyle = rampB[litLvl];
-                fr(sweepX, by, w - sweepX, topH);
-                if (restH > 0) {
-                    ctx.fillStyle = rampA[baseLvl];
-                    fr(0, by + topH, sweepX, restH);
-                    ctx.fillStyle = rampB[baseLvl];
-                    fr(sweepX, by + topH, w - sweepX, restH);
-                }
-            }
-
-            // Soft-Beat-Kante (1px Top-Stufe am Band der staerksten Stimme)
-            if (this.softLineTimer > 0 && i === this.softLineBand) {
-                const softRamp = RAMPS[resolveBandRampName(sweepX <= 0 ? bandThemeB : bandThemeA)];
-                ctx.fillStyle = softRamp[5];
-                fr(0, by, w, 1);
-            }
-
-            // Bewuchs je Welt-Kachel (stabile Neigung pro worldK)
-            const tw = Math.max(6, Math.round(lerp(10, 44, n_i) * twScale));
-            const th = Math.max(2, Math.round(bh * 0.5 * (0.7 + 0.9 * chVal)) + Math.round(2 * impulse));
-            const quakeDy = hasQuake ? ((i & 1) === 0 ? 1 : -1) : 0;
-            // Band 0 sitzt am Horizont: Basis in das Band einruecken, damit Halme unter y>=horizon sichtbar bleiben
-            const yBase = i === 0
-                ? by + Math.min(th, Math.max(2, Math.floor(bh * 0.65))) + quakeDy
-                : by + quakeDy;
-            const maxFoliageH = Math.max(1, yBase - horizon);
-
-            const firstWorldK = Math.floor(this.scroll[i] / tw) - 1;
-            const numTiles = Math.ceil(w / tw) + 3;
-            const tipLvl = Math.min(5, baseLvl + 1 + (chVal >= 0.6 ? 1 : 0));
-
-            for (let j = 0; j < numTiles; j++) {
-                const worldK = firstWorldK + j;
-                const tx = Math.round(worldK * tw - this.scroll[i]);
-                if (tx + tw < -4 || tx > w + 4) continue;
-
-                const tUse = (sweepX >= 0 && tx >= sweepX) ? bandThemeB : bandThemeA;
-                const tRamp = RAMPS[resolveBandRampName(tUse)];
-                const lean = Math.round(Math.sin(1.7 * this.simTime + 0.9 * worldK) * wind);
-
-                this._drawFoliageTile(
-                    ctx, fr, tx, yBase, tw, th, worldK, tUse,
-                    tRamp[baseLvl], tRamp[tipLvl], lean, maxFoliageH
-                );
-            }
-
-            // Objekte auf diesem Band (Pool 6, 8x10 Bitmaps mit 1px INK-Kontur)
-            if (i >= 4) {
-                const objScale = (n_i >= 0.85 && minDim >= 180) ? 2 : 1;
-                for (let oIdx = 0; oIdx < OBJ_POOL_SIZE; oIdx++) {
-                    const o = this.objects[oIdx];
-                    if (!o.active || o.band !== i) continue;
-                    const oRamp = RAMPS[resolveBandRampName(o.theme)];
-                    this._drawObjectSprite(
-                        ctx, fr, Math.round(o.x), by + topH + quakeDy, objScale, oRamp, o.theme
-                    );
-                }
-            }
-        }
-
-        // Staubpartikel (Pool 16, GOLD Stufe 3, strikt auf y >= horizon)
-        let activeDust = 0;
-        ctx.fillStyle = RAMPS.GOLD[3];
-        for (let i = 0; i < DUST_POOL_SIZE; i++) {
-            const p = this.dust[i];
-            if (!p.active) continue;
-            activeDust++;
-            fr(Math.round(p.x), Math.round(p.y), 1, 1);
-        }
-
-        let activeObjs = 0;
-        for (let i = 0; i < OBJ_POOL_SIZE; i++) {
-            if (this.objects[i].active) activeObjs++;
-        }
-        this.lastActiveObjects = activeObjs;
-        this.lastActiveDust = activeDust;
-
-        // Bayer-Fade nur unterhalb des Horizonts
-        if (vis < 1) {
-            bayerFadeCells(ctx, 0, horizon, w, H, vis, 2, INK);
         }
     }
+
+    paintBrook(strip, index, w) {
+        const { field: { cells }, time } = this;
+        const { base, end, near } = strip;
+        const colors = this.toneAt(WATERS, WATER_STEPS, near, this.tones);
+        const shift = Math.round(this.scroll * near) + index * 97;
+        const turn = WIDTH / (2 * Math.PI);
+        for (let y = base; y < end; y++) {
+            const row = y - base;
+            const level = 0.8 + this.voices.levels[index & 3] * 1.4 + row / (end - base) * 1.2;
+            const long = Math.round((row * 1.9 + time * 2.4) * turn);
+            const short = Math.round((-row * 0.8 - time * 3.1) * turn);
+            for (let x = 0; x < w; x++) {
+                const at = x + shift;
+                const ripple = SWELL[(at * 4 + long) & MASK] + SWELL[(at * 11 + short) & MASK];
+                const glint = ripple > 1.45 ? 3 : 0;
+                const step = (level + ripple * 0.7 + glint + BAYER[(y & 3) * 4 + (at & 3)]) | 0;
+                cells[y * w + x] = row === 0 ? colors[0] : colors[step < 0 ? 0 : (step >= WATER_STEPS ? WATER_STEPS - 1 : step)];
+            }
+        }
+    }
+
+    paintPath(strip, index, w) {
+        const { field: { cells } } = this;
+        const { base, end, near, slabs, rows } = strip;
+        const colors = this.toneAt(STONES, STONE_STEPS, near, this.tones);
+        const flash = 1.6 * this.pace.impulse;
+        for (let y = base; y < end; y++) {
+            const row = y - base;
+            // Die Fugen laufen auf den Fluchtpunkt zu: vorn ist der Weg breiter als an der fernen Kante.
+            const scale = near / (near + row / rows * 0.17);
+            const start = this.scroll * near + index * 97 - w / 2 * scale + WIDTH * 4096;
+            for (let x = 0; x < w; x++) {
+                const at = (start + x * scale) & MASK;
+                const step = (slabs[row * WIDTH + at] + flash + BAYER[(y & 3) * 4 + (at & 3)]) | 0;
+                cells[y * w + x] = colors[step >= STONE_STEPS ? STONE_STEPS - 1 : step];
+            }
+        }
+    }
+
+    placeThing([bob, index, spacing, offset, size], strip, w, depth) {
+        const { colors: { colors }, things } = this;
+        const { base, near, length } = strip;
+        const isStone = bob === ROCK || bob === POST;
+        const first = isStone ? STONES : BLADES;
+        const steps = isStone ? [0, 1, 2, 4, 6] : [0, 1, 3, 5, 8];
+        const haze = 0.8 * (1 - near) ** 2.2;
+        steps.forEach((step, i) => { things[i] = mix(colors[first + step], colors[HAZE], haze); });
+        things[5] = mix(colors[BLOOM], colors[HAZE], haze);
+        things[6] = mix(colors[BLOOM + 1], colors[HAZE], haze);
+        const scale = size * depth / 115 * (0.55 + 0.9 * near);
+        const shift = Math.round(this.scroll * near) + index * 97;
+        const sway = isStone ? 0 : this.wind(w / 2, w, near, index) * 0.4;
+        const foot = base + Math.round(length * 0.35);
+        for (let x = ((offset - shift) % spacing + spacing) % spacing - spacing; x < w + spacing; x += spacing) {
+            const which = Math.round((x + shift - offset) / spacing);
+            if (hash(which * 7 + index * 131) < 0.25 && bob !== POST) continue;
+            bob.paint(this.field, x + sway, foot + Math.round(hash(which + index) * 3 * near), things, scale, hash(which * 3 + index) > 0.5);
+        }
+        if (bob === POST) this.paintRails(base, w, near, scale, shift);
+    }
+
+    // Zwei Latten zwischen den Pfosten
+    paintRails(base, w, near, scale, shift) {
+        const { field: { cells }, things } = this;
+        for (const [height, tall] of [[8.5, 1.6], [4.5, 1.6]]) {
+            const rows = Math.max(1, Math.round(tall * scale));
+            const top = Math.round(base - height * scale * 0.8);
+            for (let row = 0; row < rows; row++) {
+                const y = top + row;
+                if (y < 0) continue;
+                for (let x = 0; x < w; x++) {
+                    if (((x + shift) & 63) === 52) continue; // Stoß zweier Latten
+                    cells[y * w + x] = row === 0 ? things[4] : things[2];
+                }
+            }
+        }
+    }
+
+    paintSparks(w, depth) {
+        const { field: { cells }, colors: { colors }, sparks, time } = this;
+        for (const { age, x, near, seed } of sparks) {
+            if (age > 1.8) continue;
+            const column = Math.round(x * w + 7 * Math.sin(time * 2.6 + seed));
+            const row = Math.round(near * depth - age * 24 * near - 3 * Math.sin(time * 4 + seed));
+            const light = smoothstep(1.8, 0.4, age) * (0.7 + 0.3 * Math.sin(age * 18 + seed));
+            for (const [dx, dy, share] of [[0, 0, 1], [1, 0, 0.55], [-1, 0, 0.55], [0, 1, 0.55], [0, -1, 0.55]]) {
+                const at = (row + dy) * w + column + dx;
+                if (row + dy < 0 || row + dy >= depth || column + dx < 0 || column + dx >= w) continue;
+                cells[at] = mix(cells[at], colors[SPARK], clamp01(light * share));
+            }
+        }
+    }
+
+    reveal(w, depth) {
+        const { visibility } = this.pace;
+        if (visibility >= 1) return;
+        for (let y = 0; y < depth; y++) {
+            if (!isLaid(visibility, (y + 0.5) / depth, y)) this.field.cells.fill(FREE, y * w, y * w + w);
+        }
+    }
+}
+
+function growStrips(depth) {
+    const size = depth / 115;
+    const list = STRIPS.map(([near, kind], index) => {
+        const base = Math.round(near * depth);
+        const end = index + 1 < STRIPS.length ? Math.min(depth, Math.round(STRIPS[index + 1][0] * depth) + 2) : depth;
+        const strip = { near, kind, base, end: Math.max(base + 1, end), length: Math.max(1.5, (2 + 14 * near) * size) };
+        if (kind === GRASS) Object.assign(strip, growGrass(index, strip.length, near));
+        if (kind === PATH) Object.assign(strip, layPath(strip.end - base));
+        return strip;
+    });
+    return { depth, list };
+}
+
+// Halme als schmale Spitzen verschiedener Höhe, in Büscheln
+function growGrass(index, length, near) {
+    const blades = new Uint8Array(WIDTH);
+    const tones = new Float32Array(WIDTH);
+    const count = Math.round(WIDTH / (1.6 + 1.5 * near));
+    for (let i = 0; i < count; i++) {
+        const seed = index * 4001 + i * 7;
+        const place = Math.floor(hash(seed) * WIDTH);
+        const tuft = 0.45 + 0.55 * Math.sin(place / WIDTH * Math.PI * 14 + index) ** 2;
+        const tall = length * (0.25 + 0.9 * hash(seed + 1) ** 1.6) * tuft;
+        const half = 0.6 + near * 2.1;
+        for (let dx = -Math.ceil(half); dx <= half; dx++) {
+            const at = (place + dx) & MASK;
+            const height = Math.round(tall * (1 - Math.abs(dx) / (half + 0.8)));
+            if (height <= blades[at]) continue;
+            blades[at] = height;
+            tones[at] = (hash(seed + 2) - 0.5) * 2.4 - dx * 0.5;
+        }
+    }
+    const soil = Float32Array.from({ length: WIDTH * SOIL_ROWS }, (_, cell) => (
+        2.6 + 1.1 * hash(((cell % WIDTH) >> 1) * 31 + (Math.floor(cell / WIDTH) >> 1) * 1009 + index)
+    ));
+    return { blades, tones, soil };
+}
+
+// Weg aus drei Reihen Steinplatten mit Fase, nach vorn größer
+function layPath(rows) {
+    const slabs = new Float32Array(WIDTH * rows);
+    const edges = [0, 0.24, 0.55, 1].map((share) => Math.round(share * rows));
+    for (let course = 0; course < 3; course++) {
+        const count = [32, 24, 16][course];
+        const wide = WIDTH / count;
+        const tall = edges[course + 1] - edges[course];
+        for (let row = 0; row < tall; row++) {
+            for (let x = 0; x < WIDTH; x++) {
+                const slab = Math.floor(x / wide);
+                const inside = x - slab * wide;
+                const isJoint = inside < 1 || row === tall - 1;
+                const isLit = row === 0 || inside < 2;
+                const wear = 1.1 * hash(slab * 13 + course * 401) + 0.7 * hash(x * 3 + row * 911 + course);
+                slabs[(edges[course] + row) * WIDTH + x] = isJoint ? 0.2 : (isLit ? 5.2 : 2.4 + wear + course * 0.25);
+            }
+        }
+    }
+    return { slabs, rows };
 }

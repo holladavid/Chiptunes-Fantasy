@@ -172,7 +172,7 @@ Regeln:
 - `beatLevel` darf zusammen mit `beatStarted` eine soft-, medium- oder hard-Variante auswählen. Der während des Abklingens erhaltene Levelwert allein ist kein neues Ereignis.
 - `beatStrength` beschreibt die Impulsgröße, nicht die Dauerlautstärke und nicht die Tension.
 - Ein Beat-Test MUSS auch mehrere Frames mit aktiver Hüllkurve, aber ohne neues `beatStarted`, enthalten.
-- **Strobe-Schutz:** Der `OnsetDetector` meldet höchstens sieben Beats in einer Sekunde. Diese Grenze darf nicht steigen. Nach WCAG 2.3.1 darf es auf keinem großen Teil des Bildes mehr als drei Blitze in einer Sekunde geben, auch nicht durch schnelle Farbkreise oder vorbeiziehende Muster. `test/c64-effects.test.mjs` misst das für die C64-Effekte. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
+- **Strobe-Schutz:** Der `OnsetDetector` meldet höchstens sieben Beats in einer Sekunde. Diese Grenze darf nicht steigen. Nach WCAG 2.3.1 darf es auf keinem großen Teil des Bildes mehr als drei Blitze in einer Sekunde geben, auch nicht durch schnelle Farbkreise oder vorbeiziehende Muster. `test/helpers/effect-contract.mjs` misst das für die Effekte von C64 und Amiga. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
 
 ### 3.4 Kanalzuordnung
 
@@ -224,10 +224,18 @@ Alle sichtbaren universellen DSEs verwenden bei fehlendem `beatImpulse` weiterhi
 
 | System | DSE | Reaktion auf `beatImpulse[0]`, Makrozustand & Kanäle | Besonderheiten & Nachweise |
 | --- | --- | --- | --- |
-| Amiga | `KefrensCheckerboard` | Copper-Kurven, Z-Schockwellen, `camH`-Dip und 4 Paletten/Pattern-Familien | Floor ab `horizon = 0.55 * height`; 12-Bit LUT; Bayer-Floor-Curtain (`test/kefrens-checkerboard.test.mjs`) |
-| Amiga | `PaulaSiliconBg` | 4 L-R-R-L DMA-Säulen, 3D-Busspuren, Z-Welle, Oktant-Moiré und Copper-Himmel | DOM-frei ohne Offscreen-Canvas/Global-Cache (`test/paula-silicon-bg.test.mjs`) |
-| Amiga | `AmigaRetroSunset` | Sonnenpuls, Berg-Rimlight, Wasser-Shimmer, Climax-Slits; 16./24.-Beat-Fisch/Möwen | Kachelnde Berge, 2 Wolken, Xorshift32, Blue-Hour-Afterglow (`test/retro-sunset.test.mjs`) |
-| Amiga | `AmigaCastleFireworks` | Gestufte OCS-Nachtpalette, Copper-Raster, Burg & Feuerwerk nach Tension/Beat | Burst-Zündung nur auf dedupliziertem `beatStarted` (`test/amiga-castle-fireworks.test.mjs`) |
+| Amiga | `KefrensCheckerboard` | Vier Balken schlängeln sich über den Boden, je einer pro Stimme; Beats schicken eine Lichtwelle | Echte Kefrens-Balken: Zeilenpuffer ohne Löschen; Platten laufen in der Ferne im Dunst zusammen (`test/amiga-effects.test.mjs`) |
+| Amiga | `AmigaParallaxGround` | Wind je Streifen nach Stimme, Beats bringen Böen und Glühwürmchen; Richtungswechsel je vier Takte | Neun überlappende Streifen mit eigenem Tempo (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaVoxelHills` | Stimmen heben die Berge am Horizont, Beats schicken eine Lichtwelle über das Land; neues Gelände je zweitem Takt | Höhenkarte mit Licht, Dunst und Seen; Gipfel höchstens bis 0,41 der Höhe (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `PaulaSiliconBg` | Türme zeigen `AUDxVOL` und den gespielten Pegel, Samples fallen mit dem Tempo aus `AUDxPER`; Licht auf den Leiterbahnen je Kanal-Beat | XOR-Moiré aus einem Ringbild, spiegelnder Boden, Register in Zahlen (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaRetroSunset` | Spannung hebt die Sonne, Lichtstreifen je Beat auf dem Wasser, Delfin auf jedem zweiten Takt, blaue Stunde im Afterglow | Copper-Himmel; das Wasser liest die Zeilen darüber rückwärts (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaCastleFireworks` | Raketen in fünf Formen, deren Schein Himmel, Mauern und See färbt; Blitze höchstens alle 0,9 s | Zeichnet in ein Farbfeld, der See spiegelt es (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaRotoZoomer` | Beats drehen und zoomen, Stimmen hellen Bildteile auf; Fenster in eine zweite Ebene im Climax | Copper-Chunky 2 × 2 mit vier Relieftexturen, nie unter eine Texturzelle verkleinert (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaTechTech` | Logo biegt sich mit Stimmen und Beats, vier Balken je Stimme; reihum die Namen der Chips | Chrom als Spiegelbild nach Neigung der Fläche (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaCube` | Zacken strecken sich mit den Stimmen, jeder Takt formt den Körper um; Kern im Inneren ab `buildup` | Glenz aus sechs Bitplanes, 24 Dreiecke (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaBoingBall` | Schätzt das Tempo und landet auf dem Beat; Nachbilder ab `buildup` | Kugeltabelle, gedreht wird nur der Längengrad (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaTwister` | Vier Seiten für vier Stimmen, Beats geben einen Ruck; drei Querschnitte und Reliefs | Verdrehung höchstens 0,062 je Zeile (`test/amiga-effects-details.test.mjs`) |
+| Amiga | `AmigaVectorBalls` | Jeder vierte Ball wächst mit seiner Stimme; fünf Formationen, eine je Takt | 56 Bobs nach Tiefe sortiert, Schatten je Ball (`test/amiga-effects-details.test.mjs`) |
 | C64 | `ChunkyPlasma` | 4 Muster aus überlagerten Wellen, je Welle eine SID-Stimme; 4 Farbkreise, die in einer Farbwelt auf- und in einer anderen absteigen | Zellen von 2 × 2 Pixeln mit Multicolor-Dither, Beat nur weich im Maßstab (`test/c64-effects.test.mjs`) |
 | C64 | `C64RetroSunset` | Spannung hebt die Sonne, Strahlen im Climax, Lichtstreifen je Beat auf dem Wasser, Nacht mit Mond im Afterglow | Himmel als reiner Rasterverlauf, Hof und Strahlen in Dither (`test/c64-effects-details.test.mjs`) |
 | C64 | `SidSiliconBg` | 3 SID-Oszillatoren + VCF-Kamm, Bus-Elektronen nach `beatLevel`; unter dem Horizont alle Bits von $D400 bis $D418 | Adaptives Landscape-/Portrait-Layout, Fallback ohne `regs` (`test/sid-silicon-bg.test.mjs`) |
@@ -303,7 +311,11 @@ Innerhalb von DSEs gilt:
 - Ausschließlich opakes Pixel-Rastering.
 - Rechtecke mit ganzzahligen Koordinaten und Größen über `fillRect()` zeichnen.
 - Füllfarben als `#rrggbb` angeben. Dann landen die Rechtecke seit `v1.7.9` direkt in einem Pixelspeicher (`js/visuals/utils/pixel-surface.js`) und kosten fast nichts. Muster, Bilder und Transparenz funktionieren weiter, zeichnen den Rest des Bildes aber langsamer auf der echten Leinwand.
-- Dichte Bilder (Plasma, Feuer, Tunnel) als Feld aus Farbnummern rechnen und mit `ColorField` aus `js/visuals/dse/c64/vic-kit.js` in einem Schritt zeichnen. Der Baukasten bringt auch die Farbleitern nach Helligkeit, Rasterverläufe, Sprites und die gemeinsame Uhr `Pace` mit.
+- Dichte Bilder (Plasma, Feuer, Tunnel) als Feld aus Farbnummern rechnen und in einem Schritt zeichnen. Jeder Rechner hat dafür einen Baukasten; was für alle gilt (Uhr `Pace`, Dither, `CellField`), steht in `js/visuals/dse/demo-kit.js`:
+  - `js/visuals/dse/c64/vic-kit.js`: `ColorField`, Farbleitern nach Helligkeit, Rasterverläufe, Sprites.
+  - `js/visuals/dse/amiga/amiga-kit.js`: `OcsField` mit 12-Bit-Registerwerten (`0xRGB`), Copper-Verläufe, Palettenblenden (`ColorFade`), Spiegelflächen, Wolken, Bobs, Schatten.
+- An breite Bühnen denken: Im normalen Fenster ist die Demo ein flacher Streifen, auf dem Amiga bis etwa 1750 × 256 Bildpunkte groß. Ausschläge deshalb an der kürzeren Seite bemessen, nicht an der Breite. Figuren auf leerem Feld melden mit `field.wipe()` und `field.use(...)` nur ihren Ausschnitt an.
+- Große Tabellen (Texturen, Landschaften, Logos) erst beim ersten Gebrauch anlegen, nicht beim Laden der Seite. Dafür gibt es `once()` in `amiga-kit.js`.
 - Linien, Kreise und Polygone mit Bresenham-/Scanline-Verfahren oder den vorhandenen Aliasing-Helfern zeichnen.
 - Keine antialiasing-erzeugenden Canvas-Pfade wie `arc()`, beliebige `lineTo()`-Konturen oder weich gezeichnete Strokes.
 - Keine Canvas-Schatten, Weichzeichner, Gradienten mit unerlaubten Mischfarben oder Compositing-Tricks.
@@ -573,10 +585,9 @@ Zusätzlich decken die systemspezifischen Suites das v1.6.0-Overhaul ab:
 
 ```sh
 node --test \
-  test/kefrens-checkerboard.test.mjs \
-  test/paula-silicon-bg.test.mjs \
-  test/retro-sunset.test.mjs \
-  test/amiga-castle-fireworks.test.mjs \
+  test/amiga-effects.test.mjs \
+  test/amiga-effects-details.test.mjs \
+  test/amiga-kit.test.mjs \
   test/sid-silicon-bg.test.mjs \
   test/c64-effects.test.mjs \
   test/c64-effects-details.test.mjs \
@@ -596,6 +607,8 @@ node --test \
   test/atari-line-ribbons.test.mjs \
   test/atari-flat-shaded-trio.test.mjs
 ```
+
+Was für jeden Effekt gilt (Ein- und Ausblenden, Ebenen, alle Größen, Beat-Reaktion, Strobe-Schutz), prüft `test/helpers/effect-contract.mjs` für jeden Rechner gleich. Auf dem Amiga kommt eine Grenze von 64 Farben je Rasterzeile dazu, wie im EHB-Modus.
 
 Ein Fake-Canvas für Unit-Tests SOLL zusätzlich zu fehlendem `fillText()`/`measureText()` strikte Integer-, Bounds- (`0 <= x`, `x + w <= width`, `0 <= y`, `y + h <= height`) und Palettenprüfungen erzwingen sowie `globalAlpha`, `save()`/`clip()` und `getImageData()` verweigern bzw. markieren (`putImageData()` wird – sofern für Chunky-DSEs unterstützt – ebenfalls vollständig auf Systempalette und Buffer-Bounds geprüft). DSEs SOLLEN idealerweise ohne globales `document` in Node testbar sein; für Engine-Tests stehen dafür optional `new SceneDJ({ createCanvas })` und `new StageManager({ createCanvas })` bereit.
 

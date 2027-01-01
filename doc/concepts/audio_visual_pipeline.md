@@ -135,7 +135,7 @@ Demo-Scene-Elements are designed to react to **Macro-Dynamics** (the overall `st
 *   **Function:** IK+ inspired landscape.
 *   **Macro-Reaction (`state`):** Controls the base target speed of the scrolling water waves and base distortion amplitude.
 *   **Micro-Reaction (`beat`):** In `buildup`/`climax` states, the size of the Sun and the X-axis distortion of the water lines expand instantaneously with the beat envelope.
-*   **System Styling:** C64 raster-line sky with dithered glow, coast and palms; Amiga copper sky gradients and sub-pixel sine-waves; Atari ST strict 16-color raster bands and horizontal sine displacement.
+*   **System Styling:** C64 raster-line sky with dithered glow, coast and palms; Amiga copper sky with drifting cloud playfields and water that mirrors the lines above it; Atari ST strict 16-color raster bands and horizontal sine displacement.
 
 ### 5.3. `Starfield` (Background)
 *   **Function:** Universal 3D warp starfield.
@@ -155,7 +155,7 @@ Demo-Scene-Elements are designed to react to **Macro-Dynamics** (the overall `st
 *   **Discrete Events:** Layout changes remain restricted to exact fourth-beat events. Afterglow adds no panel kick, and the one-shot lifecycle is unchanged.
 
 ### 5.6. `AmigaCube` / `AtariBobs` (Foreground)
-*   **Function:** Central 3D focal points (Glenz Vector Cube / Pre-rendered Lissajous Sprites).
+*   **Function:** Central 3D focal points (a glenz vector body with real transparency from six bitplanes / Pre-rendered Lissajous Sprites).
 *   **Macro-Reaction (`state`):** Increases target orbital or rotational speeds.
 *   **Micro-Reaction (`beat`):** Modulates the `scaleMultiplier` causing the 3D objects to physically inflate and bounce to the kick drum.
 *   **Special:** `AtariBobs` features strict aspect-ratio preservation, mapping its X/Y radii to `Math.min(width, height)` to prevent squishing on mobile screens.

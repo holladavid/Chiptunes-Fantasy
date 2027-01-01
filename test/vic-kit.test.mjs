@@ -42,7 +42,26 @@ test('a colour field hands all cells over at once where the surface can take the
     field.fit(8, 2);
     const received = [];
     field.draw({ paintCells: (...args) => received.push(args) > 0, fillRect: () => assert.fail('doppelt gezeichnet') }, 8);
-    assert.deepEqual(received[0].slice(0, 4), [field.cells, 4, 2, 2]);
+    assert.deepEqual(received, [[field, { left: 0, right: 4, first: 0, last: 2 }]]);
+});
+
+test('registered boxes are all that is drawn, and they are empty again in the next picture', () => {
+    const field = new ColorField(1);
+    field.fit(8, 4);
+    const show = () => {
+        const screen = new C64Screen(8, 4);
+        field.draw(screen.ctx, 8);
+        return screen.pixels.filter((color) => color !== NOTHING).length;
+    };
+    field.wipe();
+    const box = field.use(1.4, -2, 3.2, 2);
+    assert.deepEqual(box, { left: 1, right: 4, first: 0, last: 2 });
+    field.cells.fill(5);
+    assert.equal(show(), 6);
+    field.wipe();
+    assert.equal(field.cells[1], FREE);
+    field.use(0, 0, 8, 4);
+    assert.equal(show(), 32 - 6);
 });
 
 test('sprites scale, flip and respect the horizon', () => {

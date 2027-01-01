@@ -21,13 +21,17 @@ const word = (hex) => {
     return new Uint32Array(Uint8Array.of(rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255).buffer)[0];
 };
 
+const field = (cells, columns, rows, cellWidth, top = 0, box = { left: 0, right: columns, first: 0, last: rows }) => [
+    { cells, columns, rows, cellWidth, palette: PALETTE, free: 256 ** cells.BYTES_PER_ELEMENT - 1, top }, box
+];
+
 test('cells land as wide pixels, free cells keep the picture and the right edge is cut', () => {
     const context = new FakeContext(5, 2);
     const surface = createPixelSurface(context);
     surface.begin();
     surface.fillStyle = PALETTE[2];
     surface.fillRect(0, 0, 5, 2);
-    assert.equal(surface.paintCells(Uint8Array.of(1, 255, 0, 255, 1, 1), 3, 2, 2, PALETTE), true);
+    assert.equal(surface.paintCells(...field(Uint8Array.of(1, 255, 0, 255, 1, 1), 3, 2, 2)), true);
     surface.end();
     const [black, white, red] = PALETTE.map(word);
     assert.deepEqual([...context.shown], [white, white, red, red, black, red, red, white, white, white]);
@@ -37,7 +41,7 @@ test('cells are refused once the effect draws on the real canvas', () => {
     const surface = createPixelSurface(new FakeContext(4, 1));
     surface.begin();
     surface.drawImage();
-    assert.equal(surface.paintCells(Uint8Array.of(1, 1), 2, 1, 2, PALETTE), false);
+    assert.equal(surface.paintCells(...field(Uint8Array.of(1, 1), 2, 1, 2)), false);
 });
 
 test('black as the first colour is black, not a hole', () => {
@@ -48,4 +52,24 @@ test('black as the first colour is black, not a hole', () => {
     surface.fillRect(0, 0, 1, 1);
     surface.end();
     assert.deepEqual([...context.shown], [word(PALETTE[0]), 0]);
+});
+
+test('sixteen-bit cells start at a given line and use 65535 as the free number', () => {
+    const context = new FakeContext(2, 3);
+    const surface = createPixelSurface(context);
+    surface.begin();
+    assert.equal(surface.paintCells(...field(Uint16Array.of(1, 65535, 2, 0), 2, 2, 1, 1)), true);
+    surface.end();
+    const [black, white, red] = PALETTE.map(word);
+    assert.deepEqual([...context.shown], [0, 0, white, 0, red, black]);
+});
+
+test('only the given box of a field is copied', () => {
+    const context = new FakeContext(4, 2);
+    const surface = createPixelSurface(context);
+    surface.begin();
+    surface.paintCells(...field(new Uint8Array(8).fill(1), 4, 2, 1, 0, { left: 1, right: 3, first: 1, last: 2 }));
+    surface.end();
+    const white = word(PALETTE[1]);
+    assert.deepEqual([...context.shown], [0, 0, 0, 0, 0, white, white, 0]);
 });

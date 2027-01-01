@@ -8,7 +8,7 @@ A music disk for your browser: more than 250 tunes from games and demos, soundch
 
 <p align="center">
   <img src="doc/screenshots/scene-c64.png" width="32%" alt="C64 scene: moonlit castle, fireworks, dance floor and sine scroller">
-  <img src="doc/screenshots/scene-amiga.png" width="32%" alt="Amiga scene: Boing Ball above voxel hills, with castle and fireworks">
+  <img src="doc/screenshots/scene-amiga.png" width="32%" alt="Amiga scene: Boing Ball in front of the castle, fireworks mirrored in the lake">
   <img src="doc/screenshots/scene-atari.png" width="32%" alt="Atari ST scene: flat-shaded crystals, YM2149 scopes and laser grid">
   <br>
   <sub>C64 · Amiga · Atari ST, straight from the canvas. The C64 shot has exactly 16 colors. Go on, count them.</sub>
