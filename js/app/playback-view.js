@@ -36,7 +36,7 @@ const SILICON_TITLES = {
     'sid-bladerunner': 'SID · BLADE RUNNER SYNTHS',
     'sid-simple': 'SID {model} SIMPLE',
     'paula-exact': 'MOS 8364 PAULA EXACT',
-    'paula-fantasy': 'PAULA AHI STUDIO',
+    'paula-fantasy': 'PAULA FANTASY STUDIO',
     'ym-exact': 'YM2149F CYCLE-EXACT',
     'ym-standard': 'ATARI ST YM2149F',
     'ym-fantasy': 'YM2149F FANTASY STUDIO',

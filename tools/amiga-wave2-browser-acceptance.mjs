@@ -62,9 +62,6 @@ window.__acceptance = {
         if (!entry) throw new Error('Unbekannter Titel: ' + path);
         const track = await entry.loadAsync();
         const node = getPaulaNode();
-        for (const [name, data] of Object.entries(track.samples || {})) {
-            node.port.postMessage({ type: 'UPLOAD_SAMPLE', name, data });
-        }
         node.port.postMessage({ type: 'PLAY_TRACK', track });
         await resumeAudioContext();
         const output = { peak: 0, rms: 0, nonFinite: 0 };

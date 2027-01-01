@@ -33,7 +33,6 @@ function applyTheme(system) {
 function discardTrack() {
     Object.assign(state, {
         trackData: [],
-        loadedAmigaSamples: null,
         currentTrackIndex: -1,
         loadedTrackIndex: -1,
         currentTrackTitle: '',

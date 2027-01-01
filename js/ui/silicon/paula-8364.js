@@ -5,7 +5,7 @@
 // - Dual 8x6-Bit Multiplying DACs with scopes of their measured output (PAULA_DETAIL.SCOPE_*)
 // - On-Die DMA/Clock Control Core (3.55MHz PAL CCK Pin 28, DMAL Pin 12, DMACON D0-D3)
 // - Authentic Audio Pins: Pin 31 (AUDA Left) & Pin 30 (AUDB Right)
-// - Linear A500 Approximation: 4.421kHz Static RC + 3.5% Bleed + 3.09kHz LED Filters
+// - A500 output: 4.421 kHz RC + switchable 3.09 kHz LED filter
 // =========================================================
 
 import { PAULA_DETAIL, PAULA_SCOPE_POINTS } from '../../audio/chip-details.js';
@@ -29,7 +29,7 @@ const SCOPE_MID_RIGHT = 182;
 const SCOPE_UNIT = 8; // ein Kanal mit voller Lautstärke; zwei füllen das Fenster
 const SCOPE_LIMIT = 15;
 const STEADY_CLOCK_GLOW = 0.6; // 3,55 MHz sind kein Blinken; ein Puls sähe aus wie ein Takt der Musik
-const LED_FILTER_NOT_MODELED = 2;
+const NO_LED_FILTER = 2; // Studio-Kern oder XM
 const FILTER_OP_ON = Array.from({ length: 16 }, (_, q) => (0.45 + (q / 15) * 0.55).toFixed(2));
 const FILTER_OP_OFF = Array.from({ length: 16 }, (_, q) => (0.30 + (q / 15) * 0.40).toFixed(2));
 
@@ -271,8 +271,8 @@ export class Paula8364 extends BaseChip {
 
             const modeSuffix = overrideState > 0 ? ' [OVR]' : '';
             if (this.cache.filterStatus) {
-                this.cache.filterStatus.textContent = filterState === LED_FILTER_NOT_MODELED
-                    ? 'LED FILTER: NOT IN THIS CORE'
+                this.cache.filterStatus.textContent = filterState === NO_LED_FILTER
+                    ? 'NO A500 FILTER IN THE SIGNAL PATH'
                     : `LED FILTER: ${filterOn ? 'ACTIVE 3.09kHz 12dB/OCT' : 'BYPASS'}${modeSuffix}`;
             }
 
@@ -304,7 +304,7 @@ export class Paula8364 extends BaseChip {
                 this.cache.diagVals[1].textContent = channelText;
                 this.cache.diagVals[2].textContent = activeChannelCount > 0 ? 'LIVE' : 'STANDBY';
             }
-            const filterText = filterState === LED_FILTER_NOT_MODELED ? 'NO MODEL' : (filterOn ? '3.09k ON' : 'BYPASS');
+            const filterText = filterState === NO_LED_FILTER ? 'NONE' : (filterOn ? '3.09k ON' : 'BYPASS');
             if (this.lastDiagFilter !== filterText) {
                 this.lastDiagFilter = filterText;
                 this.cache.diagVals[3].textContent = filterText;
@@ -346,8 +346,8 @@ export class Paula8364 extends BaseChip {
         const keyF = (filterState << 1) | (overrideState > 0 ? 1 : 0);
         if (this.lastGuideKeys[3] !== keyF) {
             this.lastGuideKeys[3] = keyF;
-            this.setGuideCell(3, filterState === LED_FILTER_NOT_MODELED
-                ? 'STUDIO CORE · NO A500 FILTER'
+            this.setGuideCell(3, filterState === NO_LED_FILTER
+                ? 'NO A500 FILTER IN THE PATH'
                 : `4.42k RC · ${filterState === 1 ? 'LED 3.09k ON' : 'LED BYPASS'}${overrideState > 0 ? ' [OVR]' : ''}`);
         }
     }
@@ -356,7 +356,7 @@ export class Paula8364 extends BaseChip {
         return `
             <svg class="paula-visualization" viewBox="0 -42 800 305" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="paula-title paula-description">
                 <title id="paula-title">MOS 8364 Paula &amp; Amiga 500 Audio Signalfluss</title>
-                <desc id="paula-description">Vier Agnus/Paula DMA-Kanäle speisen je zwei 8×6-Bit Multiplying DACs links und rechts; die Mini-Oszilloskope zeigen deren gemessenen Ausgang. Über Pin 31 (AUDA) und Pin 30 (AUDB) gelangt das Stereosignal in die lineare A500-Filterapproximation (4.421 kHz RC-Tiefpass und schaltbares 3.09 kHz Butterworth LED-Filter).</desc>
+                <desc id="paula-description">Vier Agnus/Paula DMA-Kanäle speisen je zwei 8×6-Bit Multiplying DACs links und rechts; die Mini-Oszilloskope zeigen deren gemessenen Ausgang. Über Pin 31 (AUDA) und Pin 30 (AUDB) gelangt das Stereosignal in den Ausgang des A500 (4.421 kHz RC-Tiefpass und schaltbares 3.09 kHz LED-Filter).</desc>
                 <defs>
                     <marker id="paula-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
                         <path d="M 0 0 L 5 2.5 L 0 5 Z" fill="var(--bus-active-color)" />
@@ -467,8 +467,8 @@ export class Paula8364 extends BaseChip {
                     <text x="427" y="84" class="paula-stage-caption" fill="var(--highlight-color)" text-anchor="middle">3.55MHz PAL</text>
 
                     <rect x="383" y="92" width="88" height="24" rx="1" fill="var(--chassis-dark)" stroke="var(--text-color)" stroke-width="0.6" />
-                    <text data-core-label="logicRate" x="427" y="101" class="paula-channel-registers" fill="var(--text-color)" text-anchor="middle">ZOH OVERSAMPLE</text>
-                    <text data-core-label="logicRateValue" x="427" y="111" class="paula-channel-state" fill="var(--highlight-color)" text-anchor="middle">4x HOST RATE</text>
+                    <text data-core-label="logicRate" x="427" y="101" class="paula-channel-registers" fill="var(--text-color)" text-anchor="middle">STEP TIMING</text>
+                    <text data-core-label="logicRateValue" x="427" y="111" class="paula-channel-state" fill="var(--highlight-color)" text-anchor="middle">1 PAULA CLOCK</text>
 
                     <!-- DMACON Active Channel Gate Matrix -->
                     <text x="427" y="128" class="paula-channel-registers" fill="var(--text-color)" text-anchor="middle">DMACON GATES</text>
@@ -505,14 +505,14 @@ export class Paula8364 extends BaseChip {
                 <rect class="paula-board-frame" x="546" y="27" width="242" height="216" rx="5" fill="var(--screen-bg)" stroke="var(--chassis-light)" stroke-dasharray="5 3" />
                 <text data-core-label="board" x="667" y="42" class="silicon-chip-label" fill="var(--panel-text)" text-anchor="middle">AMIGA 500 BOARD · ANALOG STAGE</text>
 
-                <!-- Stage 6A: Linear 4.421kHz static RC approximation -->
+                <!-- Stage 6A: 4.421 kHz RC low-pass -->
                 <g class="paula-rc-stage" style="opacity:0.35">
                     <rect x="558" y="54" width="216" height="40" rx="3" fill="none" stroke="var(--text-color)" stroke-width="1.2" />
-                    <text data-core-label="rcTitle" x="568" y="68" class="paula-stage-title" fill="var(--text-color)">LINEAR A500 · STATIC RC</text>
-                    <text data-core-label="rcNote" x="568" y="83" class="paula-stage-caption" fill="var(--highlight-color)">4.421kHz LP · 3.5% BLEED</text>
+                    <text data-core-label="rcTitle" x="568" y="68" class="paula-stage-title" fill="var(--text-color)">RC LOW-PASS · ALWAYS ON</text>
+                    <text data-core-label="rcNote" x="568" y="83" class="paula-stage-caption" fill="var(--highlight-color)">360Ω · 100nF · 4.421kHz</text>
                 </g>
 
-                <!-- Stage 6B: Left 3.09kHz 12dB/oct Butterworth LED Filter -->
+                <!-- Stage 6B: Left 3.09 kHz 12 dB/oct LED filter -->
                 <g class="paula-filt-l" style="opacity:0.35">
                     <rect x="558" y="102" width="216" height="48" rx="3" fill="none" stroke="var(--text-color)" stroke-dasharray="4 2" />
                     <text data-core-label="filterLeft" x="568" y="116" class="paula-stage-title" fill="var(--text-color)">LED FILTER · LEFT</text>
@@ -524,7 +524,7 @@ export class Paula8364 extends BaseChip {
                     <path class="paula-filt-curve-l" d="M 708 122 L 735 122 Q 744 122 750 132 L 764 143" fill="none" stroke="var(--highlight-color)" stroke-width="1.4" />
                 </g>
 
-                <!-- Stage 6C: Right 3.09kHz 12dB/oct Butterworth LED Filter -->
+                <!-- Stage 6C: Right 3.09 kHz 12 dB/oct LED filter -->
                 <g class="paula-filt-r" style="opacity:0.35">
                     <rect x="558" y="156" width="216" height="48" rx="3" fill="none" stroke="var(--text-color)" stroke-dasharray="4 2" />
                     <text data-core-label="filterRight" x="568" y="170" class="paula-stage-title" fill="var(--text-color)">LED FILTER · RIGHT</text>

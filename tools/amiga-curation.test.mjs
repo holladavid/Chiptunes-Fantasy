@@ -1,14 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { releaseOnly } from '../test/helpers/release-gate.mjs';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { AMIGA_HARNESS_ROOT, sha256 } from '../tools/lib/amiga-exact-harness.mjs';
-import { amigaPlaylist } from '../tracks/amiga/playlist.js';
+import { amigaPlaylist, sha256, sourceBytes as source } from './lib/amiga-harness.mjs';
 import { amigaMuseumMetadata } from '../tracks/amiga/museum.js';
 import { getTracklistEntries, trackRegistry } from '../tracks/index.js';
 
-const source = relative => readFileSync(path.join(AMIGA_HARNESS_ROOT, relative));
 const json = relative => JSON.parse(source(relative));
 const wave2 = [
     ['games/lotus-3-breathless.mod', 66208, 'FLT4', 22, 13, 12, 'l3_cd1-breathless'],
@@ -104,68 +100,6 @@ test('Kuration: Wave-2-Quellen, Originalformate und Rechtehinweis sind dokumenti
     assert.match(documentation, /weder Public Domain/i);
     assert.match(documentation, /the%20final%20hyperbase\.mod/);
     for (const [filename] of wave2) assert.ok(documentation.includes(filename), filename);
-});
-
-test('Kuration: separate 83-Titel-Abnahme ist bestanden und Phase 5 bleibt historisch unverändert', { skip: releaseOnly }, () => {
-    const result = json('doc/verification/amiga/curation-library-corpus.json');
-    assert.equal(result.format, 'chiptunes-fantasy-amiga-curation-library-v1');
-    assert.equal(result.passed, true);
-    assert.equal(result.corpus.trackCount, 83);
-    assert.equal(result.corpus.tracks.length, 83);
-    assert.deepEqual(result.corpus.tracks.map(track => track.path), amigaPlaylist.map(entry => entry.path));
-    assert.deepEqual(result.corpus.formatCounts, { HIPC: 35, MOD: 45, XM: 3 });
-    assert.ok(result.corpus.tracks.every(track => track.passed && track.finite && track.audible &&
-        track.deterministic && track.blockIndependent && track.restartIdentical));
-    assert.deepEqual(result.corpus.silentA500Tracks, []);
-    assert.equal(result.performance.withinOfflineRealTimeBudget, true);
-    assert.equal(result.workletSha256, sha256(source('js/worklets/amiga/paula-exact.js')));
-    assert.equal(result.playlistSha256, sha256(source('tracks/amiga/playlist.js')));
-    assert.equal(result.museumSha256, sha256(source('tracks/amiga/museum.js')));
-    assert.equal(result.sourceDocumentationSha256, sha256(source('doc/museum/amiga-track-sources.md')));
-
-    const phase5 = json('doc/verification/amiga/phase5-production-corpus.json');
-    assert.equal(phase5.format, 'chiptunes-fantasy-amiga-phase5-production-v1');
-    assert.equal(phase5.passed, true);
-    assert.equal(phase5.corpus.trackCount, 45);
-    assert.equal(phase5.corpus.tracks.length, 45);
-    assert.deepEqual(phase5.corpus.formatCounts, { HIPC: 35, MOD: 7, XM: 3 });
-    assert.ok(phase5.corpus.tracks.every(track => track.passed));
-    assert.equal(phase5.performance.withinOfflineRealTimeBudget, true);
-});
-
-test('Wave 2: Condom Corruption und beide Space-Debris-Fassungen bestehen den Produktions-Stresslauf', { skip: releaseOnly }, () => {
-    const result = json('doc/verification/amiga/curation-wave2-stress.json');
-    assert.equal(result.format, 'chiptunes-fantasy-amiga-wave2-stress-v1');
-    assert.equal(result.passed, true);
-    assert.equal(result.workletSha256, sha256(source('js/worklets/amiga/paula-exact.js')));
-    assert.equal(result.playlistSha256, sha256(source('tracks/amiga/playlist.js')));
-
-    const condom = result.condomCorruption;
-    assert.equal(condom.passed, true);
-    assert.ok(Object.values(condom.checks).every(Boolean));
-    assert.equal(condom.tuneSha256, sha256(source(`tracks/amiga/${condom.path}`)));
-    assert.equal(condom.channels, 4);
-    assert.equal(condom.seconds, 210);
-    assert.equal(condom.visitedOrders, 45);
-    assert.equal(condom.visitedRows, 64);
-    assert.deepEqual(condom.observedSpeeds, [3, 6]);
-    assert.ok(condom.observedTempos.length >= 2);
-    assert.ok(condom.inventory.effects['0F'] > 0 && condom.inventory.effects['0C'] > 0);
-    assert.ok(condom.taps.every(tap => tap.nonFiniteSamples === 0 && tap.rms > 0));
-
-    assert.equal(result.spaceDebris.mod.path, 'demoscene/space-debris.mod');
-    assert.equal(result.spaceDebris.mod.type, 'MOD');
-    assert.equal(result.spaceDebris.mod.channels, 4);
-    assert.equal(result.spaceDebris.xm.path, 'tracker-xm/space-debris.xm');
-    assert.equal(result.spaceDebris.xm.type, 'XM');
-    assert.equal(result.spaceDebris.xm.channels, 32);
-    for (const version of Object.values(result.spaceDebris)) {
-        assert.equal(version.passed, true);
-        assert.equal(version.finite, true);
-        assert.equal(version.audible, true);
-        assert.equal(version.tuneSha256, sha256(source(`tracks/amiga/${version.path}`)));
-        assert.ok(version.taps.every(tap => tap.nonFiniteSamples === 0 && tap.rms > 0));
-    }
 });
 
 test('Kuration: Amiga-Browser- und Master-DSP-Abnahme ist bestanden und quellgebunden', { skip: releaseOnly }, () => {

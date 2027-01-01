@@ -82,6 +82,7 @@ test('fullscreen console exposes four Paula DMA channels and module details', ()
 
     assert.deepEqual(model.channelLabels, ['DMA 1', 'DMA 2', 'DMA 3', 'DMA 4']);
     assert.equal(model.hardware, '4 DMA VOICES · 12 PATTERNS · 8 SAMPLES');
+    assert.match(buildNowPlayingModel({ system: 'amiga', metadata: { voices: '24 SOFTWARE VOICES' } }).hardware, /^24 SOFTWARE VOICES/);
     assert.equal(model.release, 'NOT IN FILE');
     assert.equal(model.next, 'CURRENT TRACK', 'the archive wraps to its first track');
 });

@@ -8,6 +8,7 @@ import { escapeHtml } from './dom.js';
 import { isHipcTrack } from './state.js';
 
 const AMIGA_FILTER = '4.42k RC · LED';
+const NO_AMIGA_FILTER = 'NO A500 FILTER'; // XM lief nie auf einem Amiga
 
 const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const wholeKilobytes = (bytes) => `${Math.floor(bytes / 1024)} KB`;
@@ -42,23 +43,25 @@ function describeHipc({ meta, subsong }) {
     };
 }
 
-function describeTracker({ meta }) {
+function describeTracker({ meta, subsong }) {
+    const filt = meta.magic === 'XM' ? NO_AMIGA_FILTER : AMIGA_FILTER;
     const bpm = meta.bpm || 125;
     const timr = `${bpm} BPM · ${(bpm * 0.4).toFixed(1)} Hz · SPD ${meta.speed || 6}`;
     const pos = `POS 01/${String(meta.songLength || '?').padStart(2, '0')} · ${meta.patternCount} PAT`;
     const pcm = meta.totalSampleBytes ? `${kilobytes(meta.totalSampleBytes)} PCM` : wholeKilobytes(meta.fileSize);
     return {
         live: {
-            timr, pos, filt: AMIGA_FILTER,
+            timr, pos, filt,
             staticBadges: [meta.magic, meta.usesFinetune && 'FINETUNE', meta.linearFreq && 'LINEAR XM']
         },
         rows: [
             ['FRMT', meta.type],
-            ['CHIP', `${meta.numChannels || 4} DMA · ${pcm}`],
+            ['CHIP', `${meta.voices || '4 DMA'} · ${pcm}`],
             ['INST', `${meta.instrumentCount} SMPL · ${meta.loopedSampleCount || 0} LOOP`],
             ['STRC', pos, 'pos'],
+            ...(meta.songs > 1 ? [['SUB', `${subsong} / ${meta.songs}`]] : []),
             ['TIMR', timr, 'timr'],
-            ['FILT', AMIGA_FILTER, 'filt']
+            ['FILT', filt, 'filt']
         ]
     };
 }

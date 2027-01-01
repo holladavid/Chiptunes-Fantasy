@@ -94,7 +94,7 @@ function trackTechnology(system, metadata, core, loaded) {
     if (!metadata) return `${systemLabels[system] || system} / LIVE SYNTHESIS · NO PRERECORDED AUDIO`;
 
     if (system === 'amiga') {
-        const details = [optional(metadata.type) || 'REPLAY', '4 DMA VOICES'];
+        const details = [optional(metadata.type) || 'REPLAY', metadata.voices || '4 DMA VOICES'];
         if (number(metadata.patternCount)) details.push(`${number(metadata.patternCount)} PATTERNS`);
         if (number(metadata.instrumentCount)) details.push(`${number(metadata.instrumentCount)} SAMPLES`);
         if (number(metadata.fileSize)) details.push(`${Math.floor(number(metadata.fileSize) / 1024)} KB`);

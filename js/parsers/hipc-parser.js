@@ -396,7 +396,7 @@ export function parseCoso(input, options = {}) {
         selectedSong: songIndex,
         song: songs[songIndex],
 
-        sampleTable,                            // bewusst NICHT "samples": app.js würde es als UPLOAD_SAMPLE-Dictionary verschicken
+        sampleTable,
         pcm,                                    // Int8Array, PCM-Bank (Sample-Positionen sind relativ dazu)
 
         warnings,

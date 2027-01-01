@@ -102,12 +102,12 @@ export const systemDescriptions = {
             <section class="museum-spec-card" aria-label="Hardware-Spezifikationen Amiga Paula">
                 <h4 class="museum-spec-title">&gt;&gt;&gt; HARDWARE SPECIFICATIONS</h4>
                 <dl class="museum-spec-grid">
-                    <dt>Kanäle:</dt><dd>4 × 8-Bit-DMA-PCM-Kanäle (L-R-R-L Hard-Panning mit ~3,5 % Crosstalk)</dd>
-                    <dt>Taktfrequenz:</dt><dd>3.546.895 Hz (PAL Color-Clock) / Internes 4× Oversampling (192 kHz)</dd>
+                    <dt>Kanäle:</dt><dd>4 × 8-Bit-DMA-PCM-Kanäle (fest verdrahtet: 0 und 3 links, 1 und 2 rechts)</dd>
+                    <dt>Taktfrequenz:</dt><dd>3.546.895 Hz (PAL Color-Clock); der Core rechnet jeden Wertwechsel auf diesen Takt genau</dd>
                     <dt>DMA-Grenze:</dt><dd>Min. Periode 124 NTSC / 123 PAL (&approx; 28,87 kHz im TV-Modus; ~57 kHz in ECS/AGA-VGA)</dd>
-                    <dt>D/A-Wandlung:</dt><dd>Zero-Order Hold (ZOH) ohne Interpolation + Sinc-FIR Decimator</dd>
+                    <dt>D/A-Wandlung:</dt><dd>Zero-Order Hold (ZOH) ohne Interpolation, Sprünge bandbegrenzt und damit ohne Aliasing</dd>
                     <dt>Audioauflösung:</dt><dd>8-Bit Sample × 6-Bit Volume (0–64) = 14-Bit Multiplying DAC (MDAC)</dd>
-                    <dt>Analog-Filter:</dt><dd>6dB/Okt statischer RC-Lowpass (~4,42 kHz) + 12dB/Okt LED-Butterworth (~3,09 kHz)</dd>
+                    <dt>Analog-Filter:</dt><dd>RC-Tiefpass 6 dB/Okt (4,42 kHz) + schaltbares LED-Filter 12 dB/Okt (3,09 kHz) + Koppelkondensator (5 Hz)</dd>
                     <dt>Nebenfunktionen:</dt><dd>Floppy-Controller, serielle UART, Interrupts (INTENA/INTREQ) &amp; Analog-Joysticks</dd>
                     <dt>Sequenzierung:</dt><dd>ProTracker (MOD), Hippel-COSO oder FastTracker (XM) via CIA-Timer</dd>
                 </dl>
@@ -127,23 +127,24 @@ export const systemDescriptions = {
                 <h4>&gt; AGNUS-DMAL-KOPPLUNG &amp; DER GEHEIME 56-kHz-VGA-TRICK</h4>
                 <p>Paula besitzt keinen eigenen Bus-Master: Pro Video-Rasterzeile (15,625 kHz im PAL-TV-Modus) weist Grafik-/DMA-Chip <em>Agnus</em> jedem der vier Audiokanäle über die serielle <code>DMAL</code>-Leitung genau einen 16-Bit-Word-Slot (2 Samples) im Chip-RAM zu. Daraus ergibt sich das im Handbuch berühmte Limit: die kleinste sichere Periodenzahl <strong>124 (123 PAL)</strong> bzw. maximal <strong>~28,87 kHz</strong> Abtastrate. Wenige wissen: Weil die Slots strikt an die horizontale Zeilenfrequenz gekoppelt sind, verdoppelt sich Paulas DMA-Bandbreite im 31-kHz-VGA-Modus auf ECS-/AGA-Amigas auf rund <strong>57 kHz</strong>!</p>
 
-                <h4>&gt; ZERO-ORDER HOLD (ZOH) &amp; 4× OVERSAMPLING</h4>
-                <p>Paula kennt keine lineare Interpolation. Ein über DMA ausgelesener 8-Bit-Wert im Zweierkomplement wird als analoge Spannung exakt so lange gehalten (Zero-Order Hold), bis der nächste Perioden-Countdown auf 0 fällt. Diese eckigen Treppenstufen erzeugen charakteristische Obertöne im Ultraschallbereich – den berühmten perlenden <strong>Amiga-Schimmer</strong>. Normale Tracker falten diese Frequenzen als klirrendes Aliasing zurück. Unser Core taktet die D/A-Wandlung deshalb mit <strong>192 kHz (4× Oversampling)</strong>, jagt die ZOH-Treppen durch die echten analogen Filter-Gleichungen und dezimiert sie danach mit einem 255-Tap Sinc-FIR Filter sauber auf 48 kHz.</p>
+                <h4>&gt; ZERO-ORDER HOLD: DIE TREPPE, DIE SCHIMMERT</h4>
+                <p>Paula kennt keine lineare Interpolation. Ein über DMA ausgelesener 8-Bit-Wert im Zweierkomplement wird als analoge Spannung exakt so lange gehalten (Zero-Order Hold), bis der nächste Perioden-Countdown auf 0 fällt. Diese eckigen Treppenstufen erzeugen charakteristische Obertöne im Ultraschallbereich – den berühmten perlenden <strong>Amiga-Schimmer</strong>. Wer sie naiv abtastet, faltet diese Frequenzen als klirrendes Aliasing zurück. Unser Core merkt sich deshalb von jedem Sprung den genauen Paula-Takt und zeichnet ihn <strong>bandbegrenzt</strong> in eine Spur mit doppelter Abtastrate. Erst dahinter kommen die Filter des A500. So bleibt der Schimmer, und das Klirren bleibt weg.</p>
 
                 <h4>&gt; L-R-R-L HARD-PANNING, 14-BIT-TRICK &amp; VERGESSENE HARDWARE-AM/FM</h4>
-                <p>Der Amiga besitzt keinen Panning-Mixer: Kanäle 0 und 3 hängen fest auf dem linken Cinch-Ausgang, 1 und 2 auf dem rechten – getrennt nur durch ca. 3,5 % induktives Platinen-Übersprechen (Crosstalk). Genau diese Trennung gab dem A500 seine breite Klangbühne. Noch verrückter waren die zwei „versteckten“ Fähigkeiten im Chip:</p>
+                <p>Der Amiga besitzt keinen Panning-Mixer: Kanäle 0 und 3 hängen fest auf dem linken Cinch-Ausgang, 1 und 2 auf dem rechten. Genau diese Trennung gab dem A500 seine breite Klangbühne. Noch verrückter waren die zwei „versteckten“ Fähigkeiten im Chip:</p>
                 <ul>
                     <li><strong>14-Bit-Audio-Trick:</strong> Da jeder Kanal einen 8-Bit-Samplewert mit einer 6-Bit-Lautstärke (0–64) im MDAC multipliziert, koppelten clevere Programmierer (etwa in <em>Symphonie</em> oder <em>AHI</em>) zwei Kanäle derselben Stereoseite: Der erste spielte die oberen 8 Bit mit voller Lautstärke <code>64</code>, der zweite die unteren 6 Bit mit Lautstärke <code>1</code> (1/64 Pegel) – rechnerisch bis zu 14 Bit Auflösung!</li>
                     <li><strong>Vergessene AM/FM-Modulation (<code>ADKCON</code>):</strong> Über das Kontrollregister <code>ADKCON</code> kann ein Paula-Kanal seinen Nachbarkanal direkt in Hardware in Lautstärke (AM) oder Periodenlänge/Tonhöhe (FM) modulieren – ein verkapptes Synthesizer-Feature, das kommerzielle Tracker praktisch nie anrührten.</li>
                 </ul>
 
                 <h4>&gt; DMA WORD ALIGNMENT</h4>
-                <p>Paula greift über Agnus immer im 16-Bit-Raster (Words = 2 Bytes) auf das Chip-RAM zu. Moderne PC-Tracker erlauben oft ungerade Loop-Marker oder Sample-Offsets. Unsere Engine zwingt alle Speicher-Pointer physikalisch korrekt per Bitmaske (<code>&amp; ~1</code>) auf gerade Adressen, damit Loops wie am echten Amiga einrasten.</p>
+                <p>Paula greift über Agnus immer im 16-Bit-Raster (Words = 2 Bytes) auf das Chip-RAM zu. Länge und Loop eines Samples zählt ProTracker darum in Words, nicht in Bytes. Unser Core hält es genauso: Er legt die Samples in ein nachgebautes Chip-RAM und lässt die Kanäle dort lesen wie Agnus. Startadresse und Länge übernimmt Paula nur beim Einschalten der DMA und am Ende jedes Durchlaufs. Davon leben viele Effekte, vom Loop hinter dem Anschlag bis zum Sample-Tausch ohne neuen Ton.</p>
 
                 <h4>&gt; DIE ANALOGEN FILTER-STUFEN &amp; DIE POWER-LED ($BFE001)</h4>
                 <p>Nach den 14-Bit-MDACs durchläuft das Stereosignal auf dem A500-Mainboard zwei analoge Stufen:<br>
-                1. Einen permanenten <strong>RC-Tiefpass (6 dB/Okt)</strong> bei ca. 4,42 kHz, der hochfrequente ZOH-Treppen sachte glättet.<br>
-                2. Ein zuschaltbares <strong>12-dB/Okt-Butterworth-Filter</strong> bei ca. 3,09 kHz (auf frühen A1000-Boards noch fehlend), das aus Spargründen dieselbe Steuerleitung wie die Gehäuse-<strong>Power-LED</strong> teilt (CIA-A Port A, Register <code>$BFE001</code> Bit 1)! Per <code>E01</code> (Filter aus / LED gedimmt) oder <code>E00</code> (Filter an / LED hell) schalteten ProTracker-Musiker buchstäblich das Lämpchen am Gehäuse, um ihren Samples entweder seidige Wärme oder kristallklare Höhen zu geben.</p>
+                1. Einen permanenten <strong>RC-Tiefpass (6 dB/Okt)</strong> bei ca. 4,42 kHz, der die Treppen sachte glättet.<br>
+                2. Ein zuschaltbares <strong>Filter mit 12 dB/Okt</strong> bei ca. 3,09 kHz (auf frühen A1000-Boards noch fehlend), das aus Spargründen dieselbe Steuerleitung wie die Gehäuse-<strong>Power-LED</strong> teilt (CIA-A Port A, Register <code>$BFE001</code> Bit 1)! Per <code>E01</code> (Filter aus / LED gedimmt) oder <code>E00</code> (Filter an / LED hell) schalteten ProTracker-Musiker buchstäblich das Lämpchen am Gehäuse, um ihren Samples entweder seidige Wärme oder kristallklare Höhen zu geben.</p>
+                <p>ProTracker selbst beginnt mit ausgeschaltetem Filter. Dieser Player hatte das bis v1.8.9 falsch: Bei jedem MOD, das nicht ausdrücklich <code>E01</code> enthält, lief das LED-Filter mit, und über 8 kHz fehlten 10 bis 17 dB. Das ist behoben.</p>
             </article>
         </div>
     `,

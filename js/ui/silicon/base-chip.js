@@ -439,7 +439,7 @@ export class BaseChip {
             Paula8364: {
                 labels: ['PAL CLK', 'DMACON', 'DAC SCOPE', 'LED FILT'],
                 values: ['3.55 MHz', '0/4 CH', 'STANDBY', 'STANDBY'],
-                stages: ['DMA 0–3 (L-R-R-L)', '8-BIT SAMPLE', '× 6-BIT VOLUME', 'PIN 31 / 30', '4.42k RC + BLEED', '3.09k LED FILT'],
+                stages: ['DMA 0–3 (L-R-R-L)', '8-BIT SAMPLE', '× 6-BIT VOLUME', 'PIN 31 / 30', '4.42k RC', '3.09k LED FILT'],
                 readout: [
                     { label: 'LEFT · PIN 31 (CH0+3)', value: 'CH0:IDLE · CH3:IDLE' },
                     { label: 'RIGHT · PIN 30 (CH1+2)', value: 'CH1:IDLE · CH2:IDLE' },
@@ -448,8 +448,8 @@ export class BaseChip {
                 ],
                 highlights: [
                     '<strong>Hardwired L-R-R-L Stereo:</strong> Agnus DMA feeds Paula’s 4 voices with fixed panning—<code>CH0 + CH3</code> to <strong>Left (Pin 31 AUDA)</strong>, <code>CH1 + CH2</code> to <strong>Right (Pin 30 AUDB)</strong>; Pin 12 pulses <code>DMAL</code>.',
-                    '<strong>14-Bit MDAC &amp; 4× ZOH:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>). The scopes show the real DAC output: every step is one held sample, so higher notes have narrower steps.',
-                    '<strong>A500 Analog Stage:</strong> Audio passes a static <code>4.421 kHz</code> RC filter (<code>3.5%</code> bleed) and the switchable <code>3.09 kHz</code> 12 dB/oct Butterworth <strong>LED Filter</strong> <em>(tip: click the HUD power LED to toggle it live)</em>.'
+                    '<strong>14-Bit MDAC, no smoothing:</strong> Each voice multiplies 8-bit PCM samples by a 6-bit PWM volume (<code>V:00–64</code>). The scopes show the real DAC output: every step is one held sample, so higher notes have narrower steps.',
+                    '<strong>A500 Analog Stage:</strong> Audio passes a fixed <code>4.421 kHz</code> RC filter and the switchable <code>3.09 kHz</code> 12 dB/oct <strong>LED Filter</strong>, off until the tune asks for it <em>(tip: click the HUD power LED to toggle it live)</em>.'
                 ],
                 diagramLabel: 'MOS 8364 Paula DMA channels, 14-bit MDACs, A500 filter stage and stereo output'
             },

@@ -23,6 +23,6 @@ export const workletRegistry = {
     ],
     amiga: [
         { id: 'paula-exact', name: 'Paula 8364 (Exact / A500)', cpu: 1, file: 'js/worklets/amiga/paula-exact.js', processor: 'paula-exact-processor' },
-        { id: 'paula-fantasy', name: 'Paula 8364/AHI (Chiptunes Fantasy Studio)', cpu: 1, file: 'js/worklets/amiga/paula-fantasy.js', processor: 'paula-fantasy-processor' }
+        { id: 'paula-fantasy', name: 'Paula 8364 (Chiptunes Fantasy)', cpu: 1, file: 'js/worklets/amiga/paula-fantasy.js', processor: 'paula-fantasy-processor' }
     ]
 };

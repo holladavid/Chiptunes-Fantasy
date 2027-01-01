@@ -2,7 +2,7 @@
 // The reference WAV is deliberately supplied by the caller; it is not part of
 // the source archive. No metric is accepted without its concrete WAV hash.
 //   node tools/amiga-uade-reproduce.mjs \
-//     --module tracks/amiga/wings-of-death/Wings_Of_Death-Level_2.hipc \
+//     --module tracks/amiga/games/wings-of-death/level-2.hipc \
 //     --reference /path/to/level2.wav --origin "local UADE export" \
 //     --seconds 120 --report /tmp/level2-uade.json
 import { createHash } from 'node:crypto';
@@ -34,7 +34,8 @@ if (!(seconds > 0) || !Number.isInteger(song) || song < 0 || !(lowpass >= 0) || 
     throw new RangeError('Ungültige Messparameter');
 }
 const sha256 = filename => createHash('sha256').update(readFileSync(filename)).digest('hex');
-const toolFiles = ['tools/uade_fit.py', 'tools/coso-render-paula.mjs', 'js/worklets/amiga/paula-exact.js', 'js/worklets/lib/amiga-timing.js', 'js/worklets/lib/coso-replayer.js', 'js/worklets/lib/coso-vm.js', 'js/worklets/lib/hip-vm.js', 'js/worklets/lib/m68k.js'];
+const toolFiles = ['tools/uade_fit.py', 'tools/coso-render-paula.mjs', 'tools/lib/paula-voices.mjs',
+    ...['amiga-timing', 'coso-replayer', 'coso-vm', 'half-band', 'hip-vm', 'hippel-player', 'm68k', 'paula-channel', 'step-mixer'].map(name => `js/worklets/lib/${name}.js`)];
 const command = [
     'python3', 'tools/uade_fit.py',
     '--uade', referencePath,
@@ -71,7 +72,7 @@ const report = {
         modelTickHz: COSO_TICK_HZ,
         tickSource: 'PAL CIA 709379 Hz / timer 14188',
         hipRasterTiming: '227 Paula clocks per raster line; two VHPOSR reads per line',
-        modelRenderPath: 'CosoVirtualMachine + PaulaChannel, four separate voices, no A500/master chain'
+        modelRenderPath: 'HippelPlayer on four Paula channels, rendered separately, no A500 output or master stage'
     },
     toolSha256: Object.fromEntries(toolFiles.map(file => [file, sha256(path.join(root, file))])),
     environment: {

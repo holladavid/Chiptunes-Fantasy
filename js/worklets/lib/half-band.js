@@ -23,7 +23,10 @@ export class HalfBandDecimator {
         this.position = 0;
     }
 
-    reset() { this.history.fill(0); }
+    reset() {
+        this.history.fill(0);
+        this.position = 0;
+    }
 
     // Zwei Eingangswerte, ein Ausgangswert
     process(first, second) {

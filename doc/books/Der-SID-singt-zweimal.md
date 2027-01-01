@@ -5,7 +5,7 @@
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
 > **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
-> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders; was heute gilt, steht in `doc/specs/emulation/c64/`.  
+> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/` und `doc/specs/emulation/amiga/`.  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---

@@ -201,7 +201,7 @@ export const amigaMuseumMetadata = {
     "games/lemmings.mod": museum(
         'TIM WRIGHT & BRIAN JOHNSTON — LEMMINGS (1991)',
         `Eine der besten Rettungsgeschichten der Spielemusik: Ursprünglich hatte Scott Johnstons jüngerer Bruder <strong>Brian Johnston</strong> die Musik für DMA Designs Überraschungshit <strong>Lemmings</strong> programmiert – vollgepackt mit urheberrechtlich geschützten Song-Samples! Kurz vor Release schrillten bei Psygnosis die Anwalts-Alarmglocken. In höchster Eile heuerte man Hauskomponist <strong>Tim Wright</strong> (später berühmt als <em>CoLD SToRAGE</em>) an, der binnen kürzester Zeit einen bunten, lizenzfreien Mix aus eigenen Melodien, Volksliedern (<em>How Much Is That Doggie in the Window</em>) und Klassik (Mozart, Rossini, Chopin, Wagner, Offenbach) zusammenschraubte.`,
-        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 77 Orders · 64 Patterns · 14 Samples (152.808 Bytes)</strong>. Mit 77 Orders und 64 Patterns ist dieses einzige Modul ein gewaltiges Medley, das durch einen schmalen Satz von 14 vielseitig einsetzbaren Instrumenten-Samples erstaunlich leichtfüßig bleibt.`,
+        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 77 Orders · 64 Patterns · 14 Samples (152.808 Bytes)</strong>. In dieser einen Datei stecken 18 Stücke. Jedes springt am Ende an seinen eigenen Anfang zurück, und das Spiel wählt je Level, an welcher Order es beginnt. Alle zusammen kommen mit nur 14 Samples aus. Die Subsong-Tasten blättern durch das ganze Set.`,
         exotica('Lemmings', 'Lemmings'),
         { label: 'Wikipedia: Lemmings', url: 'https://en.wikipedia.org/wiki/Lemmings_(video_game)' },
         { label: 'Square Enix Music: Tim Wright Interview', url: 'https://www.squareenixmusic.com/features/interviews/timwright.shtml' }
@@ -381,14 +381,14 @@ export const amigaMuseumMetadata = {
     "games/pinball-dreams-beatbox.mod": museum(
         'OLOF GUSTAFSSON — PINBALL DREAMS / BEAT BOX (1992)',
         `Bevor aus der schwedischen Firma Digital Illusions der Blockbuster-Riese <strong>DICE</strong> (<em>Battlefield</em>, <em>Mirror’s Edge</em>) wurde, startete das Studio direkt aus der legendären Amiga-Demogruppe <strong>The Silents (TSL)</strong>! Demo-Musiker <strong>Olof Gustafsson</strong> (<em>Blaizer/TSL</em>) lieferte 1992 für den Meilenstein-Flipper <strong>Pinball Dreams</strong> einen der ersten Soundtracks mit echten Club- und Hip-Hop-Vibes: Der Tisch <strong>Beat Box</strong> klingt bis heute wie eine leibhaftige Amiga-Rave-Party.`,
-        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 49 Orders · 49 Patterns · 27 Samples (152.792 Bytes)</strong>. Eingebetteter Titel: <code>pinball-stage-3</code>. Jeder der 49 Orders verweist auf ein eigenes der 49 Patterns – fast ohne Wiederholungsschleifen komponiert, damit die Flipper-Kugel unentwegt frische Breaks serviert bekommt.`,
+        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 49 Orders · 49 Patterns · 27 Samples (152.792 Bytes)</strong>. Eingebetteter Titel: <code>pinball-stage-3</code>. Die Datei ist kein einzelnes Lied, sondern der ganze Tisch: zwei Stücke von 36 und 86 Sekunden und über dreißig kurze Abschnitte, in die das Spiel je nach Treffer springt. Ganz vorn liegt eine Warteschleife von neun Sekunden, in der einfache Player für immer hängen bleiben. Hier beginnt gleich das erste ganze Stück, das zweite liegt auf den Subsong-Tasten.`,
         { label: 'Wikipedia: DICE', url: 'https://en.wikipedia.org/wiki/DICE_(company)' },
         { label: 'MobyGames: Pinball Dreams', url: 'https://www.mobygames.com/game/703/pinball-dreams/' }
     ),
     "games/pinball-fantasies-party-land.mod": museum(
         'OLOF GUSTAFSSON — PINBALL FANTASIES / PARTY LAND (1992)',
         `Nur wenige Monate nach <em>Pinball Dreams</em> legten die Ex-Silents-Jungs von Digital Illusions im Oktober 1992 mit <strong>Pinball Fantasies</strong> nach – und <strong>Olof Gustafsson</strong> übertraf sich noch einmal selbst. Der Jahrmarkt-Tisch <strong>Party Land</strong> versprüht pure gute Laune, glasklare Synth-Leads und fetteste Paula-Basslines. Die Modulnotiz verrät noch den Arbeitstitel aus der Entwicklungszeit: <code>for pinball dreams 2</code>.`,
-        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 64 Orders · 64 Patterns · 26 Samples (210.760 Bytes)</strong>. Eingebetteter Titel: <code>pinball2-table1</code>. Auch hier spendiert Gustafsson ganze 64 einzigartige Patterns über 64 Orders – ein wahrer Luxus für 1992.`,
+        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 64 Orders · 64 Patterns · 26 Samples (210.760 Bytes)</strong>. Eingebetteter Titel: <code>pinball2-table1</code>. Auch hier steckt der ganze Tisch in einer Datei: sechs Stücke von 15 bis 42 Sekunden und dazu über dreißig kurze Signale, die das Spiel je nach Treffer anspringt. Mit den Subsong-Tasten lassen sich die sechs Stücke einzeln hören.`,
         { label: 'Wikipedia: Pinball Fantasies', url: 'https://en.wikipedia.org/wiki/Pinball_Fantasies' }
     ),
     "games/project-x-bladswede.mod": museum(
@@ -469,7 +469,7 @@ export const amigaMuseumMetadata = {
     "demoscene/elysium.mod": museum(
         'JESTER / SANITY — ELYSIUM (1991)',
         `Eines der unangefochtenen Kronjuwelen der gesamten Amiga-Demoscene! Am <strong>28. April 1991</strong> (weit vor späteren Sanity-Wundern wie <em>Arte</em> oder <em>World of Commodore</em>) erschien die legendäre Demo <strong>Elysium</strong> der deutschen Ausnahmegruppe Sanity – untermalt von diesem träumerischen, vorwärtsstrebenden Track von <strong>Jester</strong> (Volker Tripp).`,
-        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 29 Orders · 23 Patterns · 16 Samples</strong>. Ein technischer Leckerbissen für Paula-Puristen gleich im allerersten Pattern: Der ProTracker-Befehl <strong><code>E01</code></strong>! Während der permanente 4,42-kHz-RC-Tiefpass immer aktiv bleibt, schaltet <code>E01</code> über CIA-A (<code>$BFE001</code> Bit 1) das schaltbare <strong>3,09-kHz-Butterworth-Filter</strong> ab und dimmt die Power-LED – so glänzen Jesters Akkord-Samples völlig ungedämpft und kristallklar.`,
+        `<strong>4-Kanal-MOD (<code>M.K.</code>) · 29 Orders · 23 Patterns · 16 Samples</strong>. Ein technischer Leckerbissen für Paula-Puristen gleich im allerersten Pattern: Der ProTracker-Befehl <strong><code>E01</code></strong>! Während der permanente 4,42-kHz-RC-Tiefpass immer aktiv bleibt, schaltet <code>E01</code> über CIA-A (<code>$BFE001</code> Bit 1) das schaltbare <strong>3,09-kHz-LED-Filter</strong> ab und dimmt die Power-LED – so glänzen Jesters Akkord-Samples völlig ungedämpft und kristallklar.`,
         exotica('Elysium', 'Elysium'),
         demozooMusic(19935, 'Elysium'),
         pouet(1505, 'Elysium')

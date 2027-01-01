@@ -153,7 +153,7 @@ export const amigaPlaylist = amigaTracks.map((track, index) => {
             } else if (isXm) {
                 return await loadXmFile(`tracks/amiga/${track.path}`);
             } else {
-                return await loadModFile(`tracks/amiga/${track.path}`);
+                return await loadModFile(`tracks/amiga/${track.path}`, options);
             }
         }
     };

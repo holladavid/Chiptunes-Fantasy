@@ -20,9 +20,11 @@ Die Benutzeroberfläche ist als **taktiles Hardware-Labor** aufgebaut: Skeuomorp
    * **`sid-simple`:** derselbe SID in großen Schritten (`sid-light.js`) für schwache Geräte, rund ein Viertel der Last.
    * **Regel:** keine Quelltexte oder Tabellen aus reSIDfp, VICE oder anderem GPL-Code übernehmen. Referenzen nur als fertiges Programm vermessen (`tools/reference`).
 
-2. **MOS Technology Paula 8364 / AHI (Amiga 500 & A1200):**
-   * **`paula-exact` (A500 True Analog):** 192kHz Oversampling ZOH DACs ("Amiga Shimmer"), analoges LF347 JFET Op-Amp Slew-Rate Modell ($13\text{ V}/\mu\text{s}$), passiver 4.42kHz RC-Tiefpass, aktiver 3.09kHz Butterworth LED-Filter, 255-Tap Sinc-FIR Decimator, Word-Aligned DMA (`& ~1`) und L-R-R-L Hard-Panning mit 3.5% Übersprechen.
-   * **`paula-fantasy` (A1200 / AHI Studio):** 14-Bit Hermite Cubic Interpolation, Constant-Power Spatial Panning (ermüdungsfreies Stereo), parametrischer Schroeder/Moorer Stereo-Diffusions-Reverb (4 Kammfilter + 2 Allpass-Diffusoren) und >8kHz Airband-Exciter.
+2. **MOS Technology Paula 8364 (Amiga 500):**
+   * **Gerüst (`amiga-processor.js`, `paula-channel.js`):** Abspieler (ProTracker 2.3, COSO, HIP) schreiben nur Register, vier Paula-Kanäle mit DMA-Zwischenspeichern spielen sie auf den Takt genau. XM läuft über Software-Stimmen, denn FastTracker II lief nie auf einem Amiga. Beide Kerne teilen sich das; ein Kern liefert nur seinen Klang.
+   * **`paula-exact`:** jeder Wertwechsel bandbegrenzt auf seinem Paula-Takt (`step-mixer.js`), danach der Ausgang des A500 aus den Bauteilen (`a500-output.js`: 4,42 kHz, LED-Filter 3,09 kHz mit Güte 0,66, 5 Hz). Kanäle hart links und rechts, kein Übersprechen. Das LED-Filter ist aus, bis das Stück `E00` schickt.
+   * **`paula-fantasy`:** dieselben Samples im Studio: Kurve statt Treppe mit 35 % Treppenanteil, Bühne statt hart links und rechts, dann `studio-bus.js` wie beim SID.
+   * **Regel:** wie beim SID. Referenz ist libopenmpt als fertiges Programm (`tools/reference`).
 
 3. **Yamaha YM2149F (Atari ST):**
    * **`ym-exact` (2MHz True Lockstep):** 2.0 MHz Lockstep, 32-Step Log-DAC (-1.5dB/step), 64-Step Hardware-Envelope State Machine, Open-Collector Summier-Bus ("Atari Bus Glue" auf $R_{43}-R_{45}$) und 32-Phasen Sinc-FIR Decimator (255 Taps @ 12.5kHz).

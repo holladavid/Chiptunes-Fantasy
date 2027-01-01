@@ -211,7 +211,7 @@ Hardware-Semantik der Kanäle (`hwAttach`, `hwWriteLC`, `hwWriteLEN`, `hwStartDM
 
 `hybrid` ist in Level 1 identisch zu `latch`. **Überholt:** Die Level-2-Messung (Abschnitt 14) widerlegt reines `latch` als Standard; der Standard ist jetzt `split` (`$E4`/`$E7` latchen, `$E2`/`$E5`/`$E9` starten neu).
 
-**Nebenbefund `PaulaChannel` (nicht COSO-spezifisch):** Im unveränderten Kanal geht nach jedem `enableDMA()` das zweite Word der Sample-Daten verloren. Ein Loop-Puffer `[10,20,30,40,50,60,70,80]` erzeugt `10 20 50 60 70 80 10 20 30 40 …`. Ursache: `enableDMA()` lädt Word 1 per `fetchNextWordBuffer()` vor, die erste Ausgabe ruft es erneut auf und überschreibt es. Die Hardware-API vermeidet das (kein Vorab-Fetch), der MOD/XM-Pfad ist unverändert.
+**Nebenbefund `PaulaChannel` (nicht COSO-spezifisch):** Im unveränderten Kanal geht nach jedem `enableDMA()` das zweite Word der Sample-Daten verloren. Ein Loop-Puffer `[10,20,30,40,50,60,70,80]` erzeugt `10 20 50 60 70 80 10 20 30 40 …`. Ursache: `enableDMA()` lädt Word 1 per `fetchNextWordBuffer()` vor, die erste Ausgabe ruft es erneut auf und überschreibt es. Seit v1.8.10 spielen MOD, COSO und HIP auf demselben neuen Kanal (`js/worklets/lib/paula-channel.js`), der den Fehler nicht hat.
 
 ## 12. Messreihe Phase 6 (Level-1-Referenz, 49,707 Hz, gepaart)
 
@@ -363,7 +363,7 @@ Mit lokaler Phase erreichen praktisch alle Instrumente R² 0,96–1,00. Der Rest
 * **Laufzeit:** `cosoSongTicks(mod, song)` lässt den Replayer ohne Ausgabe bis zum Loop-Punkt bzw. `FULL-STOP` laufen (der Ende-Tick selbst zählt nicht mit). Der Parser setzt damit `length` (Frames @ 50 Hz, `lengthIsEstimate: false`) und legt `songs[i].ticks` für jeden Song ab. Ohne erkennbares Ende innerhalb von 30 Minuten bleibt es bei 3:00 als Schätzung. Kosten 32–48 ms kalt, 8–15 ms warm pro Datei.
 * **Position:** `replayer.passTick` zählt 1…N im Durchlauf und springt beim Loop-Wrap auf 1; `vm.position` liefert den Wert für die UI, `tickCounter` bleibt monoton.
 * **Spulen:** `replayer.seek(n)` startet neu und spult `n` Ticks ohne Ausgabe vor (20000 Ticks in 3,6 ms). Der Zustand ist danach **bitgleich** zu einem durchgehenden Lauf (getestet an Dragonflight und synthetisch). `vm.seekToTick(frame)` klemmt auf `[0, songTicks-1]` und primt beim nächsten Tick alle Kanäle neu (DMA läuft auf dem Stille-Wort), danach latcht das Loop-Fenster der klingenden Welle ein: haltende Wellen klingen sofort weiter. One-Shot-Samples, die zum Sprungzeitpunkt gerade abklingen, werden bewusst **nicht** neu angeschlagen, weil das nach dem Spulen einen hörbaren Fehltreffer ergäbe. Die Wellenphase ist neu.
-* **Worklets:** `patches/paula-hipc-seek-position.patch` ersetzt in `paula-exact.js` und `paula-fantasy.js` den `SEEK_TRACK`-Block durch `seekToTick(msg.frame)` und meldet `vm.position` statt `tickCounter`.
+* **Worklets:** `hippel-player.js` ruft beim Spulen `seekToTick(frame)` und meldet `vm.position`.
 
 ### 16.3 Gemessene Laufzeiten
 
@@ -419,8 +419,8 @@ Subsongs sind für `init` **1-basiert** (`D0 = 0` setzt ein Stopp-Flag und schal
 ### 17.4 Architektur
 
 * `js/worklets/lib/m68k.js`: M68000-Interpreter (Integer-Befehlssatz, ohne Zyklen/Exceptions, ca. 75 Mio. Instruktionen/s, allokationsfrei im Betrieb). Nicht implementiert (meldet einen Fehler mit PC): BCD, TRAP, RTE/STOP/RESET, Line-A/F, MOVEP.
-* `js/worklets/lib/hip-vm.js`: `HipVirtualMachine` ruft `init` und danach `play` pro Tick und übersetzt jeden Schreibzugriff auf `AUDx`/`DMACON` in die Hardware-API der Kanäle (`hwWriteLC`, `hwWriteLEN`, `writeAUDxPER/VOL`, `hwStartDMA`, `hwStopDMA`). Der Chip-RAM der Kanäle ist **derselbe Speicher**, in dem der Code läuft, absolute Sample-Adressen stimmen automatisch.
-* `js/parsers/hip-parser.js`: prüft Einsprung und Layout und ermittelt die Original-Laufzeit; `parseCoso()` und damit `loadHipcFile()` delegieren bei `BRA.W` am Dateianfang dorthin. `CosoVirtualMachine` liefert für `format === 'HIP68K'` die 68k-VM, **die Worklets bleiben unverändert** (sie brauchen weiterhin die Patches `paula-hw-dma` und `paula-hipc-seek-position`).
+* `js/worklets/lib/hip-vm.js`: `HipVirtualMachine` ruft `init` und danach `play` pro Tick und übersetzt jeden Schreibzugriff auf `AUDx`/`DMACON` in die Hardware-API der Kanäle (`writeLC`, `writeLEN`, `writePER`, `writeVOL`, `startDMA`, `stopDMA`). Der Chip-RAM der Kanäle ist **derselbe Speicher**, in dem der Code läuft, absolute Sample-Adressen stimmen automatisch.
+* `js/parsers/hip-parser.js`: prüft Einsprung und Layout und ermittelt die Original-Laufzeit; `parseCoso()` und damit `loadHipcFile()` delegieren bei `BRA.W` am Dateianfang dorthin. `hippel-player.js` wählt für `format === 'HIP68K'` die 68k-VM, sonst die `CosoVirtualMachine`, und ruft beide im Takt des CIA-Zeitgebers.
 * **Loop und Laufzeit:** Die Stimmen-Struktur im Zustandsbereich wird über die vier Division-Zeiger im Abstand `$52` gefunden; das Zurücksetzen des Division-Offsets (`58(a0)` auf 0) markiert den Loop. Title.hip: 16896 Ticks = 5:37 (= 132 Divisions × 32 Einheiten × Speed 4).
 * **Spulen:** Neustart des Players und Vorlauf ohne Ausgabe (der ganze Song in etwa 75 ms), danach werden die Kanäle aus den Schattenregistern neu aufgebaut.
 * **Fehler im Player** (Instruktionslimit, unbekannter Opcode): die VM wird stumm und blockiert nicht.
@@ -432,6 +432,7 @@ Subsongs sind für `init` **1-basiert** (`D0 = 0` setzt ein Stopp-Flag und schal
 * Struktur: Die vom Interpreter gelaufene Songlänge (16896 Ticks) entspricht der aus den Daten berechneten (132 × 32 × 4).
 * Loop: zwischen erstem und zweitem Durchlauf unterscheiden sich von 135168 Registerwerten nur 3, alle in den ersten Ticks.
 * Spulen: bitgleich zu einem durchgehenden Lauf (Speicherabbild, Register, Position), auch aus dem laufenden Stück.
-* **Noch nicht geprüft:** gegen UADE-Audio. Dafür `uade123 -f title.wav -e wav --filter=none --panning=0 Wings_Of_Death-Title.hip` rendern und mit `tools/uade-compare/uade_fit.py` auswerten (am Level-2-Rendering reproduziert das Werkzeug 89,1 % fest / 98,0 % lokal).
-* **Offen:** Rasterwartezeiten laufen ohne Zeitbezug (Registerfolge stimmt, der Abstand zwischen Neustart und Loop-Zeigern ist 0 µs), Player mit CIA-Timer-Takt (der Tick wird fest mit 50 Hz aufgerufen), andere `.hip`-Dateien mit weiteren Befehlen (die VM meldet den ersten fehlenden Opcode mit PC).
+* **Noch nicht geprüft:** gegen UADE-Audio. Dafür `uade123 -f title.wav -e wav --filter=none --panning=0 Wings_Of_Death-Title.hip` rendern und mit `tools/uade_fit.py` auswerten (am Level-2-Rendering reproduziert das Werkzeug 89,1 % fest / 98,0 % lokal).
+* **Rasterwartezeiten:** Der Player fragt `VHPOSR` ab; die Schreibzugriffe dahinter kommen um so viele Rasterzeilen später (`rasterTiming`, 227 Paula-Takte je Zeile).
+* **Offen:** andere `.hip`-Dateien mit weiteren Befehlen (die VM meldet den ersten fehlenden Opcode mit PC).
 

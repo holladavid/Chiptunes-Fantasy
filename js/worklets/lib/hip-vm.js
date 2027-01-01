@@ -9,7 +9,7 @@
 // Begründung: Dieser Player ist eine andere Version als der COSO-Player (Portamento und Vibrato sind additiv in rohen
 // Periodeneinheiten, nicht proportional), eine Nachbildung wäre also nicht klanggleich.
 //
-// Schnittstelle identisch zu CosoVirtualMachine: processTick(channels), tickCounter, position, seekToTick(frame), voices.
+// Schnittstelle identisch zu CosoVirtualMachine: processTick(channels), tickCounter, position, seekToTick(frame).
 // =========================================================
 
 import { M68000 } from './m68k.js';
@@ -94,7 +94,6 @@ export class HipVirtualMachine {
         this.lastTickWrapped = false;
         this.voiceBase = -1;
         this.songTicks = (track.song && track.song.ticks) || track.length || 0;
-        this.legacyVoices = [{}, {}, {}, {}];
 
         // Vorallokierte, chronologische Registerwarteschlange. Sie wird nur im
         // Produktions-/Audio Renderer mit rasterTiming verwendet; die synchrone
@@ -134,12 +133,12 @@ export class HipVirtualMachine {
     applyChannelEvent(channel, type, value) {
         const ch = this.channels[channel];
         switch (type) {
-            case EVENT_LC: ch.hwWriteLC(value); break;
-            case EVENT_LEN: ch.hwWriteLEN(value); break;
-            case EVENT_PER: ch.writeAUDxPER(value); break;
-            case EVENT_VOL: ch.writeAUDxVOL(value); break;
-            case EVENT_START: ch.hwStartDMA(); break;
-            case EVENT_STOP: ch.hwStopDMA(); break;
+            case EVENT_LC: ch.writeLC(value); break;
+            case EVENT_LEN: ch.writeLEN(value); break;
+            case EVENT_PER: ch.writePER(value); break;
+            case EVENT_VOL: ch.writeVOL(value); break;
+            case EVENT_START: ch.startDMA(); break;
+            case EVENT_STOP: ch.stopDMA(); break;
         }
     }
 
@@ -167,6 +166,11 @@ export class HipVirtualMachine {
             const index = this.scheduleIndex++;
             this.applyChannelEvent(this.scheduleChannel[index], this.scheduleType[index], this.scheduleValue[index]);
         }
+    }
+
+    // Takte bis zum nächsten vorgemerkten Schreibzugriff
+    clocksToNextWrite() {
+        return this.scheduleIndex < this.scheduleCount ? this.scheduleDelay[this.scheduleIndex] - this.scheduleClock : Infinity;
     }
 
     flushScheduled() {
@@ -269,13 +273,13 @@ export class HipVirtualMachine {
     /** Schattenregister in die Kanäle übertragen (nach Start und nach dem Spulen). */
     syncChannels(ch) {
         for (let c = 0; c < NUM_VOICES; c++) {
-            if (ch[c].chipRam !== this.chipRam) ch[c].hwAttach(this.chipRam);
-            ch[c].hwStopDMA();
-            ch[c].hwWriteLC(this.lc[c]);
-            ch[c].hwWriteLEN(this.len[c]);
-            ch[c].writeAUDxPER(this.per[c]);
-            ch[c].writeAUDxVOL(this.vol[c]);
-            if (this.en[c]) ch[c].hwStartDMA();
+            if (ch[c].ram !== this.chipRam) ch[c].attachRam(this.chipRam);
+            ch[c].stopDMA();
+            ch[c].writeLC(this.lc[c]);
+            ch[c].writeLEN(this.len[c]);
+            ch[c].writePER(this.per[c]);
+            ch[c].writeVOL(this.vol[c]);
+            if (this.en[c]) ch[c].startDMA();
         }
     }
 
@@ -289,11 +293,10 @@ export class HipVirtualMachine {
 
     processTick(channels) {
         if (this.failed) return;
-        if (typeof channels[0].hwStartDMA !== 'function') throw new Error('HipVirtualMachine: Kanäle ohne Hardware-DMA-API (patches/paula-hw-dma.patch fehlt).');
         this.channels = channels;
         // Falls ein Headless-Aufrufer advance() nicht verwendet, werden alte
         // Ereignisse spätestens vor dem nächsten Tick in ihrer Reihenfolge
-        // ausgeführt. Der Audiokern ruft advance() dagegen pro Oversample auf.
+        // ausgeführt. Der Audiokern ruft advance() dagegen zu jedem Schreibzugriff auf.
         this.flushScheduled();
         this.resetSchedule();
         if (this.needResync) { this.syncChannels(channels); this.needResync = false; }
@@ -304,7 +307,7 @@ export class HipVirtualMachine {
         } catch (e) {
             this.failed = true;
             this.resetSchedule();
-            for (let c = 0; c < NUM_VOICES; c++) { channels[c].writeAUDxVOL(0); }
+            for (let c = 0; c < NUM_VOICES; c++) { channels[c].writeVOL(0); }
             if (this.traceCallback) this.traceCallback(`[HIP] Player-Fehler: ${e.message}`);
         }
     }
@@ -312,7 +315,6 @@ export class HipVirtualMachine {
     get tickCounter() { return this.tickCount; }
     set tickCounter(value) { if (value === 0) { this.hardReset(); this.failed = false; } }
     get position() { return this.passTick; }
-    get voices() { return this.legacyVoices; }
 
     /**
      * Spulen: Neustart des Players und ohne Ausgabe bis zum Zielpunkt vorlaufen lassen. Danach werden die Kanäle aus den

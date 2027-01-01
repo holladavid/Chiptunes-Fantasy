@@ -1,8 +1,8 @@
 // Real Chromium acceptance through audio-controller.js and the production UI.
 //   NODE_PATH=$(npm root -g) CHROMIUM_PATH=/usr/bin/chromium \
 //     node tools/amiga-browser-acceptance.mjs \
-//     --report doc/verification/amiga/phase5-browser.json
-// Requires Playwright and Chromium; no hardware/UADE or underrun-proof claim.
+//     --report doc/verification/amiga/browser.json
+// Requires Playwright and Chromium; no hardware comparison, no claim about underruns.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -53,10 +53,10 @@ const analyserState = () => {
 window.__amigaAcceptance = {
     ready: false,
     error: null,
-    async init(sampleRate) {
+    async init(sampleRate, core) {
         try {
             await initAudioEngine(sampleRate);
-            await loadEmuCore('amiga', workletRegistry.amiga[0], event => {
+            await loadEmuCore('amiga', workletRegistry.amiga.find(({ id }) => id === core), event => {
                 if (event.data instanceof Float32Array) latestView = event.data;
             });
             await resumeAudioContext();
@@ -69,9 +69,6 @@ window.__amigaAcceptance = {
         if (!entry) throw new Error('Unbekannter Titel: ' + path);
         const track = await entry.loadAsync();
         const node = getPaulaNode();
-        for (const [name, data] of Object.entries(track.samples || {})) {
-            node.port.postMessage({ type: 'UPLOAD_SAMPLE', name, data });
-        }
         node.port.postMessage({ type: 'PLAY_TRACK', track });
         await resumeAudioContext();
         await sleep(milliseconds);
@@ -91,8 +88,8 @@ window.__amigaAcceptance = {
     async close() { const context = getAudioContext(); if (context) await context.close(); }
 };
 document.getElementById('boot').addEventListener('click', () => {
-    const rate = Number(new URLSearchParams(location.search).get('rate'));
-    window.__amigaAcceptance.init(rate).catch(() => {});
+    const query = new URLSearchParams(location.search);
+    window.__amigaAcceptance.init(Number(query.get('rate')), query.get('core')).catch(() => {});
 });
 </script>`;
 
@@ -148,19 +145,15 @@ function attachErrors(page, errors) {
     });
 }
 
-function expectedCycles(result) {
-    if (result.type === 'HIPC' || result.type === 'COSO') {
-        return { initialMode: 2, initialLed: 0, modes: [0, 1, 2], leds: [0, 1, 0] };
-    }
-    // ELYSIUM.MOD starts with ProTracker E01: the song itself bypasses the
-    // LED filter. Mode 0 must restore this track-authored state after cycling.
-    const trackLed = result.path === 'demoscene/elysium.mod' ? 0 : 1;
-    return { initialMode: 0, initialLed: trackLed, modes: [1, 2, 0], leds: [1, 0, trackLed] };
+// Keines der vier Stücke schaltet das LED-Filter ein. 2 heißt: kein A500-Filter im Signalweg.
+function expectedCycles(result, core) {
+    if (core !== 'paula-exact' || result.type === 'XM') return { initialMode: 0, initialLed: 2, modes: [0, 0, 0], leds: [2, 2, 2] };
+    return { initialMode: 0, initialLed: 0, modes: [1, 2, 0], leds: [1, 0, 0] };
 }
 
 try {
     for (const device of viewports) {
-        for (const sampleRate of [44100, 48000]) {
+        for (const [core, sampleRate] of [['paula-exact', 44100], ['paula-exact', 48000], ['paula-fantasy', 48000]]) {
             const context = await browser.newContext({
                 viewport: device.viewport, isMobile: device.isMobile, hasTouch: device.hasTouch,
                 serviceWorkers: 'block'
@@ -168,7 +161,7 @@ try {
             const page = await context.newPage();
             const errors = [];
             attachErrors(page, errors);
-            await page.goto(`${origin}/__amiga_acceptance__?rate=${sampleRate}`);
+            await page.goto(`${origin}/__amiga_acceptance__?rate=${sampleRate}&core=${core}`);
             await page.click('#boot');
             await page.waitForFunction(() => window.__amigaAcceptance.ready || window.__amigaAcceptance.error, { timeout: 30000 });
             const initialization = await page.evaluate(() => ({ ready: window.__amigaAcceptance.ready, error: window.__amigaAcceptance.error }));
@@ -178,7 +171,7 @@ try {
                 const result = await page.evaluate(async ({ input, milliseconds }) => {
                     return window.__amigaAcceptance.play(input, milliseconds);
                 }, { input, milliseconds: playMilliseconds });
-                const expected = expectedCycles(result);
+                const expected = expectedCycles(result, core);
                 result.finiteOutput = result.output.nonFinite === 0;
                 result.audible = result.output.rms > 1e-5;
                 result.masterPeakWithinCeiling = result.output.peak <= 1.001;
@@ -190,11 +183,11 @@ try {
                 result.passed = result.finiteOutput && result.audible && result.masterPeakWithinCeiling &&
                     result.rateMatches && result.contextRunning && result.filterCycleMatches;
                 tracks.push(result);
-                console.log(`BROWSER ${device.name} ${sampleRate} ${input}: ${result.passed ? 'PASS' : 'FAIL'} peak=${result.output.peak}`);
+                console.log(`BROWSER ${device.name} ${core} ${sampleRate} ${input}: ${result.passed ? 'PASS' : 'FAIL'} peak=${result.output.peak}`);
                 if (!result.passed) console.log(JSON.stringify({ initial: result.initial, cycles: result.cycles, finiteOutput: result.finiteOutput, audible: result.audible, masterPeakWithinCeiling: result.masterPeakWithinCeiling, rateMatches: result.rateMatches, contextRunning: result.contextRunning, filterCycleMatches: result.filterCycleMatches }));
             }
             await page.evaluate(() => window.__amigaAcceptance.close());
-            engineRuns.push({ device: device.name, sampleRate, tracks, errors, passed: tracks.every(track => track.passed) && errors.length === 0 });
+            engineRuns.push({ device: device.name, core, sampleRate, tracks, errors, passed: tracks.every(track => track.passed) && errors.length === 0 });
             await context.close();
         }
 
@@ -281,20 +274,21 @@ try {
 }
 
 const report = {
-    format: 'chiptunes-fantasy-amiga-phase5-browser-v1',
-    referenceStatus: 'Real headless Chromium production playback; no hardware/UADE, physical-device or underrun-proof claim.',
+    format: 'chiptunes-fantasy-amiga-browser-v2',
+    referenceStatus: 'Real headless Chromium production playback; no hardware comparison, no physical device, no claim about underruns.',
     browser: browser.version(),
     chromiumPath: process.env.CHROMIUM_PATH || 'Playwright default',
-    workletSha256: sourceHash('js/worklets/amiga/paula-exact.js'),
+    exactSha256: sourceHash('js/worklets/amiga/paula-exact.js'),
+    fantasySha256: sourceHash('js/worklets/amiga/paula-fantasy.js'),
     audioControllerSha256: sourceHash('js/audio/audio-controller.js'),
     registrySha256: sourceHash('js/worklets/registry.js'),
     playMilliseconds,
     engineRuns,
     uiRuns
 };
-report.passed = engineRuns.length === 4 && engineRuns.every(run => run.passed) &&
+report.passed = engineRuns.length === 6 && engineRuns.every(run => run.passed) &&
     uiRuns.length === 2 && uiRuns.every(run => run.passed);
-const filename = path.resolve(ROOT, args.get('report') || 'doc/verification/amiga/phase5-browser.json');
+const filename = path.resolve(ROOT, args.get('report') || 'doc/verification/amiga/browser.json');
 mkdirSync(path.dirname(filename), { recursive: true });
 writeFileSync(filename, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({ passed: report.passed, engineRuns: engineRuns.length, uiRuns: uiRuns.length }, null, 2));

@@ -201,7 +201,6 @@ test('Ausgabe ist structured-clone-tauglich (postMessage an den Worklet)', { ski
     const clone = structuredClone(m);
     assert.deepEqual(Buffer.from(clone.pcm), Buffer.from(m.pcm));
     assert.equal(clone.songs.length, 2);
-    assert.equal(clone.samples, undefined);          // darf nicht als UPLOAD_SAMPLE-Dictionary erscheinen
 });
 
 test('Alias-Einträge der Indextabellen: Elementende ist der nächste größere Offset', () => {

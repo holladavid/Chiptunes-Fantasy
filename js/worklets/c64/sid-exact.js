@@ -2,9 +2,10 @@
 // Ob ein 6581 oder ein 8580 spielt, steht im Kopf der Datei. Nach dem Chip folgt nur noch die
 // Ausgangsstufe des Rechners; hier wird nichts verschönert.
 
-import { C64Processor, limitSoftly } from '../lib/c64-processor.js';
+import { C64Processor } from '../lib/c64-processor.js';
 import { SIDChip } from '../lib/sid-chip.js';
 import { SidResampler } from '../lib/sid-resampler.js';
+import { limitSoftly } from '../lib/soft-limit.js';
 
 const OUTPUT_GAIN = 1.6;
 

@@ -57,7 +57,7 @@ function formatHardware(system, metadata = {}) {
 
     if (system === 'amiga') {
         return [
-            '4 DMA VOICES',
+            metadata.voices || '4 DMA VOICES',
             Number.isFinite(Number(metadata.patternCount)) ? `${metadata.patternCount} PATTERNS` : '',
             Number.isFinite(Number(metadata.instrumentCount)) ? `${metadata.instrumentCount} SAMPLES` : ''
         ].filter(Boolean).join(' · ');

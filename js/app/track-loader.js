@@ -8,15 +8,15 @@ import { neighborSubsong, neighborTrackIndex, nextAutoplaySubsong } from '../aud
 import { resetHUD } from '../ui/hud-debugger.js';
 import { resolveTrackTitle } from '../ui/now-playing-console.js';
 import { syncAddressBar, syncCopyLinkButton } from './address-bar.js';
-import { routeAtariCoreForTrack, uploadAmigaSamples } from './cores.js';
+import { routeAtariCoreForTrack } from './cores.js';
 import { clearMediaControls, syncMediaTrack } from './media-controls.js';
 import {
     clearBinaryBadges, keepMuseumTab, resetBinaryLive, setBinaryLive, setMuseumTab, setMuseumTrack, syncBinaryAnalysisDOM
 } from './museum-panel.js';
 import { describeOrigin, setPlaybackState, syncSubsongDisplay } from './playback-view.js';
 import {
-    getSelectedTrack, getSubsongCount, getSubsongSeconds, getTracks, isHipcTrack, isLoadedHipcTrack, isLoadedSidTrack,
-    isLoadedSndhTrack, state
+    getSelectedTrack, getSubsongCount, getSubsongSeconds, getTracks, isLoadedAmigaTrack, isLoadedSidTrack, isLoadedSndhTrack,
+    state
 } from './state.js';
 import { hideAmigaLedOverride, setTrackEndListener } from './telemetry.js';
 import { lockSeeking, showPosition, syncSeekable } from './timeline.js';
@@ -49,21 +49,17 @@ const ADOPT = {
         const requested = Number(song) + 1;
         const isAvailable = requested >= 1 && requested <= (parsed.metadata.songs || 1);
         state.trackData = parsed;
-        state.loadedAmigaSamples = null;
         setSubsong(isAvailable ? requested : (parsed.startSong || 1));
         parsed.length = sidLengthInFrames(state.currentSubsongIndex);
     },
     amiga(parsed) {
-        state.trackData = parsed.isSequenced ? parsed : framesAsTrack(parsed);
-        state.loadedAmigaSamples = parsed.samples || null;
-        uploadAmigaSamples(state.loadedAmigaSamples);
-        setSubsong(isHipcTrack(parsed) ? (parsed.selectedSong || 0) + 1 : 1);
+        state.trackData = parsed;
+        setSubsong((parsed.selectedSong || 0) + 1);
     },
     atari(parsed, options) {
         if (parsed.format === 'SNDH') state.trackData = createSndhTrackData(parsed, options);
         else if (parsed.format === 'VGM' || parsed.isSequenced) state.trackData = parsed;
         else state.trackData = framesAsTrack(parsed);
-        state.loadedAmigaSamples = null;
         setSubsong(state.trackData.selectedSubtune || 1);
     }
 };
@@ -154,7 +150,6 @@ function describeLoadError(err) {
 function presentLoadError(err) {
     const message = describeLoadError(err);
     state.trackData = [];
-    state.loadedAmigaSamples = null;
     state.loadedTrackIndex = -1;
     state.currentSubsongIndex = 1;
     state.isPlaying = false;
@@ -193,10 +188,10 @@ function changeSidSubsong(subsong) {
     syncAddressBar();
 }
 
-// HIPC- und SNDH-Subsongs haben eigene Längen und Abspielroutinen: über den normalen Ladeweg.
+// Subsongs von Amiga und SNDH haben eigene Längen und Abspielroutinen: über den normalen Ladeweg.
 function changeSubsong(subsong) {
     if (isLoadedSidTrack()) changeSidSubsong(subsong);
-    else if (isLoadedHipcTrack() || isLoadedSndhTrack()) {
+    else if (isLoadedAmigaTrack() || isLoadedSndhTrack()) {
         selectAndPlayTrack(state.currentTrackIndex, { song: subsong - 1, preserveMuseumTab: true });
     }
 }

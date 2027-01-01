@@ -59,9 +59,7 @@ async function measure({ system, core, tracks, seconds }) {
         if (system === 'c64') {
             send({ ...parsed, length: 50 * 600, startSong: parsed.startSong || 1 });
         } else if (system === 'amiga') {
-            for (const [name, data] of Object.entries(parsed.samples || {})) send({ type: 'UPLOAD_SAMPLE', name, data });
-            const data = parsed.isSequenced ? parsed : Object.assign(parsed.frames, { metadata: parsed.metadata });
-            send({ type: 'PLAY_TRACK', track: data });
+            send({ type: 'PLAY_TRACK', track: parsed });
         } else if (parsed.format === 'SNDH') {
             const data = createSndhTrackData(parsed);
             send({

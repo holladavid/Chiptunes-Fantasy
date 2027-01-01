@@ -7,11 +7,10 @@
 // interpretiert: der Parser prüft nur das Layout und ermittelt die Original-Laufzeit; abgespielt wird der echte
 // 68k-Code (js/worklets/lib/hip-vm.js).
 //
-// Ausgabe: Plain Objects + TypedArrays (structured-clone-fähig, Worklet-sicher). Bewusst KEIN Feld "samples"
-// (app.js würde es als UPLOAD_SAMPLE-Dictionary verschicken).
+// Ausgabe: Plain Objects + TypedArrays (structured-clone-fähig, Worklet-sicher).
 // =========================================================
 
-import { HipVirtualMachine, hipEntryPoints, hipLayout, hipSongTicks, HIP_BASE } from '../worklets/lib/hip-vm.js';
+import { hipEntryPoints, hipLayout, hipSongTicks, HIP_BASE } from '../worklets/lib/hip-vm.js';
 
 export class HipFormatError extends Error {
     constructor(code, message) { super(message); this.name = 'HipFormatError'; this.code = code; }

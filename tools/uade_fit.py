@@ -2,13 +2,13 @@
 """
 uade_fit.py  -  Vergleicht ein UADE-Rendering mit unserer Wiedergabe (Stimmen einzeln gerendert).
 
-  python3 tools/uade-compare/uade_fit.py --uade level2.wav --module tracks/amiga/Wings_Of_Death-Level_2.hipc \
-          [--song 0] [--seconds 150] [--lowpass 2500] [--paula js/worklets/amiga/paula-exact.js]
+  python3 tools/uade_fit.py --uade level2.wav --module tracks/amiga/games/wings-of-death/level-2.hipc \
+          [--song 0] [--seconds 150] [--lowpass 2500]
 
 Aufruf aus dem Repo-Wurzelverzeichnis. Voraussetzungen: Node >= 22, Python 3 mit numpy und scipy.
 UADE: uade123 -f out.wav -e wav --filter=none --panning=0 <Datei>   (Stereo, harte Amiga-Trennung: L = Stimmen 0+3, R = 1+2)
 
-Methode: Jede Stimme wird einzeln durch unseren echten Laufzeitpfad gerendert (tools/coso-render-paula.mjs --stereo 2).
+Methode: Jede Stimme wird einzeln durch unseren echten Laufzeitpfad gerendert (tools/coso-render-paula.mjs).
 Pro Tick (882 Samples) wird jede UADE-Seite als gewichtete Summe der zwei Stimmen der Seite angepasst (kleinste Quadrate).
   feste Phase  : nur blockweise Ausrichtung -> empfindlich für TONHÖHE (0,1 % Fehler summieren sich zu Phasenfehlern)
   lokale Phase : +-40 Samples je Fenster frei -> prüft WELLENFORM, LAUTSTÄRKE, HÜLLKURVE und Wellenwechsel
@@ -49,11 +49,9 @@ def xlag(ref, mod, lo, hi):
     return int(ks[int(np.argmax([c[k] if k >= 0 else c[nfft + k] for k in ks]))])
 
 
-def render_quad(repo, module, song, seconds, paula, out, tickhz):
+def render_quad(repo, module, song, seconds, out):
     cmd = ['node', os.path.join(repo, 'tools', 'coso-render-paula.mjs'), '--in', module, '--song', str(song),
-           '--seconds', str(seconds), '--tickhz', str(tickhz), '--stereo', '2', '--out', out]
-    if paula:
-        cmd += ['--paula', paula]
+           '--seconds', str(seconds), '--out', out]
     subprocess.run(cmd, check=True, capture_output=True)
     w = read_wav(out)[0]
     assert w.shape[1] == 4
@@ -74,13 +72,13 @@ def block_lags(ref_mix, mod_mix, seconds, block_s=5.0):
     return np.array(lags), lag0, B
 
 
-def fit(U, Q, lags, B, seconds, local, tickhz=TICK_HZ):
-    spt = RATE / tickhz
+def fit(U, Q, lags, B, seconds, local):
+    spt = RATE / TICK_HZ
     W = int(round(spt))
     tb = np.arange(len(lags)) * B + B // 2
     sig = res = 0.0
     per_window = {}
-    for t in range(2, int(seconds * tickhz) - 2):
+    for t in range(2, int(seconds * TICK_HZ) - 2):
         w0 = int(round(t * spt))
         s = w0 + int(round(np.interp(w0, tb, lags)))
         if s + W + local > len(U) or w0 + W > len(Q) or s - local < 0:
@@ -104,7 +102,7 @@ def fit(U, Q, lags, B, seconds, local, tickhz=TICK_HZ):
             r = y - A @ coef
             sig += ey
             res += r @ r
-            k = int(t / tickhz // 30)
+            k = int(t / TICK_HZ // 30)
             a, b = per_window.get(k, (0.0, 0.0))
             per_window[k] = (a + ey, b + r @ r)
     return 1 - res / sig, {k: 1 - b / a for k, (a, b) in per_window.items() if a > 0}
@@ -117,16 +115,14 @@ def main():
     ap.add_argument('--song', type=int, default=0)
     ap.add_argument('--seconds', type=float, default=120)
     ap.add_argument('--lowpass', type=float, default=2500, help='Tiefpass in Hz für beide Signale (0 = aus)')
-    ap.add_argument('--paula', default=None, help='Pfad zur Paula-Worklet-Datei (Standard: js/worklets/amiga/paula-exact.js)')
     ap.add_argument('--local', type=int, default=40, help='Phasenfreiheit in Samples für die lokale Anpassung')
-    ap.add_argument('--tickhz', type=float, default=TICK_HZ, help='Replay-Tickrate (Standard: CIA 709379/14188)')
     a = ap.parse_args()
     repo = os.getcwd()
 
     U, rate = read_wav(a.uade)
     assert rate == RATE and U.shape[1] == 2, 'UADE-Datei muss 44,1 kHz Stereo sein'
     with tempfile.TemporaryDirectory() as td:
-        Q = render_quad(repo, a.module, a.song, a.seconds + 3, a.paula, os.path.join(td, 'quad.wav'), a.tickhz)
+        Q = render_quad(repo, a.module, a.song, a.seconds + 3, os.path.join(td, 'quad.wav'))
     if a.lowpass:
         from scipy.signal import butter, sosfiltfilt
         sos = butter(6, a.lowpass, btype='low', fs=RATE, output='sos')
@@ -136,7 +132,7 @@ def main():
     drift_ppm = (lags[-1] - lags[0]) / (len(lags) * 5.0 * RATE) * 1e6
     print(f'Anlauf UADE: {lag0 / RATE * 1000:.1f} ms | Drift {lags[-1] - lags[0]:+d} Samples über {len(lags) * 5} s ({drift_ppm:+.0f} ppm)')
     for label, local in (('feste Phase ', 0), ('lokale Phase', a.local)):
-        e, pw = fit(U, Q, lags, B, a.seconds, local, a.tickhz)
+        e, pw = fit(U, Q, lags, B, a.seconds, local)
         print(f'{label}: {100 * e:5.1f} % der UADE-Energie erklärt   | je 30 s: ' + ' '.join(f'{100 * v:.0f}' for k, v in sorted(pw.items())))
 
 

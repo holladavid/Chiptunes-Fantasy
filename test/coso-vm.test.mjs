@@ -1,100 +1,30 @@
 // === test/coso-vm.test.mjs ===
-// Integrationstest des Adapters gegen die ECHTE PaulaChannel-Klasse aus paula-exact.js.
-// PAULA_EXACT=/pfad/paula-exact.js  (Standard: <repo>/js/worklets/amiga/paula-exact.js)
-// HIPC_FIXTURES=/pfad               (Standard: <repo>/tracks/amiga)
+// Der COSO-Adapter: Registerfolge, Spulen und Wiedergabe auf echten Paula-Kanälen.
+// HIPC_FIXTURES=/pfad   (Standard: <repo>/tracks/amiga)
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 
 import { createAmigaFixtureResolver } from './helpers/amiga-fixtures.mjs';
 import { parseCoso } from '../js/parsers/hipc-parser.js';
 import { CosoVirtualMachine, CHIP_BASE, SILENCE_LC } from '../js/worklets/lib/coso-vm.js';
 import { CosoReplayer, REG } from '../js/worklets/lib/coso-replayer.js';
+import { PaulaRig } from './helpers/paula-rig.mjs';
 import { buildCoso, WAVE32, SMP0, IDLE_PATTERN } from './helpers/coso-builder.mjs';
 
 const L1Name = 'level-1.hipc';
 const L2Name = 'level-2.hipc';
 const { fx } = createAmigaFixtureResolver([L1Name, L2Name]);
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const paulaPath = process.env.PAULA_EXACT || path.join(repoRoot, 'js', 'worklets', 'amiga', 'paula-exact.js');
-const fantasyPath = process.env.PAULA_FANTASY || path.join(repoRoot, 'js', 'worklets', 'amiga', 'paula-fantasy.js');
 const L1 = fx(L1Name);
 const haveL1 = existsSync(L1);
-const havePaula = existsSync(paulaPath);
 
-function loadPaulaChannel() {
-    const src = readFileSync(paulaPath, 'utf8');
-    const a = src.indexOf('class PaulaChannel {');
-    const b = src.indexOf('class PaulaProcessor');
-    assert.ok(a >= 0 && b > a, 'PaulaChannel in paula-exact.js nicht gefunden');
-    return new Function(src.slice(a, b) + '\nreturn PaulaChannel;')();
-}
 const loadMod = () => parseCoso(new Uint8Array(readFileSync(L1)), { name: 'L1' });
 const skip = !haveL1;
-
-class FakeChannel {
-    constructor() { this.calls = []; }
-    writeAUDxLC(a, buf, ls, ll) { this.calls.push(['LC', buf.length, ls, ll]); }
-    writeAUDxLEN(w) { this.calls.push(['LEN', w]); }
-    writeAUDxPER(p) { this.calls.push(['PER', p]); }
-    writeAUDxVOL(v) { this.calls.push(['VOL', v]); }
-    enableDMA(buf, ls, ll) { this.calls.push(['DMA', buf.constructor.name, buf.length, ls, ll]); }
-    disableDMA() { this.calls.push(['OFF']); }
-}
 
 test('Adapter lehnt Tracks im alten Parser-Format ab', () => {
     assert.throws(() => new CosoVirtualMachine({ type: 'HIPC', header: {}, samples: {} }, {}), /v1\.5-COSO-Modul/);
     assert.throws(() => new CosoVirtualMachine(null, {}), /v1\.5-COSO-Modul/);
-});
-
-test('Erster Tick: DMA für Stimmen 0-2 mit Sample-Sicht, Stimme 3 bleibt stumm', { skip }, () => {
-    const vm = new CosoVirtualMachine(loadMod(), {});
-    const ch = [new FakeChannel(), new FakeChannel(), new FakeChannel(), new FakeChannel()];
-    vm.processTick(ch);
-    for (let v = 0; v < 3; v++) {
-        const dma = ch[v].calls.find(c => c[0] === 'DMA');
-        assert.ok(dma, `Stimme ${v}: kein enableDMA`);
-        assert.deepEqual(dma.slice(1), ['Int8Array', 32, 0, 16]);           // Welle 8: 32 Byte, Loop 0..32 Byte
-        assert.deepEqual(ch[v].calls.find(c => c[0] === 'LEN'), ['LEN', 16]);
-        assert.ok(ch[v].calls.find(c => c[0] === 'VOL')[1] > 0);
-    }
-    assert.equal(ch[3].calls.some(c => c[0] === 'DMA'), false);
-    assert.deepEqual(ch[3].calls, [['VOL', 0]]);
-});
-
-test('Sample-Sichten teilen sich den PCM-Puffer (kein Kopieren, keine Allokation im Tick)', { skip }, () => {
-    const mod = loadMod();
-    const vm = new CosoVirtualMachine(mod, {});
-    for (let i = 0; i < mod.sampleTable.length; i++) {
-        assert.equal(vm.views[i].length, mod.sampleTable[i].length);
-        assert.equal(vm.views[i].buffer, mod.pcm.buffer);
-        assert.equal(vm.views[i].byteOffset, mod.sampleTable[i].start);
-    }
-});
-
-test('Echte PaulaChannel: 4 s Wiedergabe über structuredClone, hörbarer Pegel, gültige Register', { skip: skip || !havePaula }, () => {
-    const Paula = loadPaulaChannel();
-    const mod = structuredClone(loadMod());                                    // wie postMessage an den Worklet
-    const vm = new CosoVirtualMachine(mod, {});
-    const ch = [0, 1, 2, 3].map(i => new Paula(i));
-    const CLOCK = 3546895, RATE = 44100;
-    let energy = 0, peak = 0, nan = 0;
-    for (let tick = 0; tick < 200; tick++) {
-        vm.processTick(ch);
-        for (const c of ch) assert.ok(c.audPer >= 113 && c.audVol >= 0 && c.audVol <= 64);
-        for (let s = 0; s < RATE / 50; s++) {
-            let acc = 0;
-            for (const c of ch) acc += c.step(CLOCK / RATE);
-            if (Number.isNaN(acc)) nan++;
-            energy += acc * acc; peak = Math.max(peak, Math.abs(acc));
-        }
-    }
-    assert.equal(nan, 0);
-    assert.ok(energy > 1, `Energie ${energy}`);
-    assert.ok(peak > 0.05 && peak < 4.5, `Spitzenpegel ${peak}`);
 });
 
 test('tickCounter: Lesen liefert Fortschritt, Schreiben von 0 startet neu (SEEK)', { skip }, () => {
@@ -111,36 +41,19 @@ test('tickCounter: Lesen liefert Fortschritt, Schreiben von 0 startet neu (SEEK)
     assert.equal(JSON.stringify(b.map(c => c.calls)), first);                 // identisch zum allerersten Tick
 });
 
-test('Alter SEEK-Block aus paula-exact.js/paula-fantasy.js läuft ohne Fehler und ohne Schaden', { skip }, () => {
-    const vm = new CosoVirtualMachine(loadMod(), {});
-    const chans = [new FakeChannel(), new FakeChannel(), new FakeChannel(), new FakeChannel()];
-    for (let i = 0; i < 20; i++) vm.processTick(chans);
-    // exakt der Code aus den Worklets:
-    vm.tickCounter = 0;
-    for (let v = 0; v < 4; v++) {
-        vm.voices[v].trackPtr = vm.voices[v].startTrackPtr;
-        vm.voices[v].patternPtr = -1;
-        vm.voices[v].wait = 0;
-        vm.voices[v].trackStack = [];
-    }
-    assert.equal(vm.tickCounter, 0);
-    vm.processTick(chans);
-    assert.equal(vm.tickCounter, 1);
-});
-
 // =========================================================
 // Phase 5: Hardware-Pfad (Chip-RAM, LC/LEN-Latch)
 // =========================================================
-class HwFakeChannel {
-    constructor() { this.calls = []; this.chipRam = null; }
-    hwAttach(ram) { this.chipRam = ram; this.calls.push(['ATTACH']); }
-    hwWriteLC(a) { this.calls.push(['LC', a]); }
-    hwWriteLEN(w) { this.calls.push(['LEN', w]); }
-    hwStartDMA() { this.calls.push(['START']); }
-    writeAUDxPER(p) { this.calls.push(['PER', p]); }
-    writeAUDxVOL(v) { this.calls.push(['VOL', v]); }
+class FakeChannel {
+    constructor() { this.calls = []; this.ram = null; }
+    attachRam(ram) { this.ram = ram; this.calls.push(['ATTACH']); }
+    writeLC(a) { this.calls.push(['LC', a]); }
+    writeLEN(w) { this.calls.push(['LEN', w]); }
+    startDMA() { this.calls.push(['START']); }
+    writePER(p) { this.calls.push(['PER', p]); }
+    writeVOL(v) { this.calls.push(['VOL', v]); }
 }
-const hwChans = () => [new HwFakeChannel(), new HwFakeChannel(), new HwFakeChannel(), new HwFakeChannel()];
+const hwChans = () => [new FakeChannel(), new FakeChannel(), new FakeChannel(), new FakeChannel()];
 
 test('Chip-RAM: Bank liegt ab CHIP_BASE, Stille-Wort bei 0, wortweise gepolstert', { skip }, () => {
     const mod = loadMod();
@@ -218,43 +131,27 @@ test('SLIDE (E5, UNVERIFIED-Semantik): Loop-Fenster wandert per LC/LEN-Latch ohn
     assert.deepEqual(lcs.map((v, i) => i ? v - lcs[i - 1] : 8), [8, 8, 8, 8]);   // 4 Words = 8 Byte pro Tick
 });
 
-for (const kind of [{ name: 'exact', file: paulaPath, cls: 'PaulaChannel', proc: 'class PaulaProcessor' },
-                    { name: 'fantasy', file: fantasyPath, cls: 'PaulaFantasyChannel', proc: 'class PaulaFantasyProcessor' }]) {
-    const have = haveL1 && existsSync(kind.file);
-    const Ch = have ? (() => { const src = readFileSync(kind.file, 'utf8'); const a = src.indexOf(`class ${kind.cls} {`), b = src.indexOf(kind.proc);
-        return new Function(src.slice(a, b) + `\nreturn ${kind.cls};`)(); })() : null;
-    const patched = have && typeof Ch.prototype.hwStartDMA === 'function';
-
-    test(`[${kind.name}] 4 s über den Hardware-Pfad: hörbar, keine NaN, gültige Register`, { skip: !patched }, () => {
-        const vm = new CosoVirtualMachine(structuredClone(loadMod()), {});
-        const ch = [0, 1, 2, 3].map(i => new Ch(i));
-        let energy = 0, peak = 0, nan = 0;
-        for (let tick = 0; tick < 200; tick++) {
-            vm.processTick(ch);
-            if (tick === 5) for (let v = 0; v < 3; v++) assert.equal(ch[v].hw, true, `Stimme ${v} nutzt den Hardware-Modus`);
-            for (let s = 0; s < 882; s++) {
-                let acc = 0;
-                for (const c of ch) acc += c.step(3546895 / 44100);
-                if (Number.isNaN(acc)) nan++;
-                energy += acc * acc; peak = Math.max(peak, Math.abs(acc));
-            }
-        }
-        assert.equal(nan, 0);
-        assert.ok(energy > 1 && peak > 0.05 && peak < 4.5, `energy ${energy} peak ${peak}`);
+test('4 s auf echten Kanälen: hörbar, gültige Register', { skip }, () => {
+    const vm = new CosoVirtualMachine(structuredClone(loadMod()), {});
+    const rig = new PaulaRig();
+    const level = rig.render(200, channels => {
+        vm.processTick(channels);
+        for (const channel of channels) assert.ok(channel.period >= 113 && channel.volume >= 0 && channel.volume <= 64);
     });
+    assert.ok(level > 0.05 && level < 2, `RMS ${level}`);
+});
 
-    test(`[${kind.name}] ZERO-ALLOCATION: processTick() allokiert nichts (braucht --expose-gc)`, { skip: !patched || typeof globalThis.gc !== 'function' }, () => {
-        const vm = new CosoVirtualMachine(structuredClone(loadMod()), {});
-        const ch = [0, 1, 2, 3].map(i => new Ch(i));
-        for (let i = 0; i < 3000; i++) vm.processTick(ch);
-        globalThis.gc();
-        const before = process.memoryUsage().heapUsed;
-        for (let i = 0; i < 200000; i++) vm.processTick(ch);
-        globalThis.gc();
-        const delta = process.memoryUsage().heapUsed - before;
-        assert.ok(delta < 256 * 1024, `Heap-Zuwachs ${delta} Byte`);
-    });
-}
+test('ZERO-ALLOCATION: processTick() allokiert nichts (braucht --expose-gc)', { skip: skip || typeof globalThis.gc !== 'function' }, () => {
+    const vm = new CosoVirtualMachine(structuredClone(loadMod()), {});
+    const { channels } = new PaulaRig();
+    for (let i = 0; i < 3000; i++) vm.processTick(channels);
+    globalThis.gc();
+    const before = process.memoryUsage().heapUsed;
+    for (let i = 0; i < 200000; i++) vm.processTick(channels);
+    globalThis.gc();
+    const delta = process.memoryUsage().heapUsed - before;
+    assert.ok(delta < 256 * 1024, `Heap-Zuwachs ${delta} Byte`);
+});
 
 // =========================================================
 // Spulen und Position (UI: Zeitanzeige, Slider, Titelwechsel)
@@ -350,32 +247,24 @@ test('tickCounter = 0 (alter SEEK-Aufruf) setzt Position und Zustand zurück', (
     assert.equal(vm.tickCounter, 0);
 });
 
-for (const kind of [{ name: 'exact', file: paulaPath, cls: 'PaulaChannel', proc: 'class PaulaProcessor' },
-                    { name: 'fantasy', file: fantasyPath, cls: 'PaulaFantasyChannel', proc: 'class PaulaFantasyProcessor' }]) {
-    const have = haveL1 && existsSync(kind.file);
-    const Ch = have ? (() => { const src = readFileSync(kind.file, 'utf8'); const a = src.indexOf(`class ${kind.cls} {`), b = src.indexOf(kind.proc);
-        return new Function(src.slice(a, b) + `\nreturn ${kind.cls};`)(); })() : null;
-    const patched = have && typeof Ch.prototype.hwStartDMA === 'function';
+test('Spulen mitten ins Stück: Ton ist sofort da, Pegel entspricht einem durchgehenden Lauf', { skip }, () => {
+    const mod = structuredClone(loadMod());
+    const target = 5000;
+    const levelOf = (vm, rig = new PaulaRig()) => rig.render(6, channels => vm.processTick(channels)); // 120 ms
 
-    test(`[${kind.name}] Spulen mitten ins Stück: Ton ist sofort da, Pegel entspricht einem durchgehenden Lauf`, { skip: !patched }, () => {
-        const rms = (vm, ch, ticks) => {
-            let e = 0, n = 0;
-            for (let t = 0; t < ticks; t++) { vm.processTick(ch); for (let s = 0; s < 882; s++) { let a = 0; for (const c of ch) a += c.step(3546895 / 44100); e += a * a; n++; } }
-            return Math.sqrt(e / n);
-        };
-        const mod = structuredClone(loadMod());
-        const target = 5000;
-        const seeked = new CosoVirtualMachine(mod, {}), chS = [0, 1, 2, 3].map(i => new Ch(i));
-        seeked.seekToTick(target);
-        const early = rms(seeked, chS, 6);                               // nur die ersten 6 Ticks (120 ms) nach dem Spulen
-        assert.ok(early > 0.05, `nach dem Spulen fast stumm (RMS ${early})`);
-        const cont = new CosoVirtualMachine(mod, {}), chC = [0, 1, 2, 3].map(i => new Ch(i));
-        for (let i = 0; i < target; i++) cont.processTick(chC);
-        const ref = rms(cont, chC, 6);
-        assert.ok(Math.abs(early / ref - 1) < 0.05, `Pegel nach Spulen ${early}, durchgehend ${ref}`);
-        // Gegenprobe: ohne das Priming der Kanäle bliebe die haltende Welle stumm (Pegel ~0.72 des Referenzwerts)
-        const broken = new CosoVirtualMachine(mod, {}), chB = [0, 1, 2, 3].map(i => new Ch(i));
-        broken.seekToTick(target); broken.dmaPrimed.fill(1);
-        assert.ok(rms(broken, chB, 6) / ref < 0.9, 'Gegenprobe zeigt keinen Unterschied: Test wäre wirkungslos');
-    });
-}
+    const seeked = new CosoVirtualMachine(mod, {});
+    seeked.seekToTick(target);
+    const early = levelOf(seeked);
+    assert.ok(early > 0.05, `nach dem Spulen fast stumm (RMS ${early})`);
+
+    const through = new CosoVirtualMachine(mod, {}), rig = new PaulaRig();
+    for (let i = 0; i < target; i++) through.processTick(rig.channels);
+    const expected = levelOf(through, rig);
+    assert.ok(Math.abs(early / expected - 1) < 0.05, `Pegel nach Spulen ${early}, durchgehend ${expected}`);
+
+    // Gegenprobe: ohne das Priming der Kanäle bliebe die haltende Welle stumm.
+    const broken = new CosoVirtualMachine(mod, {});
+    broken.seekToTick(target);
+    broken.dmaPrimed.fill(1);
+    assert.ok(levelOf(broken) / expected < 0.9, 'Gegenprobe zeigt keinen Unterschied: Test wäre wirkungslos');
+});

@@ -1,0 +1,2830 @@
+{
+  "format": "chiptunes-fantasy-amiga-library-v2",
+  "referenceStatus": "Self-generated regression anchors, no hardware comparison",
+  "seconds": 5,
+  "sampleRate": 48000,
+  "exactSha256": "9f4653c3b7cbfd29cb86e6cc38fa9caef2172c80f0ed87acb5ea8e6f288a740f",
+  "fantasySha256": "65cf87b16dbd55685b8d7cc87b89004d17135e9f2e443e5daa91912615cd13df",
+  "playlistSha256": "f93d5c54a824130bcd54f5dfbd9dd96dab6cb7c2b930c1a829fb201c83594cc2",
+  "tracks": [
+    {
+      "path": "games/giana-sisters/title-screen.mod",
+      "type": "MOD",
+      "tuneSha256": "418a9cb2ab98300d4ffff9942f472ed22d2e72e8fcc7723fb6d177e289c6bfce",
+      "songs": 1,
+      "seconds": 96,
+      "cores": {
+        "exact": {
+          "sha256": "6026e0b49fbe53b907fef6b698d33b688c433aa0a11d1ad5ea3a7aefd99e0244",
+          "rms": 0.05353173201577579,
+          "peak": 0.4868946075439453,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "171e70d55bfd8aab282e79f2b5038661e0e1b6cdc0cb1f89b997cb41748f2340",
+          "rms": 0.06628540216172621,
+          "peak": 0.5478093028068542,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/giana-sisters/get-ready.mod",
+      "type": "MOD",
+      "tuneSha256": "c3497530de47086e208fc50bc71bde09bb5840ef6c31b15985075cd9ed4ec1fb",
+      "songs": 1,
+      "seconds": 3.84,
+      "cores": {
+        "exact": {
+          "sha256": "32565b6281854b6f8482cb471bea957dd3e9cf362f595d2b7a5da81990e19ac4",
+          "rms": 0.09099884590464101,
+          "peak": 0.6089955568313599,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "bc350a61739c6e595043ba3eab2641aef69aafc580dd47d46aad9cd2be466233",
+          "rms": 0.11892827053553368,
+          "peak": 0.8682715892791748,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/giana-sisters/ingame-1-ground.mod",
+      "type": "MOD",
+      "tuneSha256": "2894060a390bf6e8d0fc9af78c8e1a8adcc099d7c4d65999d3010ee4c442607e",
+      "songs": 1,
+      "seconds": 46.08,
+      "cores": {
+        "exact": {
+          "sha256": "9c85f31e0eaca768ce8570a434296c95eb28bf377ebaa81b01d35d86407dccbb",
+          "rms": 0.1730414452456687,
+          "peak": 0.5064350962638855,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "e2b3ed8c6da805339670acbe0ae61ede991f82ee1c416ba3252371286d7c62cf",
+          "rms": 0.20043703341562666,
+          "peak": 0.8109745979309082,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/giana-sisters/ingame-2-cave.mod",
+      "type": "MOD",
+      "tuneSha256": "7b30a47be6905b1fd8be3fd98d3b8bcb67e87b86243778433b23d5946ab6bdf2",
+      "songs": 1,
+      "seconds": 65.28,
+      "cores": {
+        "exact": {
+          "sha256": "85991ef14180aeaa75b73e02555d45b215019c2fefaa7c1ca92b6fbfa7c11d88",
+          "rms": 0.15204677701527275,
+          "peak": 0.6516826152801514,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "2292ae2f1379dc3d606a37084038c4d17e43441b4135142ad9460bf8f3b86330",
+          "rms": 0.1741607515027103,
+          "peak": 0.883766770362854,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/blood-money-title.mod",
+      "type": "MOD",
+      "tuneSha256": "9a74135c7fbf1b56ae3a8a7442f9a0edb143f1dafdfa7f099fd821121706213a",
+      "songs": 1,
+      "seconds": 235.9,
+      "cores": {
+        "exact": {
+          "sha256": "db313371602736ff47b2e4c1717f344e257c6fcf7b7182ac6bd8510d1921b02c",
+          "rms": 0.12122247944505449,
+          "peak": 0.6904818415641785,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "d2d91e01395d3977362ddb3d7f9fac7927c6c5000e0d0f8e9af92339355e7e74",
+          "rms": 0.14996522415035776,
+          "peak": 0.753022313117981,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/shadow-of-the-beast-title.mod",
+      "type": "MOD",
+      "tuneSha256": "ea9a9a6b5fe38a40fc60ea01b9a928330b9d05aed9d23a85596bde76c52ace66",
+      "songs": 1,
+      "seconds": 79.36,
+      "cores": {
+        "exact": {
+          "sha256": "16cdbad8432834ea5e07d491d352cfe9ac2bb161fc4695ea62f330d156d018f5",
+          "rms": 0.1941732705354265,
+          "peak": 0.7919836044311523,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "d5aa3e502f650317db1ede18df118b16c7212dffa9c2dc65dd6f41b79e016b6c",
+          "rms": 0.23526363566247582,
+          "peak": 0.9724236130714417,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/titletune.hipc",
+      "type": "HIPC",
+      "tuneSha256": "ff75098224ee7016147021f283ea7e82cfd5b0c9869bebd9bd4945b28ca2784e",
+      "songs": 1,
+      "seconds": 457.6,
+      "cores": {
+        "exact": {
+          "sha256": "009b8a67922c74362cbf88fe98463bfed830c724becf2b6e6293991b8b21641d",
+          "rms": 0.02389898251830674,
+          "peak": 0.1306164562702179,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "47ad3a2122f7607f5ea529b168b79f534233ff92c342ff9da5d7be528bb30c21",
+          "rms": 0.02914127682700344,
+          "peak": 0.14382316172122955,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "type": "HIPC",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "songs": 4,
+      "seconds": 61.44,
+      "cores": {
+        "exact": {
+          "sha256": "dec7a2f1d66f8d5c709020af726fa714045d6dbbd6dcac5cb05b94c24dc69d59",
+          "rms": 0.078082718126398,
+          "peak": 0.39077576994895935,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "15c54b5569eef48e60fe2133c36fcbec978b5e184525ad972ea074eab831613c",
+          "rms": 0.09612937646966335,
+          "peak": 0.6043198704719543,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "type": "HIPC",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "songs": 3,
+      "seconds": 143.36,
+      "cores": {
+        "exact": {
+          "sha256": "a228fba1d5c9708152d242fa0687952e741ed2406dd7e46f6e9419f0a04b06ff",
+          "rms": 0.07017679628218898,
+          "peak": 0.6260219216346741,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "3610e0621e1537dcc371e31f4943cc22ca9b26505c7d324b195cc27bd46717f8",
+          "rms": 0.08703123478261629,
+          "peak": 0.5857374668121338,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "type": "HIPC",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "songs": 7,
+      "seconds": 207.36,
+      "cores": {
+        "exact": {
+          "sha256": "1317a1e63a928fb1114154fde12b49e7aa5fb2d46e49c7ecef29104874f24a5d",
+          "rms": 0.02539118558505742,
+          "peak": 0.10486884415149689,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "92d9d3606cf0c09b1ff90e318ad5f79c0f1cd5f5c15bd12f52695af24224985b",
+          "rms": 0.033100783305570626,
+          "peak": 0.14681674540042877,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "type": "HIPC",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "songs": 3,
+      "seconds": 86.4,
+      "cores": {
+        "exact": {
+          "sha256": "5c73629feb2844648762797c806bfa34000bd54cd82c864b560fe7b8809b596a",
+          "rms": 0.061534642886850004,
+          "peak": 0.5320030450820923,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a4a9834f162f0acd33c8c6acfb34de60439fda6097436231b476b8068873335c",
+          "rms": 0.07151427116452272,
+          "peak": 0.5307851433753967,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/ani.hipc",
+      "type": "HIPC",
+      "tuneSha256": "8903051f54bfb73c65d94681d3e2ddc01c5a3332bcd2758e53d7cd31959b9a82",
+      "songs": 2,
+      "seconds": 61.44,
+      "cores": {
+        "exact": {
+          "sha256": "3c6d810ca5b20c12d2117086b4ffafad401ce054924993666c28e3159bbe7aaf",
+          "rms": 0.07349220379092519,
+          "peak": 0.523589551448822,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "063990d3d8c4b965e3f88da77ce6a7b6fcb5d4cffa715be91376cb2126aae06e",
+          "rms": 0.09016513112134147,
+          "peak": 0.5642324090003967,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "type": "HIPC",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "songs": 5,
+      "seconds": 84.48,
+      "cores": {
+        "exact": {
+          "sha256": "bce3513b0cdd7625d3e7b43dfaf5917c6956fafc231f7878bf0d4b81633f2d58",
+          "rms": 0.027322208378446813,
+          "peak": 0.1663886457681656,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.1641532182693481e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "f54e298a08e2e45bc99e5f1cf3f940dd80eaf8ed79c4f295c2f8474920572927",
+          "rms": 0.03494226963157971,
+          "peak": 0.24821020662784576,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "type": "HIPC",
+      "tuneSha256": "7fa081abf82c336960f8cd5359558437baa228e9d9f9ba5b70036b5eedbfac98",
+      "songs": 3,
+      "seconds": 337.92,
+      "cores": {
+        "exact": {
+          "sha256": "4422839655ad779639c60baf5701269ac3cc5fca4d7822f1887d0c1d789990bd",
+          "rms": 0.06670990345327366,
+          "peak": 0.529901921749115,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 9.313225746154785e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "49ef3bca8a2804eae2fd2641935c37b427fb7840f679b8cd068afb31aed4e5c9",
+          "rms": 0.08737973839925937,
+          "peak": 0.9097548723220825,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "type": "HIPC",
+      "tuneSha256": "c178d60880eed948d6b2dbc79881294a805f7bab29578cba39f58d8c1d77bddb",
+      "songs": 2,
+      "seconds": 215.04,
+      "cores": {
+        "exact": {
+          "sha256": "09fc3beabc599dc00f47a924febfb892a2f6eda344749e172bcf9e26888550c8",
+          "rms": 0.10957936875017446,
+          "peak": 0.43747633695602417,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "ce380fea8d61553752495f3055c81a45a7e3f268919276976fdce7872c88c8b2",
+          "rms": 0.13311108346384493,
+          "peak": 0.5690402984619141,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-2.hipc",
+      "type": "HIPC",
+      "tuneSha256": "51151bd5b1b73767cfe8ae4538fb0d040b8608c8b85a6ad7d78869d873d0ea71",
+      "songs": 1,
+      "seconds": 160,
+      "cores": {
+        "exact": {
+          "sha256": "94c974ee5c6c304ade56eb8752de2f3548ceb1ab1ed4ebec27a27956a7983a2f",
+          "rms": 0.1409091568110712,
+          "peak": 0.5730470418930054,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "4c6f1c601b0a939d4f0898e577725221afd8222716580e65e9d1cf0f606aa5eb",
+          "rms": 0.1732342708853858,
+          "peak": 0.7314296960830688,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-3.hipc",
+      "type": "HIPC",
+      "tuneSha256": "4c8d97a910b098e5ab0728a91870b2c6d9ebc7d67eb8094be45d0fbff49ac026",
+      "songs": 1,
+      "seconds": 179.2,
+      "cores": {
+        "exact": {
+          "sha256": "7789d67bba9ee00f3029781db94df32f4b4b9948081cc8255e35f399e5be0be8",
+          "rms": 0.21384053860851288,
+          "peak": 0.8234395384788513,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "1d7b5b0fcb0651b170924675d21b797224b7ca36530111993e3d6a53565e1206",
+          "rms": 0.25384398975363565,
+          "peak": 0.9643927216529846,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-4.hipc",
+      "type": "HIPC",
+      "tuneSha256": "dc5e550f0ce11cc4db3accfce855491b50e017e29a0141afecc0d55949644c57",
+      "songs": 1,
+      "seconds": 248.32,
+      "cores": {
+        "exact": {
+          "sha256": "b49939064d226f87e0d818195d0039843c66e3997ef4b8578d60b71b3fb7e383",
+          "rms": 0.1670819778476259,
+          "peak": 0.6611354351043701,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "9d4b847bc730fda85ec8bc9bcf8970cfe053f1ccb96c95016632dee3bb486f2f",
+          "rms": 0.21096234399134395,
+          "peak": 0.8917026519775391,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-5.hipc",
+      "type": "HIPC",
+      "tuneSha256": "ad007e6f78d155d9a47c82a13f1f771bc0654829f069d468dbeef96a9ab1facd",
+      "songs": 1,
+      "seconds": 207.36,
+      "cores": {
+        "exact": {
+          "sha256": "124d36cf8ba3eca68d16fa11e0844496609655cf9e0ea56111c74cdff15262b0",
+          "rms": 0.18746240246601995,
+          "peak": 0.7467881441116333,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "d9313c8a447d0ed5693f4088264fe5ee06711b463878ff8b1965c22987551c4d",
+          "rms": 0.23037585338565242,
+          "peak": 0.900572657585144,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-6.hipc",
+      "type": "HIPC",
+      "tuneSha256": "ef45fc531ab8507a9e5ae08b262e5445d761107068ac7e52fc0ba8c518cd0179",
+      "songs": 1,
+      "seconds": 209.92,
+      "cores": {
+        "exact": {
+          "sha256": "c986b44dc51992a4b2578e2fc311441ff0c9e0c0eb82c57f7830361ba6c1bd57",
+          "rms": 0.21745939144987694,
+          "peak": 0.9506102204322815,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a1edc77d34f8729c06e17a5d2279e487fa71899bd11f13959281b035da7c602c",
+          "rms": 0.267424544594278,
+          "peak": 0.9918792247772217,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-7.hipc",
+      "type": "HIPC",
+      "tuneSha256": "49ed4feeff7b1beec887db922a33258ec6390eefabda7924f8335df143c5bd39",
+      "songs": 1,
+      "seconds": 175.36,
+      "cores": {
+        "exact": {
+          "sha256": "8d676b38233c3a95990e45f942e9d9161efb8af950fd0562a14680c702b99b37",
+          "rms": 0.16800157149383466,
+          "peak": 0.6804271936416626,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "2857dba9bdf075182373a909c3584d48e85da2da31ecae957491a60adfdebdaf",
+          "rms": 0.19163529171156982,
+          "peak": 0.7867963910102844,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/end.hipc",
+      "type": "HIPC",
+      "tuneSha256": "49fe34cb7e57205fc54f56859ae1e21c205c709a5e37722e46a1003f688939d9",
+      "songs": 2,
+      "seconds": 97.28,
+      "cores": {
+        "exact": {
+          "sha256": "efc427232c216d796bc358ca590f90669b7a64385ac92588ae30b35d0bbfafb6",
+          "rms": 0.09247416684023602,
+          "peak": 0.42499616742134094,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 9.313225746154785e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "0dea18d3be8c988386afc712d7200a2cd9c6026b67299dd465b2f3e633d856cb",
+          "rms": 0.11680500679115441,
+          "peak": 0.5852230787277222,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/speedball-2-title.mod",
+      "type": "MOD",
+      "tuneSha256": "aa65e64931fc2007680dba5c5675887d47a80a810163ec40e47bfba35a2c33ac",
+      "songs": 1,
+      "seconds": 182.4,
+      "cores": {
+        "exact": {
+          "sha256": "9109edb11cb1f550ba1623cf2dd2c9f5107f336b1c8d209735ef63db95261808",
+          "rms": 0.08181052538138885,
+          "peak": 0.6261512637138367,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "51e7011d9bec9a56d4424afed4d17d6b70ac99e91d4ddc965fe52230409f7768",
+          "rms": 0.1020718585676033,
+          "peak": 0.804920494556427,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/gods.mod",
+      "type": "MOD",
+      "tuneSha256": "840dfcd7eb65feaf7a40c0c65aafc3ce87361a552f5564b9530f0c8bdf096920",
+      "songs": 1,
+      "seconds": 153.6,
+      "cores": {
+        "exact": {
+          "sha256": "2be6fe5d9da0bd0281d47e416a2062060ac386680be2127ebe6e567be30823ef",
+          "rms": 0.03348378688917891,
+          "peak": 0.3318684995174408,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "aa6e88f2c07c40a86966c935ff8c0009e0aadbc357c7227d9b3f7030153b8fb6",
+          "rms": 0.04198976909708887,
+          "peak": 0.3771912753582001,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/lemmings.mod",
+      "type": "MOD",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "songs": 18,
+      "seconds": 51.2,
+      "cores": {
+        "exact": {
+          "sha256": "997655b35824d08197edfb36f9ea9e40fb15d0a6bef8b6a6aefff7e84c0e03a6",
+          "rms": 0.1883750889416989,
+          "peak": 0.5166398286819458,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "180353973d62835ce10931c0c2945d1e5f0db318187e0fa7cb1725ad7eb2f51b",
+          "rms": 0.23413416115814398,
+          "peak": 0.7793136835098267,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/another-world-intro.mod",
+      "type": "MOD",
+      "tuneSha256": "dd64a50b8b1e91dcde0e0e4f628c68c97a8cbe2758cb62c408d8dfbaa0ce5a5d",
+      "songs": 1,
+      "seconds": 107.52,
+      "cores": {
+        "exact": {
+          "sha256": "96cc35106fa687c35bf92e198ee19d4ecda642af05223ccefde8ff339b147d77",
+          "rms": 0.045625471249726504,
+          "peak": 0.18095193803310394,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a264424bf41c7a15292359229d356a79406e790f9d3f8e16f6bcec275484106e",
+          "rms": 0.05743699297729585,
+          "peak": 0.2691758871078491,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/lotus-2-title.mod",
+      "type": "MOD",
+      "tuneSha256": "b141bffe12488a515a601aa5092185f8dfc0361758b2675e1ea54d2aeca7172a",
+      "songs": 1,
+      "seconds": 168.96,
+      "cores": {
+        "exact": {
+          "sha256": "91290397615846949ebf15df76f4fda59b7a9746fdaf43670bf2dfc2668c44fa",
+          "rms": 0.0321848092669921,
+          "peak": 0.4074435532093048,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "775a6f195db1d27ee45451b654a68d80e8bac9947e0f712878888285e0fdc4ba",
+          "rms": 0.0529495957461992,
+          "peak": 0.5783393979072571,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/moongazr.mod",
+      "type": "MOD",
+      "tuneSha256": "66587ad6e327dc9527f27e74b548938a709950f1794d91af3c9ece866d5da978",
+      "songs": 1,
+      "seconds": 310.62,
+      "cores": {
+        "exact": {
+          "sha256": "b93086ab8b9391adbc0d6b272f503e41c81c37bf884f0c5814da2f9794e73ee6",
+          "rms": 0.10505898457306433,
+          "peak": 0.652930736541748,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a9cc2b33ae276efe63f53b3dc7a6e1fe9686d1c91872e615277215b5f5198f02",
+          "rms": 0.12314485210919032,
+          "peak": 0.7386343479156494,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/agony-intro.mod",
+      "type": "MOD",
+      "tuneSha256": "27f85e06236e14a44b330b65fe28d7a95f3377dea84dc4a09a2d78a8f8f26da7",
+      "songs": 1,
+      "seconds": 262.4,
+      "cores": {
+        "exact": {
+          "sha256": "4cb9b357e736cd9a7bb3af0cd33d9165ed7da54a1f97aaaf29b1adeab73489c9",
+          "rms": 0.05221496058761544,
+          "peak": 0.46207571029663086,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "7783eabe8f6be7e082cf51e0a5648535abb3b4601cddd6692a02431607bf18e0",
+          "rms": 0.07020121207467267,
+          "peak": 0.5291498899459839,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/city-walk.hipc",
+      "type": "HIPC",
+      "tuneSha256": "def6906440df2e03f372bc14956f6007823edf471361a769116f53140d6ba211",
+      "songs": 1,
+      "seconds": 97.28,
+      "cores": {
+        "exact": {
+          "sha256": "6dd6ee396f4807f3b7ce4c60af923be0080f210e836d0b2abba2c34a36147471",
+          "rms": 0.13752802638414632,
+          "peak": 0.5342357754707336,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "de33e4bd47e61be92e485e9f81c5b85383aeb791108c9fbcf5b7d2134a24b147",
+          "rms": 0.16914073266614216,
+          "peak": 0.7682029604911804,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/dreamcave.hipc",
+      "type": "HIPC",
+      "tuneSha256": "5f40ffce3d01eb10edc7c3bd4f649c5e086b78599a0d45106608ffe9365caf16",
+      "songs": 1,
+      "seconds": 144,
+      "cores": {
+        "exact": {
+          "sha256": "df9bb554b48a22e8b3d8d8dd9a75597d87b45fa5e71ffb3164641c80794a0c0e",
+          "rms": 0.09963020992299063,
+          "peak": 0.6389620900154114,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "72f47ccf3d97f49e81170bbe7b6c03660054c4950b08af93abc749525399ae3b",
+          "rms": 0.12727076601171172,
+          "peak": 0.6904237866401672,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/eriks-revenge.hipc",
+      "type": "HIPC",
+      "tuneSha256": "5a67963a30633aa027afc89a6729891403c72c6165ff22d3358bb4900e4bb070",
+      "songs": 1,
+      "seconds": 128,
+      "cores": {
+        "exact": {
+          "sha256": "37856bdc2a3d7a323b3f4458e5e4fe64ad13852414a623c396f086231f739440",
+          "rms": 0.129418547148543,
+          "peak": 0.6381106972694397,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "d7411aa5a3186c39a89d57cfa263b43879529aab2fd420071fde5fe8aa09c715",
+          "rms": 0.15729176051791754,
+          "peak": 0.8084920644760132,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/fanfares.hipc",
+      "type": "HIPC",
+      "tuneSha256": "3829d58f5c6747a95ab4988f067ba61f49258736385accedab442c0a36b1e1e5",
+      "songs": 1,
+      "seconds": 161.28,
+      "cores": {
+        "exact": {
+          "sha256": "e421616c79f9c62533d372eb9e64a795ac1df2293ce3e8bb0a22ba784282bad9",
+          "rms": 0.1287319181711963,
+          "peak": 0.5034224390983582,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "b7a990f66281acc96faa2498c74153487821cd8b9f11522ccfcde6e1dff66761",
+          "rms": 0.15183083410810347,
+          "peak": 0.6153810024261475,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/flying-high.hipc",
+      "type": "HIPC",
+      "tuneSha256": "55069959ef2631175432070d6689cccca361c1f5a34d466c8be2f666b2f61901",
+      "songs": 1,
+      "seconds": 122.88,
+      "cores": {
+        "exact": {
+          "sha256": "8c4d2fb6f27235c6743b473640750e8f73e2ada37b8fc285d674b4d4cae7ba35",
+          "rms": 0.2077438159377311,
+          "peak": 0.6024364233016968,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "f9d67d2ac93e0912d394129c90f0ee9801453df72b4f643de10efd5c4fb0e2d6",
+          "rms": 0.2614661230866113,
+          "peak": 0.9817485213279724,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/funkey-dungeon.hipc",
+      "type": "HIPC",
+      "tuneSha256": "6682e4255b6287408d4d2aba376a82d6559b36014f6b7c0a38d2b384b07b2de4",
+      "songs": 1,
+      "seconds": 122.88,
+      "cores": {
+        "exact": {
+          "sha256": "68929a5547f3ba595bebb18245358b155f514b349d3c4a788414c4261c5cd6da",
+          "rms": 0.13639636778131795,
+          "peak": 0.5152547359466553,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 9.313225746154785e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "3bb93c80b9e3d571a974a119e0fab51444b3884e0b46f6ef4af966e394622e64",
+          "rms": 0.17316649483948462,
+          "peak": 0.6267917156219482,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/gwens-lament.hipc",
+      "type": "HIPC",
+      "tuneSha256": "1bb0529cb73338af2d2c9bfcee02a67c620c495de5c61c3439949e97ed613b41",
+      "songs": 1,
+      "seconds": 97.92,
+      "cores": {
+        "exact": {
+          "sha256": "ad2c7321691a4c7da5060c350c0222cf9d08d6dd6b6f79eabf745ecc2f2138bb",
+          "rms": 0.1379500926053512,
+          "peak": 0.530678927898407,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "07a2cda7dc29fd1332c3771fba8a32a69bd94d2059517ad02379f625dc38c3de",
+          "rms": 0.16914336949414407,
+          "peak": 0.7827932238578796,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/hasta-la-vista.hipc",
+      "type": "HIPC",
+      "tuneSha256": "80ff05e63830ce028b1ed4c43cc3c95cfff1f1cbff041794c7ab050b4bc65c7b",
+      "songs": 1,
+      "seconds": 226.56,
+      "cores": {
+        "exact": {
+          "sha256": "30595f55727027a1a6607b5425e6454864e512d7d4fa95be51c51c25ab4878d6",
+          "rms": 0.0444429441959188,
+          "peak": 0.2147844284772873,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "0d71457b628e4565efb22ee861cbe9bdd673438b3601b640efd81673d2a1fc9c",
+          "rms": 0.05473146552021008,
+          "peak": 0.2859216332435608,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/high-seas.hipc",
+      "type": "HIPC",
+      "tuneSha256": "abc5ecb6c3da8f2ca9f2d0301e88de155b14ee27c729d61afa4e429453aabc73",
+      "songs": 1,
+      "seconds": 115.2,
+      "cores": {
+        "exact": {
+          "sha256": "81239b393e14b821e579ba54d6dcc6e5aa4fbd366b2c90fd8036e839379103e9",
+          "rms": 0.16227835099702434,
+          "peak": 0.527014970779419,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "be791c023a73fc68f737d5a1605e2f28b742d0650dd25ece638e0ab5f9898f59",
+          "rms": 0.20609196431485138,
+          "peak": 0.9395478963851929,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/horse-song.hipc",
+      "type": "HIPC",
+      "tuneSha256": "75c3a8d17f7d7df92e193a28d80c23c1b1a1356317a1993b03d2fd4227a31f15",
+      "songs": 1,
+      "seconds": 126.72,
+      "cores": {
+        "exact": {
+          "sha256": "bace4d07ad4200d6668763f0b74504f4a97e3a2b859060a2cbf0fa95814f9abc",
+          "rms": 0.15815685677981964,
+          "peak": 0.8630174994468689,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 9.313225746154785e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "e9cfc37c73d148f75300b847257ae2d9414649a88dd1db4ce8f2842a7f72aa4e",
+          "rms": 0.19876766753299824,
+          "peak": 0.928642988204956,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/irish-spring.hipc",
+      "type": "HIPC",
+      "tuneSha256": "ca9cd91e4819a23b210d0758b3604bcf1a7e17f8e86bd95ebcfadd876b1decd4",
+      "songs": 1,
+      "seconds": 130.56,
+      "cores": {
+        "exact": {
+          "sha256": "a6fe19293f167e0d545f9b5b6965e079f74cfb80e4b95ba647eca77474018286",
+          "rms": 0.11712184637134981,
+          "peak": 0.37373587489128113,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "1b6f5ee82c16b5f23436091ad97ef0fd74147624e101aee34bfe5dbf0c7d45c2",
+          "rms": 0.13083796433439723,
+          "peak": 0.4862377941608429,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/lullaby.hipc",
+      "type": "HIPC",
+      "tuneSha256": "a3aced36a54497cf0f8e727211852d5b82d330594438b9d4a7d1279b933d2331",
+      "songs": 1,
+      "seconds": 76.8,
+      "cores": {
+        "exact": {
+          "sha256": "a601f7013df664f941e096173b3b2b824c09152dcdbb18f8b1b17e5aabe6a0b6",
+          "rms": 0.0602645154467065,
+          "peak": 0.2354429066181183,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 9.313225746154785e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "ab001e5976d88036d027980e2efacae488171f425ea75cb6b28c3690e2d5da06",
+          "rms": 0.0742146549410899,
+          "peak": 0.3272233307361603,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/lurking-horror.hipc",
+      "type": "HIPC",
+      "tuneSha256": "c1af916b44056cd1a0a0227ce0ec6c913df438b1964dbc13cbd09bc6640f0fef",
+      "songs": 1,
+      "seconds": 199.68,
+      "cores": {
+        "exact": {
+          "sha256": "a154bca825b7967987ad25e28b50832e573fb67e3085d7d9d6837c12217d2510",
+          "rms": 0.04834912836315626,
+          "peak": 0.2370433509349823,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "25becfac86667bee4d197383a2775bafe786e8866ef678de2901dd6e67b9225b",
+          "rms": 0.06100772946464319,
+          "peak": 0.2965888977050781,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/minor-quarrels.hipc",
+      "type": "HIPC",
+      "tuneSha256": "d010ffff37c10da62d577728877c3bb0bc8dda91907bd4a3a3351705689fa989",
+      "songs": 1,
+      "seconds": 308,
+      "cores": {
+        "exact": {
+          "sha256": "26e3309c625737addc20b8e4a81ebbc9ab31b73b0d2dd8d77299fadf475f0b48",
+          "rms": 0.18325544177998082,
+          "peak": 0.5087288618087769,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "3b514d16e99e91b7ba4f2d6009c991ebf767c7e725a6c321d7368d1909109fd2",
+          "rms": 0.224657456494205,
+          "peak": 0.8442891240119934,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/misty-orc-hop.hipc",
+      "type": "HIPC",
+      "tuneSha256": "fe4917b7386eedd8b15d87d1459ab26de7bf91bce5e3840471fd85e667e9ebe6",
+      "songs": 1,
+      "seconds": 122.88,
+      "cores": {
+        "exact": {
+          "sha256": "2057959f0d1c51bc3a52e03c720953891ca00dccfb7e28134c7bf4fd61dbbce3",
+          "rms": 0.10397470754545286,
+          "peak": 0.6491234302520752,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "29384058105319d35a463106e2e68dc1d4cc3bce8533e6f4424aa0f05023957e",
+          "rms": 0.13505747207196017,
+          "peak": 0.7051714062690735,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/mystic-moments.hipc",
+      "type": "HIPC",
+      "tuneSha256": "f5a5c907aaca070934f5c2d7cbbf0294622a0379d5832b4a3819507043045eb8",
+      "songs": 1,
+      "seconds": 179.48,
+      "cores": {
+        "exact": {
+          "sha256": "1c1e1f02d82873e830e10e782e8a252d541f0590fd617984fdfd7a4e166ab742",
+          "rms": 0.040072841708058124,
+          "peak": 0.16162122786045074,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "8796fa64b2474756f2af9ab52d7db81b15c5338381a3c5517784efdfddd4b5bc",
+          "rms": 0.045955814231026924,
+          "peak": 0.1917419135570526,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/ode-to-schnism.hipc",
+      "type": "HIPC",
+      "tuneSha256": "76bfdcef4b268c137b385c2da54168ce79399ee18a875c86701488346e939fa3",
+      "songs": 1,
+      "seconds": 86.4,
+      "cores": {
+        "exact": {
+          "sha256": "84cacdb18186db736b26fccc28c5069673d926104e6e08f4c5bba6fc4b7be42b",
+          "rms": 0.19979949674887929,
+          "peak": 0.9330027103424072,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "170b1a4709788b225dd4db967191c708e95a213bf4ad884ddfabf590dd9db864",
+          "rms": 0.2595054028082879,
+          "peak": 0.9875149130821228,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/travellers-tune.hipc",
+      "type": "HIPC",
+      "tuneSha256": "f7cefcda468c56c40f00788aab35e0f45d709a9360ebf7e3bbee043aab1e35e4",
+      "songs": 1,
+      "seconds": 112.64,
+      "cores": {
+        "exact": {
+          "sha256": "d07bcec455cd406e88cb3b52ce0df91a17e0c9fe947d953e6c5079eb73e18fa8",
+          "rms": 0.11876371059538517,
+          "peak": 0.5772808194160461,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "be7d831d243ed753b2705799941724b75a8111e8f44ffc23979d94b821a65796",
+          "rms": 0.1483112071696735,
+          "peak": 0.6577328443527222,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/amberstar/ingame.hipc",
+      "type": "HIPC",
+      "tuneSha256": "46315de9958926b1deb93fbdb33fff18154edcc1199005d2e9cb3592f7a0c37e",
+      "songs": 1,
+      "seconds": 128,
+      "cores": {
+        "exact": {
+          "sha256": "8fac2031b445ba7cafb6f5e5fa9fe3f8941ab79dd79c12fd0c751895db16a764",
+          "rms": 0.06881833696625972,
+          "peak": 0.3673214018344879,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "629893d7a8d19dc833febd394d964eb007025076a30959fe92c0bba9565f77d5",
+          "rms": 0.08557442352041114,
+          "peak": 0.3837217092514038,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/dune-wormsign.mod",
+      "type": "MOD",
+      "tuneSha256": "e234f0affa57193ed6a909c76a7f6f80e0d3ed188d4b57ca7a6d42e308dc91cf",
+      "songs": 1,
+      "seconds": 199.68,
+      "cores": {
+        "exact": {
+          "sha256": "76cf4aaccf5ff1118aeaa9fe8df0c7f51cf1bcb3128be4ac796230cdbe1650b2",
+          "rms": 0.012343902060355632,
+          "peak": 0.09700614213943481,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "38e92e8540fc56daff1449edecf1b3895c6da17d20a4f036e859b7be94874ef4",
+          "rms": 0.015136453229906166,
+          "peak": 0.12266860157251358,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/pinball-dreams-beatbox.mod",
+      "type": "MOD",
+      "tuneSha256": "f0a352eafcc96e13fa86d782e57657e2742ebb7da4174b88cc6397d9b59e59cc",
+      "songs": 2,
+      "seconds": 35.84,
+      "cores": {
+        "exact": {
+          "sha256": "28ca769b202c97318b1c42d687891135376034b15d17e18b1fe1c9ec4e55a480",
+          "rms": 0.2325616487434448,
+          "peak": 0.9997031092643738,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "2bde3d1d1dc64ecf2ce41595a03a476f7718c3f156472f38ba3ecec542c452c7",
+          "rms": 0.2848627315121,
+          "peak": 0.9991201162338257,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "type": "MOD",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "songs": 6,
+      "seconds": 38.4,
+      "cores": {
+        "exact": {
+          "sha256": "d0ba568fd05dee68e27b500426f06e9e19797ca02eed979afcf155f02e2021ca",
+          "rms": 0.17475142294230633,
+          "peak": 0.9567041993141174,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "51a215cb96caa9c679c17646837c83ef5f0f762cb83b1be16c1b2a40bd47e434",
+          "rms": 0.21977764875805703,
+          "peak": 0.9963824152946472,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/project-x-bladswede.mod",
+      "type": "MOD",
+      "tuneSha256": "a3b22ca23b8c672235fa40a431b2f74e4f2cb5e27fe5e2572dff14bdef520c4a",
+      "songs": 1,
+      "seconds": 276.48,
+      "cores": {
+        "exact": {
+          "sha256": "866096c4ca51eb7c342779070666d7e3e6728b851e7d57ce32f2d0ca00755348",
+          "rms": 0.036073948138507346,
+          "peak": 0.40432262420654297,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "685e87e10ca1ff5c7e054a1ed1d66840df5839bfa5cda9f7864aac1bed4088b0",
+          "rms": 0.0488069341648698,
+          "peak": 0.6156409978866577,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/lotus-3-breathless.mod",
+      "type": "MOD",
+      "tuneSha256": "410cda51b776f8217321c68998b07aed6441aa304e92032c4eb1cdb868d51309",
+      "songs": 1,
+      "seconds": 168.96,
+      "cores": {
+        "exact": {
+          "sha256": "47489094c6f92f8f14f2b4770bc16fa07e40487bf577d7bb4e8ce5ffd1d29653",
+          "rms": 0.17654030205329038,
+          "peak": 0.9531841278076172,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.3283064365386963e-10,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "ce4d31e5ee810ee470eee23e197aa19fbeaa30bb0c758b2f06cb84ce9d07d2c4",
+          "rms": 0.21464395990203697,
+          "peak": 0.992520809173584,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/jaguar-xj220-moody-breeze.mod",
+      "type": "MOD",
+      "tuneSha256": "ff310c6cd0bb476672582b2c14bf76052eef62ad2d172ab27334861829b2d2b9",
+      "songs": 1,
+      "seconds": 176.64,
+      "cores": {
+        "exact": {
+          "sha256": "9a2dbe1926f5e0e403ca380c7fe79fc9717fa0b58941dde36e4c485c9429306a",
+          "rms": 0.08076077725875927,
+          "peak": 0.35669487714767456,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "8621547d4b631b6fca6d53bc0f24c93e11e39488c084859b9f1d7975f1524c6b",
+          "rms": 0.10189052082854254,
+          "peak": 0.41861680150032043,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/cannon-fodder.mod",
+      "type": "MOD",
+      "tuneSha256": "889c89dbeb8ca837819c708e0512cb5e25a99e521d86ec383775a652cfae6e61",
+      "songs": 1,
+      "seconds": 153.6,
+      "cores": {
+        "exact": {
+          "sha256": "75b0c9e5eb068aae12a793684b3858b38bc592deaa71aed76048ad8b4d8cbc37",
+          "rms": 0.04320952463911199,
+          "peak": 0.45465222001075745,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "6e7b8752948d896f05d511808826b6cc716f1039bd5c6558bc8a88f8497f5e0e",
+          "rms": 0.053131636509767446,
+          "peak": 0.5829457640647888,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/chaos-engine-k8.mod",
+      "type": "MOD",
+      "tuneSha256": "c0b419226b2a5c939f7e414c17e82de0e4208f788549ab8e18a53d8dc8d5ad96",
+      "songs": 1,
+      "seconds": 122.88,
+      "cores": {
+        "exact": {
+          "sha256": "cd7f84ac72e5ad2bec8588d78670050f39b608a53b84416d5606de169521a317",
+          "rms": 0.08580955894504323,
+          "peak": 0.4942690432071686,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "c5e63dafbd96a8cc0e81054b1fa3acd497cd5fe952e7894af442366162f3642f",
+          "rms": 0.10737640759441959,
+          "peak": 0.7726914882659912,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "games/superfrog-title.mod",
+      "type": "MOD",
+      "tuneSha256": "4d51f8c975a1dfd95d158b4b7fc8f04444a890a815e3b1f450eeff4ebf71b766",
+      "songs": 1,
+      "seconds": 134.08,
+      "cores": {
+        "exact": {
+          "sha256": "ce089b9ef143fb72eafddf14317e1443c84bc6e7b8c9ecb1765dfe70bac62692",
+          "rms": 0.09169532416098637,
+          "peak": 0.5987117886543274,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "1502aa417def8da7ffc61716feccb6fd7ac4ab6b4db54f9051bb44f8066df61e",
+          "rms": 0.12028850538088526,
+          "peak": 0.7424796223640442,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/occ-san-geen.mod",
+      "type": "MOD",
+      "tuneSha256": "1b205665b4220ffb95ccae30bd8cff42483a32e172b5416131ba7c1de9aa6aaf",
+      "songs": 1,
+      "seconds": 288,
+      "cores": {
+        "exact": {
+          "sha256": "5a890162d4097b85291c55e706a06c9484f37bf7a110d740c006ef0307fa66ce",
+          "rms": 0.09077383345869376,
+          "peak": 0.3795963525772095,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "04413cbd0d23e00fb62b9794177ec09a25145a01af705e4ea706b7894f6695d2",
+          "rms": 0.11096373595831775,
+          "peak": 0.47902679443359375,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/cream-of-the-earth.mod",
+      "type": "MOD",
+      "tuneSha256": "2f24986dc737e4c704f78b4e0a32fe8e2ebffd29e9add1e15f4231ec97cc6572",
+      "songs": 1,
+      "seconds": 241.92,
+      "cores": {
+        "exact": {
+          "sha256": "92de302e996d2160156ca6a17228de8a8bed21dc859414165ed72d96fde94d3d",
+          "rms": 0.06570352812410288,
+          "peak": 0.44693902134895325,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "e399cb42644d8f975b81c67b218a6414e5ad362f70ba5f3da47ce7a73fb9975d",
+          "rms": 0.07940749091977463,
+          "peak": 0.6977928280830383,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/red-sector-theme.mod",
+      "type": "MOD",
+      "tuneSha256": "2e30a2ca0706e838e441c2a7b42fe2fbad5dca5796659891c6aca742ebc472b6",
+      "songs": 1,
+      "seconds": 363.86,
+      "cores": {
+        "exact": {
+          "sha256": "c1bb8c88e43a21788ea4f26050a858e7fe4ee311d29e354509c1d1a80d8149cd",
+          "rms": 0.1577259372863214,
+          "peak": 0.9771043062210083,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "5d7cf5d52454137c1ae4e69a549b01f59f699f7bc6a5c50845b0f138ac0d78c0",
+          "rms": 0.19586760772319337,
+          "peak": 0.9732936024665833,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/macrocosm.mod",
+      "type": "MOD",
+      "tuneSha256": "f5107492e2e61b927349fa0b02a30537c598a30bb4fcbefd9393dfa866f93006",
+      "songs": 1,
+      "seconds": 238.08,
+      "cores": {
+        "exact": {
+          "sha256": "660212f53bdfa768f0b1e75f6c2ef4cb497b5b300d8f920d9c8d74640a34b152",
+          "rms": 0.05024820825423551,
+          "peak": 0.561945378780365,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "13aec7ed7a1ead2017e96874b6b8ebbf339b58d0da70036e574b6aa6939fdebb",
+          "rms": 0.06397125081110444,
+          "peak": 0.667021632194519,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/obvious-disaster.mod",
+      "type": "MOD",
+      "tuneSha256": "cdc2f7e9fd3e1539f31a6e0c2f76b7dd1097717693f40228cf46ba76979bfc38",
+      "songs": 1,
+      "seconds": 202.64,
+      "cores": {
+        "exact": {
+          "sha256": "df26a8d86f7af6b9e10a63430849c19dfc8f29082e2bd9ce8798b1954291ebb7",
+          "rms": 0.20359714630367354,
+          "peak": 0.9231420159339905,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "237a38c2b2750ea3f2c33ec77e9c45b10416d64bbabff47dd95d45f1b3e94620",
+          "rms": 0.26105496883045004,
+          "peak": 0.9982762336730957,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/hysteria.mod",
+      "type": "MOD",
+      "tuneSha256": "8122b73e518f0eaea0aebde30b22d50f35c8972fe19fa6d967d0b04eb3c4d345",
+      "songs": 1,
+      "seconds": 357.88,
+      "cores": {
+        "exact": {
+          "sha256": "ffa6d8df0eac472439fc269fb96cfc21548db0d30406abdb386aeb3f2990b8ce",
+          "rms": 0.14821749555352784,
+          "peak": 0.7673491835594177,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "fd9d073235ccd2db2b2c010f24212ed9b6233b018db689587f1dc035b1cff77f",
+          "rms": 0.18111956748609023,
+          "peak": 0.8804406523704529,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/enigma-a-final-hyperbase.mod",
+      "type": "MOD",
+      "tuneSha256": "2dfcf41ef3a77ae7d380c76064578a233b5fbd15fee99d1daf53ffb83caf33c1",
+      "songs": 1,
+      "seconds": 287.76,
+      "cores": {
+        "exact": {
+          "sha256": "4cf02f4bdd468f4d1b49a599aba17216a5d691b5dd01df366ee1013b0ed35bff",
+          "rms": 0.08716110161967187,
+          "peak": 0.8461617827415466,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "688219617a1407d7265d9866a7bde0fc4b98e9e102e5a573ffca4579a8d1b35b",
+          "rms": 0.10894689176693259,
+          "peak": 0.8810180425643921,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/space-debris.mod",
+      "type": "MOD",
+      "tuneSha256": "71e1cbdc8d19fef19fdcf68021ca53e7b9e4d0cdd5266abba73dd369d70d911c",
+      "songs": 1,
+      "seconds": 305.94,
+      "cores": {
+        "exact": {
+          "sha256": "31ce67668a20228905e8ce876ec3cac9b377c3152a0e5f7eea0b5b0c0dd22dca",
+          "rms": 0.10383064819037248,
+          "peak": 0.6051342487335205,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "c1479c27f4fe3ded9d27f41c440ccce910285d7619a02b7ff84a7908f6ee2193",
+          "rms": 0.13363658429717606,
+          "peak": 0.8278429508209229,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/global-trash-3-v2.mod",
+      "type": "MOD",
+      "tuneSha256": "48044e1150b807bd772b76ac51849ad098fc173cc5a2b26db05a83c8e444a0e3",
+      "songs": 1,
+      "seconds": 322.56,
+      "cores": {
+        "exact": {
+          "sha256": "f233d7a3e5904213c5158d79c8b00563898a153f7ab4bb0eb840234003b1ab54",
+          "rms": 0.2009512110277386,
+          "peak": 0.893850564956665,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "ae6207023aacf71a5088e008e487591fb5b8d186da1ec44e88588005b74c2549",
+          "rms": 0.23945817669939062,
+          "peak": 0.9816722869873047,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/elysium.mod",
+      "type": "MOD",
+      "tuneSha256": "73eaff8065dbc987045499b1bcf6d179a3043419a43306483caa96c93dfd4c37",
+      "songs": 1,
+      "seconds": 222.72,
+      "cores": {
+        "exact": {
+          "sha256": "fe466f60f1edd8ca0216a38c58f84d5316385978db6bc73ccfe272a7585b3b2e",
+          "rms": 0.127838844161173,
+          "peak": 0.6208680868148804,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "50683dd92152d0857185856fad69a699fe11afea1be45fa0d9cc831ed7a45fc6",
+          "rms": 0.15899834523738776,
+          "peak": 0.8262661099433899,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/guardian-dragon.mod",
+      "type": "MOD",
+      "tuneSha256": "812b4f023dc900201b9487d8b53da2809aa1682cb456a89fcb26d7a66c9e1b1d",
+      "songs": 1,
+      "seconds": 442.58,
+      "cores": {
+        "exact": {
+          "sha256": "7de6f1735d5a701a72adb72949fac321f5cf56a7a2b8d00b7479162b7160f37e",
+          "rms": 0.10244425704879014,
+          "peak": 0.6559867262840271,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a35a933cb31fb9e509820a4ac88dd48fdb3013182f032cc84f5c9ad88d0d902b",
+          "rms": 0.15431391868807953,
+          "peak": 0.933962345123291,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/towards-immortality.mod",
+      "type": "MOD",
+      "tuneSha256": "b880b7f82e99839940564d6b3605e64c31b0fab7d1a9b90dd295ed77a9d45bf3",
+      "songs": 1,
+      "seconds": 233.42,
+      "cores": {
+        "exact": {
+          "sha256": "65e99935e4ab8a84adad78c9261046fc83b60dea690f19368a3bd50753c15961",
+          "rms": 0.12321867108296274,
+          "peak": 0.6215031147003174,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "9c283d53381a508f9651f5716b334b4ee6b98988ebc91dd0f2ac9bbdb4b135f1",
+          "rms": 0.15974603978023957,
+          "peak": 0.7961969375610352,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/sanctuary.mod",
+      "type": "MOD",
+      "tuneSha256": "30613fd7000ada991246b436740c6e3914e388dfd43f299712f6a0eb368d0086",
+      "songs": 1,
+      "seconds": 207.36,
+      "cores": {
+        "exact": {
+          "sha256": "348cc14c8544a777a3b4bd74594d972d0afd0689159b3158a2c63d9db2c999db",
+          "rms": 0.21970671851102655,
+          "peak": 0.8920233845710754,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "12d94c4f7a0bcda8333eefd619415f747abbf6bd7ee1e96179746c689acfa383",
+          "rms": 0.26210304531435613,
+          "peak": 0.9967511892318726,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/stardust-memories.mod",
+      "type": "MOD",
+      "tuneSha256": "06469c4f95b63e7035395df049eed4376198cd7a4fc4a8d649b0792e6a5a66b8",
+      "songs": 1,
+      "seconds": 240,
+      "cores": {
+        "exact": {
+          "sha256": "051aeab94ef22a4b87cf9fd2fdcaf2517eaed708abcceb6726389b5e3dafa371",
+          "rms": 0.12279448308587985,
+          "peak": 0.7250949740409851,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "1364b6b957b11b20efb9a12292a3d2403ee218fd269c841690b5018f4b154a78",
+          "rms": 0.16092529231811817,
+          "peak": 0.9972905516624451,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/condom-corruption.mod",
+      "type": "MOD",
+      "tuneSha256": "f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14",
+      "songs": 1,
+      "seconds": 207.38,
+      "cores": {
+        "exact": {
+          "sha256": "dbf17078787a222f1182626b558f996b6b5b834cf908384b8a4038d9ea2205a7",
+          "rms": 0.1900910799554045,
+          "peak": 0.9824591875076294,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a2180b7359db88116fc6a96edf5ad7d28b7e18805bbe537fdce21f37f94db449",
+          "rms": 0.23645154235102311,
+          "peak": 0.9958348274230957,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "type": "MOD",
+      "tuneSha256": "c229a506d1bae69c0681462bf85d5e0e02cbbfcff9efec064481d3b09b699728",
+      "songs": 1,
+      "seconds": 298.7,
+      "cores": {
+        "exact": {
+          "sha256": "75e62aa6bc6aec1cdcf5c3bcca00748c08460cbb0752815100513eb638f87fdd",
+          "rms": 0.027866716752724414,
+          "peak": 0.3263337314128876,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "aed65d4e128dc164b63aeb01f1b75cc0fb669cba0f4c20c3c63c8b9401135b37",
+          "rms": 0.03443559506725938,
+          "peak": 0.42272627353668213,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/trans-atlantic.mod",
+      "type": "MOD",
+      "tuneSha256": "1452ef44239d0e39b463ab36093370d5562f2625a5dc291412a96048a545c946",
+      "songs": 1,
+      "seconds": 326.08,
+      "cores": {
+        "exact": {
+          "sha256": "8f59ea944a83ca2b44df82df25dd4943bace4bf81d6685b90a20a964623ad6a7",
+          "rms": 0.17011962408683387,
+          "peak": 0.8429017663002014,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.862645149230957e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "051ecf1e322ebf79c7983b80e676df876513f03e024462a489c6b27c7868c680",
+          "rms": 0.20340677694711426,
+          "peak": 0.9937412738800049,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/acid-injection.mod",
+      "type": "MOD",
+      "tuneSha256": "778c1cf778aafe0184bf6964f736ad581bc2cfaffd2c7629c4567131a925c21f",
+      "songs": 1,
+      "seconds": 227.56,
+      "cores": {
+        "exact": {
+          "sha256": "f6d076c98eedb947a49b7b5512f5a07ac6df06ba742b83b56c560cd5ba08ed05",
+          "rms": 0.077264816245229,
+          "peak": 0.5576766133308411,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "a8e7def7c0d2923d20efaca306bc0b2acb3fb7b149cc7249336c486cb87579d6",
+          "rms": 0.10020978658934251,
+          "peak": 0.721650242805481,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/desert-dream-4.mod",
+      "type": "MOD",
+      "tuneSha256": "e05fb3c9c2f35989ec083a3ef473d8e4f40740433a6cfbb3c79f272ba15b2c29",
+      "songs": 1,
+      "seconds": 253.7,
+      "cores": {
+        "exact": {
+          "sha256": "15174ed89be441516c696d529eec969764e193c41ba250bd7927811963813227",
+          "rms": 0.06752786232459652,
+          "peak": 0.49327847361564636,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "66bf2f655f3d77a7edc05d444f47d41f5a6cbe5273912db8e10464ad75bab851",
+          "rms": 0.07348258725146838,
+          "peak": 0.5822335481643677,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/elekfunk.mod",
+      "type": "MOD",
+      "tuneSha256": "9d7ce6b7f334f31b44f5949054e953f773784ad6470344e31387e76a3aa90ec4",
+      "songs": 1,
+      "seconds": 201.3,
+      "cores": {
+        "exact": {
+          "sha256": "9340b9afbf3a5dcdd5edb4f56b3b313e8d3a41fccf977d187e8d39c879d16b93",
+          "rms": 0.09843310890859788,
+          "peak": 0.5382166504859924,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 7.450580596923828e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "b4d4ce51f93c81b816d4335d07d68f75ead3f24083be50f7aa0172951ff57782",
+          "rms": 0.11918898229580378,
+          "peak": 0.6548343300819397,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/physical-presence.mod",
+      "type": "MOD",
+      "tuneSha256": "01afe3cfdb6361f5f90dc9c90ab91394aa7eb13cac080e8862c2a8ad6b584045",
+      "songs": 1,
+      "seconds": 331.78,
+      "cores": {
+        "exact": {
+          "sha256": "d771cc8b305683552c3932c7f8c3b054432ee50d90ec4cbc519986021e5b397e",
+          "rms": 0.10465689696042153,
+          "peak": 0.5101491808891296,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "1e505aadef48a8c441d25acb190d60de2206f21673aba225bb89d846b946f7e5",
+          "rms": 0.1269483109062105,
+          "peak": 0.7876616716384888,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/phantazia.mod",
+      "type": "MOD",
+      "tuneSha256": "6c293d0e70393c6ee8f1ab5297819108d54e7aaaf3285391e669ecd380c23314",
+      "songs": 1,
+      "seconds": 159.96,
+      "cores": {
+        "exact": {
+          "sha256": "cd1d966a1827877d891f66650fe5866ce7cc692494db847f5a464ac012eecf6d",
+          "rms": 0.11731261242551054,
+          "peak": 0.7841421365737915,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 1.4901161193847656e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "d5bb806c9b3d9aaa908c21fc0c610e00330620976404687c0a36c0a08a9fadbf",
+          "rms": 0.14402648416801958,
+          "peak": 0.7965676188468933,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 5.960464477539063e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "demoscene/carillon.mod",
+      "type": "MOD",
+      "tuneSha256": "1c05c865847a80b1bce88d4611e3fb48ea741107c012df3e558e0b7b24918a0f",
+      "songs": 1,
+      "seconds": 17.48,
+      "cores": {
+        "exact": {
+          "sha256": "481eebc17436d5419461d6e19af8e9102e98ddb240bd5db511ee9291a865a604",
+          "rms": 0.04958102595218308,
+          "peak": 0.39414840936660767,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 3.725290298461914e-9,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "f6d2cdfc94ed8d40415f27ba6516dba43bd6ccced6d452c84e7c20eb966277a6",
+          "rms": 0.06443544816853297,
+          "peak": 0.5073202252388,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 2.9802322387695312e-8,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/space-debris.xm",
+      "type": "XM",
+      "tuneSha256": "7f8131135cf77247e4cace9a60ddac8bdc0b26c7c08ae701b944fbd17b40c0b8",
+      "songs": 1,
+      "seconds": 353.32,
+      "cores": {
+        "exact": {
+          "sha256": "71beefdd633f945831b665bb789642335c93ac6bd9f5001628abeb105bfbdaee",
+          "rms": 0.022713050481491557,
+          "peak": 0.1377408802509308,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "83fc0738bd5bc8f045b68c3b37f947dfe01d7ff0c4903c4335d91a8655baed76",
+          "rms": 0.027400099584519336,
+          "peak": 0.15215353667736053,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/turrican-2-title.xm",
+      "type": "XM",
+      "tuneSha256": "f5fb4bd8914aeecc7b14c8b2cd6a66adde2330731dd6757d3bc555b0c766c628",
+      "songs": 1,
+      "seconds": 431.08,
+      "cores": {
+        "exact": {
+          "sha256": "e004184362136966fa61c6e1cacb3f6e0811ad554e9d703cd4a0b3d6b22c3978",
+          "rms": 0.07752115133507928,
+          "peak": 0.5249548554420471,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "eab7927ff669129c23e9b564387ead25bdd6367826043bbe4e013cb7d80a684a",
+          "rms": 0.09166506471360106,
+          "peak": 0.6198909282684326,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/deadlock.xm",
+      "type": "XM",
+      "tuneSha256": "f4e6e08e4a8d34aba80d7d1f98163088aef9635fcc72203248381b6e7fa20440",
+      "songs": 1,
+      "seconds": 259.28,
+      "cores": {
+        "exact": {
+          "sha256": "286cbf97b464ae318ba4393ad19f1b506744741e33e56e6a3f7b82c22363612a",
+          "rms": 0.10528933215713335,
+          "peak": 0.7744714617729187,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        },
+        "fantasy": {
+          "sha256": "3b6c07ac31b30dce3ff85c45153a42329e9e23ed3949fbca32bb5e898a83060f",
+          "rms": 0.11910111251210426,
+          "peak": 0.9150413274765015,
+          "nonFinite": 0,
+          "isRepeatable": true,
+          "blockDifference": 0,
+          "isRestartIdentical": true,
+          "isAudible": true,
+          "passed": true
+        }
+      },
+      "passed": true
+    }
+  ],
+  "rates": [
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "core": "exact",
+      "rate": 44100,
+      "sha256": "5b0602086a35075864ffcf2b8529df037ba95f0c48db4dc618a1ba1669ff6f2a",
+      "rms": 0.10917575905236977,
+      "peak": 0.42599743604660034,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "core": "exact",
+      "rate": 96000,
+      "sha256": "ca148d57d2dc1d729eafea9a9118a79aa144ccaae18fba158cd47b9c694d55df",
+      "rms": 0.10917743873897195,
+      "peak": 0.4268432557582855,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "core": "fantasy",
+      "rate": 44100,
+      "sha256": "46bfa00fc3f4e0d79ee341beaa906304cf754787193e51c546ff704dfa98409d",
+      "rms": 0.13552000987519797,
+      "peak": 0.5677569508552551,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "core": "fantasy",
+      "rate": 96000,
+      "sha256": "63bc57da922d479d0c5e598d20d5b9a4cac8350f695002132febf87e15054f88",
+      "rms": 0.13596651538619137,
+      "peak": 0.5683363080024719,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "core": "exact",
+      "rate": 44100,
+      "sha256": "bc67f68eeb800f388926210479443f3b47a2597bc148116842d4454308105798",
+      "rms": 0.07413919626695885,
+      "peak": 0.5268785953521729,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "core": "exact",
+      "rate": 96000,
+      "sha256": "a1f4af959c8d9889d5165bba6644c4b487cbd27b3e5fa0f080cdaa15e7cff8a0",
+      "rms": 0.07411878021641076,
+      "peak": 0.5269274711608887,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "core": "fantasy",
+      "rate": 44100,
+      "sha256": "468a88af2db925932aacdf4d19b4c75e4f1f0c177f30c056b1dd4da1140ded0c",
+      "rms": 0.09711351328692795,
+      "peak": 0.909614622592926,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "core": "fantasy",
+      "rate": 96000,
+      "sha256": "aa880d0099ec0aa1173a6e8d6f0f9d3aae937d3bb4bb6dd27e5819b634380b1d",
+      "rms": 0.09715730500491675,
+      "peak": 0.9089048504829407,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "core": "exact",
+      "rate": 44100,
+      "sha256": "43d03c8383bcf9e801e4686bca49e39d0eb00450423073cc6e5037da1e4debfa",
+      "rms": 0.0022064799617593518,
+      "peak": 0.020863819867372513,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "core": "exact",
+      "rate": 96000,
+      "sha256": "4bdf2d5b08157f7960ff520de53944a115120041c62cbc67039dd59e4c12f3af",
+      "rms": 0.002206999292964748,
+      "peak": 0.020923636853694916,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "core": "fantasy",
+      "rate": 44100,
+      "sha256": "8974c564a555331e3ba75e2e77b6a4d9ee9e9314acdfbcfcbe192c3647f95d08",
+      "rms": 0.0027796259368447567,
+      "peak": 0.024214673787355423,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "core": "fantasy",
+      "rate": 96000,
+      "sha256": "e7ccef22516b4ae86b5b72895cc5c948ecdd9fb43e9f2fd5aec2994738b0de99",
+      "rms": 0.0027819127739241336,
+      "peak": 0.024341465905308723,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/space-debris.xm",
+      "core": "exact",
+      "rate": 44100,
+      "sha256": "ac64ba1f8d3e1f3fd9bc2c96d46f89106cec33452914f6892cbd544f22393238",
+      "rms": 0.006749161647074016,
+      "peak": 0.04621202498674393,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/space-debris.xm",
+      "core": "exact",
+      "rate": 96000,
+      "sha256": "6a7b676789228ae4a1a7414ddefaa94a510466bda32da927f7203582ca1798bf",
+      "rms": 0.006749126025826547,
+      "peak": 0.04610486328601837,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/space-debris.xm",
+      "core": "fantasy",
+      "rate": 44100,
+      "sha256": "602452ed5d2c7d8d64ce34d5d00392374d92172b1d74fee88dce6df57bd03c3d",
+      "rms": 0.008039158047809705,
+      "peak": 0.051423367112874985,
+      "nonFinite": 0,
+      "passed": true
+    },
+    {
+      "path": "tracker-xm/space-debris.xm",
+      "core": "fantasy",
+      "rate": 96000,
+      "sha256": "d67093519474b5c98599656f79b18fa75a0a6713a61254892150fa3648fecd4f",
+      "rms": 0.008042302751412649,
+      "peak": 0.05153832584619522,
+      "nonFinite": 0,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

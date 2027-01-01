@@ -42,8 +42,8 @@ test('Paula shows a loaded but stopped channel as off and the studio core withou
     const { chip, text, diagnostics } = mountChip(Paula8364);
     chip.update([0, 0, 0, 0], registers({ dma: 0, filter: NOT_MODELED }), 1, 0, chipDetails([[PAULA_DETAIL.CHANNEL_COUNT, 6]]));
     assert.equal(text('.paula-channel-state-0'), 'DMA OFF');
-    assert.equal(text('.paula-filter-status'), 'LED FILTER: NOT IN THIS CORE');
-    assert.deepEqual(diagnostics().slice(1), ['0/4 CH +2', 'STANDBY', 'NO MODEL']);
+    assert.equal(text('.paula-filter-status'), 'NO A500 FILTER IN THE SIGNAL PATH');
+    assert.deepEqual(diagnostics().slice(1), ['0/4 CH +2', 'STANDBY', 'NONE']);
 });
 
 test('Paula scopes draw the measured DAC output, one step per held sample', () => {

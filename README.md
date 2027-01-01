@@ -84,7 +84,7 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
 </p>
 
 - **C64 (`SID 6581/8580 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
-- **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` static RC, `3.5%` stereo bleed and the switchable LED filter).
+- **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` low-pass and the switchable LED filter).
 - **Atari ST (`SNDH 68000 + YM2149F`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and analog output stage. MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
 - **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
 
@@ -126,7 +126,7 @@ Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build ste
 
 On the C64 you choose the sound. **Exact** computes a whole 6581 or 8580, whichever the tune was written for, cycle by cycle. Oscillators and envelopes match the reference emulator libresidfp in every cycle we tested; the analogue output follows it at 34 dB on average over all 82 tunes. That is a comparison with another emulator, not with your particular chip: no two 6581 sound alike. **Chiptunes Fantasy** is the same SID in a studio, in stereo. **Blade Runner** hands the score to analog synthesizers in the rain. **Simple** sounds almost like Exact and needs a fraction of the power.
 
-The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
+On the Amiga, **Exact** places every step of Paula’s converters on its clock cycle and sends it through the output circuit of an Amiga 500, computed from the parts on the schematic. The MOD player keeps the quirks of ProTracker 2.3; channel by channel it follows OpenMPT at 25 dB in the median of all 45 modules. Again, that is a comparison with another program, not with a real Amiga. **Chiptunes Fantasy** plays the same notes in a studio: smooth curves instead of steps, and a stage instead of hard left and right.
 
 Accuracy costs cycles. The `CPU` meter next to each sound core shows its share of one processor core on our reference machine. Press `[ TEST ]` beside it to find out what your own phone or laptop can handle: in about 90 seconds the speed test plays every demanding core, counts dropouts and gives you a result to copy.
 
@@ -139,14 +139,14 @@ Next stop after the Museum is a **Demoscene Effects Encyclopedia**. How does a c
 ## For deep divers
 
 - [*Der SID singt zweimal*](doc/books/Der-SID-singt-zweimal.md) (“The SID sings twice”): a whole book on the three chips, their engineers and composers, registers, assembler and aging silicon. In German.
-- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Atari ST](doc/specs/emulation/atari/technical-deep-dive-atari.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
+- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Amiga Paula](doc/specs/emulation/amiga/amiga-sound-chain.md) · [Atari ST](doc/specs/emulation/atari/technical-deep-dive-atari.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
 - What changed lately: [Releases](https://github.com/holladavid/Chiptunes-Fantasy/releases)
 
 ## Greetings
 
 Respect to Rob Hubbard, Martin Galway, Ben Daglish, Jeroen Tel, Tim Follin, Matt Gray, David Whittaker, Chris Hülsbeck, Jochen “Mad Max” Hippel, Richard Joseph, Allister Brimble and everyone else who squeezed magic out of a handful of bytes.
 
-Greetings fly out to the archivists, without whom there would be nothing to play: HVSC, DeepSID, CSDb, Demozoo, Modland, ExoticA, the SNDH Archive, ST-Sound, reSID/libresidfp, UADE and Hatari.
+Greetings fly out to the archivists, without whom there would be nothing to play: HVSC, DeepSID, CSDb, Demozoo, Modland, ExoticA, the SNDH Archive, ST-Sound, reSID/libresidfp, OpenMPT, UADE and Hatari.
 
 ## Spotted a mistake?
 

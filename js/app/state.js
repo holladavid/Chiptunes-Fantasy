@@ -3,7 +3,7 @@
 // Einzelne Module ändern Felder direkt; wer was ändert, steht bei den Feldern.
 
 import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
-import { isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
+import { hasPlayableTrackData, isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
 import { VisualSnapshotQueue } from '../visuals/scene-dj.js';
 import { workletRegistry } from '../worklets/registry.js';
 import { trackRegistry } from '../../tracks/index.js';
@@ -17,7 +17,6 @@ export const state = {
 
     // Stück (track-loader.js)
     trackData: [],
-    loadedAmigaSamples: null,
     currentTrackIndex: -1, // ausgewählt
     loadedTrackIndex: -1,  // fertig geladen
     currentTrackTitle: '',
@@ -74,8 +73,8 @@ function isLoaded(system) {
     return state.activeSystem === system && state.loadedTrackIndex === state.currentTrackIndex;
 }
 
-export function isLoadedHipcTrack() {
-    return isLoaded('amiga') && isHipcTrack(state.trackData);
+export function isLoadedAmigaTrack() {
+    return isLoaded('amiga') && hasPlayableTrackData(state.trackData);
 }
 
 export function isLoadedSndhTrack() {
@@ -93,8 +92,10 @@ export function canSeekActiveTrack() {
 
 // 0, solange kein Stück mit Subsong-Verzeichnis geladen ist.
 export function getSubsongCount() {
-    if (!isLoadedSidTrack() && !isLoadedHipcTrack() && !isLoadedSndhTrack()) return 0;
-    return Number(state.trackData.metadata?.songs) || 1;
+    const songs = Number(state.trackData.metadata?.songs) || 1;
+    if (isLoadedSidTrack() || isLoadedSndhTrack()) return songs;
+    // XM und die meisten MOD enthalten nur ein Lied; dort hat die Auswahl nichts zu suchen.
+    return isLoadedAmigaTrack() && (songs > 1 || isHipcTrack(state.trackData)) ? songs : 0;
 }
 
 export function getDefaultSubsong() {
@@ -105,7 +106,7 @@ export function getDefaultSubsong() {
 
 // HIPC-Dateien nennen keine Längen; sie fehlen dann und gelten als unbekannt.
 export function getSubsongSeconds() {
-    if (isLoadedSidTrack()) return state.trackData.lengths || [];
+    if (isLoadedSidTrack() || isLoadedAmigaTrack()) return state.trackData.lengths || [];
     if (isLoadedSndhTrack()) return state.trackData.sndh.subtunes.map(subtune => subtune.seconds);
     return [];
 }

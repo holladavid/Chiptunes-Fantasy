@@ -51,11 +51,19 @@ export class SpaceReverb {
 
     clear() {
         this.pre.fill(0);
-        for (const side of this.diffusers) for (const diffuser of side) diffuser.buffer.fill(0);
-        for (const line of this.lines) {
-            line.buffer.fill(0);
-            line.low = 0;
+        this.preIndex = 0;
+        for (const side of this.diffusers) {
+            for (const diffuser of side) {
+                diffuser.buffer.fill(0);
+                diffuser.index = 0;
+            }
         }
+        this.lines.forEach((line, i) => {
+            line.buffer.fill(0);
+            line.index = 0;
+            line.low = 0;
+            line.phase = i / this.lines.length * TWO_PI;
+        });
         this.lowLeft = this.lowRight = this.left = this.right = 0;
     }
 

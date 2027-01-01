@@ -1,9 +1,10 @@
 // SID SIMPLE: der sparsame Kern für schwächere Geräte. Der 6510 läuft vollständig, der Klang kommt aus
 // sid-light.js mit doppelter Abtastrate statt mit einer Million Takten je Sekunde.
 
-import { C64Processor, limitSoftly } from '../lib/c64-processor.js';
+import { C64Processor } from '../lib/c64-processor.js';
 import { HalfBandDecimator } from '../lib/half-band.js';
 import { SidLight } from '../lib/sid-light.js';
+import { limitSoftly } from '../lib/soft-limit.js';
 
 const OVERSAMPLING = 2;
 const OUTPUT_GAIN = 1.6;

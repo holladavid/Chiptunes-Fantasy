@@ -2,7 +2,7 @@
 // Klangkerne: Auswahlliste, Laden der Worklets und die Regel, welcher Atari-Kern zu
 // welchem Format passt.
 
-import { getPaulaNode, getSidNode, getYmNode, loadEmuCore } from '../audio/audio-controller.js';
+import { getSidNode, getYmNode, loadEmuCore } from '../audio/audio-controller.js';
 import {
     compatibleAtariCoreEntries, hasPlayableTrackData, isSndhTrack, preferredAtariCoreIndex
 } from '../audio/sndh-track.js';
@@ -38,15 +38,6 @@ function applySidTemperature() {
         type: 'SET_TEMPERATURE',
         value: Math.min(75, Math.max(15, Math.round(temperature)))
     });
-}
-
-export function uploadAmigaSamples(samples) {
-    const node = getPaulaNode();
-    if (!node) return;
-    node.port.postMessage({ type: 'CLEAR_SAMPLES' });
-    for (const [name, data] of Object.entries(samples || {})) {
-        node.port.postMessage({ type: 'UPLOAD_SAMPLE', name, data });
-    }
 }
 
 export function renderCoreSelector() {
@@ -91,11 +82,7 @@ export async function switchCore(coreIndex) {
     try {
         await loadCore(system, coreIndex);
         if (isOutdated()) return;
-        if (system === 'atari') {
-            if (!isSndhTrack(state.trackData)) selectedYmCoreIndex = coreIndex;
-        } else if (system === 'amiga' && state.loadedAmigaSamples) {
-            uploadAmigaSamples(state.loadedAmigaSamples);
-        }
+        if (system === 'atari' && !isSndhTrack(state.trackData)) selectedYmCoreIndex = coreIndex;
 
         // Der Kernwechsel hat einen Ladevorgang verdrängt: das gewählte Stück neu laden, statt
         // mit den Daten des vorherigen weiterzuspielen.

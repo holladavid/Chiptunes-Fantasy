@@ -10,14 +10,6 @@ import { SidView } from './chip-view.js';
 import { NOMINAL_TEMPERATURE, sidModelFromFlag } from './sid-chip.js';
 
 const FADE_SECONDS = 0.010; // gegen Knacken bei Start und Stopp
-const SOFT_LIMIT = 0.95;
-
-// Bis zum Knie unverändert, darüber weich in die Grenze ±1
-export function limitSoftly(value, knee = SOFT_LIMIT) {
-    const size = Math.abs(value);
-    if (size <= knee) return value;
-    return Math.sign(value) * (knee + (1 - knee) * Math.tanh((size - knee) / (1 - knee)));
-}
 
 export class C64Processor extends AudioWorkletProcessor {
     constructor(options) {

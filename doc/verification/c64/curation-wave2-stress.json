@@ -3,7 +3,7 @@
   "referenceStatus": "Production-worklet regression measurements; no hardware-reference or browser-dropout claim.",
   "sampleRate": 48000,
   "calibrationRandomValue": 0.5,
-  "workletSha256": "a5dca8b921625261785a09893230e1ec730c973c25a35aaf7e18080328792e0c",
+  "workletSha256": "280d66ba77dc51e6e61dcd0853e053b3c92ffef8f467d9fafa3803187afe09cd",
   "cpuSha256": "ca60823f4e19942a249c7226b590936a11043f735a63fe1076303c6c90ca246a",
   "tracks": [
     {

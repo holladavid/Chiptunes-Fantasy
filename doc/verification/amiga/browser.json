@@ -1,0 +1,1078 @@
+{
+  "format": "chiptunes-fantasy-amiga-browser-v2",
+  "referenceStatus": "Real headless Chromium production playback; no hardware comparison, no physical device, no claim about underruns.",
+  "browser": "159.0.8154.112",
+  "chromiumPath": "/usr/bin/google-chrome",
+  "exactSha256": "9f4653c3b7cbfd29cb86e6cc38fa9caef2172c80f0ed87acb5ea8e6f288a740f",
+  "fantasySha256": "65cf87b16dbd55685b8d7cc87b89004d17135e9f2e443e5daa91912615cd13df",
+  "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
+  "registrySha256": "0c81f13ee95efe1f9f192a61df475539e0c8884059e657b921b6929fd8f4fa00",
+  "playMilliseconds": 600,
+  "engineRuns": [
+    {
+      "device": "desktop",
+      "core": "paula-exact",
+      "sampleRate": 44100,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.17327657341957092,
+            "rms": 0.05621991285131818,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.07122829556465149,
+            "rms": 0.02408377819336826,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.1724064201116562,
+            "rms": 0.04048053808713126,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.0044571710750460625,
+            "rms": 0.0015233695113736968,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "desktop",
+      "core": "paula-exact",
+      "sampleRate": 48000,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.16973543167114258,
+            "rms": 0.05611192188575733,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.07122661173343658,
+            "rms": 0.024581361040890898,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.1735546588897705,
+            "rms": 0.039136087048034784,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.004460430238395929,
+            "rms": 0.0015444606202624812,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "desktop",
+      "core": "paula-fantasy",
+      "sampleRate": 48000,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.2501526474952698,
+            "rms": 0.08502993733204049,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.1169898733496666,
+            "rms": 0.04385573469694029,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.3119966387748718,
+            "rms": 0.06551681693981563,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.005437392741441727,
+            "rms": 0.0018831476449821876,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "mobile",
+      "core": "paula-exact",
+      "sampleRate": 44100,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.17327657341957092,
+            "rms": 0.05621991285131818,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.07122829556465149,
+            "rms": 0.02408377819336826,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.1724064201116562,
+            "rms": 0.04048053808713126,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 44100,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.0044571710750460625,
+            "rms": 0.0015233695113736968,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "mobile",
+      "core": "paula-exact",
+      "sampleRate": 48000,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.16973543167114258,
+            "rms": 0.05611192188575733,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.07122661173343658,
+            "rms": 0.024581361040890898,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 13
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 0,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.1735546588897705,
+            "rms": 0.039136087048034784,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 1,
+              "mode": 1,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 2,
+              "dmaMask": 15
+            },
+            {
+              "led": 0,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.004460430238395929,
+            "rms": 0.0016338705964370462,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "mobile",
+      "core": "paula-fantasy",
+      "sampleRate": 48000,
+      "tracks": [
+        {
+          "path": "games/wings-of-death/level-1.hipc",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.2501526474952698,
+            "rms": 0.08502993733204049,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "games/wings-of-death/title.hip",
+          "type": "HIPC",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 13
+          },
+          "output": {
+            "peak": 0.1169898733496666,
+            "rms": 0.04385573469694029,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 13
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/elysium.mod",
+          "type": "MOD",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 15
+          },
+          "output": {
+            "peak": 0.3119966387748718,
+            "rms": 0.06551681693981563,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 15
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "contextRate": 48000,
+          "contextState": "running",
+          "initial": {
+            "led": 2,
+            "mode": 0,
+            "dmaMask": 0
+          },
+          "output": {
+            "peak": 0.005437392741441727,
+            "rms": 0.0018831476449821876,
+            "nonFinite": 0
+          },
+          "cycles": [
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            },
+            {
+              "led": 2,
+              "mode": 0,
+              "dmaMask": 0
+            }
+          ],
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "filterCycleMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    }
+  ],
+  "uiRuns": [
+    {
+      "device": "desktop",
+      "contextState": "running",
+      "sampleRate": 44100,
+      "core": "CPU:[#---] Paula 8364 (Exact / A500)",
+      "activeTrack": "Elysiumdemoscene/elysium.mod",
+      "output": {
+        "peak": 0.22704878449440002,
+        "rms": 0.0624323607642487,
+        "nonFinite": 0
+      },
+      "ledExists": true,
+      "filterBefore": {
+        "led": 0,
+        "mode": 0
+      },
+      "filterAfter": {
+        "led": 1,
+        "mode": 1
+      },
+      "filterCycleMatches": true,
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "mobile",
+      "contextState": "running",
+      "sampleRate": 44100,
+      "core": "CPU:[#---] Paula 8364 (Exact / A500)",
+      "activeTrack": "Elysiumdemoscene/elysium.mod",
+      "output": {
+        "peak": 0.2132038176059723,
+        "rms": 0.06793124531076417,
+        "nonFinite": 0
+      },
+      "ledExists": true,
+      "filterBefore": {
+        "led": 0,
+        "mode": 0
+      },
+      "filterAfter": {
+        "led": 1,
+        "mode": 1
+      },
+      "filterCycleMatches": true,
+      "errors": [],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

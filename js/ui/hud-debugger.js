@@ -412,7 +412,7 @@ export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
                             </div>
                             <div class="hud-row" style="position: relative;">
                                 <label>LED LP</label>
-                                <span class="hud-text-sel" style="flex-grow: 1;">12dB Butterw.</span>
+                                <span class="hud-text-sel" style="flex-grow: 1;">12dB (3.1kHz)</span>
                                 
                                 <div style="display: flex; flex-direction: column; align-items: center; margin-left: 8px;">
                                     <div style="display: flex; align-items: center; gap: 6px;">

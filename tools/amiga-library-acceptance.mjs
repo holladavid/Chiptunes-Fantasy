@@ -1,117 +1,79 @@
-// Separate acceptance for the curated 83-track Amiga library.
-//   node tools/amiga-library-acceptance.mjs --seconds 2 \
-//     --report doc/verification/amiga/curation-library-corpus.json
-// Regression measurements only; no hardware/UADE truth or browser-dropout claim.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Abnahme der ganzen Amiga-Bibliothek auf beiden Kernen: jedes Stück zweimal und nach einem Neustart
+// bitgleich, mit krummen Blockgrößen bis auf Rundung gleich, hörbar, ohne ungültige Werte; dazu Spulen und andere Abtastraten.
+//   node tools/amiga-library-acceptance.mjs --seconds 5 --report doc/verification/amiga/library.json
+// Die Prüfsummen sind Anker für spätere Änderungen, kein Vergleich mit einem echten Amiga.
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
+
 import {
-    AMIGA_HARNESS_ROOT, loadAmigaTrack, createExactProcessor, startExactTrack,
-    renderExact, sameTaps, nonFiniteSamples, sha256
-} from './lib/amiga-exact-harness.mjs';
-import { amigaPlaylist } from '../tracks/amiga/playlist.js';
+    AMIGA_CORES, PROJECT_ROOT, amigaPlaylist, loadAmigaTrack, measure, renderCore, sha256, sourceBytes, startCore
+} from './lib/amiga-harness.mjs';
 
 const args = new Map();
-for (let index = 2; index < process.argv.length; index += 2) {
-    const key = process.argv[index];
-    if (!key?.startsWith('--') || index + 1 >= process.argv.length) throw new Error(`Ungültiges Argument: ${key}`);
-    args.set(key.slice(2), process.argv[index + 1]);
-}
-const seconds = Number(args.get('seconds') || 2);
-if (!(seconds > 0) || !Number.isFinite(seconds)) throw new RangeError('--seconds must be positive');
+for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i].replace(/^--/, ''), process.argv[i + 1]);
+const seconds = Number(args.get('seconds') || 5);
+const ODD_BLOCKS = [1, 17, 64, 255, 3, 128];
+const REPRESENTATIVES = [
+    'games/wings-of-death/level-1.hipc', 'games/wings-of-death/title.hip', 'demoscene/guitar-slinger.mod', 'tracker-xm/space-debris.xm'
+];
+console.log = ((log) => (...text) => /^\[(COSO|HIP)\]/.test(text[0]) || log(...text))(console.log); // Parserhinweise
 
-const compactTaps = run => run.taps.map(tap => ({
-    id: tap.id,
-    sha256: tap.sha256,
-    rms: tap.rms,
-    peak: tap.peak,
-    dc: tap.dc,
-    nonFiniteSamples: tap.nonFiniteSamples
-}));
-const render = (track, rate, duration, options = {}) => renderExact(createExactProcessor(track, rate), {
-    seconds: duration, outputRate: rate, blockSize: 128, ...options
-});
-const sourceHash = relative => sha256(readFileSync(path.join(AMIGA_HARNESS_ROOT, relative)));
+// Größter Abstand zweier Läufe. Andere Blockgrenzen runden anders, mehr darf es nicht sein.
+const difference = (a, b) => ['left', 'right'].reduce((most, side) => a[side].reduce((max, value, i) => Math.max(max, Math.abs(value - b[side][i])), most), 0);
 
 const tracks = [];
-for (const [index, entry] of amigaPlaylist.entries()) {
-    const loaded = await loadAmigaTrack(entry.path);
-    const first = render(loaded.track, 48000, seconds);
-    const repeated = render(loaded.track, 48000, seconds);
-    const irregular = render(loaded.track, 48000, seconds, { blockPattern: [1, 17, 64, 255, 3, 128] });
-    const restarted = createExactProcessor(loaded.track, 48000);
-    renderExact(restarted, { seconds: 0.25, outputRate: 48000, blockSize: 128 });
-    startExactTrack(restarted, loaded.track);
-    const restartedRun = renderExact(restarted, { seconds, outputRate: 48000, blockSize: 128 });
-    const a500 = first.taps.find(tap => tap.id === 'a500');
-    const record = {
-        path: entry.path,
-        tuneSha256: sha256(loaded.bytes),
-        type: loaded.track.type,
-        channels: loaded.track.numChannels,
-        deterministic: sameTaps(first, repeated),
-        blockIndependent: sameTaps(first, irregular),
-        restartIdentical: sameTaps(first, restartedRun),
-        finite: [first, repeated, irregular, restartedRun].every(run => nonFiniteSamples(run) === 0),
-        audible: a500.rms > 1e-5 && a500.peak > 1e-4,
-        offlineRealTimeRatio: Math.max(first.elapsedMs, repeated.elapsedMs, irregular.elapsedMs, restartedRun.elapsedMs) / (seconds * 1000),
-        taps: compactTaps(first)
-    };
-    record.passed = record.deterministic && record.blockIndependent && record.restartIdentical &&
-        record.finite && record.audible;
-    tracks.push(record);
-    console.log(`[${index + 1}/${amigaPlaylist.length}] ${entry.path}: ${record.passed ? 'PASS' : 'FAIL'}`);
+for (const { path: trackPath } of amigaPlaylist) {
+    const track = await loadAmigaTrack(trackPath);
+    const result = { path: trackPath, type: track.type, tuneSha256: sha256(sourceBytes(`tracks/amiga/${trackPath}`)), songs: track.metadata.songs || 1, seconds: track.length / 50, cores: {} };
+    for (const core of AMIGA_CORES) {
+        const audio = renderCore(startCore(core, track), seconds);
+        const first = measure(audio);
+        const again = measure(renderCore(startCore(core, track), seconds));
+        const oddBlocks = renderCore(startCore(core, track), seconds, { blocks: ODD_BLOCKS });
+        const restarted = startCore(core, track);
+        renderCore(restarted, 1);
+        restarted.port.onmessage({ data: { type: 'PLAY_TRACK', track } });
+        const restart = measure(renderCore(restarted, seconds));
+        restarted.port.onmessage({ data: { type: 'SEEK_TRACK', frame: Math.floor(track.length / 2) } });
+        const seek = measure(renderCore(restarted, seconds));
+        result.cores[core] = {
+            ...first,
+            isRepeatable: first.sha256 === again.sha256,
+            blockDifference: difference(audio, oddBlocks),
+            isRestartIdentical: first.sha256 === restart.sha256,
+            isAudible: Math.max(first.rms, seek.rms) > 1e-4,
+            passed: [again, restart].every(run => run.sha256 === first.sha256) && difference(audio, oddBlocks) < 1e-5 && first.nonFinite + seek.nonFinite === 0 &&
+                first.peak <= 1 && seek.peak <= 1 && Math.max(first.rms, seek.rms) > 1e-4
+        };
+    }
+    result.passed = AMIGA_CORES.every(core => result.cores[core].passed);
+    tracks.push(result);
+    console.log(`[${tracks.length}/${amigaPlaylist.length}] ${trackPath}: ${result.passed ? 'PASS' : 'FAIL'}`);
 }
 
-const formatCounts = Object.fromEntries([...new Set(tracks.map(track => track.type))].sort().map(type => [
-    type, tracks.filter(track => track.type === type).length
-]));
-const report = {
-    format: 'chiptunes-fantasy-amiga-curation-library-v1',
-    referenceStatus: 'Self-generated curation regression anchors; no hardware/UADE truth or browser-dropout claim.',
-    workletSha256: sourceHash('js/worklets/amiga/paula-exact.js'),
-    playlistSha256: sourceHash('tracks/amiga/playlist.js'),
-    museumSha256: sourceHash('tracks/amiga/museum.js'),
-    sourceDocumentationSha256: sourceHash('doc/museum/amiga-track-sources.md'),
-    corpus: {
-        seconds,
-        sampleRate: 48000,
-        blockSize: 128,
-        irregularBlockPattern: [1, 17, 64, 255, 3, 128],
-        restartWarmupSeconds: 0.25,
-        audibleThresholds: { a500RmsExclusive: 1e-5, a500PeakExclusive: 1e-4 },
-        trackCount: tracks.length,
-        formatCounts,
-        finite: tracks.every(track => track.finite),
-        deterministic: tracks.every(track => track.deterministic),
-        blockIndependent: tracks.every(track => track.blockIndependent),
-        restartIdentical: tracks.every(track => track.restartIdentical),
-        audible: tracks.every(track => track.audible),
-        maximumA500Peak: Math.max(...tracks.map(track => track.taps.find(tap => tap.id === 'a500').peak)),
-        minimumA500Rms: Math.min(...tracks.map(track => track.taps.find(tap => tap.id === 'a500').rms)),
-        silentA500Tracks: tracks.filter(track => !track.audible).map(track => track.path),
-        maximumOfflineRealTimeRatio: Math.max(...tracks.map(track => track.offlineRealTimeRatio)),
-        tracks
-    },
-    performance: {
-        scope: 'Offline production worklet with three diagnostic hash taps; includes measurement overhead.',
-        realTimeBudget: 1,
-        withinOfflineRealTimeBudget: tracks.every(track => track.offlineRealTimeRatio < 1),
-        note: 'This is not a browser underrun or device-specific performance proof.'
+const rates = [];
+for (const trackPath of REPRESENTATIVES) {
+    const track = await loadAmigaTrack(trackPath);
+    for (const core of AMIGA_CORES) {
+        for (const rate of [44100, 96000]) {
+            const run = measure(renderCore(startCore(core, track, rate), 2, { rate }));
+            rates.push({ path: trackPath, core, rate, ...run, passed: run.nonFinite === 0 && run.rms > 1e-4 });
+        }
     }
-};
-report.passed = tracks.length === amigaPlaylist.length && tracks.every(track => track.passed) &&
-    report.performance.withinOfflineRealTimeBudget;
+}
 
-const filename = path.resolve(AMIGA_HARNESS_ROOT, args.get('report') || 'doc/verification/amiga/curation-library-corpus.json');
-mkdirSync(path.dirname(filename), { recursive: true });
-writeFileSync(filename, JSON.stringify(report, null, 2) + '\n');
-console.log(JSON.stringify({
-    passed: report.passed,
-    trackCount: report.corpus.trackCount,
-    formatCounts: report.corpus.formatCounts,
-    maximumA500Peak: report.corpus.maximumA500Peak,
-    minimumA500Rms: report.corpus.minimumA500Rms,
-    silentA500Tracks: report.corpus.silentA500Tracks,
-    maximumOfflineRealTimeRatio: report.corpus.maximumOfflineRealTimeRatio
-}, null, 2));
+const report = {
+    format: 'chiptunes-fantasy-amiga-library-v2',
+    referenceStatus: 'Self-generated regression anchors, no hardware comparison',
+    seconds,
+    sampleRate: 48000,
+    exactSha256: sha256(sourceBytes('js/worklets/amiga/paula-exact.js')),
+    fantasySha256: sha256(sourceBytes('js/worklets/amiga/paula-fantasy.js')),
+    playlistSha256: sha256(sourceBytes('tracks/amiga/playlist.js')),
+    tracks,
+    rates,
+    passed: tracks.every(({ passed }) => passed) && rates.every(({ passed }) => passed)
+};
+writeFileSync(path.resolve(PROJECT_ROOT, args.get('report') || 'doc/verification/amiga/library.json'), JSON.stringify(report, null, 2) + '\n');
+console.log(JSON.stringify({ passed: report.passed, tracks: tracks.length, failed: tracks.filter(({ passed }) => !passed).map(({ path: name }) => name) }, null, 2));
 if (!report.passed) process.exitCode = 1;

@@ -50,7 +50,9 @@ function applySidTelemetry(msg) {
 
 function applyPaulaTelemetry(msg) {
     const isCoso = msg.bpm === 0;
-    const filt = `4.42k RC · ${msg.ledFilterOn ? 'LED 3.09k ON' : 'LED OFF'}${msg.filterModeState > 0 ? ' [OVR]' : ''}`;
+    const filt = msg.hasFilter
+        ? `4.42k RC · ${msg.ledFilterOn ? 'LED 3.09k ON' : 'LED OFF'}${msg.filterModeState > 0 ? ' [OVR]' : ''}`
+        : 'NO A500 FILTER';
     if (isCoso) {
         setBinaryLive({ filt, timr: `COSO/HIP ${msg.timerHz || msg.tickHz} Hz` });
     } else {

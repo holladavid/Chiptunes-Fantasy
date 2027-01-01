@@ -34,6 +34,6 @@ export const chipCheatSheets = {
         <span style="color:var(--highlight-color)">ACT-LED:</span> DMA aktiv (Pointer, Buffer &amp; Volume &gt; 0)<br>
         <br>
         <span style="color:var(--bus-active-color)">&#128161; Gehäuse-LED-Filter (CIA-A $BFE001 / E00–E01):</span><br>
-        Die rote <span style="color:var(--highlight-color)">Power-LED (PWR)</span> ist interaktiv! Klicke direkt darauf, um das schaltbare 12-dB/Okt-Butterworth-Filter (3,09 kHz) umzuschalten (<strong>hell / AN</strong> = Filter aktiv, warmer weicher Sound; <strong>gedimmt / AUS</strong> = Bypass, klarer höhenreicher Sound; der feste 4,42-kHz-RC-Filter bleibt stets aktiv).
+        Die rote <span style="color:var(--highlight-color)">Power-LED (PWR)</span> ist interaktiv! Klicke direkt darauf, um das schaltbare 12-dB/Okt-Filter (3,09 kHz) umzuschalten (<strong>hell / AN</strong> = Filter aktiv, warmer weicher Sound; <strong>gedimmt / AUS</strong> = Bypass, klarer höhenreicher Sound; der feste 4,42-kHz-RC-Filter bleibt stets aktiv).
     `
 };
