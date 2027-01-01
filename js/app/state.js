@@ -3,7 +3,7 @@
 // Einzelne Module ändern Felder direkt; wer was ändert, steht bei den Feldern.
 
 import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
-import { hasPlayableTrackData, isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
+import { hasPlayableTrackData, isSndhTrack } from '../audio/sndh-track.js';
 import { VisualSnapshotQueue } from '../visuals/scene-dj.js';
 import { workletRegistry } from '../worklets/registry.js';
 import { trackRegistry } from '../../tracks/index.js';
@@ -86,7 +86,7 @@ export function isLoadedSidTrack() {
 }
 
 export function canSeekActiveTrack() {
-    return state.trackData.length > 0 && !isSndhTrack(state.trackData) && !isVgmTrack(state.trackData) &&
+    return state.trackData.length > 0 && !isSndhTrack(state.trackData) &&
         (state.activeSystem === 'amiga' || state.activeSystem === 'atari');
 }
 

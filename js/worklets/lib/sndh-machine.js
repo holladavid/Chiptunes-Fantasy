@@ -1,14 +1,15 @@
-// Original 68000 SNDH replay on the minimal Atari ST machine.
-// Instruction-weighted 68000 timing stepped in 2 MHz YM / 4-clock bus quanta.
+// Spielt SNDH-Dateien mit ihrem eigenen 68000-Code auf einem kleinen Atari ST: 68000, MFP, RAM und der Port
+// des YM2149. Die CPU läuft Befehl für Befehl mit den Zeiten des ST (auf Vierertakte gerundet, Wartetakte an
+// den langsamen Chips). Wartet sie nur, springt die Zeit zum nächsten Interrupt.
+//
+// Jeder Schreibzugriff auf den Soundchip geht mit seinem Zeitpunkt an writeYm(clock, register, value, isTimer);
+// clock zählt Takte des YM2149 seit dem Start.
 
-import { AtariStBus, ATARI_CPU_CLOCK } from './atari-st-bus.js';
-import { YM2149Core } from './ym2149-core.js';
+import { AtariStBus } from './atari-st-bus.js';
+import { CPU_CLOCKS_PER_YM_CLOCK } from './atari-timing.js';
 import {
-    MFP_CLOCK, MFP_PREDIVISORS, MFP_TIMER_A, MFP_TIMER_B, MFP_TIMER_C, MFP_TIMER_D,
+    MFP_CLOCK, MFP_PREDIVISORS, MFP_TIMER_A, MFP_TIMER_B, MFP_TIMER_C,
 } from './mfp68901.js';
-import { TwoStagePolyphaseResampler } from './polyphase-resampler.js';
-import { AtariAnalogFilter, StfOutputRC } from './dsp-utils.js';
-import { YmWriteMeter } from './ym-write-meter.js';
 
 export const SNDH_LOAD_ADDRESS = 0x10000;
 export const SNDH_RAM_SIZE = 4 * 1024 * 1024;
@@ -16,11 +17,12 @@ export const SNDH_MAX_FILE_SIZE = 3 * 1024 * 1024;
 export const SNDH_INIT_INSTRUCTION_LIMIT = 20_000_000; // Init darf Samples entpacken/umrechnen
 export const SNDH_PLAY_INSTRUCTION_LIMIT = 250_000;
 export const SNDH_EXIT_INSTRUCTION_LIMIT = 2_000_000;
-export const SNDH_CPU_CLOCKS_PER_INSTRUCTION = 4;
 
 const HANDLER_ADDRESS = 0x800;
-const EMPTY_VBL_HANDLER_ADDRESS = 0x810;
+const EMPTY_HANDLER_ADDRESS = 0x840;
 const IDLE_ADDRESS = 0x880;
+const HOST_COUNTER_ADDRESS = 0x890; // zählt die Timer-Interrupts bis zum nächsten Aufruf der Musik
+const LARGEST_HOST_DIVIDER = 4;
 const SUPERVISOR_STACK = SNDH_RAM_SIZE - 0x1000;
 const USER_STACK = SUPERVISOR_STACK - 0x1000;
 const CALL_SENTINEL = 0xFFFFF0;
@@ -97,18 +99,18 @@ function assertSupportedHardware(track) {
     if (flags.dmaRate) fail('UNSUPPORTED_HARDWARE', 'SNDH benötigt nicht unterstützte DMA-Wiedergabe');
 }
 
+// Der MFP teilt grob. Viele Raten trifft er nur genau, wenn er ein Vielfaches davon erzeugt und der Wirt jeden
+// zweiten, dritten oder vierten Interrupt weitergibt: 50 Hz gibt es so auf die Millisekunde genau.
 export function chooseMfpTimerDivider(frequencyHz) {
     if (!Number.isFinite(frequencyHz) || frequencyHz <= 0) fail('INVALID_TIMER_RATE', 'ungültige SNDH-Timerfrequenz');
     let best = null;
-    for (let control = 1; control < MFP_PREDIVISORS.length; control++) {
-        const predivide = MFP_PREDIVISORS[control];
-        const idealData = MFP_CLOCK / (predivide * frequencyHz);
-        for (const data of [Math.max(1, Math.min(256, Math.floor(idealData))), Math.max(1, Math.min(256, Math.round(idealData)))]) {
-            const actualHz = MFP_CLOCK / (predivide * data);
-            const error = Math.abs(actualHz - frequencyHz);
-            if (!best || error < best.errorHz) {
-                best = { control, predivide, data, dataRegister: data & 0xFF, frequencyHz: actualHz, errorHz: error };
-            }
+    for (let divider = 1; divider <= LARGEST_HOST_DIVIDER; divider++) {
+        for (let control = 1; control < MFP_PREDIVISORS.length; control++) {
+            const predivide = MFP_PREDIVISORS[control];
+            const data = Math.max(1, Math.min(256, Math.round(MFP_CLOCK / (predivide * frequencyHz * divider))));
+            const actualHz = MFP_CLOCK / (predivide * data * divider);
+            const errorHz = Math.abs(actualHz - frequencyHz);
+            if (!best || errorHz < best.errorHz - 1e-9) best = { control, predivide, data, dataRegister: data & 0xFF, divider, frequencyHz: actualHz, errorHz };
         }
     }
     return best;
@@ -134,18 +136,19 @@ export class SndhMachine {
         if (!Number.isFinite(this.totalFrames) || this.totalFrames < 0) fail('INVALID_DURATION', 'ungültige SNDH-Länge');
         this.totalFrames = Math.max(0, Math.round(this.totalFrames));
 
-        this.core = new YM2149Core(2_000_000);
-        this.bus = new AtariStBus({ ym: this.core, ramSize: SNDH_RAM_SIZE, region: this.vblRegion() });
+        this.writeYm = options.writeYm || (() => {});
+        this.bus = new AtariStBus({ ramSize: SNDH_RAM_SIZE, region: this.vblRegion() });
         this.cpu = this.bus.cpu;
+        this.cpuClock = 0; // Takte seit dem Start der Wiedergabe
+        // Schreibzugriffe eines Befehls; ihr Zeitpunkt steht erst fest, wenn er fertig ist.
+        this.ymWrites = [];
         this.currentFrame = 0;
         this.playCount = 0;
         this.replayActive = false;
         this.playbackInstructionStart = 0;
-        this.cpuWaitCycles = 0;
         this.finished = false;
         this.exited = false;
         this.timerProgramming = null;
-        this.auxiliaryTimers = [];
         this.timerIrqCounts = new Int32Array(4);
         const acknowledgeInterrupt = this.cpu.onInterruptAcknowledge;
         this.cpu.onInterruptAcknowledge = level => {
@@ -154,19 +157,14 @@ export class SndhMachine {
                 const timer = TIMER_CHANNELS.indexOf(vector - 0x40);
                 if (timer >= 0) {
                     this.timerIrqCounts[timer]++;
-                    if (this.auxiliaryTimers.includes(TIMER_SOURCES[timer])) {
-                        if (this.timerRoutineStack === 0) this.timerRoutineStack = this.cpu.a[7] >>> 0;
-                        // Stopped drivers may install their handler during play.
-                        // Validate the current vector before every auxiliary entry.
-                        this.assertAuxiliaryTimerVector(timer);
-                    }
+                    if (timer !== this.timerProgramming?.timer && this.timerRoutineStack === 0) this.timerRoutineStack = this.cpu.a[7] >>> 0;
                 }
             }
             return acknowledgeInterrupt(level);
         };
-        this.writeMeter = new YmWriteMeter();
         this.timerRoutineStack = 0; // Stapelzeiger beim Eintritt in eine Zusatztimer-Routine, sonst 0
-        this.bus.onYmWrite = (register, value) => this.writeMeter.note(register, value, this.timerRoutineStack !== 0);
+        this.bus.onYmWrite = (register, value) => this.ymWrites.push(register << 8 | value);
+        this.bus.onYmReset = () => { for (let register = 0; register < 16; register++) this.ymWrites.push(register << 8); };
 
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + track.data.length + 3) & ~3;
         this.gemdosHeapLimit = USER_STACK;
@@ -196,12 +194,11 @@ export class SndhMachine {
         this.playCount = 0;
         this.replayActive = false;
         this.playbackInstructionStart = 0;
-        this.cpuWaitCycles = 0;
+        this.cpuClock = 0;
         this.finished = false;
         this.exited = false;
         this.timerProgramming = null;
         this.timerRoutineStack = 0;
-        this.auxiliaryTimers = [];
         this.timerIrqCounts.fill(0);
         this.gemdosHeapNext = (SNDH_LOAD_ADDRESS + this.track.data.length + 3) & ~3;
         this.gemdosAllocatedBytes = 0;
@@ -213,6 +210,7 @@ export class SndhMachine {
         this.cpu.d[0] = this.subtune;
         this.invoke(this.track.entryPoints.init + SNDH_LOAD_ADDRESS, this.initInstructionLimit, 'INIT');
         this.configureReplayInterrupt();
+        this.flushYmWrites();
         this.resetForPlayback();
     }
 
@@ -338,12 +336,32 @@ export class SndhMachine {
     }
 
     installHostCode() {
-        const playAddress = (SNDH_LOAD_ADDRESS + this.track.entryPoints.play) >>> 0;
-        this.bus.load(HANDLER_ADDRESS, Uint8Array.of(
-            0x4E, 0xB9, playAddress >>> 24, playAddress >>> 16, playAddress >>> 8, playAddress, 0x4E, 0x73
-        ));
-        this.bus.load(EMPTY_VBL_HANDLER_ADDRESS, Uint8Array.of(0x4E, 0x73));
+        // Ohne Betriebssystem führt jeder Vektor zuerst in eine leere Routine. Init trägt dann seine eigenen ein.
+        this.bus.load(EMPTY_HANDLER_ADDRESS, Uint8Array.of(0x4E, 0x73));
+        for (let vector = 2; vector < 0x50; vector++) this.bus.write(vector * 4, 2, EMPTY_HANDLER_ADDRESS);
         this.bus.load(IDLE_ADDRESS, Uint8Array.of(0x60, 0xFE)); // idle: BRA.S *; STOP and interrupts remain usable
+    }
+
+    // Interruptroutine des Wirts: ruft die Musik bei jedem divider-ten Interrupt. Ein Treiber kann den MFP auf
+    // quittierte Interrupts umstellen; die Quittung kommt darum vor dem Aufruf, sonst stünden die Zusatztimer still.
+    installReplayHandler(divider, channel = -1) {
+        const playAddress = (SNDH_LOAD_ADDRESS + this.track.entryPoints.play) >>> 0;
+        const counting = divider === 1 ? [] : [
+            0x53, 0x78, HOST_COUNTER_ADDRESS >> 8, HOST_COUNTER_ADDRESS & 0xFF,             // SUBQ.W #1,Zähler
+            0x66, 0x0C,                                                                     // BNE.S zum RTE
+            0x31, 0xFC, 0, divider, HOST_COUNTER_ADDRESS >> 8, HOST_COUNTER_ADDRESS & 0xFF, // MOVE.W #divider,Zähler
+        ];
+        const acknowledging = channel < 0 ? [] : [
+            0x11, 0xFC, 0, ~(1 << (channel & 7)) & 0xFF, 0xFA, channel >= 8 ? 0x0F : 0x11,  // MOVE.B #~bit,ISR
+        ];
+        const code = [
+            ...acknowledging, ...counting,
+            0x4E, 0xB9, playAddress >>> 24, playAddress >>> 16, playAddress >>> 8, playAddress, // JSR
+            0x4E, 0x73,                                                                         // RTE
+        ];
+        this.bus.load(HANDLER_ADDRESS, Uint8Array.from(code, byte => byte & 0xFF));
+        this.playCallAddress = HANDLER_ADDRESS + code.length - 8;
+        this.bus.write(HOST_COUNTER_ADDRESS, 1, divider);
     }
 
     resetCpuState() {
@@ -364,13 +382,14 @@ export class SndhMachine {
     invoke(address, limit, phase) {
         const cpu = this.cpu;
         const startSp = cpu.a[7];
+        this.bus.waitClocks = 0;
         cpu.push(2, CALL_SENTINEL);
         cpu.pc = address;
         const end = cpu.instructions + limit;
         try {
             while (cpu.pc !== CALL_SENTINEL) {
                 if (cpu.stopped) fail(`${phase}_STOPPED`, `${phase}-Routine hält die CPU an, ohne zurückzukehren`);
-                cpu.step();
+                this.bus.advanceCpuTime(this.executeInstruction());
                 if (cpu.instructions > end) fail(`${phase}_INSTRUCTION_LIMIT`, `${phase}-Routine überschreitet ${limit} Befehle`);
             }
             if (cpu.a[7] !== startSp) fail(`${phase}_STACK_UNBALANCED`, `${phase}-Routine lässt den Stack unausgeglichen`);
@@ -380,86 +399,21 @@ export class SndhMachine {
         }
     }
 
-    assertAuxiliaryTimerVector(timer) {
-        const name = TIMER_SOURCES[timer];
-        const vector = 0x40 + TIMER_CHANNELS[timer];
-        const handler = this.bus.read(vector * 4, 2);
-        // Generated interrupt stubs may live in BSS beyond the file bytes.
-        // Keep them inside bounded user RAM, below both stacks and host code.
-        if ((handler & 1) || handler < SNDH_LOAD_ADDRESS || handler >= USER_STACK) {
-            fail('INVALID_REPLAY_VECTOR', `SNDH-Zusatztimer ${name} hat keinen gültigen Handler im begrenzten SNDH-RAM`);
-        }
-    }
-
-    activeAuxiliaryTimers(source) {
-        const timers = [];
-        const declaredFlags = new Set(this.track.flags.timers || []);
-        for (let timer = 0; timer < 4; timer++) {
-            const name = TIMER_SOURCES[timer];
-            if (name === source) continue;
+    // Timer, die neben dem Takt der Musik eigene Routinen aufrufen: SID-Stimmen, Sync-Buzzer, Samples.
+    get auxiliaryTimers() {
+        const { mfp } = this.bus;
+        return TIMER_SOURCES.filter((name, timer) => {
             const channel = TIMER_CHANNELS[timer];
-            const enablePort = channel >= 8 ? 0x07 : 0x09;
-            const maskPort = channel >= 8 ? 0x13 : 0x15;
             const bit = 1 << (channel & 7);
-            const routed = (this.bus.readByte(0xFFFA00 | enablePort) & bit)
-                && (this.bus.readByte(0xFFFA00 | maskPort) & bit);
-            if (!routed) continue;
-
-            const declared = declaredFlags.has(name.slice(1));
-            const vector = 0x40 + channel;
-            const handler = this.bus.read(vector * 4, 2);
-            const validVector = (handler & 1) === 0 && handler >= SNDH_LOAD_ADDRESS && handler < USER_STACK;
-            if (!declared && !validVector) continue;
-
-            let control;
-            if (timer === MFP_TIMER_A) control = this.bus.readByte(0xFFFA19) & 0x0F;
-            else if (timer === MFP_TIMER_B) control = this.bus.readByte(0xFFFA1B) & 0x0F;
-            else if (timer === MFP_TIMER_C) control = (this.bus.readByte(0xFFFA1D) >>> 4) & 7;
-            else control = this.bus.readByte(0xFFFA1D) & 7;
-            if (control !== 0) this.assertAuxiliaryTimerVector(timer);
-            timers.push(timer);
-        }
-        return timers;
-    }
-
-    silenceMfp(preservedTimers = []) {
-        const preserved = new Set(preservedTimers);
-        const enableValues = [0, 0];
-        const maskValues = [0, 0];
-        for (const timer of preserved) {
-            const channel = TIMER_CHANNELS[timer];
-            const group = channel >= 8 ? 0 : 1;
-            const enablePort = channel >= 8 ? 0x07 : 0x09;
-            const maskPort = channel >= 8 ? 0x13 : 0x15;
-            const bit = 1 << (channel & 7);
-            enableValues[group] |= this.bus.readByte(0xFFFA00 | enablePort) & bit;
-            maskValues[group] |= this.bus.readByte(0xFFFA00 | maskPort) & bit;
-        }
-
-        this.bus.writeByte(0xFFFA07, enableValues[0]);
-        this.bus.writeByte(0xFFFA09, enableValues[1]);
-        this.bus.writeByte(0xFFFA0B, 0);
-        this.bus.writeByte(0xFFFA0D, 0);
-        this.bus.writeByte(0xFFFA13, maskValues[0]);
-        this.bus.writeByte(0xFFFA15, maskValues[1]);
-        const timerAControl = preserved.has(MFP_TIMER_A) ? this.bus.readByte(0xFFFA19) & 0x0F : 0;
-        const timerBControl = preserved.has(MFP_TIMER_B) ? this.bus.readByte(0xFFFA1B) & 0x0F : 0;
-        const timerCdControl = this.bus.readByte(0xFFFA1D);
-        this.bus.writeByte(0xFFFA19, timerAControl);
-        this.bus.writeByte(0xFFFA1B, timerBControl);
-        this.bus.writeByte(0xFFFA1D,
-            (preserved.has(MFP_TIMER_C) ? timerCdControl & 0x70 : 0)
-            | (preserved.has(MFP_TIMER_D) ? timerCdControl & 0x07 : 0));
-        const eoiBit = this.bus.readByte(0xFFFA17) & 0x08;
-        this.bus.writeByte(0xFFFA17, 0x40 | eoiBit); // vector base $40, preserve EOI mode
+            const isEnabled = (mfp.regs[channel >= 8 ? 0x07 : 0x09] & mfp.regs[channel >= 8 ? 0x13 : 0x15] & bit) !== 0;
+            return isEnabled && timer !== this.timerProgramming?.timer && this.bus.read((0x40 + channel) * 4, 2) !== EMPTY_HANDLER_ADDRESS;
+        });
     }
 
     configureReplayInterrupt() {
         const source = this.track.timing.source;
-        const auxiliaryTimers = this.activeAuxiliaryTimers(source);
-        this.silenceMfp(auxiliaryTimers);
-        this.auxiliaryTimers = auxiliaryTimers.map(timer => TIMER_SOURCES[timer]);
         if (source === '!V') {
+            this.installReplayHandler(1);
             this.bus.write(28 * 4, 2, HANDLER_ADDRESS);
             this.bus.verticalBlankPending = false;
             this.bus.vblPhase = 0;
@@ -474,27 +428,15 @@ export class SndhMachine {
         const vector = 0x40 + channel;
         const program = chooseMfpTimerDivider(this.track.timing.frequencyHz);
         this.timerProgramming = { timer, channel, vector, ...program };
-
-        // The host owns the declared replay timer. Other MFP channels stay quiet.
+        this.installReplayHandler(program.divider, channel);
         this.bus.write(vector * 4, 2, HANDLER_ADDRESS);
 
-        // MFP-driven drivers still receive the machine's periodic VBL. Without
-        // TOS, a null autovector would send the CPU into the vector table. Keep
-        // any VBL routine installed by the original init code; otherwise RTE.
-        if (this.bus.read(28 * 4, 2) === 0) {
-            this.bus.write(28 * 4, 2, EMPTY_VBL_HANDLER_ADDRESS);
-        }
-
-        const enablePort = channel >= 8 ? 0x07 : 0x09;
-        const maskPort = channel >= 8 ? 0x13 : 0x15;
-        const bit = 1 << (channel & 7);
-        this.bus.writeByte(0xFFFA00 | enablePort, this.bus.readByte(0xFFFA00 | enablePort) | bit);
-        this.bus.writeByte(0xFFFA00 | maskPort, this.bus.readByte(0xFFFA00 | maskPort) | bit);
+        // Den Takt der Musik stellt der Wirt ein. Alle anderen Timer laufen so weiter, wie Init sie hinterlassen hat.
+        this.bus.writeByte(0xFFFA17, 0x40 | (this.bus.readByte(0xFFFA17) & 0x08));
+        this.setTimerControl(timer, 0);
         this.bus.writeByte(0xFFFA1F + timer * 2, program.dataRegister);
-        if (timer === MFP_TIMER_A) this.bus.writeByte(0xFFFA19, program.control);
-        else if (timer === MFP_TIMER_B) this.bus.writeByte(0xFFFA1B, program.control);
-        else if (timer === MFP_TIMER_C) this.bus.writeByte(0xFFFA1D, program.control << 4);
-        else this.bus.writeByte(0xFFFA1D, program.control);
+        this.setMfpInterrupt(channel, true);
+        this.setTimerControl(timer, program.control);
         this.bus.pollInterrupts();
     }
 
@@ -504,48 +446,74 @@ export class SndhMachine {
         this.cpu.sr = 0x2000;
         this.cpu.pc = IDLE_ADDRESS;
         this.cpu.stopped = false;
-        this.cpuWaitCycles = 0;
         this.replayActive = false;
         this.timerIrqCounts.fill(0);
         this.bus.pollInterrupts();
     }
 
-    clockCycle() {
-        const cpu = this.cpu;
-        if (!this.finished) {
-            if (this.cpuWaitCycles <= 0) {
-                // Every original interrupt routine is bounded, not only the host's
-                // declared replay handler. Reset the budget only while idle.
-                if (cpu.pc === IDLE_ADDRESS) this.playbackInstructionStart = cpu.instructions;
-                if (cpu.pc === HANDLER_ADDRESS && !this.replayActive) {
-                    this.replayActive = true;
-                }
-                try {
-                    cpu.step();
-                } catch (error) {
-                    if (error instanceof SndhPlaybackError) throw error;
-                    throw new SndhPlaybackError('PLAY_FAILED', `68000-Wiedergabe bei PC=$${cpu.pc.toString(16)} fehlgeschlagen: ${error.message}`, error);
-                }
-                this.cpuWaitCycles += cpu.lastCycles || SNDH_CPU_CLOCKS_PER_INSTRUCTION;
-                // Mit dem RTE der Zusatztimer-Routine liegt der Stapelzeiger wieder am alten Ort.
-                if (this.timerRoutineStack !== 0 && (cpu.a[7] >>> 0) >= this.timerRoutineStack) this.timerRoutineStack = 0;
-
-                if (cpu.pc !== IDLE_ADDRESS && cpu.instructions - this.playbackInstructionStart > this.playInstructionLimit) {
-                    fail('PLAY_INSTRUCTION_LIMIT', `Replay-/Interrupt-Routine überschreitet ${this.playInstructionLimit} Befehle`);
-                }
-                if (this.replayActive) {
-                    if (cpu.pc === IDLE_ADDRESS && !cpu.stopped) {
-                        this.replayActive = false;
-                        this.currentFrame++;
-                        this.playCount++;
-                        if (this.totalFrames > 0 && this.currentFrame >= this.totalFrames) this.finished = true;
-                    }
-                }
+    // Spielt, bis der YM2149 endClock erreicht hat oder das Stück zu Ende ist.
+    runTo(endClock) {
+        const { cpu, bus } = this;
+        const end = endClock * CPU_CLOCKS_PER_YM_CLOCK;
+        while (this.cpuClock < end && !this.finished) {
+            const isWaiting = cpu.stopped || cpu.pc === IDLE_ADDRESS;
+            if (isWaiting && cpu.pendingInterruptLevel === 0) {
+                const clocks = Math.min(bus.clocksToNextEvent(), Math.ceil(end - this.cpuClock));
+                bus.advanceCpuTime(clocks);
+                this.cpuClock += clocks;
+                continue;
             }
-            this.cpuWaitCycles -= SNDH_CPU_CLOCKS_PER_INSTRUCTION;
-            this.bus.advanceCpuTime(SNDH_CPU_CLOCKS_PER_INSTRUCTION);
+            this.step();
         }
-        return this.core.clockCycle();
+    }
+
+    // Dauer in CPU-Takten: Der ST teilt sich den Speicher mit dem Bild, jeder Befehl endet auf einem Vielfachen von 4.
+    executeInstruction() {
+        const { cpu, bus } = this;
+        cpu.step();
+        const clocks = ((cpu.lastCycles + 3) & ~3) + bus.waitClocks;
+        bus.waitClocks = 0;
+        bus.hasYmWait = false;
+        return clocks;
+    }
+
+    // Führt einen Befehl aus oder nimmt einen Interrupt an.
+    step() {
+        const { cpu, bus } = this;
+        // Every original interrupt routine is bounded, not only the host's
+        // declared replay handler. Reset the budget only while idle.
+        if (cpu.pc === IDLE_ADDRESS) this.playbackInstructionStart = cpu.instructions;
+        if (cpu.pc === this.playCallAddress) this.replayActive = true;
+        let clocks;
+        try {
+            clocks = this.executeInstruction();
+        } catch (error) {
+            if (error instanceof SndhPlaybackError) throw error;
+            throw new SndhPlaybackError('PLAY_FAILED', `68000-Wiedergabe bei PC=$${cpu.pc.toString(16)} fehlgeschlagen: ${error.message}`, error);
+        }
+        this.cpuClock += clocks;
+        if (this.ymWrites.length > 0) this.flushYmWrites();
+        bus.advanceCpuTime(clocks);
+        // Mit dem RTE der Zusatztimer-Routine liegt der Stapelzeiger wieder am alten Ort.
+        if (this.timerRoutineStack !== 0 && (cpu.a[7] >>> 0) >= this.timerRoutineStack) this.timerRoutineStack = 0;
+
+        if (cpu.pc !== IDLE_ADDRESS) {
+            if (cpu.instructions - this.playbackInstructionStart > this.playInstructionLimit) {
+                fail('PLAY_INSTRUCTION_LIMIT', `Replay-/Interrupt-Routine überschreitet ${this.playInstructionLimit} Befehle`);
+            }
+        } else if (this.replayActive && !cpu.stopped) {
+            this.replayActive = false;
+            this.currentFrame++;
+            this.playCount++;
+            if (this.totalFrames > 0 && this.currentFrame >= this.totalFrames) this.finished = true;
+        }
+    }
+
+    // Die Daten stehen mit dem letzten Buszugriff am Chip, vier Takte vor dem Ende des Befehls.
+    flushYmWrites() {
+        const clock = Math.max(0, this.cpuClock - 4) / CPU_CLOCKS_PER_YM_CLOCK;
+        for (const write of this.ymWrites) this.writeYm(clock, write >> 8, write & 0xFF, this.timerRoutineStack !== 0);
+        this.ymWrites.length = 0;
     }
 
     exit() {
@@ -556,58 +524,8 @@ export class SndhMachine {
         this.cpu.sr = 0x2700;
         this.cpu.a[7] = SUPERVISOR_STACK;
         this.invoke(this.track.entryPoints.exit + SNDH_LOAD_ADDRESS, this.exitInstructionLimit, 'EXIT');
+        this.flushYmWrites();
         this.exited = true;
         this.finished = true;
-    }
-
-    get cpuClock() {
-        return ATARI_CPU_CLOCK;
-    }
-}
-
-export class SndhRenderer {
-    constructor(track, options = {}) {
-        this.sampleRate = requireInteger(options.sampleRate, 8000, 384000, 'Sample-Rate');
-        this.track = track;
-        this.options = { ...options, sampleRate: this.sampleRate };
-        this.autoLoop = options.autoLoop !== false;
-        this.core = null;
-        this.machine = null;
-        this.stfRc = new StfOutputRC(2_000_000);
-        this.resampler = new TwoStagePolyphaseResampler(2_000_000, this.sampleRate, {
-            attenuation: 96,
-            passbandHz: 20000,
-            maximumStopbandHz: this.sampleRate * 0.5,
-        });
-        this.analogOut = new AtariAnalogFilter(this.sampleRate);
-        this.startMachine();
-    }
-
-    startMachine() {
-        if (this.machine) {
-            if (!this.machine.exited) this.machine.exit();
-            this.machine.restart();
-        } else {
-            this.machine = new SndhMachine(this.track, this.options);
-        }
-        this.core = this.machine.core;
-        this.stfRc.reset();
-    }
-
-    renderSample() {
-        if (this.machine.finished && this.autoLoop) this.startMachine();
-        const cycles = this.resampler.beginSample();
-        for (let index = 0; index < cycles; index++) {
-            this.resampler.write(this.stfRc.process(this.machine.clockCycle()));
-        }
-        return this.analogOut.process(this.resampler.process());
-    }
-
-    renderIdleSample() {
-        return this.analogOut.process(0);
-    }
-
-    dispose() {
-        if (this.machine && !this.machine.exited) this.machine.exit();
     }
 }

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TwoStagePolyphaseResampler } from '../js/worklets/lib/polyphase-resampler.js';
-import { AtariAnalogFilter } from '../js/worklets/lib/dsp-utils.js';
+import { PolyphaseResampler, TwoStagePolyphaseResampler } from '../js/worklets/lib/polyphase-resampler.js';
+import { ST_YM_CLOCK } from '../js/worklets/lib/atari-timing.js';
+import { CLOCKS_PER_TICK } from '../js/worklets/lib/ym2149.js';
 
 const INPUT_RATE = 2000000;
 const RATES = [44100, 48000, 96000];
@@ -70,7 +71,7 @@ function toneAmplitude(samples, frequency, sampleRate, start, count) {
     return Math.hypot(cosineAmplitude, sineAmplitude);
 }
 
-test('every YM polyphase has unity DC gain and a flat measured passband', () => {
+test('every polyphase has unity DC gain and a flat measured passband', () => {
     const expectedTaps = new Map([[44100, [181, 493]], [48000, [163, 297]], [96000, [73, 87]]]);
     for (const outputRate of RATES) {
         const resampler = createResampler(outputRate);
@@ -106,7 +107,7 @@ test('every YM polyphase has unity DC gain and a flat measured passband', () => 
     }
 });
 
-test('every YM polyphase reaches the 96dB stopband design target', () => {
+test('every polyphase reaches the 96dB stopband design target', () => {
     for (const outputRate of RATES) {
         const resampler = createResampler(outputRate);
         for (let phase = 0; phase < resampler.phases; phase++) {
@@ -116,7 +117,7 @@ test('every YM polyphase reaches the 96dB stopband design target', () => {
     }
 });
 
-test('streamed YM passband tones remain unity and above-Nyquist tones are rejected', () => {
+test('streamed passband tones remain unity and above-Nyquist tones are rejected', () => {
     const input = new Float32Array(400000);
     for (const outputRate of RATES) {
         for (let n = 0; n < input.length; n++) input[n] = Math.sin(2.0 * Math.PI * 20000 / INPUT_RATE * n);
@@ -133,7 +134,7 @@ test('streamed YM passband tones remain unity and above-Nyquist tones are reject
     }
 });
 
-test('YM impulse responses match their declared constant group delays', () => {
+test('impulse responses match their declared constant group delays', () => {
     const expectedDelayMs = new Map([
         [44100, 1.4395578231292516],
         [48000, 0.8113333333333332],
@@ -158,26 +159,23 @@ test('YM impulse responses match their declared constant group delays', () => {
     }
 });
 
-test('Atari analog stage is linear, resettable and matches its declared corner regions', () => {
-    const small = new AtariAnalogFilter(48000);
-    const large = new AtariAnalogFilter(48000);
-    const smallOutput = small.process(0.75);
-    const largeOutput = large.process(1.5);
-    assert.ok(Math.abs(largeOutput - 2 * smallOutput) < 1e-12);
-    small.process(0.25);
-    small.reset();
-    assert.deepEqual(new AtariAnalogFilter(48000), small);
-
-    for (const outputRate of RATES) {
-        for (const frequency of [25, 15900]) {
-            const filter = new AtariAnalogFilter(outputRate);
-            const samples = new Float32Array(outputRate * 3);
-            for (let n = 0; n < samples.length; n++) {
-                samples[n] = filter.process(Math.sin(2.0 * Math.PI * frequency / outputRate * n));
-            }
-            const amplitude = toneAmplitude(samples, frequency, outputRate, outputRate, outputRate * 2);
-            const db = 20.0 * Math.log10(amplitude);
-            assert.ok(Math.abs(db + 3.0) < 0.05, `${outputRate}Hz rate, ${frequency}Hz response: ${db}dB`);
+test('the short filter before the half-band stage keeps the audible band and stops what would fold into it', () => {
+    const stepRate = ST_YM_CLOCK / CLOCKS_PER_TICK;
+    for (const outputRate of [88200, 96000, 192000]) {
+        const resampler = new PolyphaseResampler(stepRate, outputRate, { isPrefilter: true });
+        assert.ok(resampler.taps < 40, `${resampler.taps} taps`);
+        for (let phase = 0; phase < resampler.phases; phase += 16) {
+            for (const frequency of [1000, 10000, 20000]) assert.ok(Math.abs(stageResponseDb(resampler, phase, frequency)) < 0.1, `${outputRate} Hz at ${frequency} Hz`);
         }
+        // Dieser Ton läge nach dem Umrechnen bei 2 kHz.
+        const frequency = outputRate < stepRate / 2 ? outputRate - 2000 : stepRate - outputRate - 2000;
+        const output = new Float32Array(8192);
+        for (let i = 0, n = 0; i < output.length; i++) {
+            for (let left = resampler.beginSample(); left > 0; left--) resampler.write(Math.sin(2 * Math.PI * frequency / stepRate * n++));
+            output[i] = resampler.process();
+        }
+        const folded = 20 * Math.log10(toneAmplitude(output, 2000, outputRate, 2048, 4096));
+        // Über 125 kHz misst der kurze Filter ungenauer; was dort liegt, ist selbst schon 35 dB leiser als der Ton.
+        assert.ok(folded < (outputRate < stepRate / 2 ? -85 : -70), `${outputRate} Hz: ${folded.toFixed(1)} dB`);
     }
 });

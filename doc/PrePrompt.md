@@ -27,8 +27,12 @@ Die Benutzeroberfläche ist als **taktiles Hardware-Labor** aufgebaut: Skeuomorp
    * **Regel:** wie beim SID. Referenz ist libopenmpt als fertiges Programm (`tools/reference`).
 
 3. **Yamaha YM2149F (Atari ST):**
-   * **`ym-exact` (2MHz True Lockstep):** 2.0 MHz Lockstep, 32-Step Log-DAC (-1.5dB/step), 64-Step Hardware-Envelope State Machine, Open-Collector Summier-Bus ("Atari Bus Glue" auf $R_{43}-R_{45}$) und 32-Phasen Sinc-FIR Decimator (255 Taps @ 12.5kHz).
-   * **`ym-fantasy` & `ym-bladerunner`:** Reimagined Studio-Cores mit PolyBLEP Anti-Aliasing, 4-Pole Moog-Filtern, Tape Wow/Flutter und Cinematic Hall.
+   * **Gerüst (`atari-processor.js`, `ym-write-queue.js`, `ym2149.js`):** Alle Abspieler (YM, VGM, SNDH) liefern nur Schreibzugriffe mit dem Takt, an dem sie den Chip erreichen. Der Chip rechnet in Schritten von acht Takten, öfter ändert sich in ihm nichts. Jeder der drei Kerne spielt jedes Format; ein Kern liefert nur seinen Klang.
+   * **SNDH (`sndh-machine.js`, `m68k.js`, `atari-st-bus.js`, `mfp68901.js`):** das Originalprogramm auf einem kleinen ST mit echten Takten (8,021 MHz, 2,005 MHz, 50,05 Hz) und Wartezeiten, mit festen Grenzen für fremden Code.
+   * **`ym-exact`:** Ausgang des 1040 STF aus den Bauteilen (`st-output.js`): drei Stimmen an R8, C10 mit 2,9–4,5 kHz hinauf und 2,1 kHz hinab. Gemessene Lautstärken (`ym-levels.js`).
+   * **`ym-fantasy`:** derselbe Chip im Studio: jede Stimme mit eigenem Kanal und Platz, Digidrums mit 8 Bit, dann `studio-bus.js`.
+   * **`ym-bladerunner`:** die Register spielen dieselben Synthesizer und denselben Raum wie am C64 (`analog-synth.js`, `film-space.js`).
+   * **Regel:** wie beim SID. Referenz ist Hatari als fertiges Programm (`tools/reference/build-atari-fixture.py`).
 
 4. **Master DSP Stage & Kopfhörer-Akustik (`master-processor.js`):**
    * **Bauer Binaural Crossfeed (bs2b 700Hz / 4.5dB @ 250µs Delay):** Beseitigt Stereo-Ermüdung auf Kopfhörern, ist standardmäßig deaktiviert und im HUD via `[ STEREO BLEND: ON/OFF ]` umschaltbar.

@@ -14,24 +14,25 @@ Keine Abhängigkeiten, kein Build. Node 22 oder neuer.
 
 Nur nach einer gewollten DSP-Änderung und mit Verweis auf das Release, das sie eingeführt hat:
 
-- YM: `UPDATE_BASELINE=1 node --test test/ym-core.test.mjs test/ym-exact.test.mjs`
+- Atari, alle Stücke auf allen drei Kernen: `node tools/atari-library-acceptance.mjs`
 - SID: `node tools/rebaseline-sid.mjs --write`
 - Amiga, alle Stücke auf beiden Kernen: `node tools/amiga-library-acceptance.mjs`
 
-Das sind Anker, keine Referenzen: Sie zeigen nur, dass sich etwas geändert hat. Gegen andere Programme prüfen `test/sid-reference.test.mjs` und `test/module-reference.test.mjs`.
+Das sind Anker, keine Referenzen: Sie zeigen nur, dass sich etwas geändert hat. Gegen andere Programme prüfen `test/sid-reference.test.mjs`, `test/module-reference.test.mjs` und `test/atari-reference.test.mjs`.
 
 ## CPU-Anzeige neu messen
 
-`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.8.10 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern). Auf geteilten Servern schwanken die Werte von Tag zu Tag um ein Drittel, `ym-exact` lag bei v1.7.8 bei 31 %. Verglichen wird deshalb immer Alt gegen Neu direkt nacheinander:
+`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.8.11 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern). Auf geteilten Servern schwanken die Werte von Tag zu Tag um ein Drittel. Verglichen wird deshalb immer Alt gegen Neu direkt nacheinander:
 
 | Kern | Last | Kern | Last |
 |---|---:|---|---:|
-| `sid-exact` | 29 % | `ym-exact` | 21 % |
-| `sid-fantasy` | 14 % | `ym-fantasy` | 3 % |
-| `sid-bladerunner` | 11 % | `ym-bladerunner` | 5 % |
-| `sid-simple` | 7 % | `ym-standard` | unter 1 % |
-| `paula-exact` | 1 % | `sndh-exact` | 29 % |
-| `paula-fantasy` | 3 % | `vgm-exact` | 17 % |
+| `sid-exact` | 29 % | `paula-exact` | 1 % |
+| `sid-fantasy` | 17 % | `paula-fantasy` | 3 % |
+| `sid-bladerunner` | 10 % | `ym-exact` | 4 % |
+| `sid-simple` | 7 % | `ym-fantasy` | 6 % |
+| | | `ym-bladerunner` | 9 % |
+
+Beim Atari ist das der Mittelwert aus vier Stücken: 2, 4 und 6 % bei YM-Dateien, am meisten bei SNDH-Programmen, die auf dem 68000 Samples mischen.
 
 ## Leistung auf echten Geräten
 

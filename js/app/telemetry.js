@@ -4,7 +4,6 @@
 
 import { CHIP_DETAIL_OFFSET, YM_DETAIL, YM_EFFECT_KIND } from '../audio/chip-details.js';
 import { isStoredLoopTransition, readVisualSnapshotAudioFrame } from '../audio/playback-timing.js';
-import { isSndhTrack, isVgmTrack } from '../audio/sndh-track.js';
 import { byId } from './dom.js';
 import { setMediaPlaybackState } from './media-controls.js';
 import { hasMuseumTrack, latchBinaryBadge, setBinaryLive, syncBinaryAnalysisDOM } from './museum-panel.js';
@@ -231,7 +230,7 @@ function handleRegisterFrame(view) {
 // --- Fehler ---
 
 function handlePlaybackError({ code, message }) {
-    if (!isSndhTrack(state.trackData) && !isVgmTrack(state.trackData)) return;
+    if (state.activeSystem !== 'atari') return;
     state.isPlaying = false;
     state.channelVolumes.fill(0);
     setMediaPlaybackState('paused');

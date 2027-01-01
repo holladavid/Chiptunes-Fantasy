@@ -1,11 +1,8 @@
 // === js/app/cores.js ===
-// Klangkerne: Auswahlliste, Laden der Worklets und die Regel, welcher Atari-Kern zu
-// welchem Format passt.
+// Klangkerne: Auswahlliste und Laden der Worklets. Jeder Kern spielt alle Formate seiner Maschine.
 
-import { getSidNode, getYmNode, loadEmuCore } from '../audio/audio-controller.js';
-import {
-    compatibleAtariCoreEntries, hasPlayableTrackData, isSndhTrack, preferredAtariCoreIndex
-} from '../audio/sndh-track.js';
+import { getSidNode, loadEmuCore } from '../audio/audio-controller.js';
+import { hasPlayableTrackData } from '../audio/sndh-track.js';
 import { displaySettings } from '../visuals/display-settings.js';
 import { workletRegistry } from '../worklets/registry.js';
 import { byId } from './dom.js';
@@ -17,7 +14,6 @@ import { startPlayback, stopPlayback } from './transport.js';
 
 // Ein gewählter Kern bleibt geladen, auch wenn man zwischendurch die Maschine wechselt.
 const loadedCoreIndex = { c64: 0, amiga: 0, atari: 0 };
-let selectedYmCoreIndex = 0; // Wahl des Nutzers für YM-Dateien; SNDH und VGM haben eigene Kerne
 let reloadTrack = () => {};
 
 async function loadCore(system, index) {
@@ -41,31 +37,17 @@ function applySidTemperature() {
 }
 
 export function renderCoreSelector() {
-    const { activeSystem, trackData } = state;
-    const cores = workletRegistry[activeSystem];
-    const entries = activeSystem === 'atari'
-        ? compatibleAtariCoreEntries(cores, trackData)
-        : cores.map((core, index) => ({ core, index }));
-
+    const { activeSystem } = state;
     const select = byId('core-selector');
-    select.replaceChildren(...entries.map(({ core, index }) => {
+    select.replaceChildren(...workletRegistry[activeSystem].map((core, index) => {
         // Anzeige vorn: lange Kernnamen würden sie sonst abschneiden.
         const option = document.createElement('option');
         option.value = index;
         option.text = `CPU:[${'#'.repeat(core.cpu).padEnd(4, '-')}] ${core.name}`;
         return option;
     }));
-    select.value = String(activeSystem === 'atari'
-        ? preferredAtariCoreIndex(cores, trackData, selectedYmCoreIndex)
-        : loadedCoreIndex[activeSystem]);
+    select.value = String(loadedCoreIndex[activeSystem]);
     syncActiveCore();
-}
-
-export async function routeAtariCoreForTrack() {
-    const coreIndex = preferredAtariCoreIndex(workletRegistry.atari, state.trackData, selectedYmCoreIndex);
-    if (coreIndex < 0) throw new Error('Kein kompatibler Atari-Audio-Core verfügbar');
-    if (loadedCoreIndex.atari !== coreIndex || !getYmNode()) await loadCore('atari', coreIndex);
-    renderCoreSelector();
 }
 
 export async function switchCore(coreIndex) {
@@ -82,7 +64,6 @@ export async function switchCore(coreIndex) {
     try {
         await loadCore(system, coreIndex);
         if (isOutdated()) return;
-        if (system === 'atari' && !isSndhTrack(state.trackData)) selectedYmCoreIndex = coreIndex;
 
         // Der Kernwechsel hat einen Ladevorgang verdrängt: das gewählte Stück neu laden, statt
         // mit den Daten des vorherigen weiterzuspielen.
@@ -109,14 +90,13 @@ export async function switchCore(coreIndex) {
 
 // Die vom Nutzer gewählten Kerne aller Maschinen, zum Merken und Wiederherstellen.
 export function getCoreChoice() {
-    return { ...loadedCoreIndex, atari: selectedYmCoreIndex };
+    return { ...loadedCoreIndex };
 }
 
 export async function restoreCoreChoice(choice) {
     for (const [system, index] of Object.entries(choice)) {
-        if (getCoreChoice()[system] === index) continue;
+        if (loadedCoreIndex[system] === index) continue;
         if (system === state.activeSystem && hasPlayableTrackData(state.trackData)) await switchCore(index);
-        else if (system === 'atari') selectedYmCoreIndex = index; // lädt mit dem nächsten Stück
         else await loadCore(system, index);
     }
     renderCoreSelector();

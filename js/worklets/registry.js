@@ -8,12 +8,9 @@
 
 export const workletRegistry = {
     atari: [
-        { id: 'ym-exact', name: 'YM2149F (2MHz True Lockstep)', cpu: 3, file: 'js/worklets/atari/ym-exact.js', processor: 'ym-exact-processor' },
-        { id: 'ym-fantasy', name: 'YM2149F (Chiptunes Fantasy)', cpu: 1, file: 'js/worklets/atari/ym-fantasy.js', processor: 'ym-fantasy-processor' },
-        { id: 'ym-bladerunner', name: 'YM2149F (Blade Runner Cinematic)', cpu: 1, file: 'js/worklets/atari/ym-bladerunner.js', processor: 'ym-bladerunner-processor' },
-        { id: 'ym-standard', name: 'YM2149F (Digital Fast)', cpu: 1, file: 'js/worklets/atari/ym-standard.js', processor: 'ym-processor' },
-        { id: 'sndh-exact', name: 'SNDH 68000 + YM2149F', cpu: 3, file: 'js/worklets/atari/sndh-exact.js', processor: 'sndh-exact-processor' },
-        { id: 'vgm-exact', name: 'VGM YM2149F (44.1kHz Event Stream)', cpu: 2, file: 'js/worklets/atari/vgm-exact.js', processor: 'vgm-exact-processor' }
+        { id: 'ym-exact', name: 'YM2149 Exact (Atari ST)', cpu: 1, file: 'js/worklets/atari/ym-exact.js', processor: 'ym-exact-processor' },
+        { id: 'ym-fantasy', name: 'YM2149 Chiptunes Fantasy', cpu: 1, file: 'js/worklets/atari/ym-fantasy.js', processor: 'ym-fantasy-processor' },
+        { id: 'ym-bladerunner', name: 'YM2149 Blade Runner', cpu: 1, file: 'js/worklets/atari/ym-bladerunner.js', processor: 'ym-bladerunner-processor' }
     ],
     c64: [
         { id: 'sid-exact', name: 'SID Exact (6581/8580)', cpu: 3, file: 'js/worklets/c64/sid-exact.js', processor: 'sid-exact-processor' },

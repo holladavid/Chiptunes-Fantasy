@@ -127,7 +127,7 @@ function describeSndh({ meta, track, subsong }) {
             ['SUB', `${subsong}/${meta.songs}${meta.subtuneName ? ` · ${meta.subtuneName}` : ''}`],
             ['LENG', `${indefiniteDurationLabel(track) || `${track.length} F`} (${meta.durationSource || 'UNK'})`],
             ['TIMR', timr, 'timr'],
-            ['MIX', '2.00 MHz · LOG-5']
+            ['MIX', '2.005 MHz · LOG-5']
         ]
     };
 }

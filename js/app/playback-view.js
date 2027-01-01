@@ -37,12 +37,9 @@ const SILICON_TITLES = {
     'sid-simple': 'SID {model} SIMPLE',
     'paula-exact': 'MOS 8364 PAULA EXACT',
     'paula-fantasy': 'PAULA FANTASY STUDIO',
-    'ym-exact': 'YM2149F CYCLE-EXACT',
-    'ym-standard': 'ATARI ST YM2149F',
+    'ym-exact': 'ATARI ST YM2149F EXACT',
     'ym-fantasy': 'YM2149F FANTASY STUDIO',
-    'ym-bladerunner': 'YM2149F · CS-80 BLADE RUNNER',
-    'sndh-exact': 'ATARI ST 68000 · SNDH',
-    'vgm-exact': 'YM2149F · VGM EVENT STREAM'
+    'ym-bladerunner': 'YM2149F · BLADE RUNNER SYNTHS'
 };
 
 export function formatTime(frames) {

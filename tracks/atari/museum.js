@@ -605,7 +605,7 @@ export const atariMuseumMetadata = {
     "games/jupiter-probe.sndh": museum(
         'ROB HUBBARD — JUPITER PROBE (1987)',
         `<strong>Jupiter Probe</strong> gehört zu Rob Hubbards frühen Atari-ST-Arbeiten für Microdeal. Während <em>Goldrunner</em> Hubbards C64-Stück aus <em>Human Race</em> weiterverwendete, war <strong>Jupiter Probe ein eigens für den ST geschriebenes Original</strong>. Das Stück zeigt seine rhythmische Bass- und Lead-Arbeit in einer deutlich anderen Klangumgebung als beim SID.`,
-        `<strong>Native SNDH · 1 Subtune · TC50 · 5.633 Frames</strong>. Die Datei enthält den originalen 68000-Replay statt eines aufgezeichneten Registerstroms. Er läuft im begrenzten ST-/MFP-Modell und speist denselben YM2149Core wie die übrigen Atari-Titel.`,
+        `<strong>Native SNDH · 1 Subtune · TC50 · 5.633 Frames</strong>. Die Datei enthält den originalen 68000-Replay statt eines aufgezeichneten Registerstroms. Er läuft auf einem kleinen ST aus 68000, MFP und Speicher und spielt auf demselben YM2149 wie die übrigen Atari-Titel.`,
         ROB_TARI,
         sndh(1506, 'Jupiter Probe'),
         ATARI_SOURCES

@@ -65,19 +65,3 @@ export function indefiniteDurationLabel(track) {
     if (track.metadata?.unknownDuration) return '--:--';
     return null;
 }
-
-export function compatibleAtariCoreEntries(cores, track) {
-    const nativeCoreId = isVgmTrack(track) ? 'vgm-exact' : (isSndhTrack(track) ? 'sndh-exact' : null);
-    return (cores || [])
-        .map((core, index) => ({ core, index }))
-        .filter(({ core }) => nativeCoreId
-            ? core.id === nativeCoreId
-            : core.id !== 'sndh-exact' && core.id !== 'vgm-exact');
-}
-
-export function preferredAtariCoreIndex(cores, track, preferredYmIndex = 0) {
-    const entries = compatibleAtariCoreEntries(cores, track);
-    if (entries.length === 0) return -1;
-    if (isSndhTrack(track) || isVgmTrack(track)) return entries[0].index;
-    return entries.some(entry => entry.index === preferredYmIndex) ? preferredYmIndex : entries[0].index;
-}

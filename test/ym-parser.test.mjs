@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseYM } from '../js/parsers/ym-parser.js';
+import { YM_LEVELS } from '../js/worklets/lib/ym-levels.js';
 
 function put32(bytes, value) {
     return [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
@@ -157,18 +158,18 @@ test('YMT1 uses whole-sample loops and sequential pattern rows', () => {
     assert.equal(track.metadata.interleaved, false);
 });
 
-test('unsigned, signed and already-4-bit Digidrum attributes control sample decoding', () => {
+test('digidrums become voltages from 0 to 1, whether the file holds bytes or volumes', () => {
     const unsigned = parseYM(makeExtended({ samples: [[0, 128, 255]] }));
-    assert.deepEqual([...unsigned.digidrums[0]], [-1, 0, 127 / 128]);
+    assert.deepEqual([...unsigned.digidrums[0]], [0, Math.fround(128 / 255), 1]);
     assert.deepEqual(unsigned.metadata.sampleAttributes, { signed: false, already4Bit: false });
     assert.deepEqual(unsigned.metadata.digidrumSizes, [3]);
 
     const signed = parseYM(makeExtended({ attributes: 3, samples: [[0, 127, 128, 255]] }));
-    assert.deepEqual([...signed.digidrums[0]], [0, 127 / 128, -1, -1 / 128]);
+    assert.deepEqual([...signed.digidrums[0]], [128, 255, 0, 127].map(byte => Math.fround(byte / 255)));
     assert.deepEqual(signed.metadata.sampleAttributes, { signed: true, already4Bit: false });
 
     const fourBit = parseYM(makeExtended({ attributes: 5, samples: [[0, 7, 15]] }));
-    assert.deepEqual([...fourBit.digidrums[0]], [-1, -0.125, 0.875]);
+    assert.deepEqual([...fourBit.digidrums[0]], [0, 7, 15].map(volume => Math.fround(YM_LEVELS[2 * volume + 1])));
     assert.deepEqual(fourBit.metadata.sampleAttributes, { signed: false, already4Bit: true });
 });
 

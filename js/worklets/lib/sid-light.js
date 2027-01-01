@@ -249,6 +249,7 @@ export class SidLight {
     valueAt(voice, source, start, length) {
         const wave = voice.wave & 7;
         if (voice.wave === 0) return voice.held;
+        if (wave === 0) return this.volts[voice.noiseCode]; // Rauschen, das ein gesetztes Testbit anhält
         if ((voice.ctrl & CTRL_RING) !== 0 && (wave & 3) === 1) {
             // Ist das oberste Bit der Nachbarstimme null, steht das Dreieck auf dem Kopf.
             const { crossing } = source;

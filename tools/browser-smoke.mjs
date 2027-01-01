@@ -313,7 +313,34 @@ test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe 
 
     await page.selectOption('#core-selector', { label: await page.locator('#core-selector option', { hasText: 'Chiptunes Fantasy' }).innerText() });
     await waitForTrack(page, 'Wing of Death Level');
-    assert.equal(await board.textContent(), 'STUDIO MIX · NO BOARD MODEL');
+    assert.equal(await board.textContent(), 'STUDIO MIX · NO ST BOARD');
+}));
+
+test('alle drei Atari-Kerne spielen SNDH-Programme und VGM-Mitschnitte, und der Mitschnitt lässt sich spulen', () => withApp({
+    hash: '#/atari/games/jupiter-probe.sndh'
+}, async (page) => {
+    await boot(page);
+    for (const [path, title] of [['games/jupiter-probe.sndh', 'Jupiter Probe'], ['games/wings-of-death/title-stfm.vgz', 'Title Theme']]) {
+        await page.evaluate((hash) => { window.location.hash = hash; }, `#/atari/${path}`);
+        await waitForTrack(page, title);
+        const names = await page.locator('#core-selector option').allInnerTexts();
+        assert.equal(names.length, 3);
+        for (const label of names) {
+            await page.selectOption('#core-selector', { label });
+            await waitForTrack(page, title);
+            await assertAudible(page);
+        }
+    }
+    await page.keyboard.press('ArrowRight');
+    const position = await page.evaluate(async () => {
+        const { seekToSeconds } = await import('/js/app/transport.js');
+        const { state } = await import('/js/app/state.js');
+        seekToSeconds(120);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return state.lastKnownFrame / 44100;
+    });
+    assert.ok(position > 119 && position < 125, `${position} s`);
+    await assertAudible(page);
 }));
 
 // Zustand der Großansicht: Wo ist der Chip, und wie groß ist seine kleinste Schrift?
@@ -343,7 +370,7 @@ test('die Großansicht zeigt den Chip lesbar im ganzen Fenster und gibt ihn unve
     let view = await chipView(page);
     assert.equal(view.open && view.parent, 'chip-zoom');
     assert.ok(view.smallestText >= 6, `kleinste Schrift ${view.smallestText} px`);
-    assert.equal(await page.textContent('#chip-zoom-title'), 'YM2149F CYCLE-EXACT');
+    assert.equal(await page.textContent('#chip-zoom-title'), 'ATARI ST YM2149F EXACT');
     assert.match(await page.textContent('#chip-zoom-track'), /Wing of Death Level/i);
 
     await page.keyboard.press('n'); // Wechsel bei offener Großansicht: Der Chip zeigt das neue Stück.

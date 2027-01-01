@@ -16,9 +16,8 @@ const WARMUP_SECONDS = 4;
 const TRACKS = {
     c64: ['games/commando.sid', 'games/last-ninja.sid', 'games/wizball.sid'],
     amiga: ['demoscene/space-debris.mod', 'games/wings-of-death/level-1.hipc', 'tracker-xm/space-debris.xm'],
-    atari: ['games/xenon/title.ym', 'games/ik-plus.ym', 'games/xenon-2/megablast.ym'],
-    'sndh-exact': ['games/jupiter-probe.sndh', 'games/turrican/turrican-1-suite.sndh', 'games/spherical.sndh'],
-    'vgm-exact': [/\.vg[mz]$/i]
+    // eine YM-Datei, ein Mitschnitt mit vielen Schreibzugriffen und zwei SNDH-Programme, das zweite rechnet am meisten
+    atari: ['games/xenon/title.ym', 'games/wings-of-death/title-stfm.vgz', 'games/jupiter-probe.sndh', 'games/turrican/turrican-1-digital.sndh']
 };
 
 export function cpuStep(percent) {
@@ -49,7 +48,7 @@ async function measure({ system, core, tracks, seconds }) {
 
     const results = [];
     for (const wanted of tracks) {
-        const track = trackRegistry[system].find(({ path }) => (wanted instanceof RegExp ? wanted.test(path) : path === wanted));
+        const track = trackRegistry[system].find(({ path }) => path === wanted);
         if (!track) throw new Error(`Messstück fehlt in der Playlist: ${wanted}`);
         const parsed = await track.loadAsync({});
         const processor = new (processors.get(core.processor))({ outputChannelCount: [2] });
@@ -109,7 +108,7 @@ if (!isMainThread) {
             // Eigener Thread je Kern: frische Globals, kein gemeinsam aufgewärmter JIT.
             const results = await new Promise((resolve, reject) => {
                 const worker = new Worker(new URL(import.meta.url), {
-                    workerData: { system, core: { id, file, processor }, tracks: TRACKS[id] || TRACKS[system], seconds }
+                    workerData: { system, core: { id, file, processor }, tracks: TRACKS[system], seconds }
                 });
                 worker.once('message', resolve);
                 worker.once('error', reject);

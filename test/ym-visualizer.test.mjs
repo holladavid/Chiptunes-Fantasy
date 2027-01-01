@@ -134,8 +134,8 @@ test('YM display uses hardware divider behavior and shows register-driven gates'
     ]));
 
     assert.equal(text('.ym-tone-a-per'), 'R00/01:$001');
-    assert.equal(text('.ym-tone-a-hz'), '125.0kHz');
-    assert.equal(text('.ym-noise-hz'), 'R06:$00 · 125.0kHz');
+    assert.equal(text('.ym-tone-a-hz'), '125.3kHz');
+    assert.equal(text('.ym-noise-hz'), 'R06:$00 · 125.3kHz');
     assert.equal(node('.mix-t-a').style.fill, 'var(--highlight-color)');
     assert.equal(node('.mix-t-b').style.fill, 'var(--chassis-dark)');
     assert.equal(node('.ym-noise-gen').style.opacity, '1.00');
@@ -176,7 +176,7 @@ test('YM display names each timer effect with its voice and rate', () => {
         ['DIGI: 3CH PCM', '8.0kHz -> DAC A+B+C']);
 
     const buzzer = [0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0, 0, 0x3C, 0, 0x0A];
-    assert.deepEqual(show(buzzer), ['DIGI: STANDBY', 'MFP TIMER: IDLE', 'HEG: BUZZER', 'BUZZER 65.1Hz', 'FIX 0/15 (0/31)'],
+    assert.deepEqual(show(buzzer), ['DIGI: STANDBY', 'MFP TIMER: IDLE', 'HEG: BUZZER', 'BUZZER 65.3Hz', 'FIX 0/15 (0/31)'],
         'the triangle needs two ramps per cycle');
     assert.deepEqual(show(buzzer, [0, SYNC_BUZZER, 440, 10]).slice(0, 3),
         ['SYNC-BUZZER A', 'TIMER 440Hz -> R13', 'HEG: SYNC-BUZZER']);
@@ -197,8 +197,8 @@ test('YM SVG labels separated board stages and routes audio to selected package 
 
     assert.match(svg, /ATARI ST · BOARD MODEL/);
     assert.match(svg, /A\/4 · B\/3 · C\/38/);
-    assert.match(svg, /2-STAGE · 256-PH KAISER-SINC · 20kHz · 96dB/);
-    assert.match(svg, /C10 RC · 15\.9kHz LP · 25Hz HP/);
+    assert.match(svg, /250kHz CHIP STEPS · KAISER-SINC · 20kHz/);
+    assert.match(svg, /C10 RC 2\.1–4\.5kHz · 16Hz HP/);
     assert.doesNotMatch(svg, /BUS GLUE|TANH|255-TAP|R43|LINEAR SUM|TIMER-B/);
     assert.match(svg, /M 203 420 H 216 V 442 H 876 V 168 H 918/);
     assert.match(svg, /M 165 55 V 28 H 886 V 216 H 918/);

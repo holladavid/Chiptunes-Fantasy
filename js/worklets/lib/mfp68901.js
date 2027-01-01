@@ -203,6 +203,17 @@ export class MFP68901 {
         }
     }
 
+    // MFP clocks until the first running timer reaches zero, Infinity if none counts time
+    cyclesToNextTimeout() {
+        let cycles = Infinity;
+        for (let timer = 0; timer < 4; timer++) {
+            const control = this.control[timer];
+            const predivide = MFP_PREDIVISORS[control & 7];
+            if (!(control & 8) && predivide > 0) cycles = Math.min(cycles, this.counter[timer] * predivide - this.prescaler[timer]);
+        }
+        return cycles;
+    }
+
     pulse(timer) {
         timer = timerIndex(timer);
         if (!(this.control[timer] & 8)) return;

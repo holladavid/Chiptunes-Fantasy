@@ -58,7 +58,7 @@ async function waitUntilLoaded(track) {
     assertUndisturbed();
 }
 
-async function playStep({ system, core, track, isSelectable }) {
+async function playStep({ system, core, track }) {
     if (state.activeSystem !== system) await switchSystem(system);
     const index = getTracks().findIndex(({ path }) => path === track);
     if (state.currentTrackIndex !== index || expectedTrack !== index) {
@@ -67,9 +67,8 @@ async function playStep({ system, core, track, isSelectable }) {
     }
     await waitUntilLoaded(track);
 
-    // Erst jetzt den Kern wechseln: Das Stück entscheidet mit, welche Kerne passen.
     const coreIndex = workletRegistry[system].findIndex(({ id }) => id === core);
-    if (isSelectable && getCoreChoice()[system] !== coreIndex) await switchCore(coreIndex);
+    if (getCoreChoice()[system] !== coreIndex) await switchCore(coreIndex);
     await waitUntilLoaded(track);
 }
 

@@ -1,12 +1,15 @@
 // Minimal 24-bit Atari ST machine bus for original 68000 replay code.
-// This is deliberately not a complete ST chipset: RAM, YM2149, MFP and the
+// This is deliberately not a complete ST chipset: RAM, the YM2149 port, MFP and the
 // timing/video state used by SNDH drivers are explicit; unmapped reads float high.
+// The sound chip itself lives outside: onYmWrite passes every register write on.
 
+import { CPU_CLOCKS_PER_LINE, LINES_PER_PICTURE, ST_CPU_CLOCK } from './atari-timing.js';
 import { M68000 } from './m68k.js';
 import { MFP68901, MFP_CLOCK, MFP_TIMER_B } from './mfp68901.js';
-import { YM2149Core } from './ym2149-core.js';
 
-export const ATARI_CPU_CLOCK = 8000000;
+const TOP_BORDER = { PAL: 63, NTSC: 34 };
+const PERIPHERAL_WAIT = 4; // the slow chips make the 68000 wait
+const YM_REGISTER_MASKS = Uint8Array.of(255, 15, 255, 15, 255, 15, 31, 255, 31, 31, 31, 255, 255, 15, 255, 255);
 
 function byteCount(size) {
     const bytes = size === 0 ? 1 : size === 1 ? 2 : size === 2 ? 4 : 0;
@@ -15,11 +18,15 @@ function byteCount(size) {
 }
 
 export class AtariStBus {
-    constructor({ cpu = new M68000(), ym = new YM2149Core(), ramSize = 4 * 1024 * 1024, region = 'PAL' } = {}) {
+    constructor({ cpu = new M68000(), ramSize = 4 * 1024 * 1024, region = 'PAL' } = {}) {
         if (!Number.isInteger(ramSize) || ramSize < 0x10000 || ramSize > 0xFF0000) throw new RangeError('ungültige ST-RAM-Größe');
         this.ram = new Uint8Array(ramSize);
         this.cpu = cpu;
-        this.ym = ym;
+        this.ymRegisters = new Uint8Array(16);
+        this.onYmWrite = null; // (register, value)
+        this.onYmReset = null;
+        this.waitClocks = 0;   // collected by the accesses of one instruction
+        this.hasYmWait = false;
         this.mfp = new MFP68901();
         this.ymSelected = 0;
         this.videoAddress = 0;
@@ -28,7 +35,7 @@ export class AtariStBus {
         this.vblCount = 0;
         this.verticalBlankPending = false;
         this.mfpRemainder = 0;
-        this.cpuClock = ATARI_CPU_CLOCK;
+        this.cpuClock = ST_CPU_CLOCK;
         this.setRegion(region);
 
         cpu.onBusRead = (address, size) => this.read(address, size);
@@ -46,12 +53,12 @@ export class AtariStBus {
     setRegion(region) {
         if (region !== 'PAL' && region !== 'NTSC') throw new RangeError('ST-Region muss PAL oder NTSC sein');
         this.region = region;
-        this.verticalRate = region === 'PAL' ? 50 : 60;
-        this.vblPeriod = Math.round(this.cpuClock / this.verticalRate);
+        this.vblPeriod = CPU_CLOCKS_PER_LINE * LINES_PER_PICTURE[region];
     }
 
     resetPeripherals() {
-        this.ym.reset();
+        this.ymRegisters.fill(0);
+        this.onYmReset?.();
         this.mfp.reset();
         this.ymSelected = 0;
         this.vblPhase = 0;
@@ -67,13 +74,11 @@ export class AtariStBus {
     }
 
     currentVideoAddress() {
-        const totalLines = this.region === 'PAL' ? 313 : 263;
-        const topBorder = this.region === 'PAL' ? 63 : 34;
-        const cyclesPerLine = this.vblPeriod / totalLines;
-        const line = Math.floor(this.vblPhase / cyclesPerLine);
+        const topBorder = TOP_BORDER[this.region];
+        const line = Math.floor(this.vblPhase / CPU_CLOCKS_PER_LINE);
         if (line < topBorder) return this.videoAddress;
         if (line >= topBorder + 200) return (this.videoAddress + 32000) & 0xFFFFFF;
-        const linePhase = this.vblPhase - line * cyclesPerLine;
+        const linePhase = this.vblPhase - line * CPU_CLOCKS_PER_LINE;
         const inLineBytes = Math.max(0, Math.min(160, Math.floor((linePhase - 56) / 2) & ~1));
         const offset = (line - topBorder) * 160 + inLineBytes;
         return (this.videoAddress + offset) & 0xFFFFFF;
@@ -84,9 +89,13 @@ export class AtariStBus {
         if (address < this.ram.length) return this.ram[address];
 
         if ((address & 0xFFFF00) === 0xFF8800) {
-            return (address & 3) === 0 ? this.ym.readRegister(this.ymSelected) : 0xFF;
+            this.waitForYm();
+            return (address & 3) === 0 ? this.ymRegisters[this.ymSelected] & YM_REGISTER_MASKS[this.ymSelected] : 0xFF;
         }
-        if ((address & 0xFFFFC0) === 0xFFFA00) return this.mfp.read8(address & 0x3F);
+        if ((address & 0xFFFFC0) === 0xFFFA00) {
+            this.waitClocks += PERIPHERAL_WAIT;
+            return this.mfp.read8(address & 0x3F);
+        }
 
         const videoCounter = this.currentVideoAddress();
         switch (address) {
@@ -106,16 +115,18 @@ export class AtariStBus {
         value &= 0xFF;
         if (address < this.ram.length) { this.ram[address] = value; return; }
 
-         if ((address & 0xFFFF00) === 0xFF8800) {
+        if ((address & 0xFFFF00) === 0xFF8800) {
+            this.waitForYm();
             if ((address & 3) === 0) this.ymSelected = value & 0x0F;
             else if ((address & 3) === 2) {
-                this.ym.writeRegister(this.ymSelected, value, true);
+                this.ymRegisters[this.ymSelected] = value;
                 this.onYmWrite?.(this.ymSelected, value);
             }
             return;
         }
 
         if ((address & 0xFFFFC0) === 0xFFFA00) {
+            this.waitClocks += PERIPHERAL_WAIT;
             this.mfp.write8(address & 0x3F, value);
             this.pollInterrupts();
             return;
@@ -140,7 +151,20 @@ export class AtariStBus {
         }
     }
 
+    // One wait per instruction, however many bytes it moves.
+    waitForYm() {
+        if (this.hasYmWait) return;
+        this.hasYmWait = true;
+        this.waitClocks += PERIPHERAL_WAIT;
+    }
+
     read(address, size) {
+        if (address + 3 < this.ram.length) {
+            const { ram } = this;
+            if (size === 1) return ram[address] << 8 | ram[address + 1];
+            if (size === 0) return ram[address];
+            return (ram[address] << 24 | ram[address + 1] << 16 | ram[address + 2] << 8 | ram[address + 3]) >>> 0;
+        }
         let value = 0;
         for (let index = 0, count = byteCount(size); index < count; index++) {
             value = value * 256 + this.readByte((address + index) & 0xFFFFFF);
@@ -164,13 +188,19 @@ export class AtariStBus {
     // Timer B zählt im Event-Count-Modus Display Enable: eine Flanke je sichtbarer
     // Zeile. Liefert die Zahl der Flanken, die im Bild bis `phase` vergangen sind.
     displayEnableEdges(phase) {
-        const pal = this.region === 'PAL';
-        const cyclesPerLine = this.vblPeriod / (pal ? 313 : 263);
-        const topBorder = pal ? 63 : 34;
         // AER Bit 3: 0 = Ende der sichtbaren Zeile, 1 = ihr Anfang.
         const offset = this.mfp.read8(0x03) & 0x08 ? 56 : 376;
-        const lines = Math.floor((phase - offset) / cyclesPerLine) + 1 - topBorder;
+        const lines = Math.floor((phase - offset) / CPU_CLOCKS_PER_LINE) + 1 - TOP_BORDER[this.region];
         return Math.max(0, Math.min(200, lines));
+    }
+
+    // CPU clocks until a timer runs out or the next picture begins. Nothing can wake the CPU before.
+    clocksToNextEvent() {
+        const mfpCycles = this.mfp.cyclesToNextTimeout();
+        const untilTimer = Math.ceil((mfpCycles * this.cpuClock - this.mfpRemainder) / MFP_CLOCK);
+        const countsLines = (this.mfp.regs[0x1B] & 0x0F) === 8;
+        const untilVideo = countsLines ? CPU_CLOCKS_PER_LINE - this.vblPhase % CPU_CLOCKS_PER_LINE : this.vblPeriod - this.vblPhase;
+        return Math.max(1, Math.min(untilTimer, untilVideo));
     }
 
     advanceCpuTime(cycles) {
@@ -180,7 +210,7 @@ export class AtariStBus {
         this.mfpRemainder = mfpTime % this.cpuClock;
         this.mfp.advance(mfpCycles);
 
-        const countsLines = (this.mfp.read8(0x1B) & 0x0F) === 8;
+        const countsLines = (this.mfp.regs[0x1B] & 0x0F) === 8;
         const edgesBefore = countsLines ? this.displayEnableEdges(this.vblPhase) : 0;
         let frames = 0;
         const vblTime = this.vblPhase + cycles;

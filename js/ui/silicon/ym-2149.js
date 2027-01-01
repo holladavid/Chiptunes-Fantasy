@@ -7,14 +7,14 @@
 // - 5-Bit (32-Step) Hardware Envelope Generator with Shape Scope & Buzzer Detector
 // - 3x 32-Step Logarithmic DACs (-1.5dB/step) with Live Envelope & Timer-Effect Injection Buses
 // - MFP timer effects as reported by the running core: SID-Voice, Digidrum, Sync-Buzzer, PCM
-// - External Atari ST Board Model: shared 1 kOhm mix node (R8), C10 RC stage, analog output filters
+// - External Atari ST Board Model: shared 1 kOhm mix node (R8) and its C10 RC stage
 // =========================================================
 
 import { YM_DETAIL, YM_EFFECT_KIND, YM_SCOPE_POINTS } from '../../audio/chip-details.js';
+import { ST_YM_CLOCK } from '../../worklets/lib/atari-timing.js';
 import { BaseChip } from './base-chip.js';
 import { buildScopePath } from './scope-trace.js';
 
-const YM_CLOCK = 2000000;
 const CH_NAMES = ['A', 'B', 'C'];
 const SCOPE_X = 151;
 const SCOPE_MIDDLES = [226, 294, 362];
@@ -24,7 +24,7 @@ const BUZZER_MIN_HZ = 20; // darüber hört man die Hüllkurve als Ton
 const BOARD_SUM_OPACITIES = Array.from({ length: 16 }, (_, q) => (0.35 + (q / 15) * 0.65).toFixed(2));
 
 function periodFrequency(period, divider) {
-    return period > 0 ? (YM_CLOCK / (divider * period)) : 0;
+    return period > 0 ? (ST_YM_CLOCK / (divider * period)) : 0;
 }
 
 function formatKiloHertz(hz) {
@@ -555,7 +555,7 @@ export class Ym2149 extends BaseChip {
                 <rect class="silicon-chip-body" x="40" y="70" width="820" height="335" rx="8" />
                 ${this.generatePins(40, 70, 760, 55, 405, true)}
                 <circle cx="60" cy="88" r="7" fill="var(--chassis-dark)" />
-                <text x="450" y="90" class="silicon-chip-label" fill="var(--panel-text)" text-anchor="middle" dominant-baseline="middle">YAMAHA YM2149F · 2.00 MHz SSG / PSG (DIP-40)</text>
+                <text x="450" y="90" class="silicon-chip-label" fill="var(--panel-text)" text-anchor="middle" dominant-baseline="middle">YAMAHA YM2149F · 2.005 MHz SSG / PSG (DIP-40)</text>
                 <text data-core-label="die" x="55" y="110" class="ym-section-label" fill="var(--highlight-color)">YM2149 SILICON DIE · 3x TONE · 17-BIT LFSR · 5-BIT HEG · 32-STEP LOG DAC</text>
 
                 <!-- =========================================================
@@ -569,7 +569,7 @@ export class Ym2149 extends BaseChip {
                     <text class="ym-reg-b" x="128" y="149">B:$000</text>
                     <text class="ym-reg-c" x="190" y="149">C:$000</text>
                     <text class="ym-mixer-value" x="65" y="164" fill="var(--highlight-color)">MIX R07:$FF</text>
-                    <text x="165" y="164">2.00MHz</text>
+                    <text x="165" y="164">2.005MHz</text>
                 </g>
 
                 <!-- 2B: Shared 17-Bit LFSR Noise Generator -->
@@ -755,7 +755,7 @@ export class Ym2149 extends BaseChip {
                 <g class="ym-board">
                     <rect x="896" y="70" width="324" height="335" rx="6" />
                     <text data-core-label="board" x="1058" y="94" class="ym-board-title" text-anchor="middle">ATARI ST · BOARD MODEL</text>
-                    <text data-core-label="boardNote" x="1058" y="110" class="ym-board-note" text-anchor="middle">ONE MIX NODE · C10 RC · ANALOG MODEL</text>
+                    <text data-core-label="boardNote" x="1058" y="110" class="ym-board-note" text-anchor="middle">ONE MIX NODE · R8 R9 R10 R12 · C10</text>
 
                     <!-- External PCB Traces from Pin 4 (203, 420), Pin 3 (165, 420) & Pin 38 (165, 55) -->
                     <!-- Steps cleanly around Pin Numbers 4 & 3 (at y=431) -->
@@ -804,8 +804,8 @@ export class Ym2149 extends BaseChip {
                     <g class="ym-board-filter" style="opacity:0.45">
                         <rect x="918" y="268" width="280" height="106" rx="4" fill="var(--screen-bg)" stroke="var(--text-color)" stroke-width="1.5" />
                         <text data-core-label="filterTitle" x="1058" y="286" text-anchor="middle" fill="var(--highlight-color)">ST ANALOG &amp; SINC-FIR STAGE</text>
-                        <text data-core-label="filterDecimator" x="1058" y="303" text-anchor="middle" style="font-size:5.4px;">2-STAGE · 256-PH KAISER-SINC · 20kHz · 96dB</text>
-                        <text data-core-label="filterAnalog" x="1058" y="319" text-anchor="middle" style="font-size:6px;">C10 RC · 15.9kHz LP · 25Hz HP</text>
+                        <text data-core-label="filterDecimator" x="1058" y="303" text-anchor="middle" style="font-size:5.4px;">250kHz CHIP STEPS · KAISER-SINC · 20kHz</text>
+                        <text data-core-label="filterAnalog" x="1058" y="319" text-anchor="middle" style="font-size:6px;">C10 RC 2.1–4.5kHz · 16Hz HP</text>
 
                         <text x="932" y="343" data-core-label="outputTitle" style="font-size:6px;" fill="var(--highlight-color)">MONO OUT</text>
                         <rect x="996" y="336" width="150" height="7" class="ym-envelope-meter-bg" />

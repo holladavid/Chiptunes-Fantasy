@@ -6,7 +6,7 @@
 
 export const chipCheatSheets = {
     atari: `
-        <strong>YM2149F Cheat Sheet (2,00 MHz):</strong><br>
+        <strong>YM2149F Cheat Sheet (PAL-ST: 2,005 MHz):</strong><br>
         <span style="color:var(--highlight-color)">R00-R05:</span> Pitch A/B/C (12-Bit Fine/Coarse; R01/R03-Hi = YM-Digi)<br>
         <span style="color:var(--highlight-color)">R06:</span> Noise Period (5-Bit LFSR-Teiler, 0–31)<br>
         <span style="color:var(--highlight-color)">R07:</span> Mixer (Bit 0–2 Tone, 3–5 Noise, <strong>0 = AN</strong>; Bit 6–7 I/O)<br>

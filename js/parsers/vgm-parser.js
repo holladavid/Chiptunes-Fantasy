@@ -195,7 +195,7 @@ export function parseVgm(input) {
             commandCounts,
             devices: ['YM2149'],
             usesSteDma: false,
-            seekable: false,
+            seekable: true,
         },
     };
 }

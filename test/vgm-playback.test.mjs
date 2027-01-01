@@ -5,12 +5,9 @@ import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { parseVgm, VgmFormatError } from '../js/parsers/vgm-parser.js';
-import { VgmRenderer } from '../js/worklets/lib/vgm-replay.js';
+import { VgmPlayer } from '../js/worklets/lib/vgm-player.js';
 import { atariPlaylist, loadAtariTrackFile } from '../tracks/atari/playlist.js';
-import {
-    compatibleAtariCoreEntries, hasPlayableTrackData, isVgmTrack, preferredAtariCoreIndex,
-} from '../js/audio/sndh-track.js';
-import { workletRegistry } from '../js/worklets/registry.js';
+import { hasPlayableTrackData, isVgmTrack } from '../js/audio/sndh-track.js';
 import { formatFrameTime, getPlayerRate } from '../js/audio/playback-timing.js';
 
 const VGZ_SHA256 = 'ac858c968b77f85f45262d8dbd0db955b5bd5ed782f8647c743b289f99e15fb8';
@@ -78,21 +75,6 @@ function expectVgmError(code, callback) {
     });
 }
 
-function findStreamEnd(track) {
-    let offset = track.dataOffset;
-    while (offset < track.data.length) {
-        const endOffset = offset;
-        const command = track.data[offset++];
-        if (command === 0xA0) offset += 2;
-        else if (command === 0x61) offset += 2;
-        else if (command === 0x66) return endOffset;
-        else if (command !== 0x62 && command !== 0x63 && !(command >= 0x70 && command <= 0x7F)) {
-            throw new Error(`Unexpected command 0x${command.toString(16)}`);
-        }
-    }
-    throw new Error('VGM end command not found');
-}
-
 test('strict VGM parser retains event timing and rejects malformed or foreign streams', () => {
     const parsed = parseVgm(makeVgm([
         0xA0, 7, 0x3E, 0xA0, 8, 15, 0x70,
@@ -108,7 +90,7 @@ test('strict VGM parser retains event timing and rejects malformed or foreign st
     assert.equal(parsed.metadata.registerWrites[8], 1);
     assert.equal(parsed.metadata.registerWrites[9], 1);
     assert.equal(parsed.metadata.usesSteDma, false);
-    assert.equal(parsed.metadata.seekable, false);
+    assert.equal(parsed.metadata.seekable, true);
 
     expectVgmError('UNSUPPORTED_COMMAND', () => parseVgm(makeVgm(
         [0x51, 0, 0, 0x66], { totalSamples: 1 }
@@ -124,46 +106,54 @@ test('strict VGM parser retains event timing and rejects malformed or foreign st
     ], { loopSamples: 1, loopCommandOffset: 5 })));
 });
 
-test('VGM transport and core routing remain format-locked at 44.1 kHz', () => {
+test('a VGM track counts its position in samples of 44.1 kHz', () => {
     const parsed = parseVgm(makeVgm([0xA0, 8, 15, 0x70, 0x66]));
     assert.equal(isVgmTrack(parsed), true);
     assert.equal(hasPlayableTrackData(parsed), true);
     assert.equal(getPlayerRate(parsed), 44_100);
-
-    const cores = workletRegistry.atari;
-    const index = cores.findIndex(core => core.id === 'vgm-exact');
-    assert.ok(index > 0);
-    assert.deepEqual(compatibleAtariCoreEntries(cores, parsed).map(entry => entry.index), [index]);
-    assert.equal(preferredAtariCoreIndex(cores, parsed, 0), index);
-    assert.equal(cores[index].processor, 'vgm-exact-processor');
 });
 
-test('synthetic VGM renderer finishes or loops at the exact declared command', () => {
-    const parsed = parseVgm(makeVgm([
-        0xA0, 7, 0x3E,
-        0xA0, 0, 0x80,
-        0xA0, 1, 0,
-        0xA0, 8, 15,
-        0x70,
-        0xA0, 8, 0,
-        0x70,
-        0x66,
-    ], { loopSamples: 1, loopCommandOffset: 13 }));
-    assert.equal(parsed.totalSamples, 2);
-    assert.equal(parsed.loopSample, 1);
-    assert.equal(parsed.loopOffset, 0x80 + 13);
+function startPlayer(track) {
+    const writes = [];
+    const player = new VgmPlayer({ track }, { add: (clock, register, value) => writes.push({ clock, register, value }) });
+    return { player, writes };
+}
 
-    const looping = new VgmRenderer(parsed, { sampleRate: 8000, autoLoop: true });
-    for (let index = 0; index < 64; index++) assert.ok(Number.isFinite(looping.renderSample()));
-    assert.ok(looping.loopCount > 0);
-    assert.equal(looping.finished, false);
-    assert.ok(looping.currentFrame >= parsed.loopSample && looping.currentFrame <= parsed.totalSamples);
+const SHORT_LOOP = [0xA0, 7, 0x3E, 0xA0, 8, 15, 0x70, 0xA0, 8, 0, 0x70, 0x66];
 
-    const finite = new VgmRenderer(parsed, { sampleRate: 8000, autoLoop: false });
-    for (let index = 0; index < 64; index++) finite.renderSample();
-    assert.equal(finite.loopCount, 0);
-    assert.equal(finite.finished, true);
-    assert.equal(finite.currentFrame, parsed.totalSamples);
+test('writes reach the chip at their recorded time and the loop keeps the time', () => {
+    const { player, writes } = startPlayer(parseVgm(makeVgm(SHORT_LOOP, { loopSamples: 1, loopCommandOffset: 7 })));
+    const tick = player.clockHz / 44_100;
+    player.runTo(5.5 * tick);
+    assert.deepEqual(writes.map(({ clock, register, value }) => [Math.round(clock / tick * 1000) / 1000, register, value]),
+        [[0, 7, 0x3E], [0, 8, 15], [1, 8, 0], [2, 8, 0], [3, 8, 0], [4, 8, 0], [5, 8, 0]]);
+    assert.ok(player.position >= 1 && player.position <= 2);
+});
+
+test('without a loop the stream ends; a loop without duration is refused', () => {
+    const { player, writes } = startPlayer(parseVgm(makeVgm(SHORT_LOOP)));
+    player.runTo(1e6);
+    assert.equal(player.finished, true);
+    assert.equal(player.position, 2);
+    assert.equal(writes.length, 3);
+
+    const stuck = startPlayer({ data: Uint8Array.of(0xA0, 8, 1, 0x66), dataOffset: 0, loopOffset: 0, loopSample: 0, totalSamples: 1, masterClock: 2_000_000 });
+    assert.throws(() => stuck.player.runTo(100), { code: 'ZERO_TIME_LOOP' });
+    const broken = startPlayer({ data: Uint8Array.of(0x51), dataOffset: 0, totalSamples: 1, masterClock: 2_000_000 });
+    assert.throws(() => broken.player.runTo(100), { code: 'UNSUPPORTED_COMMAND' });
+});
+
+test('seeking reads up to the target and hands the last value of every register to the chip', () => {
+    const commands = [];
+    for (let i = 0; i < 200; i++) commands.push(0xA0, 0, i, 0xA0, 8, i & 15, 0x62);
+    const { player, writes } = startPlayer(parseVgm(makeVgm([0xA0, 7, 0x3E, ...commands, 0x66])));
+    const target = 150 * 735;
+    const silent = player.seekTo(target);
+    const start = writes.filter(({ clock }) => clock === 0);
+    assert.deepEqual(start.map(({ register }) => register).sort((a, b) => a - b), [0, 7, 8]);
+    player.runTo(silent + 1);
+    assert.ok(Math.abs(player.position - target - 735) < 2);
+    assert.equal(writes.filter(({ register }) => register === 0).at(-1).value, 150);
 });
 
 test('playlist loader decompresses VGZ through the VGM parser', async () => {
@@ -235,62 +225,15 @@ test('Wings of Death VGZ retains verified identity, bytes, writes and ST-only co
     assert.equal(parsed.metadata.usesSteDma, false);
 });
 
-test('real title rip produces finite, non-silent, deterministic PCM with all three DAC voices', () => {
-    const parsed = getRealTrack();
-    const render = () => {
-        const renderer = new VgmRenderer(parsed, { sampleRate: 24_000, autoLoop: false });
-        const pcm = new Float32Array(24_000);
-        let peak = 0;
-        let sumSquare = 0;
-        let nonZero = 0;
-        let audibleMask = 0;
-        for (let index = 0; index < pcm.length; index++) {
-            const value = renderer.renderSample();
-            assert.ok(Number.isFinite(value));
-            pcm[index] = value;
-            peak = Math.max(peak, Math.abs(value));
-            sumSquare += value * value;
-            if (value !== 0) nonZero++;
-            if (renderer.core.volA > 0) audibleMask |= 1;
-            if (renderer.core.volB > 0) audibleMask |= 2;
-            if (renderer.core.volC > 0) audibleMask |= 4;
-        }
-        return {
-            pcm,
-            hash: sha256(new Uint8Array(pcm.buffer)),
-            peak,
-            rms: Math.sqrt(sumSquare / pcm.length),
-            nonZero,
-            audibleMask,
-            writes: renderer.writeCount,
-        };
-    };
+test('the real title uses all three voices for its samples and finds its way back from the end', () => {
+    const { player, writes } = startPlayer(getRealTrack());
+    player.runTo(player.clockHz);
+    assert.ok(writes.length > 10_000);
+    for (const register of [8, 9, 10]) assert.ok(writes.some(write => write.register === register && write.value > 0), `R${register}`);
 
-    const first = render();
-    const second = render();
-    assert.ok(first.peak > 0.001, `peak=${first.peak}`);
-    assert.ok(first.rms > 0.00001, `rms=${first.rms}`);
-    assert.ok(first.nonZero > 20_000, `nonZero=${first.nonZero}`);
-    assert.equal(first.audibleMask, 0x07);
-    assert.ok(first.writes > 10_000, `writes=${first.writes}`);
-    assert.equal(second.hash, first.hash);
-    assert.deepEqual(second.pcm, first.pcm);
-});
-
-test('real title rip enters its sampled loop without rewinding to a different track', () => {
-    const parsed = getRealTrack();
-    const renderer = new VgmRenderer(parsed, { sampleRate: 8000, autoLoop: true });
-    renderer.offset = findStreamEnd(parsed);
-    renderer.vgmTime = parsed.totalSamples;
-    renderer.currentFrame = parsed.totalSamples;
-    renderer.timeBase = -parsed.totalSamples * renderer.cyclesPerVgmSample;
-
-    renderer.processCommands();
-
-    assert.equal(renderer.loopCount, 1);
-    assert.equal(renderer.finished, false);
-    assert.ok(renderer.currentFrame >= parsed.loopSample);
-    assert.equal(renderer.currentFrame < 10, false, 'the ST title loop must not look like a next-track boundary');
-    assert.notEqual(renderer.currentFrame, 0);
-    assert.equal(renderer.offset >= parsed.loopOffset, true);
+    const { player: late } = startPlayer(getRealTrack());
+    late.seekTo(getRealTrack().totalSamples - 44_100);
+    late.runTo(3 * late.clockHz);
+    assert.equal(late.finished, false);
+    assert.ok(late.position >= getRealTrack().loopSample && late.position < 2 * 44_100, `${late.position}`);
 });

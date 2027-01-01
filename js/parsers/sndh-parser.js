@@ -19,7 +19,7 @@ const MAX_UINT32 = 0xFFFFFFFF;
 const ICE_MAGIC = 'ICE!';
 const ICE_LEGACY_MAGIC = 'Ice!';
 const ICE_HEADER_SIZE = 12;
-// Keep the allocation boundary identical to SNDH_MAX_FILE_SIZE in sndh-replay.js.
+// Keep the allocation boundary identical to SNDH_MAX_FILE_SIZE in sndh-machine.js.
 const MAX_ICE_ORIG_SIZE = 3 * 1024 * 1024;
 const ICE_LITERAL_LEN_BITS = [1, 2, 2, 3, 8, 15];
 const ICE_LITERAL_MAX_LEN = [1, 3, 3, 7, 255, 32768];

@@ -455,18 +455,18 @@ export class BaseChip {
             },
             Ym2149: {
                 labels: ['ST CLK', 'MIX R07', 'HEG/DIGI', 'NODE LEVEL'],
-                values: ['2.00 MHz', 'STANDBY', 'STANDBY', 'STANDBY'],
-                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R8 1kΩ NODE', 'C10 RC + 15.9k LP'],
+                values: ['2.005 MHz', 'STANDBY', 'STANDBY', 'STANDBY'],
+                stages: ['3× TONE + 17B LFSR', 'MIX R07 + 5B HEG', '32-STEP LOG DAC', 'PINS 4·3·38', 'R8 1kΩ NODE', 'C10 RC 2.1–4.5k'],
                 readout: [
                     { label: 'MIX R07 DECODED', value: 'A:-- · B:-- · C:--' },
                     { label: '5-BIT HEG / NOISE', value: 'HEG:OFF · NOI:IDLE' },
                     { label: 'LOG DAC / DIGI', value: 'A:0 B:0 C:0 · LOG32' },
-                    { label: 'ST BOARD (2.00MHz)', value: 'R8 1kΩ · NODE 0%' }
+                    { label: 'ST BOARD (2.005MHz)', value: 'R8 1kΩ · NODE 0%' }
                 ],
                 highlights: [
                     '<strong>Tone, 17-Bit LFSR &amp; R07:</strong> Three square-wave channels and shared 17-bit LFSR noise combine in active-low <code>MIX R07</code>, while <code>R14/15</code> handle ST floppy &amp; printer I/O.',
                     '<strong>5-Bit HEG &amp; MFP Timers:</strong> The 32-step Hardware Envelope (<code>SHAPE $0–$F</code>) modulates volume—or at <code>&ge; 20 Hz</code> becomes the <strong>Buzzer</strong>. MFP timers retrigger it (<strong>Sync-Buzzer</strong>), chop a DAC (<strong>SID-Voice</strong>) or play samples (<strong>Digidrums</strong>).',
-                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, which the ST ties together on one <code>1 kΩ</code> load (<code>R8</code>), so loud voices squeeze each other. <code>C10</code> and a <code>15.9 kHz</code> LP round off the mono signal.'
+                    '<strong>Log-DAC &amp; Passive ST Sum:</strong> Three <code>-1.5 dB</code> log DACs exit <strong>Pins 4, 3 &amp; 38</strong>, which the ST ties together on one <code>1 kΩ</code> load (<code>R8</code>), so loud voices squeeze each other. <code>C10</code> rounds off the edges: rising ones at 2.9–4.5 kHz, falling ones at 2.1 kHz.'
                 ],
                 diagramLabel: 'Yamaha YM2149F tone generators, mixer, hardware envelope, log DACs and ST output stage'
             }

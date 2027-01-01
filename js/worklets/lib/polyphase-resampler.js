@@ -123,7 +123,8 @@ export class PolyphaseResampler {
         phases = 256,
         attenuation = 96,
         passbandHz = 20000,
-        maximumStopbandHz = 24000
+        maximumStopbandHz = 24000,
+        isPrefilter = false // another filter follows: what folds above outputRate - passbandHz is harmless
     } = {}) {
         if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate) || inputRate <= 0 || outputRate <= 0) {
             throw new RangeError('sample rates must be finite positive numbers');
@@ -144,7 +145,7 @@ export class PolyphaseResampler {
         this.attenuation = attenuation;
         this.step = inputRate / outputRate;
         this.passbandHz = Math.min(passbandHz, outputRate * 0.45);
-        this.stopbandHz = Math.min(outputRate * 0.5, maximumStopbandHz);
+        this.stopbandHz = isPrefilter ? Math.min(outputRate - this.passbandHz, inputRate * 0.5) : Math.min(outputRate * 0.5, maximumStopbandHz);
         this.cutoffHz = (this.passbandHz + this.stopbandHz) * 0.5;
         const transitionHz = this.stopbandHz - this.passbandHz;
         if (!(transitionHz > 0) || this.cutoffHz >= inputRate * 0.5) {

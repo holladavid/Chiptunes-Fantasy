@@ -43,7 +43,7 @@
     "maximumPeak": 0.9797160625457764,
     "minimumRms": 0.014162466728885811,
     "silentTracks": [],
-    "maximumOfflineRealTimeRatio": 0.394987457846157,
+    "maximumOfflineRealTimeRatio": 0.3105151461538536,
     "tracks": [
       {
         "path": "games/lazy-jones.sid",
@@ -57,7 +57,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28042082153846154,
+        "maximumOfflineRealTimeRatio": 0.2627014406153846,
         "metrics": {
           "pcmSha256": "7d9898c740da50896293db1e24f05a410666a53040439d2953f50e1650e236e1",
           "frames": 144000,
@@ -70,7 +70,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28042082153846154
+          "offlineRealTimeRatio": 0.24023665907692307
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06968898804873042,
+            "peak": 0.3811151385307312,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.19500789835539215,
+            "peak": 0.7898226976394653,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09524594174721757,
+            "peak": 0.4022279381752014,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -86,7 +103,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.34982230123076946,
+        "maximumOfflineRealTimeRatio": 0.2785827406153848,
         "metrics": {
           "pcmSha256": "2345559be87fe8deffcec778d8748c0f37d8647c67acba9874482dad4b803ca2",
           "frames": 144000,
@@ -99,7 +116,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.27791017015384595
+          "offlineRealTimeRatio": 0.2785827406153848
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.20832931971560498,
+            "peak": 0.970763087272644,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1935432405668674,
+            "peak": 0.8250868916511536,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.2456709633162015,
+            "peak": 0.7490498423576355,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -115,7 +149,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2817159960000004,
+        "maximumOfflineRealTimeRatio": 0.27851428584615384,
         "metrics": {
           "pcmSha256": "b9b827ad45e90efac5d0c50717e525d234deeb51c3d0d4855c3017a9595b29aa",
           "frames": 144000,
@@ -128,7 +162,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2817159960000004
+          "offlineRealTimeRatio": 0.27663760769230766
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.20391706280951463,
+            "peak": 0.809950053691864,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.23232431363419714,
+            "peak": 0.8435242772102356,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1986952041485904,
+            "peak": 0.647063672542572,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -144,7 +195,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28069623107692315,
+        "maximumOfflineRealTimeRatio": 0.2799103018461532,
         "metrics": {
           "pcmSha256": "5348563beec8cb9feaa85a5cef72892511c9528369b602cd77f256b80f1cb8d1",
           "frames": 144000,
@@ -157,7 +208,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22312273876923092
+          "offlineRealTimeRatio": 0.2799103018461532
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10382749745102147,
+            "peak": 0.9635478854179382,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.07829897531597987,
+            "peak": 0.5763921141624451,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.11793198792754747,
+            "peak": 0.916692316532135,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -173,7 +241,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.26464865815384614,
+        "maximumOfflineRealTimeRatio": 0.26675604800000013,
         "metrics": {
           "pcmSha256": "206c6c631322e437ae0429ad716f3ce1b11ff131df53a9bd99be118021955f37",
           "frames": 144000,
@@ -186,7 +254,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.26464865815384614
+          "offlineRealTimeRatio": 0.26344743630769235
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06345758161279696,
+            "peak": 0.3542419672012329,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.11609260084643849,
+            "peak": 0.48182937502861023,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.06588076231927754,
+            "peak": 0.34338536858558655,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -202,7 +287,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2633959763076922,
+        "maximumOfflineRealTimeRatio": 0.26195690030769264,
         "metrics": {
           "pcmSha256": "125a2766f565e47d0e51306f7210eca280fb1f7f0ddd5cb13dc57fdfd6548e51",
           "frames": 144000,
@@ -215,7 +300,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.26067407384615443
+          "offlineRealTimeRatio": 0.26195690030769264
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06376135054840881,
+            "peak": 0.3486233055591583,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.11178752748580091,
+            "peak": 0.46186915040016174,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.06670361956368331,
+            "peak": 0.3361806869506836,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -231,7 +333,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.27101198646153857,
+        "maximumOfflineRealTimeRatio": 0.26741528215384686,
         "metrics": {
           "pcmSha256": "ace29ced182426d2b337990f85d218448b9bedbe39d8d52904747b638e85121c",
           "frames": 144000,
@@ -244,7 +346,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.27101198646153857
+          "offlineRealTimeRatio": 0.23873688584615593
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.126936250776552,
+            "peak": 0.49682193994522095,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.16035230242578452,
+            "peak": 0.6718123555183411,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.15129426911567845,
+            "peak": 0.28661444783210754,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -260,7 +379,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2823999830769227,
+        "maximumOfflineRealTimeRatio": 0.2741748821538461,
         "metrics": {
           "pcmSha256": "1009ab5152ffbf6a990d14b679e39cc97fd6e750a4d9973d623bdeda496e72c0",
           "frames": 144000,
@@ -273,7 +392,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28116897107692335
+          "offlineRealTimeRatio": 0.26324270276922973
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1414926555691933,
+            "peak": 0.6434876322746277,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.17318023656674078,
+            "peak": 0.7440383434295654,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1609925743333533,
+            "peak": 0.5980396866798401,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -289,7 +425,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2096599166153845,
+        "maximumOfflineRealTimeRatio": 0.2643305713846147,
         "metrics": {
           "pcmSha256": "b292fafe68fa9e63bb8664cb509aeb3e956613b9b549b427be362fb994045a97",
           "frames": 144000,
@@ -302,7 +438,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.20949580892307745
+          "offlineRealTimeRatio": 0.2635237883076927
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.09131506004526595,
+            "peak": 0.3154776096343994,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18175230149284924,
+            "peak": 0.6831879019737244,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09117103634634222,
+            "peak": 0.30089741945266724,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -318,7 +471,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.31162984676923056,
+        "maximumOfflineRealTimeRatio": 0.2861843975384612,
         "metrics": {
           "pcmSha256": "a2e05c99c1fb9fbf8125951af5cdde1e2d41def11725f531fadf4b6189811016",
           "frames": 144000,
@@ -331,7 +484,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.31162984676923056
+          "offlineRealTimeRatio": 0.2861843975384612
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.11698886109088877,
+            "peak": 0.661212682723999,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2143267691175455,
+            "peak": 0.7873979210853577,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.13606789241970124,
+            "peak": 0.5636103749275208,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -347,7 +517,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2788103720000005,
+        "maximumOfflineRealTimeRatio": 0.2662893126153862,
         "metrics": {
           "pcmSha256": "2fe4583f3f427d8ec70c7d312e6b08b7e81e8a856fa05f38f16d905498cfcc96",
           "frames": 144000,
@@ -360,7 +530,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.27299009076923203
+          "offlineRealTimeRatio": 0.26560082523076783
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.18830842201860082,
+            "peak": 0.8004167675971985,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.23060471528470147,
+            "peak": 0.8535076975822449,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1982346620480905,
+            "peak": 0.7062577605247498,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -376,7 +563,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.26331199446153747,
+        "maximumOfflineRealTimeRatio": 0.2576507861538468,
         "metrics": {
           "pcmSha256": "a35be007e7bf8ee84ef7066db68e715dda7aa9cbe164041c68294d24bbaba7b0",
           "frames": 144000,
@@ -389,7 +576,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22213241199999958
+          "offlineRealTimeRatio": 0.2576507861538468
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.04224170059795357,
+            "peak": 0.4123212695121765,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.06702008984360623,
+            "peak": 0.32093003392219543,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.0527739550789678,
+            "peak": 0.39978423714637756,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -405,7 +609,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2792314849230752,
+        "maximumOfflineRealTimeRatio": 0.2647009701538482,
         "metrics": {
           "pcmSha256": "c1778b66299abc4f15f196394f4d569eb2a5ca2f17b2355ebf0e72a67a24a7af",
           "frames": 144000,
@@ -418,7 +622,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2737316553846154
+          "offlineRealTimeRatio": 0.2643289732307715
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.153144663090148,
+            "peak": 0.7790691256523132,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.24031859496422467,
+            "peak": 0.8470629453659058,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1664349772398241,
+            "peak": 0.7493740320205688,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -434,7 +655,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.27629356769230573,
+        "maximumOfflineRealTimeRatio": 0.2581050067692279,
         "metrics": {
           "pcmSha256": "c2ae08f68c5aae108bc4eb3a2e46220c29609c2ecbb9939e7c57b4ddeb103683",
           "frames": 144000,
@@ -447,7 +668,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.27495771569230754
+          "offlineRealTimeRatio": 0.2557885267692305
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.07230320528767548,
+            "peak": 0.5323481559753418,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.13377343469151215,
+            "peak": 0.5690679550170898,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.08036362924657309,
+            "peak": 0.4271301031112671,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -463,7 +701,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.31927036523077046,
+        "maximumOfflineRealTimeRatio": 0.2550759070769239,
         "metrics": {
           "pcmSha256": "a687137d4f32dd8df2fdf33abe6e60550330522870702d948de24a3f238fa30e",
           "frames": 144000,
@@ -476,7 +714,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.31927036523077046
+          "offlineRealTimeRatio": 0.2550759070769239
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.11298109582622654,
+            "peak": 0.884016752243042,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.14662223002810312,
+            "peak": 0.624526858329773,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.18908452323975689,
+            "peak": 0.9167547225952148,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -492,7 +747,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3122794086153847,
+        "maximumOfflineRealTimeRatio": 0.25684404923076865,
         "metrics": {
           "pcmSha256": "354047c58d1d6f15c99753cde3b0c7b5e27543ab3c6d463269174965cb7eb8cc",
           "frames": 144000,
@@ -505,7 +760,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.26743571261538623
+          "offlineRealTimeRatio": 0.2332149489230763
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.20492729749925068,
+            "peak": 0.9519705772399902,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.23162059720039427,
+            "peak": 0.8127440810203552,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.20974997966179548,
+            "peak": 0.8893646597862244,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -521,7 +793,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28058779076922935,
+        "maximumOfflineRealTimeRatio": 0.26707931415384295,
         "metrics": {
           "pcmSha256": "4ef6350a5d42d3fbc7bf8c0cc6eb31f1a9539d2163177074ee5536c9eaa102ad",
           "frames": 144000,
@@ -534,7 +806,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2795788190769224
+          "offlineRealTimeRatio": 0.26707931415384295
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.20507690881680815,
+            "peak": 0.9375128746032715,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.24898856519806184,
+            "peak": 0.8726317286491394,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.2117509547865074,
+            "peak": 0.7349489331245422,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -550,7 +839,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23238633261538388,
+        "maximumOfflineRealTimeRatio": 0.25362731876923217,
         "metrics": {
           "pcmSha256": "baae5a0603b723fb34b3218959421024b160387488c1bb01f7979d54b1c4c57a",
           "frames": 144000,
@@ -563,7 +852,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2234593304615387
+          "offlineRealTimeRatio": 0.25362731876923217
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1517072128655099,
+            "peak": 0.7197853922843933,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2300412914459574,
+            "peak": 0.8278048038482666,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.16360916825523764,
+            "peak": 0.7697141766548157,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -579,7 +885,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2680810424615405,
+        "maximumOfflineRealTimeRatio": 0.3092440735384634,
         "metrics": {
           "pcmSha256": "ae297206b917a8fc7f292ed795efa18ef295b92eac4f4c8a7be4a7f45c9867f3",
           "frames": 144000,
@@ -592,7 +898,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2680810424615405
+          "offlineRealTimeRatio": 0.3033028907692284
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.13455266324525686,
+            "peak": 0.4507754445075989,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.20068415603350243,
+            "peak": 0.7257750630378723,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1305971473217361,
+            "peak": 0.3651909828186035,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -608,7 +931,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22305120615384882,
+        "maximumOfflineRealTimeRatio": 0.24357629784615262,
         "metrics": {
           "pcmSha256": "7e7cac93489527bc0d76689d8578aefc9ddef9a94281e80a9a65bf800d9f3c9a",
           "frames": 144000,
@@ -621,7 +944,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22224643907692426
+          "offlineRealTimeRatio": 0.24196410584615435
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.29124287412880834,
+            "peak": 0.9829103350639343,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.21683374449715462,
+            "peak": 0.8359288573265076,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.3129279962536131,
+            "peak": 0.9189151525497437,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -637,7 +977,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22208014092307823,
+        "maximumOfflineRealTimeRatio": 0.2666738473846165,
         "metrics": {
           "pcmSha256": "73ace0196de2ff83e5a9cc9b4c9875ab2d2646488e34516b9d25076ebb2e002a",
           "frames": 144000,
@@ -650,7 +990,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21798411446153812
+          "offlineRealTimeRatio": 0.2619638027692294
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1250614516764818,
+            "peak": 0.7617419958114624,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1852350181602241,
+            "peak": 0.7180222272872925,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.12305250187967158,
+            "peak": 0.5716732740402222,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -666,7 +1023,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.25131205969230863,
+        "maximumOfflineRealTimeRatio": 0.2593294040000004,
         "metrics": {
           "pcmSha256": "d331f26b4fce3a75132d5a7185c843f646a34c828b311914641b13e1b5a6bb64",
           "frames": 144000,
@@ -679,7 +1036,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21807651230768982
+          "offlineRealTimeRatio": 0.24785613076923002
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06898013948616089,
+            "peak": 0.32961025834083557,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.06385019019192659,
+            "peak": 0.313544899225235,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.07320926746934225,
+            "peak": 0.3483458161354065,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -695,7 +1069,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28449208830769374,
+        "maximumOfflineRealTimeRatio": 0.26264841230769304,
         "metrics": {
           "pcmSha256": "fb970a580f3887857ed78c0374da3ed89bf82914f4e561faaa830b54545be532",
           "frames": 144000,
@@ -708,7 +1082,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2793917833846152
+          "offlineRealTimeRatio": 0.24426394584615124
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.01367454891325228,
+            "peak": 0.23025622963905334,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.024785637807148195,
+            "peak": 0.14767950773239136,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.019268355520883056,
+            "peak": 0.21847862005233765,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -724,7 +1115,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28489906830769124,
+        "maximumOfflineRealTimeRatio": 0.26807787630768815,
         "metrics": {
           "pcmSha256": "e172f352a844f1500ae251c29e9a6b3037b20a11d854bdf2b694c25797f73493",
           "frames": 144000,
@@ -737,7 +1128,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28489906830769124
+          "offlineRealTimeRatio": 0.26681634123077114
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.03995893598681219,
+            "peak": 0.4628123939037323,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.06435666665129512,
+            "peak": 0.385982871055603,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.04270894591838342,
+            "peak": 0.39747917652130127,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -753,7 +1161,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2807606996923076,
+        "maximumOfflineRealTimeRatio": 0.27630908092307466,
         "metrics": {
           "pcmSha256": "5e6f4546a541728652a3679717fa6b96b20d326697b9f23161aaa6d34785cc16",
           "frames": 144000,
@@ -766,7 +1174,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22664564184615246
+          "offlineRealTimeRatio": 0.26418310153846125
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.03192428254712942,
+            "peak": 0.158824622631073,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.02319385141596877,
+            "peak": 0.11322791129350662,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.03451936398708853,
+            "peak": 0.17074643075466156,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -782,7 +1207,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29991441199999713,
+        "maximumOfflineRealTimeRatio": 0.282227052923077,
         "metrics": {
           "pcmSha256": "31b034b7735474e7e2dc78c59700fccf871aefbf0b171aadeed518429d16d01a",
           "frames": 144000,
@@ -795,7 +1220,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29479049353845993
+          "offlineRealTimeRatio": 0.2729145633846145
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.08557509249619125,
+            "peak": 0.6825567483901978,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18048734287122026,
+            "peak": 0.7061282396316528,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.11379119024747918,
+            "peak": 0.496613085269928,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -811,7 +1253,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2805708193846154,
+        "maximumOfflineRealTimeRatio": 0.2640774126153869,
         "metrics": {
           "pcmSha256": "d4fe4431d6e98959174164a1fa32456b6a02f59cd17585b42f2a0af40ee59418",
           "frames": 144000,
@@ -824,7 +1266,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2798235464615416
+          "offlineRealTimeRatio": 0.2637064633846211
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.07607959605364827,
+            "peak": 0.46565499901771545,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.09596192874727524,
+            "peak": 0.49139344692230225,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.08132468522707251,
+            "peak": 0.41407808661460876,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -840,7 +1299,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28802486276923,
+        "maximumOfflineRealTimeRatio": 0.27540561784615814,
         "metrics": {
           "pcmSha256": "9aae6d3953b8e44946ec134e142f0dd1ff71de84861dc32e492f32b84ca9d9ce",
           "frames": 144000,
@@ -853,7 +1312,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28802486276923
+          "offlineRealTimeRatio": 0.27360454061538736
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10130446432916927,
+            "peak": 0.5367909669876099,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.10401528738127838,
+            "peak": 0.5287944078445435,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09881480325778531,
+            "peak": 0.5326918363571167,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -869,7 +1345,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2844991963076934,
+        "maximumOfflineRealTimeRatio": 0.2727537679999995,
         "metrics": {
           "pcmSha256": "6c5f5174280a2f5da643c25aba102ac6edaba9893370cc5e454afda4ff641dd6",
           "frames": 144000,
@@ -882,7 +1358,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2332774396923084
+          "offlineRealTimeRatio": 0.2727537679999995
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1331416004445977,
+            "peak": 0.7042950987815857,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.14094261500818564,
+            "peak": 0.5993171334266663,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.17441333385417995,
+            "peak": 0.6766536831855774,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -898,7 +1391,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.31368638984615416,
+        "maximumOfflineRealTimeRatio": 0.309262134769224,
         "metrics": {
           "pcmSha256": "1f059f8255610a2392ac8fc64b9ee55361f0f7889d4951672fb4c7f1d89bf964",
           "frames": 144000,
@@ -911,7 +1404,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.31280097846154015
+          "offlineRealTimeRatio": 0.30525169323076706
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10184162772450976,
+            "peak": 0.8193175792694092,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.12376891693113024,
+            "peak": 0.554433286190033,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.11714648683928856,
+            "peak": 0.7658931016921997,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -927,7 +1437,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.293726133846154,
+        "maximumOfflineRealTimeRatio": 0.2730832984615386,
         "metrics": {
           "pcmSha256": "c23d25cabd24a97a30ecfa2043903fcecbb0d7000a42c96d7ea4e7b204a6f221",
           "frames": 144000,
@@ -940,7 +1450,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28283591292307786
+          "offlineRealTimeRatio": 0.2730832984615386
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.19078692156091676,
+            "peak": 0.9528272151947021,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.22210361233409437,
+            "peak": 0.927890956401825,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.19714555674199988,
+            "peak": 0.7990245819091797,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -956,7 +1483,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29117263815384536,
+        "maximumOfflineRealTimeRatio": 0.28083864184614954,
         "metrics": {
           "pcmSha256": "d223dd41b674083b05d7d0d0f1cc36e63916132986e5e740135e31df2bb1f3ed",
           "frames": 144000,
@@ -969,7 +1496,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28503556030769295
+          "offlineRealTimeRatio": 0.2805367566153873
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1833033535215734,
+            "peak": 0.8462928533554077,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.24006113246958388,
+            "peak": 0.887231171131134,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.18406571490893622,
+            "peak": 0.7155142426490784,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -985,7 +1529,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.30402583569230496,
+        "maximumOfflineRealTimeRatio": 0.2931044412307674,
         "metrics": {
           "pcmSha256": "de5fe98d29292be2ea56a03eb5565671712274a9e919c65587bbec1cf972c8d6",
           "frames": 144000,
@@ -998,7 +1542,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.3006302206153856
+          "offlineRealTimeRatio": 0.2925519279999963
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.12327667774105633,
+            "peak": 0.646228551864624,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.22627735300910853,
+            "peak": 0.806667685508728,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.12359876812937222,
+            "peak": 0.6630357503890991,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1014,7 +1575,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3177814932307676,
+        "maximumOfflineRealTimeRatio": 0.3100507978461593,
         "metrics": {
           "pcmSha256": "eab50da50ad53a0aeb64925818bfe6233e9e3b50f676729e61c376950b826933",
           "frames": 144000,
@@ -1027,7 +1588,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.30670519630769
+          "offlineRealTimeRatio": 0.30487614953845665
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.08543114116918091,
+            "peak": 0.4474310874938965,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.12871401158813434,
+            "peak": 0.5733729004859924,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.08845399150939881,
+            "peak": 0.42200449109077454,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1043,7 +1621,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.284868216307695,
+        "maximumOfflineRealTimeRatio": 0.2609168818461565,
         "metrics": {
           "pcmSha256": "40e157e995b6e068b724a7bfb74345a6b0ceef094ce79e8fe2f7d3a0d47e957c",
           "frames": 144000,
@@ -1056,7 +1634,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.284868216307695
+          "offlineRealTimeRatio": 0.2547280843076923
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.07000746940937205,
+            "peak": 0.7189494371414185,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.08310720397469222,
+            "peak": 0.46099117398262024,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.07330894139006817,
+            "peak": 0.5467539429664612,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1072,7 +1667,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2827685744615379,
+        "maximumOfflineRealTimeRatio": 0.26197129384615425,
         "metrics": {
           "pcmSha256": "5f03e0e8df74e4cf783ac625430ba8b97913b7b15f28e8db8e3fe09a57f50fde",
           "frames": 144000,
@@ -1085,7 +1680,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2803487135384617
+          "offlineRealTimeRatio": 0.26197129384615425
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1469682922908053,
+            "peak": 0.7955425381660461,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1453670551753004,
+            "peak": 0.6597989797592163,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.15805112734880042,
+            "peak": 0.6465656161308289,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1101,7 +1713,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.24267422246153897,
+        "maximumOfflineRealTimeRatio": 0.26587470092308313,
         "metrics": {
           "pcmSha256": "d6e148399651a604cc5cf99574cfa0892c7bc6d15d932ace9a4508cfef442478",
           "frames": 144000,
@@ -1114,7 +1726,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.24267422246153897
+          "offlineRealTimeRatio": 0.24076334123077014
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.17862997973213848,
+            "peak": 0.808307409286499,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1601726161933632,
+            "peak": 0.666001558303833,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.17985075969402206,
+            "peak": 0.7812155485153198,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1130,7 +1759,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.31117730276922406,
+        "maximumOfflineRealTimeRatio": 0.2860144600000035,
         "metrics": {
           "pcmSha256": "96862272c2cf1cb06d002e49296c8ff75e340bdffe379df7503c3f96a358609a",
           "frames": 144000,
@@ -1143,7 +1772,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2763510061538456
+          "offlineRealTimeRatio": 0.2852605796923073
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.03130269367456515,
+            "peak": 0.2072027325630188,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.020512174713980664,
+            "peak": 0.11440831422805786,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.03399008278961883,
+            "peak": 0.2178994119167328,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1159,7 +1805,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3139188858461566,
+        "maximumOfflineRealTimeRatio": 0.27638924830769585,
         "metrics": {
           "pcmSha256": "190ed581a8f56c4e6232dbe4b2cf98c95d4fa811246be13e88c7ab7750a7c1ee",
           "frames": 144000,
@@ -1172,7 +1818,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.31148839446153637
+          "offlineRealTimeRatio": 0.27638924830769585
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.15374642107786674,
+            "peak": 0.5981085896492004,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1945151903116978,
+            "peak": 0.7195865511894226,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.15321037111167865,
+            "peak": 0.5630120635032654,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1188,7 +1851,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3200600215384665,
+        "maximumOfflineRealTimeRatio": 0.2853987061538411,
         "metrics": {
           "pcmSha256": "71a5d15b29d5cea3407c6f649f01499d3ce0ca46c36202f0690d875682f0e804",
           "frames": 144000,
@@ -1201,7 +1864,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29436606738461146
+          "offlineRealTimeRatio": 0.26707213753846903
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.11676951240724502,
+            "peak": 0.5416991114616394,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1721501613175906,
+            "peak": 0.6722837686538696,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1148317749612253,
+            "peak": 0.4691781997680664,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1217,7 +1897,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29176180923077316,
+        "maximumOfflineRealTimeRatio": 0.2863661846153868,
         "metrics": {
           "pcmSha256": "9fe638dc9b891da3a56695d2758e96f7c07eb8f1ddd41490d7ef6926d929d050",
           "frames": 144000,
@@ -1230,7 +1910,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.27570949784615256
+          "offlineRealTimeRatio": 0.2789046215384554
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.16041853847234624,
+            "peak": 0.780415415763855,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2530621047729123,
+            "peak": 0.8443538546562195,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.18399207877892154,
+            "peak": 0.707318127155304,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1246,7 +1943,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3041453153846087,
+        "maximumOfflineRealTimeRatio": 0.2996016809230742,
         "metrics": {
           "pcmSha256": "159e00b36991645850318d9854f5f448f9b5fcbd788185088510d9a46bbbb9db",
           "frames": 144000,
@@ -1259,7 +1956,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29667202738461157
+          "offlineRealTimeRatio": 0.281799915076923
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.05289200077888748,
+            "peak": 0.47297433018684387,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.03341083152606321,
+            "peak": 0.2025633454322815,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.05224444246663955,
+            "peak": 0.4480781853199005,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1275,7 +1989,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28518398923076727,
+        "maximumOfflineRealTimeRatio": 0.2710754756923102,
         "metrics": {
           "pcmSha256": "9df08d88403fed5bc40315fb13b8bc2f0d44fc701e9098b9926e1578777e16d7",
           "frames": 144000,
@@ -1288,7 +2002,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2824132215384609
+          "offlineRealTimeRatio": 0.269479803384613
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.2105583464988219,
+            "peak": 0.969232976436615,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.21576840042134643,
+            "peak": 0.8017889857292175,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.20992173018633878,
+            "peak": 0.9231105446815491,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1304,7 +2035,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29132284092307625,
+        "maximumOfflineRealTimeRatio": 0.2815629584615459,
         "metrics": {
           "pcmSha256": "58d81ea90f29d261f2124e7406a9e3c4ff6ddfd5e0bf62c60ed9dc832c3ba229",
           "frames": 144000,
@@ -1317,7 +2048,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2903408941538521
+          "offlineRealTimeRatio": 0.2815629584615459
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.199720391266584,
+            "peak": 0.7897467017173767,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2531376721468701,
+            "peak": 0.8422644138336182,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.198088798251562,
+            "peak": 0.791050374507904,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1333,7 +2081,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.30339565907691857,
+        "maximumOfflineRealTimeRatio": 0.29357580676922895,
         "metrics": {
           "pcmSha256": "bbd3d6fb081d6a5e9b70ca814493d60e6eda18683527ed2dacf381a40a91e7de",
           "frames": 144000,
@@ -1346,7 +2094,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.3030719606153882
+          "offlineRealTimeRatio": 0.2787969461538417
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10436751873952238,
+            "peak": 0.670070230960846,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.12557857088556895,
+            "peak": 0.5758387446403503,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.10532317022532157,
+            "peak": 0.6794683933258057,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1362,7 +2127,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2889326538461565,
+        "maximumOfflineRealTimeRatio": 0.21916862584615593,
         "metrics": {
           "pcmSha256": "3956f208c610649ada0313d71bfbfe5012c1bef26b5a3e342fb1dbcbee8d908b",
           "frames": 144000,
@@ -1375,7 +2140,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2889326538461565
+          "offlineRealTimeRatio": 0.21814699292308293
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.12704520918583223,
+            "peak": 0.5418621301651001,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1206932464744417,
+            "peak": 0.502287745475769,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.11935116790965837,
+            "peak": 0.39227494597435,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1391,7 +2173,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22471364830769242,
+        "maximumOfflineRealTimeRatio": 0.22959388953846735,
         "metrics": {
           "pcmSha256": "ce995134785a31516e229a1031a8ea6ee4e8dc0408cbff27d1e47fe6e96b6042",
           "frames": 144000,
@@ -1404,7 +2186,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22471364830769242
+          "offlineRealTimeRatio": 0.21686375446153733
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.08711413045615062,
+            "peak": 0.2760576605796814,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.10984331329959396,
+            "peak": 0.4410654604434967,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09244003501094254,
+            "peak": 0.23816156387329102,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1420,7 +2219,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.25537312492308245,
+        "maximumOfflineRealTimeRatio": 0.2603116243076869,
         "metrics": {
           "pcmSha256": "fad137f54b8bf77f8135f6645951f8cbd99aa887dc60a5a81d83ddeac548051a",
           "frames": 144000,
@@ -1433,7 +2232,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.25537312492308245
+          "offlineRealTimeRatio": 0.2603116243076869
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.02849230061397721,
+            "peak": 0.22889088094234467,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.04144163576151075,
+            "peak": 0.2016812413930893,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.028529616202783638,
+            "peak": 0.236309215426445,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1449,7 +2265,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22911549569230277,
+        "maximumOfflineRealTimeRatio": 0.27504484923076455,
         "metrics": {
           "pcmSha256": "0705a0a4929cc722a5dfeac6dc89045416503484267d1768d4854474e5c84fa1",
           "frames": 144000,
@@ -1462,7 +2278,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2250400356923033
+          "offlineRealTimeRatio": 0.27504484923076455
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.15282480282336827,
+            "peak": 0.5571379065513611,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1961689338878149,
+            "peak": 0.7868505120277405,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.15022119265444947,
+            "peak": 0.4382450580596924,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1478,7 +2311,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.21927187169231296,
+        "maximumOfflineRealTimeRatio": 0.27611290123077253,
         "metrics": {
           "pcmSha256": "ef0a3a7d2eff7fd7e94c60df93287734903e1a07ecf09b4b9d590f93ad076ebe",
           "frames": 144000,
@@ -1491,7 +2324,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21927187169231296
+          "offlineRealTimeRatio": 0.2583665279999841
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.18266091125409795,
+            "peak": 0.7633295655250549,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1819492767558523,
+            "peak": 0.6959934830665588,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.18664419638545154,
+            "peak": 0.6513569355010986,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1507,7 +2357,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.258028786153846,
+        "maximumOfflineRealTimeRatio": 0.26943230984616096,
         "metrics": {
           "pcmSha256": "ae8b5cccab67e043ef06aa9d5447f96067e35a518aa02b427e1d54d656b8edd8",
           "frames": 144000,
@@ -1520,7 +2370,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21957020830769594
+          "offlineRealTimeRatio": 0.26847670307692784
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.09950971999406194,
+            "peak": 0.37043607234954834,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.12341266719414687,
+            "peak": 0.5050987005233765,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09765618842948794,
+            "peak": 0.3708270192146301,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1536,7 +2403,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29538519230769733,
+        "maximumOfflineRealTimeRatio": 0.2180721516922976,
         "metrics": {
           "pcmSha256": "ae32a09a69b16cfbef20d04405df9fdc77575339e4191f4eeff581529858d918",
           "frames": 144000,
@@ -1549,7 +2416,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29491437599999615
+          "offlineRealTimeRatio": 0.21636397323076828
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.16378526170220456,
+            "peak": 0.9685975313186646,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.19073735992945942,
+            "peak": 0.8551316261291504,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1681610018418094,
+            "peak": 0.9896476864814758,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1565,7 +2449,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2912544692307711,
+        "maximumOfflineRealTimeRatio": 0.27859171015384177,
         "metrics": {
           "pcmSha256": "1223068a743565e088ac40b11a6210a4ec826452c7ca9bea7122dad747c821f2",
           "frames": 144000,
@@ -1578,7 +2462,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29000273415385386
+          "offlineRealTimeRatio": 0.27859171015384177
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.3212955281454515,
+            "peak": 0.9822123646736145,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.29878262015045287,
+            "peak": 0.9210384488105774,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.31215628001648166,
+            "peak": 0.8684936761856079,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1594,7 +2495,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28779666738461057,
+        "maximumOfflineRealTimeRatio": 0.27724899846154194,
         "metrics": {
           "pcmSha256": "4648af87cd97be5f652a54e7815e9f27ef65039f5d669d9181fcd8d83cfea8e6",
           "frames": 144000,
@@ -1607,7 +2508,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2860020990769307
+          "offlineRealTimeRatio": 0.26551340061537204
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.016010892931317206,
+            "peak": 0.04994647204875946,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.020161833650088726,
+            "peak": 0.07983899861574173,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.01459076593996931,
+            "peak": 0.045996133238077164,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1623,7 +2541,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28461725723077186,
+        "maximumOfflineRealTimeRatio": 0.27592365323076956,
         "metrics": {
           "pcmSha256": "517adb3f74ddcd7309770abeb3c0292081bf88d4daf58b5e9e2c9bb82b169248",
           "frames": 144000,
@@ -1636,7 +2554,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.24780858461538222
+          "offlineRealTimeRatio": 0.2680297879999898
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.21804069829331788,
+            "peak": 0.8969050049781799,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.26057244012043795,
+            "peak": 0.8497302532196045,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.23156075781576613,
+            "peak": 0.8113352656364441,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1652,7 +2587,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2926821510769212,
+        "maximumOfflineRealTimeRatio": 0.27958026707691785,
         "metrics": {
           "pcmSha256": "7870df80ab77663f6e6ffa7c8d96836713f64cf8ae806b9e633004f4b366874b",
           "frames": 144000,
@@ -1665,7 +2600,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2926821510769212
+          "offlineRealTimeRatio": 0.26243054430768825
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.23011156175445235,
+            "peak": 0.9789820909500122,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2696931388475948,
+            "peak": 0.9052470922470093,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.2464992546541337,
+            "peak": 0.989672064781189,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1681,7 +2633,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3431434621538501,
+        "maximumOfflineRealTimeRatio": 0.29206613753845273,
         "metrics": {
           "pcmSha256": "0269bb2d717711afba98cb94d1e7a76b2ebe2f7817584e804a8b61e811fa266c",
           "frames": 144000,
@@ -1694,7 +2646,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.3431434621538501
+          "offlineRealTimeRatio": 0.27692583630769513
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.16521043895148013,
+            "peak": 0.8059847354888916,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.17153977013453264,
+            "peak": 0.6931973695755005,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.16444895633600343,
+            "peak": 0.7083583474159241,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1710,7 +2679,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28589145753846074,
+        "maximumOfflineRealTimeRatio": 0.2760017264615386,
         "metrics": {
           "pcmSha256": "21ba76e5d65ccd80afdfc7bfba513884350ed687b3a2d0f05f246d90fdeb460f",
           "frames": 144000,
@@ -1723,7 +2692,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28589145753846074
+          "offlineRealTimeRatio": 0.2760017264615386
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1524148989866697,
+            "peak": 0.5520128607749939,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.06942348581938844,
+            "peak": 0.36704009771347046,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.14190884008532156,
+            "peak": 0.39173808693885803,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1739,7 +2725,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28537504399999475,
+        "maximumOfflineRealTimeRatio": 0.2757867012307621,
         "metrics": {
           "pcmSha256": "6b57e695e0e1296a48b09cfab0464b544666401e565750a2bfb3a8fd2dfcd6d4",
           "frames": 144000,
@@ -1752,7 +2738,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22400722984614996
+          "offlineRealTimeRatio": 0.2752077744615336
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.14358094267409538,
+            "peak": 0.714472770690918,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.11747905812163624,
+            "peak": 0.649763822555542,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.14116900856513254,
+            "peak": 0.6086609959602356,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1768,7 +2771,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2930274621538388,
+        "maximumOfflineRealTimeRatio": 0.27498971876922923,
         "metrics": {
           "pcmSha256": "6393572e1e736cfba5f302b536f6632cab7509fcc4599b2557a9bfad5ef452b3",
           "frames": 144000,
@@ -1781,7 +2784,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2930274621538388
+          "offlineRealTimeRatio": 0.26949940153847163
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.14567221430570657,
+            "peak": 0.8848817944526672,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18829767037836048,
+            "peak": 0.8272789120674133,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1641225076957433,
+            "peak": 0.9922612309455872,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1797,7 +2817,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2927311747692293,
+        "maximumOfflineRealTimeRatio": 0.28654586707693164,
         "metrics": {
           "pcmSha256": "c2d01eb4a11ff0fd9a6f6cc498e0e33771400b4f425f457c8e1a8ddbb70ed1e6",
           "frames": 144000,
@@ -1810,7 +2830,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22979570769231158
+          "offlineRealTimeRatio": 0.27755512553845674
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1728630168781777,
+            "peak": 0.5902147889137268,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18114356956778743,
+            "peak": 0.6658856272697449,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.17143579158348798,
+            "peak": 0.5814668536186218,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1826,7 +2863,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28463911538461867,
+        "maximumOfflineRealTimeRatio": 0.27489611476923054,
         "metrics": {
           "pcmSha256": "b9d7324fa8706440154a2241597e186be85cd11047cc2d43db025c66b2844592",
           "frames": 144000,
@@ -1839,7 +2876,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28463911538461867
+          "offlineRealTimeRatio": 0.27489611476923054
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.156193787624314,
+            "peak": 0.9293907284736633,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18339918155186094,
+            "peak": 0.7608885169029236,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.19015492956590765,
+            "peak": 0.7544600963592529,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1855,7 +2909,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2949661969230779,
+        "maximumOfflineRealTimeRatio": 0.2813894141538498,
         "metrics": {
           "pcmSha256": "22ec8f6223a5b6489114f7016025be302b1974b434e3326dc7c7c3c5a2aabfe6",
           "frames": 144000,
@@ -1868,7 +2922,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2949661969230779
+          "offlineRealTimeRatio": 0.25171217199998835
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.18217583112442817,
+            "peak": 0.8053483963012695,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.15605848062151756,
+            "peak": 0.5981053113937378,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.18359785469608716,
+            "peak": 0.7931828498840332,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1884,7 +2955,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2234539310769178,
+        "maximumOfflineRealTimeRatio": 0.2726387116922997,
         "metrics": {
           "pcmSha256": "62bab9742a9f57c9d8cda012a94bca4f5efa1b0a00fd6a9e58571f32bf3a78fb",
           "frames": 144000,
@@ -1897,7 +2968,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.21961037569230674
+          "offlineRealTimeRatio": 0.2711558673846213
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.08428849836207979,
+            "peak": 0.6679695844650269,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.13597430488572326,
+            "peak": 0.5751073360443115,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.12347988716883788,
+            "peak": 0.519116997718811,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1913,7 +3001,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2831833873846156,
+        "maximumOfflineRealTimeRatio": 0.2698588639999955,
         "metrics": {
           "pcmSha256": "454cb6fc291d525765305fc8a6bbaeec5b47307a168f3be4f400521291de6570",
           "frames": 144000,
@@ -1926,7 +3014,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22515574676922273
+          "offlineRealTimeRatio": 0.2648977126153723
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.044141064448590527,
+            "peak": 0.24758894741535187,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.057465896104548705,
+            "peak": 0.23758751153945923,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.04812115557422323,
+            "peak": 0.22135360538959503,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1942,7 +3047,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2884223811250013,
+        "maximumOfflineRealTimeRatio": 0.2781139037500034,
         "metrics": {
           "pcmSha256": "2da2666bf6486a9a9cf09c7dae54c8c8cb4b067ff15cdcb8f4641469b5f9387c",
           "frames": 144000,
@@ -1955,7 +3060,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.231533912875002
+          "offlineRealTimeRatio": 0.2681810473750011
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10339718588317431,
+            "peak": 0.5494558811187744,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.14811881209677508,
+            "peak": 0.6235395073890686,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09940106359420635,
+            "peak": 0.45238831639289856,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -1971,7 +3093,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.38159941538461806,
+        "maximumOfflineRealTimeRatio": 0.30573852461538853,
         "metrics": {
           "pcmSha256": "87452f7703fb1ee9f537ea905308fd9cfe9a4a3ac90e1160cf9a711ae8442a77",
           "frames": 144000,
@@ -1984,7 +3106,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2856206172307631
+          "offlineRealTimeRatio": 0.30573852461538853
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06589244570783269,
+            "peak": 0.5258525013923645,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.22881597027638678,
+            "peak": 0.8114433288574219,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.06741472665798176,
+            "peak": 0.512916624546051,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2000,7 +3139,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.394987457846157,
+        "maximumOfflineRealTimeRatio": 0.2716162898461513,
         "metrics": {
           "pcmSha256": "02cdf3f13f0a678a541c32e6e49370829de332cb9f592358b8cef43c6b930f50",
           "frames": 144000,
@@ -2013,7 +3152,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.394987457846157
+          "offlineRealTimeRatio": 0.2716162898461513
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.09006099741419644,
+            "peak": 0.6205999255180359,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.12030715774119512,
+            "peak": 0.518949568271637,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.10288829182979041,
+            "peak": 0.5599424839019775,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2029,7 +3185,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.29269435507692215,
+        "maximumOfflineRealTimeRatio": 0.27658847446154017,
         "metrics": {
           "pcmSha256": "061abc6401ff44b3a0f712c6273d2488db9997c1ef6c278fd388296c656d4197",
           "frames": 144000,
@@ -2042,7 +3198,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.29269435507692215
+          "offlineRealTimeRatio": 0.27205767999999586
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.25772046124670217,
+            "peak": 0.9610981345176697,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.29205170227037935,
+            "peak": 0.9255618453025818,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.27476011279975765,
+            "peak": 0.7745780348777771,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2058,7 +3231,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.3288826815384763,
+        "maximumOfflineRealTimeRatio": 0.3105151461538536,
         "metrics": {
           "pcmSha256": "375e11bed753527387c4d034a4a8d26be7f977ac0e41235afc88bec0ca93106c",
           "frames": 144000,
@@ -2071,7 +3244,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.30866466276923443
+          "offlineRealTimeRatio": 0.3105151461538536
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.14118146647685015,
+            "peak": 0.777723491191864,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2028841314098685,
+            "peak": 0.7667907476425171,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.16034625807287492,
+            "peak": 0.5454444289207458,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2087,7 +3277,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.30113800799998885,
+        "maximumOfflineRealTimeRatio": 0.2902558206153783,
         "metrics": {
           "pcmSha256": "1b9e846c26213819bc571dced084e324346abb68cac7ee10cfacbef66944236b",
           "frames": 144000,
@@ -2100,7 +3290,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2982446636922944
+          "offlineRealTimeRatio": 0.2895746203076918
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.09097468063300158,
+            "peak": 0.5069936513900757,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.09358344612918551,
+            "peak": 0.3887530565261841,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.09922897231817347,
+            "peak": 0.6797961592674255,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2116,7 +3323,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.28854951569230225,
+        "maximumOfflineRealTimeRatio": 0.28647861046152406,
         "metrics": {
           "pcmSha256": "dbf835e8f45ced4ea99e967dcbe366be765992a7c88ef5ad0ae61147cd2e9abf",
           "frames": 144000,
@@ -2129,7 +3336,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.28854951569230225
+          "offlineRealTimeRatio": 0.28647861046152406
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1434620923105163,
+            "peak": 0.7614359855651855,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.11075564729833706,
+            "peak": 0.44517749547958374,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.1406033087032447,
+            "peak": 0.688040018081665,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2145,7 +3369,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.30323703692307197,
+        "maximumOfflineRealTimeRatio": 0.30325728369230187,
         "metrics": {
           "pcmSha256": "bf9a1e300f414dd509b3ae6deeec40d763ca547007ae1a59074adbdfdf0bd0b0",
           "frames": 144000,
@@ -2158,7 +3382,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.30146139230768987
+          "offlineRealTimeRatio": 0.2694953295384677
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.13454956391387904,
+            "peak": 0.8926705121994019,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.18224996455310188,
+            "peak": 0.6877435445785522,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.13609090635617352,
+            "peak": 0.8408102989196777,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2174,7 +3415,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2875385984615423,
+        "maximumOfflineRealTimeRatio": 0.27779443107692237,
         "metrics": {
           "pcmSha256": "f282065bbf41d71e6bab2b37fa45e391b4cfa370fb5a21a1a0eb40c8c5f650be",
           "frames": 144000,
@@ -2187,7 +3428,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2871193264615364
+          "offlineRealTimeRatio": 0.27779443107692237
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.015114782384898207,
+            "peak": 0.1651395857334137,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.03499972660469717,
+            "peak": 0.1975342333316803,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.01592234838660407,
+            "peak": 0.16040512919425964,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2203,7 +3461,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.22319297969230237,
+        "maximumOfflineRealTimeRatio": 0.27816437353845685,
         "metrics": {
           "pcmSha256": "968081287b70dd27997efde17317d6e54609f7cd524f725b008ae8ddb200f47f",
           "frames": 144000,
@@ -2216,7 +3474,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2212870246153683
+          "offlineRealTimeRatio": 0.27816437353845685
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.08637891589936755,
+            "peak": 0.502496063709259,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.10532110940388373,
+            "peak": 0.5570025444030762,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.10027525466079616,
+            "peak": 0.5075007677078247,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2232,7 +3507,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2197536587692224,
+        "maximumOfflineRealTimeRatio": 0.2698549476923027,
         "metrics": {
           "pcmSha256": "f06eb80a7d852ba723bffc3dbaa247e74307c42fbf1b03eb5b8575166ae96f84",
           "frames": 144000,
@@ -2245,7 +3520,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2197536587692224
+          "offlineRealTimeRatio": 0.26745816246153287
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06568203721683406,
+            "peak": 0.4952257573604584,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.10803996947691848,
+            "peak": 0.6178588271141052,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.08154164200176521,
+            "peak": 0.5897161960601807,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2261,7 +3553,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23597252646153077,
+        "maximumOfflineRealTimeRatio": 0.3094490199999955,
         "metrics": {
           "pcmSha256": "3d738430c7ebbbc2687655b6b194fd9933c80eb50007e46e3dfbe9edd0dc9579",
           "frames": 144000,
@@ -2274,7 +3566,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23434944984615924
+          "offlineRealTimeRatio": 0.3094490199999955
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.06061069164353806,
+            "peak": 0.549194872379303,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.03912628463833834,
+            "peak": 0.3015882074832916,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.08627271479093235,
+            "peak": 0.5765728950500488,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2290,7 +3599,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2476338196923025,
+        "maximumOfflineRealTimeRatio": 0.29351938676923656,
         "metrics": {
           "pcmSha256": "d30b1eb11ca0afcb389cf2c3fb6e466c046e10c5415f641ef3c203ed85dcc7f6",
           "frames": 144000,
@@ -2303,7 +3612,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.23583189815383118
+          "offlineRealTimeRatio": 0.29351938676923656
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1559318269430446,
+            "peak": 0.5934984087944031,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.17539321680747164,
+            "peak": 0.6508924961090088,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.16984423921367225,
+            "peak": 0.5012920498847961,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2319,7 +3645,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2491113089230807,
+        "maximumOfflineRealTimeRatio": 0.3026542233846222,
         "metrics": {
           "pcmSha256": "957929bb956c86cdd2301c6acf27a8e6ac3a13eeb3f011147f747b7554c7d3b3",
           "frames": 144000,
@@ -2332,7 +3658,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.24362102646153205
+          "offlineRealTimeRatio": 0.3026542233846222
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.003651043412004422,
+            "peak": 0.02582358568906784,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1328318307104147,
+            "peak": 0.4284175634384155,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.01476708544297437,
+            "peak": 0.1407274603843689,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2348,7 +3691,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.23311480276922408,
+        "maximumOfflineRealTimeRatio": 0.2721971473846083,
         "metrics": {
           "pcmSha256": "af30ec89ba64587f421a42bdaa3db952e603c389f04066a4843b4726b0d3dd3e",
           "frames": 144000,
@@ -2361,7 +3704,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22102953353846588
+          "offlineRealTimeRatio": 0.2719112424615305
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.10815075439441132,
+            "peak": 0.5469938516616821,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.1448306366772175,
+            "peak": 0.6194105744361877,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.11520490288917533,
+            "peak": 0.5228357911109924,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2377,7 +3737,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2306766501538312,
+        "maximumOfflineRealTimeRatio": 0.2716217396923054,
         "metrics": {
           "pcmSha256": "16760114ad28b5ffebe01bd2f9721e95b719a9965bae32450236470bf37cf2bb",
           "frames": 144000,
@@ -2390,7 +3750,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.22379318646153507
+          "offlineRealTimeRatio": 0.26669414246153944
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.24032170714137155,
+            "peak": 0.9025740027427673,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.2367133266156749,
+            "peak": 0.9161669015884399,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.24615390538722143,
+            "peak": 0.7194448113441467,
+            "passed": true
+          }
         },
         "passed": true
       },
@@ -2406,7 +3783,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "maximumOfflineRealTimeRatio": 0.2932723135384731,
+        "maximumOfflineRealTimeRatio": 0.2689087916923185,
         "metrics": {
           "pcmSha256": "9927f59ac5e5cfc0d11bbcf8e65f24d2a974b37813094b4c94921f046eafbf3b",
           "frames": 144000,
@@ -2419,7 +3796,24 @@
           "stereoCorrelation": 1,
           "sideRms": 0,
           "nonFinite": 0,
-          "offlineRealTimeRatio": 0.2675561707692328
+          "offlineRealTimeRatio": 0.2617134316923061
+        },
+        "otherCores": {
+          "fantasy": {
+            "rms": 0.1318768832897386,
+            "peak": 0.41752561926841736,
+            "passed": true
+          },
+          "bladerunner": {
+            "rms": 0.17282942846321342,
+            "peak": 0.6496774554252625,
+            "passed": true
+          },
+          "simple": {
+            "rms": 0.13338782028721888,
+            "peak": 0.2705947458744049,
+            "passed": true
+          }
         },
         "passed": true
       }

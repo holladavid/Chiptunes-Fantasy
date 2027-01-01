@@ -84,11 +84,15 @@ globalThis.registerProcessor = (name, processor) => processors.set(name, process
 await import('../js/worklets/c64/sid-exact.js');
 const Processor = processors.get('sid-exact-processor');
 if (!Processor) throw new Error('sid-exact-processor was not registered');
+// Die übrigen Kerne rechnen anders. Hier genügt: Jeder spielt jedes Stück, hörbar und ohne Fehler.
+const OTHER_CORES = ['fantasy', 'bladerunner', 'simple'];
+const OTHER_CORE_SECONDS = 6;
+for (const core of OTHER_CORES) await import(`../js/worklets/c64/sid-${core}.js`);
 // Pin the optional per-instance calibration for repeatable offline measurements.
 Math.random = () => 0.5;
 
-function createProcessor(track) {
-    const processor = new Processor();
+function createProcessor(track, Type = Processor) {
+    const processor = new Type();
     processor.port.onmessage({ data: track });
     return processor;
 }
@@ -151,6 +155,15 @@ function metrics(run, duration, discard = discardSeconds) {
     };
 }
 
+function playOtherCore(core, track, discard) {
+    try {
+        const { rms, peak, nonFinite } = metrics(render(createProcessor(track, processors.get(`sid-${core}-processor`)), OTHER_CORE_SECONDS, [128], discard), OTHER_CORE_SECONDS, discard);
+        return { rms, peak, passed: nonFinite === 0 && peak <= 1 && rms > 1e-5 };
+    } catch (error) {
+        return { error: error.message, passed: false };
+    }
+}
+
 const tracks = [];
 for (const [index, entry] of c64Playlist.entries()) {
     const loaded = parseSid(`tracks/c64/${entry.path}`, entry.path);
@@ -184,9 +197,10 @@ for (const [index, entry] of c64Playlist.entries()) {
             first.offlineRealTimeRatio, repeated.offlineRealTimeRatio,
             irregular.offlineRealTimeRatio, restart.offlineRealTimeRatio
         ),
-        metrics: first
+        metrics: first,
+        otherCores: Object.fromEntries(OTHER_CORES.map(core => [core, playOtherCore(core, loaded.track, trackDiscardSeconds)]))
     };
-    record.passed = record.deterministic && record.blockIndependent && record.restartIdentical &&
+    record.passed = Object.values(record.otherCores).every(({ passed }) => passed) && record.deterministic && record.blockIndependent && record.restartIdentical &&
         record.finite && record.audible;
     tracks.push(record);
     console.log(`[${index + 1}/${c64Playlist.length}] ${entry.path}: ${record.passed ? 'PASS' : 'FAIL'} ` +

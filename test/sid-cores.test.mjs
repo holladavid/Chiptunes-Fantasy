@@ -142,6 +142,24 @@ test('the light engine has no wobble in its sampling time: a triangle brings no 
     }
 });
 
+// „Transcend the Game“ tut das; bis v1.8.10 blieben dabei drei der vier Kerne stehen.
+test('noise held by the test bit keeps its voltage instead of stopping the core', () => {
+    const sid = new SidLight('MOS8580', 985248);
+    sid.setRate(48000);
+    for (const [register, value] of [[6, 0xF0], [1, 0x40], [24, 15], [4, 0x81]]) sid.writeReg(register, value);
+    const step = () => {
+        for (let cycle = 0; cycle < 20; cycle++) sid.clock();
+        return sid.render(0.5);
+    };
+    for (let i = 0; i < 200; i++) step();
+    sid.writeReg(4, 0x89);
+    const held = Array.from({ length: 50 }, () => {
+        assert.ok(Number.isFinite(step()));
+        return sid.voiceVolts[0];
+    }).slice(5);
+    assert.ok(Math.max(...held) - Math.min(...held) < 1e-3, 'the shift register stands still');
+});
+
 test('a voice without a waveform holds the momentary DAC voltage', () => {
     // So entstehen die Digis neuerer Demos: Zähler zurücksetzen, Dreieck 31 Takte laufen lassen, abschalten.
     const sid = new SidLight('MOS8580', 985248);

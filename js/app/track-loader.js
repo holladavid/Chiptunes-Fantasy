@@ -8,7 +8,6 @@ import { neighborSubsong, neighborTrackIndex, nextAutoplaySubsong } from '../aud
 import { resetHUD } from '../ui/hud-debugger.js';
 import { resolveTrackTitle } from '../ui/now-playing-console.js';
 import { syncAddressBar, syncCopyLinkButton } from './address-bar.js';
-import { routeAtariCoreForTrack } from './cores.js';
 import { clearMediaControls, syncMediaTrack } from './media-controls.js';
 import {
     clearBinaryBadges, keepMuseumTab, resetBinaryLive, setBinaryLive, setMuseumTab, setMuseumTrack, syncBinaryAnalysisDOM
@@ -99,10 +98,6 @@ export async function selectAndPlayTrack(index, options = {}) {
         const parsed = await track.loadAsync(options);
         if (isOutdated()) return;
         ADOPT[state.activeSystem](parsed, options);
-        if (state.activeSystem === 'atari') {
-            await routeAtariCoreForTrack();
-            if (isOutdated()) return;
-        }
         state.loadedTrackIndex = index;
         presentLoadedTrack(track, options);
         state.playbackSessionId++;

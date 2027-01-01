@@ -8,7 +8,9 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSNDH } from '../js/parsers/sndh-parser.js';
-import { SndhMachine, SndhRenderer } from '../js/worklets/lib/sndh-replay.js';
+import { CPU_CLOCKS_PER_YM_CLOCK } from '../js/worklets/lib/atari-timing.js';
+import { SndhMachine } from '../js/worklets/lib/sndh-machine.js';
+import { renderCore, startCore } from './lib/atari-harness.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Map();
@@ -80,6 +82,7 @@ function constructorPhase(code) {
     return 'init';
 }
 
+const CLOCKS_PER_STRIDE = 2000; // in Takten des YM2149, so zählen auch alle Grenzen
 let attemptedSubtuneRuns = 0;
 let totalCycles = 0;
 let pcmRuns = 0;
@@ -98,39 +101,24 @@ function skippedAudit(subtune, code, message) {
 }
 
 function renderPcm(track, subtune) {
-    const renderer = new SndhRenderer(track, { sampleRate, length: 0, autoLoop: false, subtune });
-    const sampleCount = Math.max(1, Math.round(pcmSeconds * sampleRate));
-    const hash = createHash('sha256');
-    const encoded = Buffer.allocUnsafe(4);
-    let peak = 0;
-    let sumSquares = 0;
-    let nonFinite = 0;
-    let varying = false;
-    let first = null;
-    for (let index = 0; index < sampleCount; index++) {
-        const value = renderer.renderSample();
-        encoded.writeFloatLE(value, 0);
-        hash.update(encoded);
-        if (first === null) first = value;
-        else if (value !== first) varying = true;
-        if (!Number.isFinite(value)) nonFinite++;
-        else {
-            peak = Math.max(peak, Math.abs(value));
-            sumSquares += value * value;
-        }
-    }
-    const playCount = renderer.machine.playCount;
-    renderer.dispose();
+    const message = { type: 'PLAY_TRACK', track, subtune, length: 0, format: 'SNDH' };
+    const processor = startCore('exact', message, sampleRate);
+    const { left } = renderCore(processor, pcmSeconds, { rate: sampleRate });
+    const failure = processor.messages.find(({ type }) => type === 'PLAYBACK_ERROR');
+    if (failure) throw Object.assign(new Error(failure.message), { code: failure.code });
+    const nonFinite = left.reduce((count, value) => count + (Number.isFinite(value) ? 0 : 1), 0);
+    const peak = left.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+    const varying = left.some(value => value !== left[0]);
     return {
-        samples: sampleCount,
+        samples: left.length,
         sampleRate,
-        sha256: hash.digest('hex'),
+        sha256: sha256(Buffer.from(left.buffer)),
         peak,
-        rms: nonFinite ? null : Math.sqrt(sumSquares / sampleCount),
+        rms: nonFinite ? null : Math.sqrt(left.reduce((sum, value) => sum + value * value, 0) / left.length),
         nonFinite,
         varying,
         nonSilent: nonFinite === 0 && varying && peak > 1e-4,
-        playCount,
+        playCount: processor.player.machine.playCount,
     };
 }
 
@@ -139,7 +127,7 @@ function auditSubtune(track, subtune) {
         return skippedAudit(subtune, 'SUBTUNE_RUN_LIMIT', `Gesamtlimit von ${maxSubtuneRuns} Subtune-Läufen erreicht`);
     }
     if (totalCycles >= maxTotalCycles) {
-        return skippedAudit(subtune, 'TOTAL_CYCLE_LIMIT', `Gesamtlimit von ${maxTotalCycles} Playback-Instruktionsslots erreicht`);
+        return skippedAudit(subtune, 'TOTAL_CYCLE_LIMIT', `Gesamtlimit von ${maxTotalCycles} YM2149-Takten erreicht`);
     }
     attemptedSubtuneRuns++;
     const audit = {
@@ -152,13 +140,9 @@ function auditSubtune(track, subtune) {
     let ymWrites = 0;
     let cycles = 0;
     try {
-        machine = new SndhMachine(track, { length: 0, subtune });
+        machine = new SndhMachine(track, { length: 0, subtune, writeYm: () => { ymWrites++; } });
+        ymWrites = 0;
         audit.initCompleted = true;
-        const originalWriteRegister = machine.core.writeRegister;
-        machine.core.writeRegister = function countedWrite(register, value) {
-            ymWrites++;
-            return originalWriteRegister.call(this, register, value);
-        };
     } catch (error) {
         audit.error = errorInfo(error);
         audit.phase = constructorPhase(audit.error.code);
@@ -174,16 +158,16 @@ function auditSubtune(track, subtune) {
         const maximumCycles = Math.min(subtuneCycleLimit, remainingCycles);
         try {
             while (machine.playCount < plays && cycles < maximumCycles) {
-                machine.clockCycle();
-                cycles++;
+                machine.runTo(Math.min(maximumCycles, cycles + CLOCKS_PER_STRIDE));
+                cycles = Math.min(maximumCycles, Math.ceil(machine.cpuClock / CPU_CLOCKS_PER_YM_CLOCK));
             }
             audit.playCompleted = machine.playCount >= plays;
             if (!audit.playCompleted) {
                 const limitedByTotal = remainingCycles < subtuneCycleLimit && cycles >= remainingCycles;
                 audit.phase = 'play';
                 audit.error = limitedByTotal
-                    ? { code: 'TOTAL_CYCLE_LIMIT', message: `Gesamtlimit von ${maxTotalCycles} Playback-Instruktionsslots erreicht` }
-                    : { code: 'PLAY_CYCLE_LIMIT', message: `${plays} Play-Aufrufe nicht innerhalb von ${maximumCycles} Instruktionsslots erreicht` };
+                    ? { code: 'TOTAL_CYCLE_LIMIT', message: `Gesamtlimit von ${maxTotalCycles} YM2149-Takten erreicht` }
+                    : { code: 'PLAY_CYCLE_LIMIT', message: `${plays} Play-Aufrufe nicht innerhalb von ${maximumCycles} YM2149-Takten erreicht` };
             }
         } catch (error) {
             audit.phase = 'play';
@@ -196,7 +180,7 @@ function auditSubtune(track, subtune) {
         audit.maximumCycles = maximumCycles;
         audit.subtuneCycleLimit = subtuneCycleLimit;
         audit.playYmWrites = ymWrites;
-        audit.registers = Array.from(machine.core.regs);
+        audit.registers = Array.from(machine.bus.ymRegisters);
         audit.silentInWindow = audit.playCompleted && ymWrites === 0;
         try {
             machine.exit();
@@ -303,11 +287,11 @@ const pcmRecords = subtuneAudits.filter(audit => audit.pcm && !audit.pcm.error &
 const sourceFiles = [
     'tools/sndh-corpus-audit.mjs',
     'js/parsers/sndh-parser.js',
-    'js/worklets/lib/sndh-replay.js',
+    'js/worklets/lib/sndh-machine.js',
     'js/worklets/lib/m68k.js',
     'js/worklets/lib/atari-st-bus.js',
     'js/worklets/lib/mfp68901.js',
-    'js/worklets/lib/ym2149-core.js',
+    'js/worklets/lib/ym2149.js',
 ];
 
 const report = {

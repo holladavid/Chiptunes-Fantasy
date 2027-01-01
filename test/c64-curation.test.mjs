@@ -235,6 +235,7 @@ test('Kuration: separate 82-Titel-Audioabnahme ist bestanden und an die ausgelie
     assert.equal(Object.values(result.corpus.formatCounts).reduce((sum, count) => sum + count, 0), 82);
     assert.ok(result.corpus.tracks.every(track => track.passed && track.finite && track.audible &&
         track.deterministic && track.blockIndependent && track.restartIdentical));
+    assert.ok(result.corpus.tracks.every(({ otherCores }) => ['fantasy', 'bladerunner', 'simple'].every(core => otherCores[core].passed)));
     assert.deepEqual(result.corpus.silentTracks, []);
     const shades = result.corpus.tracks.find(track => track.path === 'musicdisks/shades.sid');
     assert.equal(shades.discardSeconds, 5);

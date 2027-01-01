@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseSNDH } from '../js/parsers/sndh-parser.js';
+import { ST_YM_CLOCK } from '../js/worklets/lib/atari-timing.js';
+import { SndhPlayer } from '../js/worklets/lib/sndh-player.js';
 import {
-    SndhMachine, SndhRenderer, SndhPlaybackError, chooseMfpTimerDivider,
+    SndhMachine, SndhPlaybackError, chooseMfpTimerDivider,
     SNDH_LOAD_ADDRESS, SNDH_MAX_FILE_SIZE,
-} from '../js/worklets/lib/sndh-replay.js';
-import { createSndhTrackData, hasPlayableTrackData, indefiniteDurationLabel, compatibleAtariCoreEntries, preferredAtariCoreIndex } from '../js/audio/sndh-track.js';
-import { workletRegistry } from '../js/worklets/registry.js';
+} from '../js/worklets/lib/sndh-machine.js';
+import { createSndhTrackData, hasPlayableTrackData, indefiniteDurationLabel } from '../js/audio/sndh-track.js';
 import { loadAtariTrackFile } from '../tracks/atari/playlist.js';
 
 const text = value => Array.from(value, character => character.charCodeAt(0));
@@ -123,15 +124,15 @@ function timerTag(source = 'TC', rate = 200) {
     return bytes(source, cstring(String(rate)));
 }
 
-function runFrames(machine, count, maximumCycles = 2_000_000) {
-    let cycles = 0;
-    while (machine.playCount < count && cycles < maximumCycles) {
-        machine.clockCycle();
-        cycles++;
-    }
-    assert.ok(machine.playCount >= count, `only ${machine.playCount} replay calls after ${cycles} cycles`);
-    return cycles;
+// Spielt in kleinen Schritten, bis die Musikroutine count-mal lief. Liefert die vergangenen Takte des YM2149.
+function runFrames(machine, count, maximumClocks = 4_000_000) {
+    let clock = machine.cpuClock / 4;
+    while (machine.playCount < count && clock < maximumClocks) machine.runTo(clock += 20);
+    assert.ok(machine.playCount >= count, `only ${machine.playCount} replay calls after ${clock} clocks`);
+    return clock;
 }
+
+const runOn = (machine, clocks) => machine.runTo(machine.cpuClock / 4 + clocks);
 
 function expectCode(code, callback) {
     assert.throws(callback, error => {
@@ -185,11 +186,11 @@ test('VBL interrupt executes original init/play code with subtune in D0 and audi
     const track = makeSndh({ tags: [timerTag('!V', 50), bytes('##02', 'FRMS', longs(4, 0))] });
     const machine = new SndhMachine(track, { subtune: 2, length: 0 });
     assert.equal(machine.bus.read(0x200, 1), 2);
-    assert.equal(machine.core.regs[8], 15);
+    assert.equal(machine.bus.ymRegisters[8], 15);
     const cycles = runFrames(machine, 3);
-    assert.ok(cycles >= 3 * (40_000 - 10));
+    assert.ok(cycles >= 3 * 40064 - 20);
     assert.equal(machine.bus.read(0x204, 1), 3);
-    assert.equal(machine.core.regs[0], 3);
+    assert.equal(machine.bus.ymRegisters[0], 3);
     assert.equal(machine.playCount, 3);
     assert.equal(machine.currentFrame, 3);
     assert.equal(machine.timerProgramming, null);
@@ -200,26 +201,24 @@ test('MFP Timer C interrupt executes original play routine at exact 200 Hz', () 
     const track = makeSndh({ tags: [timerTag('TC', 200)] });
     const machine = new SndhMachine(track, { length: 0 });
     const cycles = runFrames(machine, 4);
-    // Konstanter Startversatz von 40 Takten (Anlauf des ersten Timeouts) ist erlaubt,
-    // die Rate selbst muss exakt 200 Hz sein: 40 weitere Frames dauern genau 400.000 Takte.
-    assert.ok(cycles >= 40_000 - 10 && cycles <= 40_000 + 100, String(cycles));
+    assert.ok(Math.abs(cycles - 4 * ST_YM_CLOCK / 200) < 200, String(cycles));
     const later = new SndhMachine(track, { length: 0 });
-    assert.equal(runFrames(later, 44) - cycles, 400_000);
+    assert.ok(Math.abs(runFrames(later, 44) - cycles - 40 * ST_YM_CLOCK / 200) <= 40, 'forty more calls take exactly 0.2 seconds');
     assert.equal(machine.timerProgramming.channel, 5);
     assert.equal(machine.timerProgramming.vector, 0x45);
     assert.equal(machine.bus.mfp.read8(0x1D) >>> 4, 5);
-    assert.equal(machine.bus.mfp.read8(0x23), 192);
+    assert.equal(machine.bus.mfp.reload[2], 192);
     assert.equal(machine.bus.read(0x204, 1), 4);
 });
 
 test('MFP replay gives a null VBL vector an RTE stub without an extra play call', () => {
     const machine = new SndhMachine(makeSndh({ tags: [timerTag('TC', 200)] }), { length: 0 });
-    assert.equal(machine.bus.read(28 * 4, 2), 0x810);
-    assert.equal(machine.bus.read(0x810, 1), 0x4E73);
+    const handler = machine.bus.read(28 * 4, 2);
+    assert.equal(machine.bus.read(handler, 1), 0x4E73);
     assert.equal(machine.bus.read(0x45 * 4, 2), 0x800);
     runFrames(machine, 4);
     assert.ok(machine.bus.vblCount >= 1);
-    for (let index = 0; index < 100 && machine.bus.verticalBlankPending; index++) machine.clockCycle();
+    runOn(machine, 400);
     assert.equal(machine.bus.verticalBlankPending, false);
     assert.equal(machine.playCount, 4);
     assert.equal(machine.bus.read(0x204, 1), 4);
@@ -241,7 +240,7 @@ test('MFP replay preserves and executes a VBL handler installed by original init
     const machine = new SndhMachine(track, { length: 0 });
     assert.equal(machine.bus.read(28 * 4, 2), expectedVblAddress);
     runFrames(machine, 4);
-    for (let index = 0; index < 100 && machine.bus.read(0x206, 1) === 0; index++) machine.clockCycle();
+    runOn(machine, 400);
     assert.equal(machine.bus.read(0x206, 1), 1);
     assert.equal(machine.bus.read(0x204, 1), 4);
 });
@@ -259,7 +258,7 @@ test('declared auxiliary Timer A survives host Timer C setup and executes origin
     runFrames(machine, 2);
     assert.equal(machine.bus.read(0x204, 1), 2);
     assert.ok(machine.bus.read(0x206, 1) > 0);
-    assert.equal(machine.core.regs[8], 15);
+    assert.equal(machine.bus.ymRegisters[8], 15);
     machine.exit();
 });
 
@@ -280,7 +279,7 @@ test('declared stopped Timer A stays routed until the original play routine star
     runFrames(machine, 2);
     assert.equal(machine.bus.mfp.control[0], 1);
     assert.ok(machine.bus.read(0x206, 1) > 0);
-    assert.equal(machine.core.regs[8], 15);
+    assert.equal(machine.bus.ymRegisters[8], 15);
     machine.exit();
 });
 
@@ -302,7 +301,7 @@ test('stopped Timer A may install its original handler during play before the fi
     assert.equal(machine.bus.mfp.control[0], 0);
     runFrames(machine, 2);
     assert.ok(machine.bus.read(0x206, 1) > 0);
-    assert.equal(machine.core.regs[8], 15);
+    assert.equal(machine.bus.ymRegisters[8], 15);
     machine.exit();
 });
 
@@ -327,18 +326,49 @@ test('generated Timer A handler runs from bounded RAM beyond the file bytes', ()
     machine.exit();
 });
 
-test('stopped Timer A with an invalid handler is rejected before interrupt entry', () => {
+// „DMA-SC UCM-16“ legt seine Routinen nach $200 und nennt die Timer nicht im Kopf. Bis v1.8.10 blieb es stumm.
+test('timer routines may live in low memory and need no declaration in the header', () => {
+    const track = makeSndh({
+        tags: [timerTag('TC', 50)],
+        init: args => bytes(
+            words(0x23FC), longs(0x52790000), longs(0x240),     // MOVE.L: ADDQ.W #1,$206 ; RTE nach $240
+            words(0x23FC), longs(0x02064E73), longs(0x244),
+            auxiliaryTimerAInit({ installHandler: 0x240 })(args)
+        ),
+    });
+    const machine = new SndhMachine(track, { length: 0 });
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
+    runFrames(machine, 2);
+    assert.ok(machine.bus.read(0x206, 1) > 100);
+});
+
+test('a timer without a routine of its own runs into an empty one', () => {
     const machine = new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50), timerAFlags],
-        init: auxiliaryTimerAInit({ initiallyStopped: true, installHandler: false }),
-        play: words(
-            0x13FC, 0x0001, 0x00FF, 0xFA19,
-            0x4E75
-        ),
+        init: ({ address }) => auxiliaryTimerAInit()({ address }).slice(10), // ohne den Vektor zu setzen
     }), { length: 0 });
-    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
-    expectCode('INVALID_REPLAY_VECTOR', () => runFrames(machine, 2));
-    assert.equal(machine.bus.read(0x206, 1), 0);
+    assert.deepEqual(machine.auxiliaryTimers, []);
+    runFrames(machine, 2);
+    assert.ok(machine.timerIrqCounts[0] > 100);
+    assert.equal(machine.bus.read(0x204, 1), 2);
+});
+
+test('a vector into nowhere ends in a controlled error', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50), timerAFlags],
+        init: auxiliaryTimerAInit({ installHandler: 0xFA0000 }),
+    }), { length: 0 });
+    expectCode('PLAY_FAILED', () => runFrames(machine, 2));
+});
+
+test('a driver may switch the MFP to software end-of-interrupt; the host acknowledges its own timer', () => {
+    const machine = new SndhMachine(makeSndh({
+        tags: [timerTag('TC', 50)],
+        init: words(0x13FC, 0x0048, 0x00FF, 0xFA17, 0x4E75),
+    }), { length: 0 });
+    runFrames(machine, 5);
+    assert.equal(machine.bus.mfp.read8(0x17), 0x48);
+    assert.equal(machine.bus.mfp.read8(0x11), 0, 'nothing stays in service');
 });
 
 test('runtime-programmed auxiliary Timer A is preserved and serviced', () => {
@@ -356,21 +386,12 @@ test('runtime-programmed auxiliary Timer A is preserved and serviced', () => {
     assert.ok(machine.bus.read(0x206, 1) > 0);
     machine.exit();
 });
-test('active auxiliary timer rejects a handler outside bounded SNDH RAM', () => {
-    expectCode('INVALID_REPLAY_VECTOR', () => new SndhMachine(makeSndh({
-        tags: [timerTag('TC', 50), timerAFlags],
-        init: auxiliaryTimerAInit({ installHandler: false }),
-    }), { length: 0 }));
-});
-
 test('auxiliary interrupt code is contained by the playback instruction limit', () => {
     const machine = new SndhMachine(makeSndh({
         tags: [timerTag('TC', 50), timerAFlags],
         init: auxiliaryTimerAInit({ infinite: true }),
     }), { length: 0, playInstructionLimit: 100 });
-    expectCode('PLAY_INSTRUCTION_LIMIT', () => {
-        for (let index = 0; index < 5000; index++) machine.clockCycle();
-    });
+    expectCode('PLAY_INSTRUCTION_LIMIT', () => machine.runTo(1_000_000));
 });
 
 test('original VBL interrupt code is contained by the playback instruction limit', () => {
@@ -381,9 +402,7 @@ test('original VBL interrupt code is contained by the playback instruction limit
             words(0x60FE)
         ),
     }), { length: 0, playInstructionLimit: 100 });
-    expectCode('PLAY_INSTRUCTION_LIMIT', () => {
-        for (let index = 0; index < 50_000; index++) machine.clockCycle();
-    });
+    expectCode('PLAY_INSTRUCTION_LIMIT', () => machine.runTo(1_000_000));
 });
 
 test('NTSC VBL and all four MFP timer sources reach their replay handler', async t => {
@@ -404,7 +423,7 @@ test('finite duration stops after its declared replay frames; zero and missing d
     assert.equal(finite.finished, true);
     assert.equal(finite.currentFrame, 2);
     const before = finite.cpu.instructions;
-    finite.clockCycle();
+    runOn(finite, 1000);
     assert.equal(finite.cpu.instructions, before);
 
     const endless = new SndhMachine(track, { subtune: 2, length: 0 });
@@ -419,58 +438,55 @@ test('finite duration stops after its declared replay frames; zero and missing d
 test('exit entry point is original code and silences YM exactly once', () => {
     const machine = new SndhMachine(makeSndh({ tags: [timerTag('TC', 200)] }), { length: 0 });
     runFrames(machine, 1);
-    assert.equal(machine.core.regs[8], 15);
+    assert.equal(machine.bus.ymRegisters[8], 15);
     machine.exit();
     machine.exit();
     assert.equal(machine.bus.read(0x202, 1), 1);
-    assert.equal(machine.core.regs[8], 0);
+    assert.equal(machine.bus.ymRegisters[8], 0);
     assert.equal(machine.exited, true);
 });
 
-test('renderer produces finite non-silent stereo-ready PCM through the existing YM/filter path', () => {
-    const track = makeSndh({ tags: [timerTag('TC', 200)] });
-    const renderer = new SndhRenderer(track, { sampleRate: 48_000, length: 0, autoLoop: false });
-    const pcm = new Float32Array(4096);
-    let peak = 0;
-    for (let index = 0; index < pcm.length; index++) {
-        const value = renderer.renderSample();
-        assert.ok(Number.isFinite(value));
-        pcm[index] = value;
-        peak = Math.max(peak, Math.abs(value));
-    }
-    assert.ok(peak > 0.001, `peak=${peak}`);
-    assert.ok(pcm.some(value => value !== pcm[0]), 'PCM must vary');
-    assert.ok(renderer.machine.playCount >= 5);
-    renderer.dispose();
+test('50 Hz comes out exactly: the MFP runs faster and the host passes on every n-th interrupt', () => {
+    for (const hz of [50, 60, 100, 200]) assert.ok(Math.abs(chooseMfpTimerDivider(hz).frequencyHz - hz) < 1e-9, `${hz} Hz`);
+    const writes = [];
+    const machine = new SndhMachine(makeSndh({ tags: [timerTag('TC', 50)] }), { length: 0, writeYm: (clock, register) => register === 0 && writes.push(clock) });
+    writes.length = 0; // Init schrieb auch
+    runFrames(machine, 11);
+    assert.ok(Math.abs((writes[10] - writes[0]) - 10 * ST_YM_CLOCK / 50) < 20);
 });
 
-test('renderer deterministically repeats a synthetic original-code render', () => {
-    const track = makeSndh({ tags: [timerTag('TC', 200)] });
-    const render = () => {
-        const renderer = new SndhRenderer(track, { sampleRate: 24_000, length: 0, autoLoop: false });
-        const result = new Float32Array(1024);
-        for (let index = 0; index < result.length; index++) result[index] = renderer.renderSample();
-        renderer.dispose();
-        return result;
-    };
-    assert.deepEqual(render(), render());
+test('writes carry the clock at which they reach the chip and whether a timer routine sent them', () => {
+    const writes = [];
+    const machine = new SndhMachine(makeSndh({ tags: [timerTag('TC', 50), timerAFlags], init: auxiliaryTimerAInit() }), {
+        length: 0, writeYm: (clock, register, value, isTimer) => writes.push({ clock, register, value, isTimer })
+    });
+    writes.length = 0; // der Reset schreibt Nullen
+    runFrames(machine, 2);
+    for (let i = 1; i < writes.length; i++) assert.ok(writes[i].clock >= writes[i - 1].clock);
+    assert.ok(writes.filter(({ register }) => register === 8).every(({ isTimer }) => isTimer));
+    assert.ok(writes.filter(({ register }) => register === 0).every(({ isTimer }) => !isTimer));
+    // Timer A: 2,4576 MHz / 4 / 200 = 3072 Hz
+    const ticks = writes.filter(({ register }) => register === 8).map(({ clock }) => clock);
+    assert.ok(Math.abs((ticks.at(-1) - ticks[0]) / (ticks.length - 1) - ST_YM_CLOCK / 3072) < 1);
 });
 
-test('finite renderer loops by executing exit and restarting init without inventing duration', () => {
+test('a finite tune starts again with the original exit and init code', () => {
     const track = makeSndh({ tags: [timerTag('TC', 200), bytes('FRMS', longs(2))] });
-    const renderer = new SndhRenderer(track, { sampleRate: 24_000, length: 2, autoLoop: true });
-    const machine = renderer.machine;
+    const writes = [];
+    const player = new SndhPlayer({ track, subtune: 1, length: 2 }, { add: (clock, register, value) => writes.push({ clock, register, value }) });
+    const { machine } = player;
     const events = [];
     const { exit, restart } = machine;
     machine.exit = (...args) => { events.push('exit'); return exit.apply(machine, args); };
     machine.restart = (...args) => { events.push('restart'); return restart.apply(machine, args); };
-    for (let index = 0; index < 1024 && !events.includes('restart'); index++) renderer.renderSample();
-    // Seit v1.7.2 startet der Renderer in-place neu und verwendet das 4-MiB-RAM weiter.
+    player.runTo(0.018 * ST_YM_CLOCK);
     assert.deepEqual(events, ['exit', 'restart']);
-    assert.equal(renderer.machine, machine);
-    assert.equal(machine.currentFrame < 2, true);
-    renderer.dispose();
+    assert.equal(player.machine, machine, 'the four megabytes of memory are used again');
+    for (let i = 1; i < writes.length; i++) assert.ok(writes[i].clock >= writes[i - 1].clock, 'the clock of the chip runs on');
+    assert.equal(player.canSeek, false);
+    assert.equal(player.report().timerHz, 200);
 });
+
 test('init, play and exit instruction limits contain non-returning original code', () => {
     expectCode('INIT_INSTRUCTION_LIMIT', () => new SndhMachine(
         makeSndh({ init: initDriver({ infinite: true }) }), { initInstructionLimit: 100 }
@@ -479,9 +495,7 @@ test('init, play and exit instruction limits contain non-returning original code
     const play = new SndhMachine(makeSndh({ play: playDriver('infinite') }), {
         length: 0, playInstructionLimit: 50,
     });
-    expectCode('PLAY_INSTRUCTION_LIMIT', () => {
-        for (let index = 0; index < 50_000; index++) play.clockCycle();
-    });
+    expectCode('PLAY_INSTRUCTION_LIMIT', () => play.runTo(1_000_000));
 
     const exit = new SndhMachine(makeSndh({ exit: exitDriver('infinite') }), {
         length: 0, exitInstructionLimit: 50,
@@ -497,17 +511,10 @@ test('Captain Blood runs its audited STF-only driver and rejects altered STE-fla
     assert.equal(track.subtuneCount, 1);
     assert.equal(track.durations.source, 'unknown');
 
-    const renderer = new SndhRenderer(track, { sampleRate: 48_000, length: 0, autoLoop: false });
-    let peak = 0;
-    for (let index = 0; index < 9_600; index++) {
-        const value = renderer.renderSample();
-        assert.ok(Number.isFinite(value));
-        peak = Math.max(peak, Math.abs(value));
-    }
-    assert.ok(peak > 0.001, `peak=${peak}`);
-    assert.ok(renderer.machine.playCount > 0);
-    assert.deepEqual(renderer.machine.auxiliaryTimers, ['TA']);
-    renderer.dispose();
+    const machine = new SndhMachine(track, { length: 0 });
+    machine.runTo(0.2 * ST_YM_CLOCK);
+    assert.ok(machine.playCount > 5);
+    assert.deepEqual(machine.auxiliaryTimers, ['TA']);
 
     const altered = parseSNDH(bytes);
     altered.data[altered.data.length - 1] ^= 1;
@@ -559,22 +566,6 @@ test('SNDH transport model preserves subtune rates and distinguishes finite, end
     assert.equal(hasPlayableTrackData(unknown), true);
     assert.equal(hasPlayableTrackData([]), false);
     assert.throws(() => createSndhTrackData(parsed, { song: 4 }), RangeError);
-});
-
-test('Atari core routing is format-locked and remembers the preferred YM core', () => {
-    const cores = workletRegistry.atari;
-    const sndh = createSndhTrackData(makeSndh());
-    const sndhIndex = cores.findIndex(core => core.id === 'sndh-exact');
-    assert.ok(sndhIndex > 0);
-    assert.deepEqual(compatibleAtariCoreEntries(cores, sndh).map(entry => entry.index), [sndhIndex]);
-    assert.equal(preferredAtariCoreIndex(cores, sndh, 2), sndhIndex);
-
-    const ymEntries = compatibleAtariCoreEntries(cores, { length: 100, isYmFile: true });
-    assert.equal(ymEntries.some(entry => entry.core.id === 'sndh-exact' || entry.core.id === 'vgm-exact'), false);
-    assert.equal(ymEntries.length, cores.length - 2);
-    assert.equal(preferredAtariCoreIndex(cores, { isYmFile: true }, 2), 2);
-    assert.equal(preferredAtariCoreIndex(cores, { isYmFile: true }, 99), 0);
-    assert.equal(preferredAtariCoreIndex(cores, null, 0), 0);
 });
 
 test('Atari playlist loader routes custom .sndh paths through the SNDH parser', async () => {

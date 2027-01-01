@@ -6,7 +6,7 @@
   "exactSha256": "9f4653c3b7cbfd29cb86e6cc38fa9caef2172c80f0ed87acb5ea8e6f288a740f",
   "fantasySha256": "65cf87b16dbd55685b8d7cc87b89004d17135e9f2e443e5daa91912615cd13df",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
-  "registrySha256": "0c81f13ee95efe1f9f192a61df475539e0c8884059e657b921b6929fd8f4fa00",
+  "registrySha256": "113738b724d52095993b5381fcfdf5ec195f748610ed4027ea73b1b85d014d24",
   "playMilliseconds": 600,
   "engineRuns": [
     {
@@ -235,7 +235,7 @@
           },
           "output": {
             "peak": 0.07122661173343658,
-            "rms": 0.024581361040890898,
+            "rms": 0.021499218534874638,
             "nonFinite": 0
           },
           "cycles": [
@@ -275,7 +275,7 @@
           },
           "output": {
             "peak": 0.1735546588897705,
-            "rms": 0.039136087048034784,
+            "rms": 0.03521456307965768,
             "nonFinite": 0
           },
           "cycles": [
@@ -573,7 +573,7 @@
           },
           "output": {
             "peak": 0.07122829556465149,
-            "rms": 0.02408377819336826,
+            "rms": 0.02454722380955767,
             "nonFinite": 0
           },
           "cycles": [
@@ -781,8 +781,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.1735546588897705,
-            "rms": 0.039136087048034784,
+            "peak": 0.17389461398124695,
+            "rms": 0.0338115308539565,
             "nonFinite": 0
           },
           "cycles": [
@@ -822,7 +822,7 @@
           },
           "output": {
             "peak": 0.004460430238395929,
-            "rms": 0.0016338705964370462,
+            "rms": 0.0015444606202624812,
             "nonFinite": 0
           },
           "cycles": [
@@ -911,7 +911,7 @@
           },
           "output": {
             "peak": 0.1169898733496666,
-            "rms": 0.04385573469694029,
+            "rms": 0.03869925808609098,
             "nonFinite": 0
           },
           "cycles": [
@@ -950,8 +950,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.3119966387748718,
-            "rms": 0.06551681693981563,
+            "peak": 0.2927452623844147,
+            "rms": 0.056744412589523785,
             "nonFinite": 0
           },
           "cycles": [
@@ -1032,8 +1032,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.22704878449440002,
-        "rms": 0.0624323607642487,
+        "peak": 0.20395123958587646,
+        "rms": 0.05360182071894442,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -1056,8 +1056,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.2132038176059723,
-        "rms": 0.06793124531076417,
+        "peak": 0.21333439648151398,
+        "rms": 0.06814349970658518,
         "nonFinite": 0
       },
       "ledExists": true,

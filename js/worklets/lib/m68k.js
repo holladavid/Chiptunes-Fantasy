@@ -16,6 +16,39 @@
 const MASK = [0xFF, 0xFFFF, 0xFFFFFFFF];
 const MSB = [0x80, 0x8000, 0x80000000];
 
+// Die Mikrocode-Schleife der Division prüft 15 Bits des Quotienten; jedes kostet verschieden viel.
+function divideCycles(dividend, divisor) {
+    if (Math.floor(dividend / 65536) >= divisor) return 10;
+    const high = divisor * 65536;
+    let rest = dividend, cycles = 76;
+    for (let bit = 0; bit < 15; bit++) {
+        rest *= 2;
+        const hasCarry = rest >= 4294967296;
+        if (rest >= high) {
+            rest -= high;
+            if (!hasCarry) cycles += 2;
+        } else {
+            cycles += 4;
+        }
+    }
+    return cycles;
+}
+
+function signedDivideCycles(dividend, divisor) {
+    const size = Math.abs(dividend), by = Math.abs(divisor), start = dividend < 0 ? 14 : 12;
+    if (Math.floor(size / 65536) >= by) return start + 4;
+    let cycles = start + 110 + (divisor < 0 ? 0 : dividend < 0 ? 2 : -2);
+    const quotient = Math.floor(size / by);
+    for (let bit = 15; bit > 0; bit--) if ((quotient >> bit & 1) === 0) cycles += 2;
+    return cycles;
+}
+
+function countOnes(value) {
+    let ones = 0;
+    for (; value > 0; value >>= 1) ones += value & 1;
+    return ones;
+}
+
 export class M68000 {
     constructor(memSize = 0x100000) {
         this.mem = new Uint8Array(memSize);
@@ -274,7 +307,7 @@ export class M68000 {
     logic(res, size) { this.setNZ(res, size); this.v = 0; this.c = 0; return (res & MASK[size]) >>> 0; }
 
     shift(kind, left, val, count, size) {
-        const m = MASK[size], bits = 8 << size, ms = MSB[size];
+        const m = MASK[size], ms = MSB[size];
         val = (val & m) >>> 0;
         let c = 0, v = 0, res = val;
         if (count === 0) {
@@ -398,13 +431,13 @@ export class M68000 {
         this.ea(dmode, dreg, size);
         this.writeEA(size, src);
         this.setNZ(src, size); this.v = 0; this.c = 0;
-        this.lastCycles = 4 + this.eaCycles;
+        this.lastCycles = 4 + this.eaCycles - (dmode === 4 ? 2 : 0); // -(An) als Ziel kostet nichts extra
     }
 
     // ---- Gruppe 0: Immediate, Bit-Operationen
     group0(op) {
         if (op & 0x0100) {                                       // dynamische Bit-Ops oder MOVEP
-            const mode = (op >> 3) & 7, reg = op & 7;
+            const mode = (op >> 3) & 7;
             if (mode === 1) return this.movep(op);
             return this.bitOp(op, this.d[(op >> 9) & 7], (op >> 6) & 3);
         }
@@ -478,7 +511,8 @@ export class M68000 {
         if ((op & 0x01C0) === 0x01C0) {                          // LEA
             this.ea(mode, reg, 2);
             this.a[(op >> 9) & 7] = this.eaAddr | 0;
-            this.lastCycles = Math.max(4, this.eaCycles - 4);
+            // Mit Index stehen 12 Takte im Handbuch; auf dem ST verpasst der Befehl zweimal seinen Buszugriff.
+            this.lastCycles = mode === 6 || (mode === 7 && reg === 3) ? 16 : Math.max(4, this.eaCycles - 4);
             return;
         }
         if ((op & 0x01C0) === 0x0180) {                          // CHK (Wort)
@@ -559,7 +593,8 @@ export class M68000 {
         const w = 1 << size;
         let regCount = 0;
         for (let m = mask; m !== 0; m &= m - 1) regCount++;
-        const regCycles = regCount * (size === 2 ? 8 : 4);
+        // eaCycles enthält bei Langworten schon einen zweiten Buszugriff, den hier die Register zählen.
+        const regCycles = regCount * (size === 2 ? 8 : 4) - (size === 2 ? 4 : 0);
         if (toMem) {
             if (mode === 4) {                                      // -(An): Maske umgekehrt, A7..D0
                 let addr = this.a[reg];
@@ -571,7 +606,7 @@ export class M68000 {
                     }
                 }
                 this.a[reg] = addr;
-                this.lastCycles = 8 + regCycles;
+                this.lastCycles = 8 + regCount * (size === 2 ? 8 : 4);
                 return;
             }
             this.ea(mode, reg, size); let addr = this.eaAddr;
@@ -589,7 +624,7 @@ export class M68000 {
             }
         }
         if (mode === 3 && !(mask & (1 << (8 + reg)))) this.a[reg] = addr;
-        this.lastCycles = (mode === 3 ? 12 : 8 + this.eaCycles) + regCycles;
+        this.lastCycles = (mode === 3 ? (size === 2 ? 16 : 12) : 8 + this.eaCycles) + regCycles;
     }
 
     group4E(op) {
@@ -633,8 +668,8 @@ export class M68000 {
             return;
         }
         if ((op & 0xFFF8) === 0x4E58) { const r = op & 7; this.a[7] = this.a[r]; this.a[r] = this.pop(2) | 0; this.lastCycles = 12; return; }  // UNLK
-        if ((op & 0xFFC0) === 0x4E80) { this.ea((op >> 3) & 7, op & 7, 2); const t = this.eaAddr; this.push(2, this.pc); this.pc = t; this.lastCycles = 8 + this.eaCycles; return; }   // JSR
-        if ((op & 0xFFC0) === 0x4EC0) { this.ea((op >> 3) & 7, op & 7, 2); this.pc = this.eaAddr; this.lastCycles = Math.max(8, this.eaCycles); return; }                             // JMP
+        if ((op & 0xFFC0) === 0x4E80) { this.ea((op >> 3) & 7, op & 7, 2); const t = this.eaAddr; this.push(2, this.pc); this.pc = t; this.lastCycles = op === 0x4EB9 ? 20 : 8 + this.eaCycles; return; }   // JSR
+        if ((op & 0xFFC0) === 0x4EC0) { this.ea((op >> 3) & 7, op & 7, 2); this.pc = this.eaAddr; this.lastCycles = op === 0x4EF9 ? 12 : Math.max(8, this.eaCycles); return; }                             // JMP
         this.unimpl(op);
     }
 
@@ -659,8 +694,9 @@ export class M68000 {
                 }
                 return;
             }
-            this.ea(mode, reg, 0); this.writeEA(0, this.cond(cc) ? 0xFF : 0);
-            this.lastCycles = (mode === 0 ? 4 : 8) + this.eaCycles;
+            const isTrue = this.cond(cc);
+            this.ea(mode, reg, 0); this.writeEA(0, isTrue ? 0xFF : 0);
+            this.lastCycles = (mode === 0 ? (isTrue ? 6 : 4) : 8) + this.eaCycles;
             return;                                                  // Scc
         }
         let q = (op >> 9) & 7; if (q === 0) q = 8;
@@ -710,8 +746,8 @@ export class M68000 {
         this.ea((op >> 3) & 7, op & 7, 1);
         const sraw = this.readEA(1);
         if (sraw === 0) throw new Error('Division durch 0 @$' + this.opPc.toString(16));
-        this.lastCycles = (signed ? 130 : 110) + this.eaCycles;
         const dividend = this.d[dn];
+        this.lastCycles = (signed ? signedDivideCycles(dividend, (sraw << 16) >> 16) : divideCycles(dividend >>> 0, sraw)) + this.eaCycles;
         if (signed) {
             const dv = (sraw << 16) >> 16, q = Math.trunc(dividend / dv), r = dividend % dv;
             if (q > 32767 || q < -32768) { this.v = 1; this.c = 0; return; }
@@ -798,7 +834,7 @@ export class M68000 {
             let r;
             if (op & 0x0100) r = Math.imul((s << 16) >> 16, (this.d[dn] << 16) >> 16); else r = Math.imul(s, this.d[dn] & 0xFFFF);
             this.d[dn] = r; this.setNZ(r >>> 0, 2); this.v = 0; this.c = 0;
-            this.lastCycles = 54 + this.eaCycles;
+            this.lastCycles = 38 + 2 * countOnes((op & 0x0100 ? s ^ s << 1 : s) & 0xFFFF) + this.eaCycles;
             return;
         }
         if ((op & 0x0100) && size === 0 && (mode === 0 || mode === 1)) this.unimpl(op);       // ABCD

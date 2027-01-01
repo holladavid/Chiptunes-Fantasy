@@ -30,15 +30,15 @@ globalThis.fetch = async url => ({
     }
 });
 
-const YM_CORES = ['ym-exact', 'ym-standard', 'ym-fantasy', 'ym-bladerunner'];
+const YM_CORES = ['ym-exact', 'ym-fantasy', 'ym-bladerunner'];
 const SID_CORES = ['sid-exact', 'sid-fantasy', 'sid-bladerunner', 'sid-simple'];
-for (const core of [...YM_CORES, 'sndh-exact']) await import(`../js/worklets/atari/${core}.js`);
+for (const core of YM_CORES) await import(`../js/worklets/atari/${core}.js`);
 for (const core of SID_CORES) await import(`../js/worklets/c64/${core}.js`);
 
 const trackPath = path => new URL(`../tracks/${path}`, import.meta.url);
 
 function play(core, messages, seconds) {
-    const processor = new (processors.get(core === 'ym-standard' ? 'ym-processor' : `${core}-processor`))();
+    const processor = new (processors.get(`${core}-processor`))();
     for (const data of messages) processor.port.onmessage({ data });
     let peak = 0;
     for (let block = 0; block < seconds * sampleRate / 128; block++) {
@@ -68,7 +68,7 @@ for (const core of YM_CORES) {
             const { details, processor } = playFromFirstDrum(core, path, isDrumFrame);
             const drums = details.filter(values => values[YM_DETAIL.EFFECT + 2] === YM_EFFECT_KIND.DIGIDRUM);
             assert.ok(drums.length > 3, `${path}: ${drums.length} views with a digidrum on voice C`);
-            assert.ok(drums[0][YM_DETAIL.EFFECT_VALUE + 2] < processor.digidrums.length, 'a sample number, not the timer count');
+            assert.ok(drums[0][YM_DETAIL.EFFECT_VALUE + 2] < processor.player.drums.length, 'a sample number, not the timer count');
             assert.ok(Math.abs(drums[0][YM_DETAIL.EFFECT_HZ + 2] - timerHz) < 2, `${drums[0][YM_DETAIL.EFFECT_HZ + 2]} Hz`);
             assert.ok(drums.some(values => values[YM_DETAIL.LEVEL + 2] > 0.1), 'the sample moves the level of its voice');
         }
@@ -87,15 +87,17 @@ test('a tone held at one volume never drops out of the display', () => {
     }
 });
 
-test('SNDH timers show up as SID voices, a plain music routine does not', () => {
-    const kinds = path => {
-        const track = parseSNDH(readFileSync(trackPath(path)));
-        const { details } = play('sndh-exact', [{ type: 'PLAY_TRACK', track, subtune: 1, length: 0, playerRate: 50 }], 2);
-        return new Set(details.flatMap(values => Array.from(values.subarray(YM_DETAIL.EFFECT, YM_DETAIL.EFFECT + 3))));
-    };
-    assert.ok(kinds('atari/games/a-prehistoric-tale.sndh').has(YM_EFFECT_KIND.SID_VOICE));
-    assert.deepEqual([...kinds('atari/games/jupiter-probe.sndh')], [YM_EFFECT_KIND.NONE]);
-});
+for (const core of YM_CORES) {
+    test(`${core}: SNDH timers show up as SID voices, a plain music routine does not`, () => {
+        const kinds = path => {
+            const track = parseSNDH(readFileSync(trackPath(path)));
+            const { details } = play(core, [{ type: 'PLAY_TRACK', track, subtune: 1, length: 0, playerRate: 50, format: 'SNDH' }], 2);
+            return new Set(details.flatMap(values => Array.from(values.subarray(YM_DETAIL.EFFECT, YM_DETAIL.EFFECT + 3))));
+        };
+        assert.ok(kinds('atari/games/a-prehistoric-tale.sndh').has(YM_EFFECT_KIND.SID_VOICE));
+        assert.deepEqual([...kinds('atari/games/jupiter-probe.sndh')], [YM_EFFECT_KIND.NONE]);
+    });
+}
 
 for (const core of SID_CORES) {
     test(`${core} reports its own cutoff and clock`, async () => {

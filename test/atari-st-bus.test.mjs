@@ -1,5 +1,4 @@
-// Synthetische Phase-2-Tests: MFP68901, ST-Bus und 68000-Systemfunktionen.
-// Keine Musikdateien, kein AudioWorklet und keine App-Integration.
+// Der kleine Atari ST hinter den SNDH-Stücken: MFP68901, Bus, Wartetakte und die Interrupts des 68000.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -362,12 +361,12 @@ test('ST-Bus: 24-Bit-RAM ist big-endian; YM2149-Ports und Mirrors werden decodie
 
     bus.writeByte(0xFF8800, 0);
     bus.writeByte(0xFF8802, 0xA5);
-    assert.equal(bus.ym.regs[0], 0xA5);
+    assert.equal(bus.ymRegisters[0], 0xA5);
     assert.equal(bus.readByte(0xFF8800), 0xA5);
     assert.equal(bus.readByte(0xFF8802), 0xFF);      // Datenport ist schreiborientiert
     bus.writeByte(0xFF8880, 0);                      // Registerselect-Mirror
     bus.writeByte(0xFF8882, 0x5A);                   // Registerdaten-Mirror
-    assert.equal(bus.ym.regs[0], 0x5A);
+    assert.equal(bus.ymRegisters[0], 0x5A);
     assert.equal(bus.readByte(0xFF8880), 0x5A);
     assert.equal(bus.readByte(0xFA0000), 0xFF);      // ungemappter Bus floatet high
 });
@@ -389,8 +388,8 @@ test('ST-Bus: Mehrbyte-Schreibzugriffe laufen big-endian mit sichtbarer Portreih
         [0xFF8803, 0x00],
     ]);
     assert.equal(bus.ymSelected, 1);
-    assert.equal(bus.ym.regs[0], 0);
-    assert.equal(bus.ym.regs[1], 5);
+    assert.equal(bus.ymRegisters[0], 0);
+    assert.equal(bus.ymRegisters[1], 5);
 
     writes.length = 0;
     bus.write(0xFFFA16, 1, 0x0040);
@@ -414,11 +413,10 @@ test('ST-Bus: MFP-Wortzugriff, Videozustand und PAL/NTSC-VBL-Periode', () => {
     assert.equal(bus.readByte(0xFF8209), 0x56);
     bus.writeByte(0xFF8260, 2);
     assert.equal(bus.readByte(0xFF8260), 2);
-    assert.equal(bus.vblPeriod, 160000);
+    assert.equal(bus.vblPeriod, 313 * 512);
     bus.writeByte(0xFF820A, 0);
     assert.equal(bus.region, 'NTSC');
-    assert.equal(bus.verticalRate, 60);
-    assert.equal(bus.vblPeriod, Math.round(8000000 / 60));
+    assert.equal(bus.vblPeriod, 263 * 512);
     bus.writeByte(0xFF820A, 2);
     assert.equal(bus.region, 'PAL');
 });
@@ -433,28 +431,54 @@ test('ST-Bus: 68000-Maschinencode erreicht YM2149 über die allgemeinen Bus-Hook
     ]);
     bus.cpu.a[7] = 0x8000;
     bus.cpu.call(0x1000);
-    assert.equal(bus.ym.regs[0], 0xA5);
+    assert.equal(bus.ymRegisters[0], 0xA5);
     assert.equal(bus.cpu.d[0] & 0xFF, 0xA5);
     assert.equal(bus.cpu.a[7], 0x8000);
 });
 
-test('ST-Bus: CPU-zu-MFP-Zeitumrechnung ist ganzzahlig und ohne Restdrift', () => {
+test('ST-Bus: CPU und MFP laufen mit ihren eigenen Quarzen, ohne dass sich Reste verlieren', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
-    bus.advanceCpuTime(39999);                        // 12287,6928 MFP-Takte
-    assert.equal(bus.mfp.counter[MFP_TIMER_C], 1);
-    assert.equal(bus.mfp.getInterruptVector(), -1);
-    bus.advanceCpuTime(1);
+    const second = 8021247;
+    bus.advanceCpuTime(second);
+    assert.equal(bus.mfp.timeouts[MFP_TIMER_C], 200, '200 Hz genau, auch wenn der 68000 nicht mit 8 MHz läuft');
     assert.equal(bus.mfp.counter[MFP_TIMER_C], 192);
-    assert.equal(bus.mfp.timeouts[MFP_TIMER_C], 1);
     assert.equal(bus.mfpRemainder, 0);
-    assert.equal(bus.cpu.pendingInterruptLevel, 6);
 
     const split = new AtariStBus({ ramSize: 0x10000 });
-    for (let cycle = 0; cycle < 40000; cycle++) split.advanceCpuTime(1);
-    assert.equal(split.mfp.counter[MFP_TIMER_C], bus.mfp.counter[MFP_TIMER_C]);
-    assert.equal(split.mfp.prescaler[MFP_TIMER_C], bus.mfp.prescaler[MFP_TIMER_C]);
-    assert.equal(split.mfp.timeouts[MFP_TIMER_C], bus.mfp.timeouts[MFP_TIMER_C]);
-    assert.equal(split.mfpRemainder, bus.mfpRemainder);
+    for (let left = second, i = 0; left > 0; i++) {
+        const clocks = Math.min(left, 1 + i * 7 % 300);
+        split.advanceCpuTime(clocks);
+        left -= clocks;
+    }
+    assert.equal(split.mfp.timeouts[MFP_TIMER_C], 200);
+    assert.equal(split.mfp.prescaler[MFP_TIMER_C], 0);
+    assert.equal(split.mfpRemainder, 0);
+});
+
+test('ST-Bus: clocksToNextEvent nennt den Takt, an dem der nächste Interrupt frühestens kommt', () => {
+    const bus = new AtariStBus({ ramSize: 0x10000 });
+    for (let event = 0; event < 20; event++) {
+        const before = bus.mfp.timeouts[MFP_TIMER_C] + bus.vblCount;
+        const clocks = bus.clocksToNextEvent();
+        bus.advanceCpuTime(clocks - 1);
+        assert.equal(bus.mfp.timeouts[MFP_TIMER_C] + bus.vblCount, before, `Ereignis ${event} kam zu früh`);
+        bus.advanceCpuTime(1);
+        assert.equal(bus.mfp.timeouts[MFP_TIMER_C] + bus.vblCount, before + 1);
+    }
+});
+
+test('ST-Bus: Soundchip und MFP lassen den 68000 warten, der Soundchip einmal je Befehl', () => {
+    const bus = new AtariStBus({ ramSize: 0x10000 });
+    const waits = (address, size) => {
+        bus.waitClocks = 0;
+        bus.hasYmWait = false;
+        bus.write(address, size, 0);
+        return bus.waitClocks;
+    };
+    assert.equal(waits(0x1000, 2), 0);
+    assert.equal(waits(0xFF8800, 0), 4);
+    assert.equal(waits(0xFF8800, 2), 4);
+    assert.equal(waits(0xFFFA1F, 0), 4);
 });
 
 test('ST-Bus: Timer B zählt im Event-Modus 200 Display-Enable-Flanken pro PAL-Bild', () => {
@@ -466,22 +490,22 @@ test('ST-Bus: Timer B zählt im Event-Modus 200 Display-Enable-Flanken pro PAL-B
     assert.equal(bus.displayEnableEdges(0), 0);
     assert.equal(bus.displayEnableEdges(bus.vblPeriod), 200);
 
-    bus.advanceCpuTime(160000);
+    bus.advanceCpuTime(bus.vblPeriod);
     assert.equal(bus.vblCount, 1);
     assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 1);
     assert.equal(bus.mfp.counter[MFP_TIMER_B], 200);
-    bus.advanceCpuTime(160000);
+    bus.advanceCpuTime(bus.vblPeriod);
     assert.equal(bus.vblCount, 2);
     assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 2);
 
     bus.mfp.write8(0x1B, 0);
-    bus.advanceCpuTime(160000);
+    bus.advanceCpuTime(bus.vblPeriod);
     assert.equal(bus.mfp.timeouts[MFP_TIMER_B], 2, 'Delay/Stop darf keine Display-Enable-Pulse erzeugen');
 });
 
 test('ST-Bus: MFP-Registerzugriffe führen die CPU-Interruptleitung sofort nach', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
-    bus.advanceCpuTime(40000);
+    bus.advanceCpuTime(40107);
     assert.equal(bus.cpu.pendingInterruptLevel, 6);
     bus.writeByte(0xFFFA15, bus.readByte(0xFFFA15) & ~0x20);
     assert.equal(bus.cpu.pendingInterruptLevel, 0);
@@ -493,10 +517,10 @@ test('ST-Bus: MFP-Registerzugriffe führen die CPU-Interruptleitung sofort nach'
     assert.equal(bus.mfp.read8(0x0D) & 0x20, 0);
 });
 
-test('ST-Bus: PAL-VBL entsteht nach exakt 160000 CPU-Takten', () => {
+test('ST-Bus: Ein PAL-Bild dauert 313 Zeilen zu 512 CPU-Takten', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
     bus.mfp.write8(0x09, bus.mfp.read8(0x09) & ~0x20); // Timer C für diesen VBL-Einzeltest aus
-    bus.advanceCpuTime(159999);
+    bus.advanceCpuTime(313 * 512 - 1);
     assert.equal(bus.vblCount, 0);
     assert.equal(bus.verticalBlankPending, false);
     bus.advanceCpuTime(1);
@@ -519,7 +543,7 @@ test('ST-Bus: MFP-Level 6 wird vor VBL-Level 4 bedient; beide Handler kehren per
     bus.cpu.a[7] = 0x6000;                           // der User-Stack bleibt von den Handlern unberührt
 
     bus.pulseVbl();
-    bus.advanceCpuTime(40000);                        // ein Timer-C-Timeout, keine zusätzliche VBL
+    bus.advanceCpuTime(40107);                        // ein Timer-C-Timeout, keine zusätzliche VBL
     assert.equal(bus.mfp.getInterruptVector(), 0x45);
     bus.cpu.step();
     assert.equal(bus.cpu.pc, 0x2000);
@@ -547,12 +571,12 @@ test('ST-Bus: MFP-Level 6 wird vor VBL-Level 4 bedient; beide Handler kehren per
 
 test('ST-Bus: 68000 RESET setzt Peripherie zurück, aber nicht das RAM', () => {
     const bus = new AtariStBus({ ramSize: 0x10000 });
-    bus.ym.writeRegister(3, 0x55);
+    bus.ymRegisters[3] = 0x55;
     bus.mfp.write8(0x17, 0x48);
     busWords(bus, 0x1000, [0x4E70, 0x4E71]);
     bus.cpu.pc = 0x1000;
     bus.cpu.step();
-    assert.equal(bus.ym.regs[3], 0);
+    assert.equal(bus.ymRegisters[3], 0);
     assert.equal(bus.mfp.read8(0x17), 0);
     assert.equal(bus.cpu.pc, 0x1002);
     assert.equal(bus.read(0x1000, 1), 0x4E70);

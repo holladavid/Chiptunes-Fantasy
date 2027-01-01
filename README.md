@@ -40,7 +40,7 @@ Every machine comes with more than one sound core:
 | **Exact** | The hardware’s point of view: a 6581 with its moody filter or an 8580 with its clean one, Paula with the A500’s output filter, the YM2149 through the ST’s own output stage. |
 | **Fantasy Studio** | Your memory’s mix: the same tune, wider and warmer, with room to breathe. |
 | **Blade Runner** | C64 and ST only: the same score on analog synthesizers, arpeggios melted into chords, and a very big reverb. |
-| **Simple** | C64: almost the Exact sound for a fraction of the power. For phones and laptops that have earned a rest. (The ST has its own light core, *Digital Fast*.) |
+| **Simple** | C64 only: almost the Exact sound for a fraction of the power. For phones and laptops that have earned a rest. Amiga and ST don’t need one; their Exact cores sip 1 to 2 % of a processor. |
 
 “Exact” is the target, not a boast. No two 6581s ever sounded alike anyway.
 
@@ -50,7 +50,7 @@ A `.sid` file isn’t a recording. It’s a program, and Chiptunes Fantasy runs 
 
 - **C64:** an emulated 6510 executes the original player code, which pokes the emulated SID register by register.
 - **Amiga:** ProTracker modules and Jochen Hippel’s drivers are replayed through an emulated Paula. A few XM remakes have sneaked in, too.
-- **Atari ST:** SNDH files run their original 68000 replay routines. YM files play recorded register writes into an emulated YM2149, digidrums, SID voice and Sync-Buzzer included. VGM/VGZ files retain their 44.1 kHz event timing for high-rate YM2149 register streams, including the three-voice digital title theme from *Wings of Death*; no STE DMA path is used.
+- **Atari ST:** SNDH files run their original 68000 replay routines. YM files play recorded register writes into an emulated YM2149, digidrums, SID voices and sync buzzer included. VGM/VGZ recordings keep the time of every single write, which the three-voice digital title theme from *Wings of Death* badly needs.
 
 Once visited, the player also works offline: the app is cached right away, every tune after you have played it once. Nothing is loaded from third parties, fonts included.
 
@@ -80,12 +80,12 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
   <img src="doc/screenshots/ui-amiga.png" width="32%" alt="Amiga UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 8364 Paula DMA view, A500 analog stage and Shadow of the Beast museum entry">
   <img src="doc/screenshots/ui-atari.png" width="32%" alt="Atari ST UI with phosphor oscilloscope, FFT analyzer, Living Silicon YM2149F PSG view, ST mix-node board model and Captain Blood museum entry">
   <br>
-  <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (SID Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (SNDH 68000 + YM2149F). Click any shot to inspect the pins up close.</sub>
+  <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (SID Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (YM2149 Exact). Click any shot to inspect the pins up close.</sub>
 </p>
 
 - **C64 (`SID 6581/8580 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
 - **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` low-pass and the switchable LED filter).
-- **Atari ST (`SNDH 68000 + YM2149F`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and analog output stage. MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
+- **Atari ST (`YM2149 Exact`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and its capacitor (`C10`). MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
 - **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
 
 ## Press play
@@ -128,6 +128,8 @@ On the C64 you choose the sound. **Exact** computes a whole 6581 or 8580, whiche
 
 On the Amiga, **Exact** places every step of Paula’s converters on its clock cycle and sends it through the output circuit of an Amiga 500, computed from the parts on the schematic. The MOD player keeps the quirks of ProTracker 2.3; channel by channel it follows OpenMPT at 25 dB in the median of all 45 modules. Again, that is a comparison with another program, not with a real Amiga. **Chiptunes Fantasy** plays the same notes in a studio: smooth curves instead of steps, and a stage instead of hard left and right.
 
+On the Atari ST, **Exact** is the sound chip and the output circuit of a 1040 STF, and SNDH tunes run on a small ST around it. We let the emulator Hatari play the same 24 tunes: half of them send exactly the same 890,000 commands to the sound chip, in the same order and within millionths of a second. The other half agree except for the moment a second timer starts. Once more: another emulator, not a real ST. **Chiptunes Fantasy** gives each voice its own channel and the drums their full eight bits. **Blade Runner** plays the ST on the same synthesizers as the C64.
+
 Accuracy costs cycles. The `CPU` meter next to each sound core shows its share of one processor core on our reference machine. Press `[ TEST ]` beside it to find out what your own phone or laptop can handle: in about 90 seconds the speed test plays every demanding core, counts dropouts and gives you a result to copy.
 
 ## Where this is going
@@ -139,7 +141,7 @@ Next stop after the Museum is a **Demoscene Effects Encyclopedia**. How does a c
 ## For deep divers
 
 - [*Der SID singt zweimal*](doc/books/Der-SID-singt-zweimal.md) (“The SID sings twice”): a whole book on the three chips, their engineers and composers, registers, assembler and aging silicon. In German.
-- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Amiga Paula](doc/specs/emulation/amiga/amiga-sound-chain.md) · [Atari ST](doc/specs/emulation/atari/technical-deep-dive-atari.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
+- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Amiga Paula](doc/specs/emulation/amiga/amiga-sound-chain.md) · [Atari ST](doc/specs/emulation/atari/atari-sound-chain.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
 - What changed lately: [Releases](https://github.com/holladavid/Chiptunes-Fantasy/releases)
 
 ## Greetings

@@ -5,13 +5,6 @@
 
 const STUDIO_NOTE = 'Registers, voices and pins are live chip data; filter and output stages belong to the studio core.';
 
-const YM_16_STEPS = {
-    die: 'YM2149 REGISTERS · 3x TONE · 17-BIT LFSR · 16-STEP ENVELOPE · 16-STEP LOG DAC',
-    envelope: '16-STEP ENV',
-    dac: '16-STEP LOG (-3dB)',
-    dacCurve: '4-BIT EXP'
-};
-
 export const CORE_LABELS = {
     'sid-fantasy': {
         die: 'SID REGISTERS · STUDIO STEREO VOICES',
@@ -49,40 +42,28 @@ export const CORE_LABELS = {
         filterRightNote: 'NO LED FILTER',
         guideNote: STUDIO_NOTE
     },
-    'ym-standard': {
-        ...YM_16_STEPS,
-        board: 'DIGITAL MIX · NO BOARD MODEL',
-        boardNote: 'LIGHTWEIGHT CORE FOR SLOW DEVICES',
-        sumTitle: 'LINEAR SUM (A+B+C) / 4',
-        sumScale: 'DIGITAL SUM',
-        filterTitle: 'DC BLOCKER ONLY',
-        filterDecimator: 'NO OVERSAMPLING',
-        filterAnalog: 'NO ANALOG FILTER',
-        outputNote: 'MONO TO BOTH SPEAKERS',
-        guideNote: STUDIO_NOTE
-    },
     'ym-fantasy': {
-        ...YM_16_STEPS,
-        board: 'STUDIO MIX · NO BOARD MODEL',
-        boardNote: 'ANALOG-STYLE VOICES · STEREO',
-        sumTitle: 'PANNED STEREO MIX',
-        sumScale: 'STUDIO BUS',
-        filterTitle: 'LADDER VCF PER VOICE',
-        filterDecimator: 'POLYBLEP OSCILLATORS',
-        filterAnalog: 'STEREO TAPE DELAY',
+        die: 'YM2149 REGISTERS · STUDIO STEREO VOICES',
+        board: 'STUDIO MIX · NO ST BOARD',
+        boardNote: 'A LEFT · B CENTER · C RIGHT',
+        sumTitle: 'ONE CHANNEL PER VOICE',
+        sumScale: 'PANNED STEREO',
+        filterTitle: 'STUDIO BUS',
+        filterDecimator: 'OPEN TREBLE · 8-BIT DIGIDRUMS',
+        filterAnalog: 'BASS CENTERED · ROOM · LIMITER',
         outputTitle: 'STEREO',
         outputNote: 'LEFT + RIGHT SPEAKER',
         guideNote: STUDIO_NOTE
     },
     'ym-bladerunner': {
-        die: 'YM2149 REGISTERS · 3x TONE · 17-BIT LFSR · 32-STEP ENVELOPE · CS-80 VOICES',
-        board: 'STUDIO MIX · NO BOARD MODEL',
-        boardNote: 'CS-80 VOICES · STEREO',
-        sumTitle: 'PANNED STEREO MIX',
-        sumScale: 'STUDIO BUS',
-        filterTitle: 'CS-80 HPF + LPF PER VOICE',
-        filterDecimator: 'DIMENSION-D CHORUS',
-        filterAnalog: 'TAPE DELAY + 224 REVERB',
+        die: 'YM2149 REGISTERS · ANALOG SYNTH LAYER',
+        board: 'SYNTHS · NO ST BOARD',
+        boardNote: 'CHIP QUIETLY UNDERNEATH',
+        sumTitle: 'THREE ANALOG SYNTH VOICES',
+        sumScale: 'PANNED STEREO',
+        filterTitle: 'LADDER FILTER PER VOICE',
+        filterDecimator: 'ENSEMBLE CHORUS',
+        filterAnalog: 'TAPE ECHO + HALL',
         outputTitle: 'STEREO',
         outputNote: 'LEFT + RIGHT SPEAKER',
         guideNote: STUDIO_NOTE

@@ -5,7 +5,7 @@
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
 > **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
-> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/` und `doc/specs/emulation/amiga/`.  
+> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne und seit v1.8.11 die Atari-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/`, `amiga/` und `atari/`.  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -1641,7 +1641,7 @@ Für den Atari ST verfolgen [`ym-exact.js`](../../js/worklets/atari/ym-exact.js)
 
 1. **`YM2149Core` & `YM6Effects`:** Jeder der drei Rechteck-Oszillatoren, das 17-Bit-LFSR-Rauschen und der **32-stufige Hardware-Envelope-Generator (`YM2149_DAC32`)** rechnen exakt auf Einzeltakt-Ebene. Über `MFP_CLOCK = 2.457.600 Hz` und die Original-Vorteiler (`[0, 4, 10, 16, 50, 64, 100, 200]`) erzeugt `YM6Effects` mittels Ganzzahl-Phasenakkumulatoren **Digidrums**, **SID-Voices**, **Sinus-SID** und phasenstarren **Sync-Buzzer** ohne Jitter.
 2. **Nichtlineare `32×32×32`-ST-Knotenmischung & 1986er STF-RC-Filter:** Statt drei lineare Stimm-Outputs stumpf zu addieren, schlägt `YM2149Core` jede Taktkombination `(effA, effB, effC)` in **`YM2149_MIX32`** nach — einer `32 × 32 × 32` großen Leitwert-Tabelle, die exakt das nichtlineare Verhalten der drei Open-Emitter-Endstufen am gemeinsamen `1-kΩ`-Pulldown-Widerstand (`R8 / Q1`, `WARP = 5/3`) nachbildet. Direkt auf dieser `2-MHz`-Ebene greift **`StfOutputRC`**: der asymmetrische `1986er STF`-Tiefpass (`C10 = 0,1 µF` parallel zu `R8 = 1 kΩ`) mit unterschiedlicher Lade- (`7.693,7 Hz`) und Entladeflanke (`2.096,6 Hz`) — völlig unabhängig von der späteren Soundkarten-Abtastrate!
-3. **`TwoStagePolyphaseResampler` (vermessen über drei Host-Raten):** Um `2.000.000 Hz` sauber herunterzurechnen, arbeitet ein kaskadierter zweistufiger Polyphase-Dezimator (gefolgt vom `AtariAnalogFilter` mit `15,9-kHz`-Tiefpass und `25-Hz`-Hochpass). Seine gemessenen Kennwerte belegen exzellente Spiegeldämpfung (`doc/specs/emulation/atari/technical-deep-dive-atari.md`):
+3. **`TwoStagePolyphaseResampler` (vermessen über drei Host-Raten):** Um `2.000.000 Hz` sauber herunterzurechnen, arbeitet ein kaskadierter zweistufiger Polyphase-Dezimator (gefolgt vom `AtariAnalogFilter` mit `15,9-kHz`-Tiefpass und `25-Hz`-Hochpass). Seine gemessenen Kennwerte belegen exzellente Spiegeldämpfung (`doc/specs/emulation/atari/atari-sound-chain.md`):
 
 | Ziel-Abtastrate | Taps (Stufe 1 + Stufe 2) | Gruppenlaufzeit | Stopband-Dämpfung |
 |---|---:|---:|---:|
@@ -2006,9 +2006,8 @@ doc/specs/emulation/c64/sid-analog-model.md
 doc/specs/emulation/c64/sid-cpu-cia-timing.md
 doc/specs/emulation/c64/sid-cores.md
 doc/specs/emulation/c64/sid-measurement-harness.md
-doc/specs/emulation/atari/technical-deep-dive-atari.md
-doc/specs/emulation/atari/ym-measurement-harness.md
-doc/specs/emulation/atari/ym-performance-browser.md
+doc/specs/emulation/atari/atari-sound-chain.md
+doc/specs/emulation/atari/atari-measurement-tools.md
 doc/specs/hipc-coso-verified-spec.md
 doc/specs/hipc-specification.md
 doc/specs/oscilloscope_deep_dive.md
@@ -2273,7 +2272,7 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
     [hatari-emu.org](https://www.hatari-emu.org/)  
     [sndh.atari.org](http://sndh.atari.org/)  
     [modland.com](https://modland.com/)  
-    Interne Projektspezifikationen: `doc/specs/emulation/c64/technical-deep-dive-c64.md`, `doc/specs/emulation/atari/technical-deep-dive-atari.md`, `doc/specs/hipc-coso-verified-spec.md`, `doc/books/SID-BLADERUNNER-DSP.md`.
+    Interne Projektspezifikationen: `doc/specs/emulation/c64/technical-deep-dive-c64.md`, `doc/specs/emulation/atari/atari-sound-chain.md`, `doc/specs/hipc-coso-verified-spec.md`, `doc/books/SID-BLADERUNNER-DSP.md`.
 
 43. **University of Melbourne / CSIRO / Pearcey Foundation:** *The Music of CSIRAC* (Trevor Pearcey, Maston Beard, Geoff Hill, 1951; Rekonstruktion durch Paul Doornbusch) & *Max Mathews: MUSIC I (Bell Labs, 1957).*
 

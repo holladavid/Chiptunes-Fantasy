@@ -2,6 +2,8 @@
 // YM BINARY FILE PARSER (YM2! / YM3! / YM3b / YM5! / YM6! / YMT1 / YMT2)
 // ==========================================
 
+import { YM_LEVELS, stepOfVolume } from '../worklets/lib/ym-levels.js';
+
 const YM3_CLOCK = 2000000;
 const YM3_PLAYER_RATE = 50;
 const YM_HEADER_SIZE = 34;
@@ -42,19 +44,13 @@ function readMetadataString(data, state, description) {
     return value;
 }
 
-function decodeSample(data, offset, size, signed, already4Bit) {
-    const sample = new Float32Array(size);
-    for (let i = 0; i < size; i++) {
-        const byte = data[offset + i];
-        if (already4Bit) {
-            if (byte > 15) throw new Error('Ungültige YM-Datei: 4-Bit-Digidrumwert außerhalb 0...15');
-            // YM6Effects converts this normalized representation back to the same nibble.
-            sample[i] = byte / 8 - 1;
-        } else {
-            sample[i] = signed ? (byte << 24 >> 24) / 128 : (byte - 128) / 128;
-        }
-    }
-    return sample;
+// Digidrum als Spannung von 0 bis 1, wie eine Stimme des Chips sie ausgibt. Manche Dateien nennen statt des
+// Samples schon die Lautstärken 0 bis 15, mit denen der ST es spielt.
+function decodeDigidrum(data, offset, size, signed, already4Bit) {
+    const bytes = data.subarray(offset, offset + size);
+    if (!already4Bit) return Float32Array.from(bytes, byte => (signed ? byte ^ 0x80 : byte) / 255);
+    if (bytes.some(byte => byte > 15)) throw new Error('Ungültige YM-Datei: 4-Bit-Digidrumwert außerhalb 0...15');
+    return Float32Array.from(bytes, volume => YM_LEVELS[stepOfVolume(volume)]);
 }
 
 function parseYM2OrYM3(data, signature) {
@@ -129,7 +125,7 @@ function parseYM5OrYM6(data, signature) {
         const size = u32(data, state.position);
         state.position += 4;
         requireBytes(data, state.position, size, `Sampledaten ${index}`);
-        digidrums[index] = decodeSample(data, state.position, size, signed, already4Bit);
+        digidrums[index] = decodeDigidrum(data, state.position, size, signed, already4Bit);
         digidrumSizes[index] = size;
         state.position += size;
     }
@@ -198,7 +194,7 @@ function parseYMT(data, signature) {
         }
         requireBytes(data, state.position, size, `YMT-Sampledaten ${index}`);
         samples[index] = {
-            data: decodeSample(data, state.position, size, false, false),
+            data: Float32Array.from(data.subarray(state.position, state.position + size), byte => (byte - 128) / 128),
             repeatLength
         };
         state.position += size;

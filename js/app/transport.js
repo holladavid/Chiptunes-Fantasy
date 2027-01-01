@@ -20,28 +20,27 @@ export function resumeAudio() {
     resumeContext().catch(error => console.log('AudioContext resume blockiert:', error));
 }
 
-// [Nachricht, Transferliste]
 function buildPlayMessage() {
     const track = state.trackData;
-    if (state.activeSystem === 'amiga') return [{ type: 'PLAY_TRACK', track }];
-    if (state.activeSystem === 'c64') return [{ ...track, startSong: state.currentSubsongIndex || track.startSong || 1 }];
+    if (state.activeSystem === 'amiga') return { type: 'PLAY_TRACK', track };
+    if (state.activeSystem === 'c64') return { ...track, startSong: state.currentSubsongIndex || track.startSong || 1 };
 
     if (isVgmTrack(track)) {
         const { data, dataOffset, loopOffset, loopSample, totalSamples, masterClock, length } = track;
         const vgm = { data, dataOffset, loopOffset, loopSample, totalSamples, masterClock, length };
-        return [{ type: 'PLAY_TRACK', track: vgm }, [data.buffer]];
+        return { type: 'PLAY_TRACK', track: vgm };
     }
     if (isSndhTrack(track)) {
-        return [{
+        return {
             type: 'PLAY_TRACK',
             track: track.sndh,
             subtune: state.currentSubsongIndex,
             length: track.length,
             playerRate: getPlayerRate(track),
             format: 'SNDH'
-        }];
+        };
     }
-    return [{
+    return {
         type: 'PLAY_TRACK',
         track,
         digidrums: track.digidrums,
@@ -50,14 +49,14 @@ function buildPlayMessage() {
         loopFrame: track.metadata?.loopFrame || 0,
         format: track.metadata?.type,
         tracker: track.tracker || null
-    }];
+    };
 }
 
-function play(message, transfer) {
+function play(message) {
     if (state.isPlaying || !hasPlayableTrackData(state.trackData)) return;
     resumeAudio();
     state.isPlaying = true;
-    getActiveNode()?.port.postMessage(message, transfer);
+    getActiveNode()?.port.postMessage(message);
     setPlaybackState('playing');
     setMediaPlaybackState('playing');
     syncMediaPosition(true);
@@ -65,7 +64,7 @@ function play(message, transfer) {
 
 export function startPlayback() {
     if (state.isPlaying || !hasPlayableTrackData(state.trackData)) return;
-    play(...buildPlayMessage());
+    play(buildPlayMessage());
 }
 
 export function resumePlayback() {
