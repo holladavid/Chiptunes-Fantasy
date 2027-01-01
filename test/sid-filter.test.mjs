@@ -1,106 +1,120 @@
+// Der Analogteil: Kennlinien, die man einem 6581 und einem 8580 ansieht. Wie genau die Ausgangsspannung
+// stimmt, prüft sid-reference.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-import { SIDChip } from '../js/worklets/lib/sid-chip.js';
-import {
-    CUTOFF_HZ_6581_R3,
-    FILTER_DAMPING_6581_R3,
-    HP_GAIN_6581_R3
-} from '../js/worklets/lib/sid-filter-6581.js';
+import { ladderDac, linearFilter } from '../js/worklets/lib/sid-analog.js';
+import { SID_6581, SID_8580, SIDChip } from '../js/worklets/lib/sid-chip.js';
 
-const reference = JSON.parse(readFileSync(
-    new URL('./fixtures/sid-r3-filter-reference.json', import.meta.url), 'utf8'
-));
+const MODELS = [SID_6581, SID_8580];
 
-function closeTo(actual, expected, tolerance, message) {
-    assert.ok(Math.abs(actual - expected) <= tolerance,
-        `${message}: expected ${expected} ± ${tolerance}, got ${actual}`);
+function settle(chip, cycles = 400) {
+    for (let i = 0; i < cycles; i++) chip.clock();
+    return chip.outputSample;
 }
 
-test('R3 cutoff and damping calibration is monotonic and covers every register', () => {
-    assert.equal(CUTOFF_HZ_6581_R3.length, 2048);
-    assert.equal(FILTER_DAMPING_6581_R3.length, 2048 * 16);
-    const anchors = [
-        [0, 240.00], [256, 250.96], [512, 1768.67], [768, 4926.26],
-        [1024, 7859.61], [1280, 9242.60], [1536, 11041.01],
-        [1792, 12693.17], [2047, 14123.64]
-    ];
-    for (const [register, expected] of anchors) {
-        closeTo(CUTOFF_HZ_6581_R3[register], expected, 0.011, `FC ${register}`);
+test('the cutoff never falls with the register and the 8580 follows a straight line', () => {
+    for (const model of MODELS) {
+        let last = 0;
+        // Der Cutoff-Wandler des 6581 springt an den großen Überträgen zurück, darum hier nur ganze Achtel.
+        for (let register = 0; register < 2048; register += 256) {
+            const { hz } = linearFilter(model, register, 0);
+            assert.ok(hz >= last, `${model} ${register}: ${hz}`);
+            last = hz;
+        }
     }
-    for (let register = 1; register < 2048; register++) {
-        assert.ok(CUTOFF_HZ_6581_R3[register] >= CUTOFF_HZ_6581_R3[register - 1]);
-    }
-    for (let register = 0; register < 2048; register++) {
-        for (let resonance = 1; resonance < 16; resonance++) {
-            assert.ok(FILTER_DAMPING_6581_R3[register * 16 + resonance] <=
-                FILTER_DAMPING_6581_R3[register * 16 + resonance - 1]);
+    const at = register => linearFilter(SID_8580, register, 0).hz;
+    assert.ok(Math.abs(at(1024) / at(512) - 2) < 0.01);
+    assert.ok(at(2047) > 12000 && at(2047) < 16000);
+});
+
+test('the 6581 cutoff hardly moves in the lowest eighth and then shoots up', () => {
+    const at = register => linearFilter(SID_6581, register, 0).hz;
+    assert.ok(at(0) > 180 && at(0) < 280, `${at(0)} Hz`);
+    assert.ok(at(192) / at(0) < 1.15);
+    assert.ok(at(768) / at(256) > 15);
+});
+
+test('resonance narrows the filter on both chips', () => {
+    for (const model of MODELS) {
+        for (const register of [300, 1000]) {
+            let last = Infinity;
+            for (let resonance = 0; resonance < 16; resonance++) {
+                const { damping } = linearFilter(model, register, resonance);
+                assert.ok(damping < last, `${model} R${resonance}`);
+                last = damping;
+            }
         }
     }
 });
 
-test('R3 resonance fit preserves measured anchor behavior', () => {
-    closeTo(FILTER_DAMPING_6581_R3[512 * 16], 1.47, 0.0001, 'FC512 RES0');
-    closeTo(FILTER_DAMPING_6581_R3[512 * 16 + 15], 0.66, 0.0001, 'FC512 RES15');
-    closeTo(FILTER_DAMPING_6581_R3[1024 * 16], 1.78, 0.0001, 'FC1024 RES0');
-    closeTo(FILTER_DAMPING_6581_R3[1024 * 16 + 15], 0.79, 0.0001, 'FC1024 RES15');
-    closeTo(HP_GAIN_6581_R3, Math.SQRT1_2, 0, 'high-pass mixer gain');
+test('a loud voice opens the 6581 filter, the 8580 stays put', () => {
+    // Obertöne einer Säge hinter dem Tiefpass: laut gegen leise, auf gleichen Pegel gebracht
+    const brightness = (model, sustain) => {
+        const chip = new SIDChip(model);
+        for (const [register, value] of [[1, 8], [6, sustain << 4], [22, 40], [23, 1], [24, 0x1F], [4, 0x21]]) chip.writeReg(register, value);
+        settle(chip, 120000);
+        const samples = Float64Array.from({ length: 40000 }, () => settle(chip, 1));
+        const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+        let level = 0, edges = 0;
+        for (let i = 1; i < samples.length; i++) {
+            edges += (samples[i] - samples[i - 1]) ** 2;
+            level += (samples[i] - mean) ** 2;
+        }
+        return Math.sqrt(edges / level);
+    };
+    const ratio = model => brightness(model, 15) / brightness(model, 2);
+    assert.ok(ratio(SID_6581) > 1.6, `6581 ${ratio(SID_6581)}`);
+    assert.ok(Math.abs(ratio(SID_8580) - 1) < 0.25, `8580 ${ratio(SID_8580)}`);
 });
 
-test('register writes use the calibrated g/k values without temperature detuning', () => {
-    const chip = new SIDChip(0);
-    chip.writeReg(22, 64); // FC 512
-    chip.writeReg(23, 0xF0);
-    const cutoff = chip.activeCutoff;
-    const g = chip.g;
-    const q = chip.q;
-    closeTo(cutoff, CUTOFF_HZ_6581_R3[512], 0, 'active cutoff');
-    closeTo(q, FILTER_DAMPING_6581_R3[512 * 16 + 15], 0, 'active damping');
-    chip.temperature = 75;
-    assert.equal(chip.activeCutoff, cutoff);
-    assert.equal(chip.g, g);
-    assert.equal(chip.q, q);
+test('volume digis are loud on the 6581 and quiet on the 8580', () => {
+    const step = model => {
+        const chip = new SIDChip(model);
+        chip.writeReg(24, 0);
+        const low = settle(chip, 2000);
+        chip.writeReg(24, 15);
+        return Math.abs(settle(chip) - low);
+    };
+    assert.ok(step(SID_6581) > 0.3);
+    assert.ok(step(SID_8580) < 0.1);
 });
 
-test('master volume is linear and silence retains only the scaled R3 DC bias', () => {
-    const chip = new SIDChip(0);
-    chip.useJfetSaturation = false;
-    chip.synthesizeVoiceOneCycle = () => 0;
-    for (let volume = 0; volume < 16; volume++) {
-        chip.writeReg(24, volume);
-        chip.clock();
-        closeTo(chip.outputSample, 0.9 * volume / 15, 1e-7, `volume ${volume}`);
+test('3OFF mutes voice 3 only when it bypasses the filter', () => {
+    const swing = (routing, mode) => {
+        const chip = new SIDChip();
+        for (const [register, value] of [[15, 0x20], [20, 0xF0], [22, 0xFF], [23, routing], [24, mode], [18, 0x21]]) chip.writeReg(register, value);
+        settle(chip, 30000);
+        let low = Infinity, high = -Infinity;
+        for (let i = 0; i < 4000; i++) {
+            chip.clock();
+            low = Math.min(low, chip.outputSample);
+            high = Math.max(high, chip.outputSample);
+        }
+        return high - low;
+    };
+    assert.ok(swing(0, 0x0F) > 0.1);
+    assert.ok(swing(0, 0x8F) < 0.005);
+    assert.ok(swing(4, 0x9F) > 0.1);
+});
+
+test('the unterminated ladder of the 6581 steps back at the large carries', () => {
+    const ladder = ladderDac(12, 2.2);
+    for (const bit of [7, 8, 9, 10, 11]) assert.ok(ladder[1 << bit] < ladder[(1 << bit) - 1], `bit ${bit}`);
+    assert.equal(ladder[0], 0);
+    assert.ok(Math.abs(ladder[4095] - 1) < 1e-12);
+});
+
+test('a warm chip has a lower cutoff', () => {
+    for (const model of MODELS) {
+        const chip = new SIDChip(model);
+        chip.writeReg(22, 100);
+        const nominal = chip.activeCutoff;
+        chip.temperature = 75;
+        assert.ok(chip.activeCutoff < nominal);
+        chip.temperature = 20;
+        assert.ok(chip.activeCutoff > nominal);
+        chip.temperature = 55;
+        assert.equal(chip.activeCutoff, nominal);
     }
-});
-
-test('voice 3 OFF mutes only the direct path and never reads a legacy DAC', () => {
-    const chip = new SIDChip(0);
-    chip.useJfetSaturation = false;
-    chip.synthesizeVoiceOneCycle = voice => voice === 2 ? 1 : 0;
-
-    chip.writeReg(23, 0);
-    chip.writeReg(24, 0x0F);
-    chip.clock();
-    closeTo(chip.outputSample, 0.9 + 0.35 * 1.65, 1e-12, 'direct voice 3');
-
-    chip.writeReg(24, 0x8F);
-    chip.clock();
-    closeTo(chip.outputSample, 0.9, 1e-12, 'muted direct voice 3');
-
-    chip.writeReg(23, 4);
-    chip.writeReg(24, 0x9F);
-    for (let i = 0; i < 20000; i++) chip.clock();
-    closeTo(chip.outputSample, 0.9 + 0.35 * 1.65, 1e-7, 'filtered voice 3');
-});
-
-test('external R3 fixture records provenance and the measured frequency grid', () => {
-    assert.equal(reference.source.revision, 'c1791383ca843a855e5d4366da6a7277e34e801d');
-    assert.match(reference.source.usage, /black box/);
-    assert.equal(reference.method.settleCycles, 49264);
-    assert.equal(reference.method.measureCycles, 98520);
-    assert.equal(reference.frequencies.length, 9);
-    assert.equal(reference.highFrequencies.length, 3);
-    assert.equal(reference.cases.length, 63);
-    assert.equal(reference.highFrequencyCases.length, 24);
 });

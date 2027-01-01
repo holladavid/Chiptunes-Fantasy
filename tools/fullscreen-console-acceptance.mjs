@@ -144,7 +144,7 @@ try {
                 check(result, state.format.includes(testCase.format), 'file format is shown');
                 check(result, /^\d{2}:\d{2} \/ \d{2}:\d{2}$/.test(state.time), 'elapsed and total time are shown');
                 check(result, state.next === testCase.next, 'next track uses its curated song title');
-                check(result, state.core.includes(testCase.system === 'c64' ? 'MOS 6581' : testCase.system === 'amiga' ? 'Paula' : 'YM2149'), 'active core is shown');
+                check(result, state.core.includes(testCase.system === 'c64' ? 'SID Exact' : testCase.system === 'amiga' ? 'Paula' : 'YM2149'), 'active core is shown');
                 check(result, state.channelCount === testCase.channels, 'only real platform channels are shown');
                 check(result, hasActivity, 'live channel activity is nonzero');
                 check(result, state.liveRegion === 'polite' && !state.overlayLiveRegion, 'only discrete status changes are announced');

@@ -3,7 +3,7 @@
   "referenceStatus": "Self-generated production regression anchors; no hardware/UADE truth or browser-dropout claim.",
   "workletSha256": "be01325a56974dbc02a7c4626b0501454403d0d713347e1afb77c9f8e80aea83",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
-  "registrySha256": "91f9cb18caa7a5a048f738e2389e25862fca9fee1ad45f8aeb9b79692bc8210f",
+  "registrySha256": "19aa342276492d565c053f0339c3556ce77bae3169386731dbe891b5e89f03e6",
   "corpus": {
     "seconds": 5,
     "sampleRate": 48000,
@@ -29,7 +29,7 @@
     "restartIdentical": true,
     "maximumA500Peak": 1.2568846940994263,
     "silentA500Tracks": [],
-    "maximumOfflineRealTimeRatio": 0.1399520290000015,
+    "maximumOfflineRealTimeRatio": 0.10872192040000082,
     "tracks": [
       {
         "path": "games/blood-money-title.mod",
@@ -40,7 +40,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.0939868762,
+        "offlineRealTimeRatio": 0.0955273986,
         "taps": [
           {
             "id": "paula",
@@ -78,7 +78,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.0797718034,
+        "offlineRealTimeRatio": 0.07860468419999997,
         "taps": [
           {
             "id": "paula",
@@ -116,7 +116,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06901559859999998,
+        "offlineRealTimeRatio": 0.06851654060000001,
         "taps": [
           {
             "id": "paula",
@@ -154,7 +154,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07039597979999998,
+        "offlineRealTimeRatio": 0.05757085960000004,
         "taps": [
           {
             "id": "paula",
@@ -192,7 +192,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06903638580000006,
+        "offlineRealTimeRatio": 0.06851949239999995,
         "taps": [
           {
             "id": "paula",
@@ -230,7 +230,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07650070719999985,
+        "offlineRealTimeRatio": 0.06782198619999999,
         "taps": [
           {
             "id": "paula",
@@ -268,7 +268,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07089613200000022,
+        "offlineRealTimeRatio": 0.08319883240000017,
         "taps": [
           {
             "id": "paula",
@@ -306,7 +306,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.054962911600000004,
+        "offlineRealTimeRatio": 0.06914753020000025,
         "taps": [
           {
             "id": "paula",
@@ -344,7 +344,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.092939905,
+        "offlineRealTimeRatio": 0.07897842780000028,
         "taps": [
           {
             "id": "paula",
@@ -382,7 +382,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07720964019999992,
+        "offlineRealTimeRatio": 0.06952905299999984,
         "taps": [
           {
             "id": "paula",
@@ -420,7 +420,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07317987839999987,
+        "offlineRealTimeRatio": 0.07149752180000032,
         "taps": [
           {
             "id": "paula",
@@ -458,7 +458,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07046090879999975,
+        "offlineRealTimeRatio": 0.07056170019999991,
         "taps": [
           {
             "id": "paula",
@@ -496,7 +496,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.09986894580000008,
+        "offlineRealTimeRatio": 0.10012386299999998,
         "taps": [
           {
             "id": "paula",
@@ -534,7 +534,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06740563980000007,
+        "offlineRealTimeRatio": 0.07064902020000009,
         "taps": [
           {
             "id": "paula",
@@ -572,7 +572,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.058506891200000244,
+        "offlineRealTimeRatio": 0.07009420479999971,
         "taps": [
           {
             "id": "paula",
@@ -610,7 +610,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.11748614359999993,
+        "offlineRealTimeRatio": 0.06994823479999977,
         "taps": [
           {
             "id": "paula",
@@ -648,7 +648,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.10357693700000017,
+        "offlineRealTimeRatio": 0.06832213400000037,
         "taps": [
           {
             "id": "paula",
@@ -686,7 +686,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.0803626728000003,
+        "offlineRealTimeRatio": 0.07881641299999974,
         "taps": [
           {
             "id": "paula",
@@ -724,7 +724,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05807143280000018,
+        "offlineRealTimeRatio": 0.06618341179999988,
         "taps": [
           {
             "id": "paula",
@@ -762,7 +762,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.12118856779999987,
+        "offlineRealTimeRatio": 0.07641000359999962,
         "taps": [
           {
             "id": "paula",
@@ -800,7 +800,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.12699962799999995,
+        "offlineRealTimeRatio": 0.07492889519999954,
         "taps": [
           {
             "id": "paula",
@@ -838,7 +838,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07396608799999958,
+        "offlineRealTimeRatio": 0.06151034739999959,
         "taps": [
           {
             "id": "paula",
@@ -876,7 +876,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.12205744120000017,
+        "offlineRealTimeRatio": 0.0707219419999994,
         "taps": [
           {
             "id": "paula",
@@ -914,7 +914,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.12072242800000095,
+        "offlineRealTimeRatio": 0.07025866299999907,
         "taps": [
           {
             "id": "paula",
@@ -952,7 +952,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.0861110646000001,
+        "offlineRealTimeRatio": 0.07208054820000107,
         "taps": [
           {
             "id": "paula",
@@ -990,7 +990,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07146529259999952,
+        "offlineRealTimeRatio": 0.06936720239999995,
         "taps": [
           {
             "id": "paula",
@@ -1028,7 +1028,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07335231140000105,
+        "offlineRealTimeRatio": 0.07061191120000003,
         "taps": [
           {
             "id": "paula",
@@ -1066,7 +1066,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.104760289200001,
+        "offlineRealTimeRatio": 0.06821172119999974,
         "taps": [
           {
             "id": "paula",
@@ -1104,7 +1104,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.055192958599999835,
+        "offlineRealTimeRatio": 0.06673815840000025,
         "taps": [
           {
             "id": "paula",
@@ -1142,7 +1142,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05417135580000031,
+        "offlineRealTimeRatio": 0.06905701059999993,
         "taps": [
           {
             "id": "paula",
@@ -1180,7 +1180,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05386899059999996,
+        "offlineRealTimeRatio": 0.06913319279999997,
         "taps": [
           {
             "id": "paula",
@@ -1218,7 +1218,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05407606499999965,
+        "offlineRealTimeRatio": 0.07009516999999905,
         "taps": [
           {
             "id": "paula",
@@ -1256,7 +1256,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05383521600000095,
+        "offlineRealTimeRatio": 0.06828960839999927,
         "taps": [
           {
             "id": "paula",
@@ -1294,7 +1294,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.05492939460000052,
+        "offlineRealTimeRatio": 0.07031811480000033,
         "taps": [
           {
             "id": "paula",
@@ -1332,7 +1332,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.056842466799999235,
+        "offlineRealTimeRatio": 0.07073368839999894,
         "taps": [
           {
             "id": "paula",
@@ -1370,7 +1370,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.10018513879999955,
+        "offlineRealTimeRatio": 0.06835521999999909,
         "taps": [
           {
             "id": "paula",
@@ -1408,7 +1408,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07134087639999925,
+        "offlineRealTimeRatio": 0.07063939259999898,
         "taps": [
           {
             "id": "paula",
@@ -1446,7 +1446,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06937913299999927,
+        "offlineRealTimeRatio": 0.07200949640000036,
         "taps": [
           {
             "id": "paula",
@@ -1484,7 +1484,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06978744520000037,
+        "offlineRealTimeRatio": 0.07256504740000091,
         "taps": [
           {
             "id": "paula",
@@ -1522,7 +1522,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.07126300499999925,
+        "offlineRealTimeRatio": 0.0713983042000007,
         "taps": [
           {
             "id": "paula",
@@ -1560,7 +1560,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.0707585134000008,
+        "offlineRealTimeRatio": 0.07116009720000002,
         "taps": [
           {
             "id": "paula",
@@ -1598,7 +1598,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.06731434860000009,
+        "offlineRealTimeRatio": 0.06707071240000077,
         "taps": [
           {
             "id": "paula",
@@ -1636,7 +1636,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.1399520290000015,
+        "offlineRealTimeRatio": 0.10872192040000082,
         "taps": [
           {
             "id": "paula",
@@ -1674,7 +1674,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.08002555639999918,
+        "offlineRealTimeRatio": 0.0836461936000007,
         "taps": [
           {
             "id": "paula",
@@ -1712,7 +1712,7 @@
         "blockIndependent": true,
         "restartIdentical": true,
         "finite": true,
-        "offlineRealTimeRatio": 0.1126293181999994,
+        "offlineRealTimeRatio": 0.10840821359999972,
         "taps": [
           {
             "id": "paula",
@@ -2160,7 +2160,7 @@
       "seconds": 60,
       "deterministic": true,
       "finite": true,
-      "offlineRealTimeRatio": 0.10653073035000003,
+      "offlineRealTimeRatio": 0.06928348649999995,
       "taps": [
         {
           "id": "paula",
@@ -2195,7 +2195,7 @@
       "seconds": 60,
       "deterministic": true,
       "finite": true,
-      "offlineRealTimeRatio": 0.09979751844999991,
+      "offlineRealTimeRatio": 0.0702169819166668,
       "taps": [
         {
           "id": "paula",
@@ -2230,7 +2230,7 @@
       "seconds": 60,
       "deterministic": true,
       "finite": true,
-      "offlineRealTimeRatio": 0.08758842766666664,
+      "offlineRealTimeRatio": 0.07162733538333341,
       "taps": [
         {
           "id": "paula",
@@ -2265,7 +2265,7 @@
       "seconds": 60,
       "deterministic": true,
       "finite": true,
-      "offlineRealTimeRatio": 0.1351568839333333,
+      "offlineRealTimeRatio": 0.09976499838333329,
       "taps": [
         {
           "id": "paula",

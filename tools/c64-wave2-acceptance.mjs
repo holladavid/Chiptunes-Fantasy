@@ -93,12 +93,12 @@ function render(relative, seconds) {
                 seconds: frames / sampleRate,
                 opcode: this.read(this.pc),
                 target: this.read(this.pc + 1) | (this.read(this.pc + 2) << 8),
-                irqCount: processor.diagIrqCount,
+                irqCount: processor.machine.counters.irq,
                 globalBar: this.ram[0x20],
                 registerWrites: this.sid.registerWrites
             };
             endWrites = this.sid.registerWrites;
-            endIrqs = processor.diagIrqCount;
+            endIrqs = processor.machine.counters.irq;
         }
         return originalBegin.call(this);
     };
@@ -124,7 +124,7 @@ function render(relative, seconds) {
     }
     if (endJump) {
         writesAfterEnd = sid.registerWrites - endWrites;
-        irqsAfterEnd = processor.diagIrqCount - endIrqs;
+        irqsAfterEnd = processor.machine.counters.irq - endIrqs;
     }
     return {
         path: relative.replace(/^tracks\/c64\//, ''),
@@ -134,8 +134,8 @@ function render(relative, seconds) {
         rms: Math.sqrt(sumSquare / totalFrames),
         peak,
         nonFinite,
-        irqCount: processor.diagIrqCount,
-        nmiCount: processor.diagNmiCount,
+        irqCount: processor.machine.counters.irq,
+        nmiCount: processor.machine.counters.nmi,
         registerWrites: sid.registerWrites,
         d418Writes: [...d418Histogram.values()].reduce((sum, count) => sum + count, 0),
         d418Histogram: Object.fromEntries([...d418Histogram].sort((a, b) => a[0] - b[0])),

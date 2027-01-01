@@ -467,7 +467,7 @@ export class Sid6581 extends BaseChip {
         }
 
         // =========================================================
-        // 3. 2MHz ZDF MULTIMODE VCF & SCHEMATIC-ACCURATE 3OFF ROUTING
+        // 3. MULTIMODE VCF & SCHEMATIC-ACCURATE 3OFF ROUTING
         // =========================================================
         const resReg = regs[23] >> 4;
         const routeReg = regs[23] & 15;
@@ -857,7 +857,7 @@ export class Sid6581 extends BaseChip {
                      ========================================================= -->
                 <g class="sid-filt-block" style="opacity: 0.30;">
                     <rect x="238" y="50" width="102" height="100" rx="2" fill="none" stroke="var(--text-color)" stroke-width="1.5" />
-                    <text x="289" y="57" font-size="5" fill="var(--text-color)" font-weight="bold" text-anchor="middle" dominant-baseline="middle">ZDF MULTIMODE VCF</text>
+                    <text x="289" y="57" font-size="5" fill="var(--text-color)" font-weight="bold" text-anchor="middle" dominant-baseline="middle">MULTIMODE VCF</text>
                     
                     <text x="243" y="66" class="sid-filt-cut" font-size="4.8" fill="var(--highlight-color)" dominant-baseline="middle">FC:30Hz</text>
                     <text x="335" y="66" class="sid-filt-mode" font-size="4.4" fill="var(--text-color)" text-anchor="end" dominant-baseline="middle">OFF</text>
@@ -908,9 +908,9 @@ export class Sid6581 extends BaseChip {
                         <text x="387" y="101" class="sid-digi-sub" font-size="3.6" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle">MULTIPLIER</text>
                     </g>
 
-                    <!-- Thermal Sensor & R3 Mixer DC Bias -->
+                    <!-- Thermal Sensor & Mixer DC Bias -->
                     <text x="387" y="121" class="sid-die-temp" font-size="4.8" fill="var(--highlight-color)" text-anchor="middle" dominant-baseline="middle">SIM:55°C</text>
-                    <text x="387" y="132" font-size="4.2" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle" data-core-label="output">6581 R3 OUT</text>
+                    <text x="387" y="132" font-size="4.2" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle" data-core-label="output">6581 OUT</text>
                     <text x="387" y="142" font-size="4.1" fill="var(--text-color)" text-anchor="middle" dominant-baseline="middle" data-core-label="outputNote">AC COUPLED</text>
                 </g>
 

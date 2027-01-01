@@ -21,16 +21,16 @@ Die historischen Phasenberichte in `doc/verification` werden dabei nicht veränd
 
 ## CPU-Anzeige neu messen
 
-`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.7.8 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern; auf geteilten Servern schwanken die Werte um ein Fünftel):
+`node tools/core-load.mjs` misst die Rechenzeit jedes Audio-Kerns und markiert Abweichungen von `cpu` in `js/worklets/registry.js` mit `!`. Nach DSP-Änderungen laufen lassen und die Stufe dort eintragen. Referenz für v1.8.9 (Xeon 2,6 GHz, 48 kHz, Anteil an einem Prozessorkern). Auf geteilten Servern schwanken die Werte von Tag zu Tag um ein Drittel, `ym-exact` lag bei v1.7.8 bei 31 %. Verglichen wird deshalb immer Alt gegen Neu direkt nacheinander:
 
 | Kern | Last | Kern | Last |
 |---|---:|---|---:|
-| `sid-exact` | 37 % | `ym-exact` | 31 % |
-| `sid-bladerunner` | 51 % | `ym-fantasy` | 6 % |
-| `sid-fantasy` | 54 % | `ym-bladerunner` | 7 % |
-| `paula-exact` | 9 % | `ym-standard` | unter 1 % |
-| `paula-fantasy` | 2 % | `sndh-exact` | 41 % |
-| | | `vgm-exact` | 24 % |
+| `sid-exact` | 28 % | `ym-exact` | 21 % |
+| `sid-fantasy` | 16 % | `ym-fantasy` | 4 % |
+| `sid-bladerunner` | 11 % | `ym-bladerunner` | 5 % |
+| `sid-simple` | 7 % | `ym-standard` | unter 1 % |
+| `paula-exact` | 6 % | `sndh-exact` | 30 % |
+| `paula-fantasy` | 2 % | `vgm-exact` | 16 % |
 
 ## Leistung auf echten Geräten
 

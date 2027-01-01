@@ -37,9 +37,10 @@ Every machine comes with more than one sound core:
 
 | Sound core | What you hear |
 | :--- | :--- |
-| **Exact** | The hardware’s point of view: the 6581 with its moody filter, Paula with the A500’s output filter, the YM2149 through the ST’s own output stage. |
+| **Exact** | The hardware’s point of view: a 6581 with its moody filter or an 8580 with its clean one, Paula with the A500’s output filter, the YM2149 through the ST’s own output stage. |
 | **Fantasy Studio** | Your memory’s mix: the same tune, wider and warmer, with room to breathe. |
-| **Blade Runner** | C64 and ST only: a cinematic reinterpretation with analog synth layers and a very big reverb. |
+| **Blade Runner** | C64 and ST only: the same score on analog synthesizers, arpeggios melted into chords, and a very big reverb. |
+| **Simple** | C64: almost the Exact sound for a fraction of the power. For phones and laptops that have earned a rest. (The ST has its own light core, *Digital Fast*.) |
 
 “Exact” is the target, not a boast. No two 6581s ever sounded alike anyway.
 
@@ -75,14 +76,14 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **Digital Museum** dossier on the right:
 
 <p align="center">
-  <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 R3 view, SID Activity meter and Commando museum entry">
+  <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 view, SID Activity meter and Commando museum entry">
   <img src="doc/screenshots/ui-amiga.png" width="32%" alt="Amiga UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 8364 Paula DMA view, A500 analog stage and Shadow of the Beast museum entry">
   <img src="doc/screenshots/ui-atari.png" width="32%" alt="Atari ST UI with phosphor oscilloscope, FFT analyzer, Living Silicon YM2149F PSG view, ST mix-node board model and Captain Blood museum entry">
   <br>
-  <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (6581 R3 Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (SNDH 68000 + YM2149F). Click any shot to inspect the pins up close.</sub>
+  <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (SID Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (SNDH 68000 + YM2149F). Click any shot to inspect the pins up close.</sub>
 </p>
 
-- **C64 (`MOS 6581 R3 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, ZDF multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
+- **C64 (`SID 6581/8580 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
 - **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` static RC, `3.5%` stereo bleed and the switchable LED filter).
 - **Atari ST (`SNDH 68000 + YM2149F`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and analog output stage. MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
 - **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
@@ -122,6 +123,8 @@ python3 -m http.server 8080      # or: npx serve .
 Then open `http://localhost:8080`. Plain JavaScript, no frameworks, no build step. The local server is a must: browsers won’t load the modules and AudioWorklets from `file://`.
 
 ## How accurate is it?
+
+On the C64 you choose the sound. **Exact** computes a whole 6581 or 8580, whichever the tune was written for, cycle by cycle. Oscillators and envelopes match the reference emulator libresidfp in every cycle we tested; the analogue output follows it at 34 dB on average over all 82 tunes. That is a comparison with another emulator, not with your particular chip: no two 6581 sound alike. **Chiptunes Fantasy** is the same SID in a studio, in stereo. **Blade Runner** hands the score to analog synthesizers in the rain. **Simple** sounds almost like Exact and needs a fraction of the power.
 
 The Amiga core runs a four-times-host-rate Zero-Order Hold with a linear A500 approximation of the output filters. It is a model, not a measured Amiga-mainboard calibration.
 

@@ -5,6 +5,7 @@
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
 > **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
+> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders; was heute gilt, steht in `doc/specs/emulation/c64/`.  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -2001,9 +2002,9 @@ Alle technischen Behauptungen dieses Buches verweisen auf überprüfbare Spezifi
 doc/books/SID-BLADERUNNER-DSP.md
 doc/specs/emulation/c64/technical-deep-dive-c64.md
 doc/specs/emulation/c64/sid-digital-model.md
-doc/specs/emulation/c64/sid-filter-model.md
+doc/specs/emulation/c64/sid-analog-model.md
 doc/specs/emulation/c64/sid-cpu-cia-timing.md
-doc/specs/emulation/c64/sid-fantasy-studio.md
+doc/specs/emulation/c64/sid-cores.md
 doc/specs/emulation/c64/sid-measurement-harness.md
 doc/specs/emulation/atari/technical-deep-dive-atari.md
 doc/specs/emulation/atari/ym-measurement-harness.md
@@ -2025,7 +2026,7 @@ Ein repräsentativer Querschnitt über alle drei Chip-Kerne, CPU/Timer-Logik und
 node --expose-gc --test \
   test/sid-digital.test.mjs test/sid-filter.test.mjs \
   test/sid-resampler.test.mjs test/sid-cpu-timing.test.mjs \
-  test/sid-fantasy-studio.test.mjs test/sid-worklet-resampler.test.mjs \
+  test/sid-reference.test.mjs test/sid-cores.test.mjs test/sid-blade-runner.test.mjs \
   test/sid-offline.test.mjs test/sid-pin-labels.test.mjs \
   test/step1-fixes.test.mjs test/step2-clock.test.mjs
 

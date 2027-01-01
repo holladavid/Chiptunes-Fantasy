@@ -137,7 +137,7 @@ function validatePlayback(result, representative) {
     result.activeTrackMatches = result.activeTrack?.includes(representative.text) || false;
     result.passed = result.finiteOutput && result.audible && result.masterPeakWithinCeiling &&
         result.contextRunning && result.museumMatches && result.activeTrackMatches && result.safeSourceLinks &&
-        result.workletConnected && result.core.includes('MOS 6581');
+        result.workletConnected && result.core.includes('SID Exact');
     return result;
 }
 

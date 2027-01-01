@@ -5,7 +5,7 @@
   "chromiumPath": "/usr/bin/google-chrome",
   "workletSha256": "be01325a56974dbc02a7c4626b0501454403d0d713347e1afb77c9f8e80aea83",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
-  "registrySha256": "91f9cb18caa7a5a048f738e2389e25862fca9fee1ad45f8aeb9b79692bc8210f",
+  "registrySha256": "19aa342276492d565c053f0339c3556ce77bae3169386731dbe891b5e89f03e6",
   "playMilliseconds": 600,
   "engineRuns": [
     {
@@ -24,7 +24,7 @@
           },
           "output": {
             "peak": 0.31590592861175537,
-            "rms": 0.1325673685090514,
+            "rms": 0.12909737157946405,
             "nonFinite": 0
           },
           "cycles": [
@@ -100,11 +100,11 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 14
           },
           "output": {
-            "peak": 0.2608194947242737,
-            "rms": 0.05751480965584683,
+            "peak": 0.33349061012268066,
+            "rms": 0.08882863456662932,
             "nonFinite": 0
           },
           "cycles": [
@@ -480,7 +480,7 @@
           },
           "output": {
             "peak": 0.003622040618211031,
-            "rms": 0.001164297657168213,
+            "rms": 0.0011483377007955188,
             "nonFinite": 0
           },
           "cycles": [
@@ -568,7 +568,7 @@
           },
           "output": {
             "peak": 0.10354460030794144,
-            "rms": 0.03225666507750067,
+            "rms": 0.034794520462069295,
             "nonFinite": 0
           },
           "cycles": [
@@ -604,11 +604,11 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 12
+            "dmaMask": 15
           },
           "output": {
-            "peak": 0.259912371635437,
-            "rms": 0.05673662253639818,
+            "peak": 0.2501368522644043,
+            "rms": 0.047784301518445045,
             "nonFinite": 0
           },
           "cycles": [
@@ -689,8 +689,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.31478947401046753,
-        "rms": 0.10021252964608514,
+        "peak": 0.31397998332977295,
+        "rms": 0.10907296918354496,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -713,8 +713,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.31598562002182007,
-        "rms": 0.10989427208938193,
+        "peak": 0.3155955672264099,
+        "rms": 0.1070021881274992,
         "nonFinite": 0
       },
       "ledExists": true,

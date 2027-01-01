@@ -8,7 +8,6 @@ import { CHIP_DETAIL_OFFSET, SID_DETAIL, YM_DETAIL, YM_EFFECT_KIND } from '../js
 import { parseSNDH } from '../js/parsers/sndh-parser.js';
 import { loadSidFile } from '../js/parsers/sid-parser.js';
 import { parseYM } from '../js/parsers/ym-parser.js';
-import { CUTOFF_HZ_6581_R3 } from '../js/worklets/lib/sid-filter-6581.js';
 
 const processors = new Map();
 globalThis.sampleRate = 48000;
@@ -32,7 +31,7 @@ globalThis.fetch = async url => ({
 });
 
 const YM_CORES = ['ym-exact', 'ym-standard', 'ym-fantasy', 'ym-bladerunner'];
-const SID_CORES = ['sid-exact', 'sid-fantasy', 'sid-bladerunner'];
+const SID_CORES = ['sid-exact', 'sid-fantasy', 'sid-bladerunner', 'sid-simple'];
 for (const core of [...YM_CORES, 'sndh-exact']) await import(`../js/worklets/atari/${core}.js`);
 for (const core of SID_CORES) await import(`../js/worklets/c64/${core}.js`);
 
@@ -104,11 +103,9 @@ for (const core of SID_CORES) {
         const { processor, details } = play(core, [{ ...track, startSong: 1 }], 0.1);
         const last = details.at(-1);
         assert.equal(last[SID_DETAIL.CUTOFF_HZ], Math.fround(processor.sid.activeCutoff));
-        assert.equal(last[SID_DETAIL.CLOCK_HZ], core === 'sid-exact' ? 1022727 : 985248);
+        assert.equal(last[SID_DETAIL.CLOCK_HZ], 1022727, 'Forbidden Forest is an NTSC tune');
         processor.sid.writeReg(21, 0);
         processor.sid.writeReg(22, 0x80);
         assert.ok(processor.sid.activeCutoff > 4000, 'the middle of the register range is far above the old 2.2 kHz');
-        // Jeder emulierte Chip streut um bis zu 40 Hz, wie echte auch.
-        if (core === 'sid-exact') assert.ok(Math.abs(processor.sid.activeCutoff - CUTOFF_HZ_6581_R3[0x400]) <= 40);
     });
 }

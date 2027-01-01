@@ -5,6 +5,7 @@
 import { neighborSubsong } from '../audio/track-navigation.js';
 import { hasPlayableTrackData, indefiniteDurationLabel } from '../audio/sndh-track.js';
 import { formatFrameTime } from '../audio/playback-timing.js';
+import { sidModelName } from '../ui/silicon/core-labels.js';
 import { buildNowPlayingModel, formatOrigin, NowPlayingConsole } from '../ui/now-playing-console.js';
 import { byId, isVisualFullscreen, setLabel } from './dom.js';
 import { resetMouseIdleTimer } from './overlays.js';
@@ -28,10 +29,12 @@ const DEFAULT_DETAILS = {
     error: 'ROM INJECTION FAILED'
 };
 // Titel über dem Chip; er nennt den Klangcharakter, nicht den langen Kernnamen der Auswahl.
+// {model} ist der SID, für den das Stück geschrieben ist.
 const SILICON_TITLES = {
-    'sid-exact': 'MOS 6581 R3 EXACT',
-    'sid-fantasy': 'SID FANTASY STUDIO',
-    'sid-bladerunner': 'MOS 6581 · CS-80 BLADE RUNNER',
+    'sid-exact': 'SID {model} EXACT',
+    'sid-fantasy': 'SID {model} FANTASY STUDIO',
+    'sid-bladerunner': 'SID · BLADE RUNNER SYNTHS',
+    'sid-simple': 'SID {model} SIMPLE',
     'paula-exact': 'MOS 8364 PAULA EXACT',
     'paula-fantasy': 'PAULA AHI STUDIO',
     'ym-exact': 'YM2149F CYCLE-EXACT',
@@ -59,10 +62,10 @@ export function syncActiveCore() {
     const element = byId('now-playing-system');
     element.textContent = label;
     element.title = label;
-    const siliconTitle = SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName();
+    const siliconTitle = (SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName()).replace('{model}', sidModelName(state.trackData));
     byId('living-silicon-core').textContent = ` · ${siliconTitle}`;
     byId('chip-zoom-title').textContent = siliconTitle;
-    ui.silicon?.setCore(getActiveCore()?.id);
+    ui.silicon?.setCore(getActiveCore()?.id, state.trackData);
 }
 
 export function updateNowPlayingLive(force = false) {

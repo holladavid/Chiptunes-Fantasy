@@ -1,8 +1,21 @@
 # SID Phase 4 CPU / CIA Timing Contracts
 
+## Changes in v1.8.9
+
+The register logs of all 82 tunes were compared with libsidplayfp over 40 seconds. For 73 tunes at least 99.5 % of the writes match in register, value and order, with a constant offset. The nine others play digis or read timers (*Arkanoid*, *Comaland 100%*, *Fanta in Space*, *Great Giana Sisters*, *Katakis*, *Skate or Die* intro, *Tetris*, *To Be on Top*, *Turbo Outrun*): the number of writes agrees within 0.1 %, but the offset between the two logs wanders by 40 to 3,600 cycles, so the order differs in places. Four faults were found and fixed in `cpu6502.js` and `c64-machine.js`:
+
+| Fault | Effect |
+| :--- | :--- |
+| CIA 1 timer A started with 19,705 cycles instead of the KERNAL value `$4025` (16,421) | *Driller*, *Lazy Jones*, *Ocean Loader 3* and *Shades* ran at 50 instead of 60 Hz, 17 % too slow |
+| `$02A6` (PAL flag of the KERNAL) was 0 on a PAL machine | *Skate or Die* chose its NTSC table, 17 % too slow |
+| Interrupts that arrived while the play routine was still running were queued. A real handler acknowledges them at its end, so they are lost | *Barbarian* ran 0.8 % too fast |
+| `$DC00` and `$DC01` read 0, as if every key was pressed | Tunes that wait for a key |
+
+VIC-II registers now start with the values of a switched-on machine, so bad lines are active by default.
+
 ## Scope and evidence boundary
 
-Phase 4 corrects instruction scheduling, MOS 6526 timer behavior, interrupt acknowledgement, selected final-cycle reads and RDY handling shared by `sid-exact` and `sid-fantasy`. It does not alter the Phase 1 resampler, Phase 2 digital SID core, Phase 3 analog filter/mixer calibration or the Fantasy studio DSP chain.
+Phase 4 corrects instruction scheduling, MOS 6526 timer behavior, interrupt acknowledgement, selected final-cycle reads and RDY handling shared by all C64 cores. It does not alter the Phase 1 resampler, Phase 2 digital SID core, Phase 3 analog filter/mixer calibration or the Fantasy studio DSP chain.
 
 The archived evidence has two deliberately separate classes:
 
@@ -13,7 +26,7 @@ No reference implementation source or internal table is imported. SIDLite was us
 
 ## CPU scheduler contract
 
-`CPU6502` exposes shared scheduler primitives used by both C64 worklets:
+`CPU6502` exposes scheduler primitives; `c64-machine.js` uses them for all C64 cores:
 
 - `beginInstruction()` polls before decode, executes the instruction, stages writes and returns the remaining cycle count. The pre-poll preserves the two-cycle CLI/SEI interrupt behavior.
 - `pollInterrupts()` also runs at `cyclesRemaining === 2`, the penultimate cycle of longer instructions.
@@ -105,9 +118,9 @@ The engine's separate regression pin is 80 cycles for the small latches, `100, 1
 
 The application's time display uses a 50 Hz frame domain; that domain is not necessarily the music driver's play-call rate. The supplied *Wizball* PSID has speed flags `$01FF`, selecting CIA timing for all nine subsongs. Its 100 Hz play calls made the former `currentFrame` counter advance twice as fast as the intended display time even though the music itself played at the correct speed.
 
-Both C64 worklets now maintain a separate allocation-free `displayClockAccumulator`. Each executed PAL clock adds 50; when the accumulator reaches 985248, it subtracts that clock count and advances only the UI frame. `hostPlayPending`, CIA underflow handling, play dispatch, and all audio-state sequencing remain independent of this counter. Subsong initialization resets both the UI frame and its accumulator.
+`C64Machine` maintains a separate allocation-free `frameClock`. Each executed PAL clock adds 50; when the accumulator reaches 985248, it subtracts that clock count and advances only the UI frame. `playPending`, CIA underflow handling, play dispatch, and all audio-state sequencing remain independent of this counter. Subsong initialization resets both the UI frame and its accumulator.
 
-A regression for each worklet deliberately requests play on every 128-sample block while stepping just beyond one second. Before the correction, `currentFrame` reached 423; both engines now report exactly 50. Ten-second production-worklet renders of *Wizball* Subsong 7 remained byte-identical before and after the change in both engines:
+`test/sid-cores.test.mjs` runs a play routine at about 470 Hz in every core and expects exactly 50 frames after one second. Ten-second production-worklet renders of *Wizball* Subsong 7 remained byte-identical before and after the change in both engines:
 
 ```text
 Exact SHA-256:   c24b752e41f8f639beac9ae96ddd3d0e762a84aa971b6907213f7645b405c971
@@ -119,15 +132,8 @@ The *Crazy Comets* Exact control render also remained byte-identical. Chromium p
 ## Reproduction
 
 ```bash
-node --test test/sid-cpu-timing.test.mjs
-node --test test/sid-offline.test.mjs test/sid-digital.test.mjs \
-  test/sid-filter.test.mjs test/sid-resampler.test.mjs \
-  test/sid-worklet-resampler.test.mjs test/sid-cpu-timing.test.mjs
-node tools/sid-render.mjs --case all --check
-node tools/sid-filter-measure.mjs --check
+node --test test/sid-cpu-timing.test.mjs test/step2-clock.test.mjs test/sid-cores.test.mjs
 ```
-
-`test/fixtures/sid-baseline.json` remains the active Phase 3 output pin. `sid-phase3-baseline.json` preserves a historical copy; the Phase 4 timing fixture does not replace or recalibrate the audio baseline.
 
 ## Remaining limits
 

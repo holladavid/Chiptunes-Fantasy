@@ -2,7 +2,7 @@
 // Regenerates the "cases" of test/fixtures/sid-baseline.json after deliberate emulation changes.
 //   node tools/rebaseline-sid.mjs           dry run: lists which corpus cases change (raw / trace / wav)
 //   node tools/rebaseline-sid.mjs --write   writes the new hashes (other JSON fields are preserved)
-// Hashing and rendering mirror test/<offline test> exactly (traceStride 64, vcfOffset 0, 55 degC).
+// Hashing and rendering mirror test/sid-offline.test.mjs exactly (traceStride 64, 6581, 55 degC).
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -42,7 +42,6 @@ for (const testCase of SID_SYNTHETIC_CORPUS) {
         cycles: testCase.cycles,
         events: testCase.events,
         traceStride: 64,
-        vcfOffset: 0,
         temperature: 55
     });
     const next = {

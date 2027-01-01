@@ -431,7 +431,7 @@ export class BaseChip {
                 ],
                 highlights: [
                     '<strong>Oscillators &amp; Cross-Mod:</strong> 24-bit voices with 12-bit PWM, NMOS Wire-AND (<code>W&amp;</code>) combined waves, and cyclic <code>OSC3&rarr;1&rarr;2&rarr;3</code> Hard-Sync (<code>SY</code>) / Ring-Mod (<code>RM</code>).',
-                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the state-variable filter (<code>CAP1/2</code>, Pins 1–4); <code>FC</code> shows the cutoff the running core really uses, from its measured 6581 R3 S-curve. <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
+                    '<strong>Multimode VCF &amp; 3OFF:</strong> <code>$D417</code> routes voices into the state-variable filter (<code>CAP1/2</code>, Pins 1–4); <code>FC</code> shows the cutoff the running core really uses: an S-curve on the 6581, a straight line on the 8580. <code>3OFF</code> mutes only unfiltered V3 (leaking DC).',
                     '<strong>$D418 Digis &amp; Meter:</strong> Rapid 4-bit master volume writes or PlaySID DMA play samples; the box shows their measured sample rate. The right meter tracks <strong>envelope</strong> levels (not loudness) and log bus writes/s.'
                 ],
                 diagramLabel: 'MOS 6581 SID oscillators, envelopes, multimode filter and audio output'

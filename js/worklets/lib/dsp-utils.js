@@ -79,40 +79,6 @@ export class DCBlocker {
     }
 }
 
-export class C64AnalogFilter {
-    constructor(sampleRate, droopCompensation = 0.22) {
-        // Optional compensation for a separately measured resampler droop.
-        this.cComp = droopCompensation;
-        this.lastX = 0;
-
-        // 2. C64 Motherboard 16kHz Lowpass Filter
-        const fc = 16000.0;
-        this.alphaLp = Math.exp(-2.0 * Math.PI * fc / sampleRate);
-        this.lastLp = 0;
-
-        // 3. C64 Motherboard 16Hz AC-Coupling Highpass Filter (C13 10uF Capacitor)
-        // Preserves full 35-90Hz Kick-Drum & Bass weight on $D418 Digidrums without DC bounce!
-        const fhp = 16.0;
-        this.alphaHp = Math.exp(-2.0 * Math.PI * fhp / sampleRate);
-        this.lastHpIn = 0;
-        this.lastHpOut = 0;
-    }
-
-    process(x) {
-        let comp = (1.0 + this.cComp) * x - this.cComp * this.lastX;
-        this.lastX = x;
-
-        let lp = (1.0 - this.alphaLp) * comp + this.alphaLp * this.lastLp;
-        this.lastLp = lp;
-
-        let hp = this.alphaHp * (this.lastHpOut + lp - this.lastHpIn);
-        this.lastHpIn = lp;
-        this.lastHpOut = hp;
-
-        return hp;
-    }
-}
-
 // Gemessene 5-Bit-Einzelkanal-Kurve (ymout1c5bit / 65535, ~1,5 dB/Step)
 export const YM2149_DAC32 = new Float32Array([
         0 / 65535,   369 / 65535,   438 / 65535,   521 / 65535,

@@ -1,7 +1,9 @@
-// Offline Phase 5 audition harness for the production C64 AudioWorklets.
+// Renders a tune through one of the production C64 AudioWorklets.
 // Setup-time I/O and analysis only; the measured process() path is unchanged.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, basename } from 'node:path';
+
+import { loadSidFile } from '../js/parsers/sid-parser.js';
 
 function argument(name, fallback = null) {
     const index = process.argv.indexOf(name);
@@ -14,43 +16,15 @@ const seconds = Number(argument('--seconds', '20'));
 const outputPath = argument('--out');
 const reportPath = argument('--report');
 const sampleRate = Number(argument('--sample-rate', '48000'));
-if (!['exact', 'fantasy'].includes(engine)) throw new Error('--engine exact|fantasy required');
+if (!['exact', 'fantasy', 'bladerunner', 'simple'].includes(engine)) throw new Error('--engine exact|fantasy|bladerunner|simple required');
 if (!input) throw new Error('--input file.sid required');
 if (!outputPath || !(seconds > 0)) throw new Error('--out file.wav and positive --seconds required');
 
-function parseSid(bytes) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const magic = String.fromCharCode(...bytes.subarray(0, 4));
-    if (magic !== 'PSID' && magic !== 'RSID') throw new Error('PSID/RSID input required');
-    const dataOffset = view.getUint16(6, false);
-    let loadAddress = view.getUint16(8, false);
-    let initAddress = view.getUint16(10, false);
-    const playAddress = view.getUint16(12, false);
-    const startSong = view.getUint16(16, false);
-    const speed = view.getUint32(18, false);
-    let start = dataOffset;
-    const fileLoadAddress = bytes[start] | (bytes[start + 1] << 8);
-    if (loadAddress === 0) {
-        loadAddress = fileLoadAddress;
-        start += 2;
-    } else if (fileLoadAddress === loadAddress) {
-        start += 2;
-    }
-    if (initAddress === 0) initAddress = loadAddress;
-    return {
-        isSidFile: true,
-        isRsid: magic === 'RSID',
-        c64Code: bytes.slice(start),
-        loadAddress,
-        initAddress,
-        playAddress,
-        startSong,
-        speed,
-        lengths: [seconds],
-        length: Math.ceil(seconds * 50),
-        metadata: { name: basename(input), songs: view.getUint16(14, false) }
-    };
-}
+// Derselbe Parser wie in der App, mit Takt und Chipmodell aus dem Kopf
+globalThis.fetch = async path => {
+    const bytes = readFileSync(path);
+    return { ok: true, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+};
 
 const processors = new Map();
 globalThis.sampleRate = sampleRate;
@@ -60,17 +34,13 @@ globalThis.AudioWorkletProcessor = class {
     }
 };
 globalThis.registerProcessor = (name, processor) => processors.set(name, processor);
-await import('../js/worklets/c64/sid-exact.js');
-await import('../js/worklets/c64/sid-fantasy.js');
+await import(`../js/worklets/c64/sid-${engine}.js`);
 
-const processorName = engine === 'exact' ? 'sid-exact-processor' : 'sid-fantasy-processor';
+const processorName = `sid-${engine}-processor`;
 const Processor = processors.get(processorName);
-// Pin the optional per-instance Exact calibration for repeatable offline runs.
-// Browser playback keeps its normal per-instance variation.
-Math.random = () => 0.5;
 const processor = new Processor();
 const tuneBytes = readFileSync(input);
-const track = parseSid(tuneBytes);
+const track = await loadSidFile(input);
 processor.port.onmessage({ data: track });
 
 const frames = Math.ceil(seconds * sampleRate);

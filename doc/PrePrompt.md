@@ -13,8 +13,12 @@ Die Benutzeroberfläche ist als **taktiles Hardware-Labor** aufgebaut: Skeuomorp
 ### 🎛️ Die Drei Soundchip-Säulen & Cores (Stand v1.4.9):
 
 1. **MOS Technology SID 6581 / CSG 8580 (Commodore 64):**
-   * **`sid-exact` (True Analog 6581):** 1MHz 6502 CPU Lockstep mit Phantom KERNAL OS und Sub-Cycle Bus Write Pipelining (Hardware-Commit auf Takt 4). 32-Phasen Fractional Polyphase Sinc-FIR Decimator (255 Taps, $>75\text{ dB}$ Dämpfung @ 20 kHz), 2MHz ZDF State-Space OTA-Filter mit originaler MOS 6581 R3 S-Kurve ($30\text{ Hz} - 6.2\text{ kHz}$) und symmetrischem JFET Triode Quenching ($Q_{max} \approx 3.0$). PlaySID 3.6× Auto-Conversion ($907 \to 252$ Zyklen), Big-Endian High-Nibble Streamer (*Giana Sisters*), persistente Voice 3 DC-Leckage bei 3OFF ($D418 Bit 7) und frequenzabhängige Wire-AND Entlastung ($>2\text{ kHz}$).
-   * **`sid-fantasy` (Studio 8580):** 1MHz Lockstep mit CSG 8580 linearen R-2R DACs, 20kHz Studio Airband ZDF VCF, Constant-Power StereoSID Spatializer (Lead Links, Chords Rechts, Bass Center), 48Hz Digidrum Sub-Exciter und Dual 255-Tap Sinc-FIR Decimator.
+   * **Maschine (`c64-machine.js`, `c64-processor.js`):** 6510 im Gleichschritt mit CIA 1/2 und VIC-II-Takt (Bad Lines), PSID/RSID-Treiber, PAL/NTSC. Alle vier Kerne benutzen sie gemeinsam; ein Kern liefert nur seinen Klang.
+   * **`sid-exact`:** ganzer 6581 oder 8580 (nach dem Kopf der Datei), 985.248 Schritte je Sekunde. Digitalteil taktgenau gegen die Referenz geprüft, Analogteil als NMOS-Schaltung in Volt (`sid-analog.js`), kein `tanh`, kein Zufall.
+   * **`sid-fantasy`:** derselbe SID im Studio: 192 kHz, Stereo mit zwei Filtern, Bass in der Mitte, kleiner Raum.
+   * **`sid-bladerunner`:** die Register spielen analoge Synthesizer (Moog-Kaskade, CS-80-Bläser, Arpeggien werden Akkorde), Bandecho, langer Hall.
+   * **`sid-simple`:** derselbe SID in großen Schritten (`sid-light.js`) für schwache Geräte, rund ein Viertel der Last.
+   * **Regel:** keine Quelltexte oder Tabellen aus reSIDfp, VICE oder anderem GPL-Code übernehmen. Referenzen nur als fertiges Programm vermessen (`tools/reference`).
 
 2. **MOS Technology Paula 8364 / AHI (Amiga 500 & A1200):**
    * **`paula-exact` (A500 True Analog):** 192kHz Oversampling ZOH DACs ("Amiga Shimmer"), analoges LF347 JFET Op-Amp Slew-Rate Modell ($13\text{ V}/\mu\text{s}$), passiver 4.42kHz RC-Tiefpass, aktiver 3.09kHz Butterworth LED-Filter, 255-Tap Sinc-FIR Decimator, Word-Aligned DMA (`& ~1`) und L-R-R-L Hard-Panning mit 3.5% Übersprechen.

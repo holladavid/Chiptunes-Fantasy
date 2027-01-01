@@ -14,16 +14,17 @@ let loadAddress = file.readUInt16BE(8);
 let code = file.subarray(dataOffset);
 if (!loadAddress) { loadAddress = code.readUInt16LE(0); code = code.subarray(2); }
 
-// Zählt die Holzblock-Noten (Stimme 2, Dreieck + Gate) des Highscore-Stücks, deren
-// Hüllkurve tatsächlich ansteigt.
-function woodBlocks({ environment, seconds = 6 }) {
+// Galways Holzblock verpasst wegen des ADSR-Fehlers fast immer seinen Attack: SR und Gate kommen so kurz
+// nacheinander, dass der Ratenzähler erst ganz herum muss, und vorher schließt das Gate schon wieder. Zu
+// hören ist er trotzdem. Der Attack hat die Hüllkurve entriegelt, im Release zählt sie von 0 auf 255 um und
+// klingt von dort aus. Früher fehlte dieser Umschlag, ein Profil nur für dieses Stück musste ihn ersetzen.
+function woodBlocks(seconds = 6) {
     const processor = new Processor();
     processor.port.onmessage({ data: {
         isSidFile: true, c64Code: new Uint8Array(code), loadAddress,
         initAddress: file.readUInt16BE(10), playAddress: file.readUInt16BE(12), speed: file.readUInt32BE(18),
         isRsid: false, clockSystem: 'PAL', startSong: 7, length: 1e9,
     } });
-    if (!environment) processor.cpu.sidWriteHook = null;
     const notes = [];
     let current = null, gate = 0, cycle = 0;
     const sid = processor.sid;
@@ -38,7 +39,7 @@ function woodBlocks({ environment, seconds = 6 }) {
     };
     sid.clock = () => {
         clock();
-        if (current && cycle - current.at < 30000) current.peak = Math.max(current.peak, sid.voices[1].envelope_counter);
+        if (current && cycle - current.at < 60000) current.peak = Math.max(current.peak, sid.voices[1].envelope_counter);
         cycle++;
     };
     const out = [[new Float32Array(128), new Float32Array(128)]];
@@ -46,14 +47,8 @@ function woodBlocks({ environment, seconds = 6 }) {
     return { audible: notes.filter(note => note.peak >= 128).length, total: notes.length };
 }
 
-test('Wizball high score: the wood blocks are lost to the ADSR delay bug without the environment profile', () => {
-    const { audible, total } = woodBlocks({ environment: false });
+test('Wizball high score: the wood blocks sound because the envelope flips from 0 to 255', () => {
+    const { audible, total } = woodBlocks();
     assert.ok(total >= 10);
-    assert.ok(audible / total <= 0.25, `${audible}/${total}`);
-});
-
-test('Wizball high score: the environment profile keeps every wood block audible', () => {
-    const { audible, total } = woodBlocks({ environment: true });
-    assert.ok(total >= 10);
-    assert.equal(audible, total);
+    assert.ok(audible / total >= 0.9, `${audible}/${total}`);
 });

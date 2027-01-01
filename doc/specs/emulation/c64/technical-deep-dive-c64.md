@@ -1,11 +1,13 @@
-# 💾 TECHNICAL DEEP-DIVE: THE C64 MOS 6581 / CSG 8580 SID EMULATION ENGINE (v1.5.0)
+# 💾 TECHNICAL DEEP-DIVE: THE C64 MOS 6581 / CSG 8580 SID EMULATION ENGINE (v1.8.9)
 > **"Von Nerds für Nerds" — Cycle-Exact 1MHz Lockstep, NMOS Silicon Physics & Zero-Allocation DSP**
 
-This document provides a bare-metal engineering breakdown of the Commodore 64 sound emulation architecture in **Chiptunes Fantasy (v1.5.0)**. Rather than relying on frame-based approximations or pre-baked wavetables, our engine executes genuine 6502/6510 machine code in **1:1 cycle-exact lockstep** at the PAL master clock frequency (**985,248 Hz**) inside an asynchronous, zero-allocation Web Audio `AudioWorkletProcessor`.
+This document provides a bare-metal engineering breakdown of the Commodore 64 sound emulation architecture in **Chiptunes Fantasy (v1.8.9)**. Rather than relying on frame-based approximations or pre-baked wavetables, our engine executes genuine 6502/6510 machine code in **1:1 cycle-exact lockstep** at the PAL master clock frequency (**985,248 Hz**) inside an asynchronous, zero-allocation Web Audio `AudioWorkletProcessor`.
 
 ---
 
 ## 1. High-Level Signal & Execution Pipeline
+
+This is the signal path of `sid-exact`. The other three cores share CPU, CIAs, VIC-II timing and driver (`c64-machine.js`) but compute the sound in larger steps; see `sid-cores.md`.
 
 Every single PAL clock cycle ($\approx 1.015\ \mu\text{s}$), the system advances the CPU, dual CIA 6526 timers, VIC-II raster line counters, and the MOS 6581 sound chip in lockstep before folding the 1MHz analog stream down to the host sample rate (48 kHz):
 
@@ -15,16 +17,16 @@ Every single PAL clock cycle ($\approx 1.015\ \mu\text{s}$), the system advances
 │                                                                              │
 │  ┌─────────────────────┐   Sub-Cycle Bus   ┌──────────────────────────────┐  │
 │  │  MOS 6510 CPU Core  │ ───(4th Cycle /──►│   MOS 6581 / 8580 SID Core   │  │
-│  │  + Phantom KERNAL   │    RMW Dummy)     │  - Parallel 24-Bit Phase Acc │  │
-│  │  + Re-Entrant $FFD0 │                   │  - 15-Bit ADSR + Exp LUT     │  │
-│  └──────────┬──────────┘                   │  - NMOS Wire-AND Matrix      │  │
-│             ▲                              │  - 2MHz ZDF State-Space VCF  │  │
-│             │ IRQ / NMI / RDY              │  - Multiplying Master VCA    │  │
+│  │  + Phantom KERNAL   │    RMW Dummy)     │  - 3 Oscillators, Noise LFSR │  │
+│  │  + Re-Entrant $FFD0 │                   │  - 15-Bit ADSR, Cycle-Exact  │  │
+│  └──────────┬──────────┘                   │  - Measured Combined Waves   │  │
+│             ▲                              │  - NMOS Filter, Mixer, VCA   │  │
+│             │ IRQ / NMI / RDY              │  - Output Stage of the Board │  │
 │  ┌──────────┴──────────┐                   └──────────────┬───────────────┘  │
 │  │  VIC-II + 2x CIA    │                                  │ 985.248 kHz      │
 │  │  + PlaySID DMA Trap │                                  ▼                  │
 │  └─────────────────────┘                   ┌──────────────────────────────┐  │
-│                                            │  Rate-Sized SID Ring Buffer  │  │
+│                                            │  Mean of Two Cycles          │  │
 │                                            └──────────────┬───────────────┘  │
 └───────────────────────────────────────────────────────────┼──────────────────┘
                                                             │
@@ -32,10 +34,6 @@ Every single PAL clock cycle ($\approx 1.015\ \mu\text{s}$), the system advances
 │                        48 kHz HOST AUDIO DOMAIN           ▼                  │
 │  ┌────────────────────────────────────────────────────────────────────────┐  │
 │  │ Two-Stage Kaiser-Sinc Resampler (20kHz Passband, 96dB Design)          │  │
-│  └────────────────────────────────────┬───────────────────────────────────┘  │
-│                                       ▼                                      │
-│  ┌────────────────────────────────────────────────────────────────────────┐  │
-│  │ C64 Mainboard Analog Stage (16kHz RC LP + 16Hz C13 HP)                 │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -77,10 +75,10 @@ In Martin Galway's *Arkanoid*, the drum synthesizer does not use NMI interrupts;
   $FFE0: CLI            ; $58 - Clear Interrupt Disable after SEI Play frame
   $FFE1: JMP $FFE0      ; $4C $E0 $FF
   ```
-* When a 50Hz frame tick (`hostPlayPending`) arrives while the CPU is spinning inside Galway's foreground drum loop with interrupts enabled (`I == 0`), the CPU pushes `PC` and `P`, sets `I = 1` (`SEI`), and vectors to `$FFD0`. The 3 SID voices are updated for the new 50Hz frame, and `RTI` returns the CPU **to the exact cycle and register state** of the ongoing drum synthesis loop.
+* When a 50Hz frame tick (`playPending`) arrives while the CPU is spinning inside Galway's foreground drum loop with interrupts enabled (`I == 0`), the CPU pushes `PC` and `P`, sets `I = 1` (`SEI`), and vectors to `$FFD0`. The 3 SID voices are updated for the new 50Hz frame, and `RTI` returns the CPU **to the exact cycle and register state** of the ongoing drum synthesis loop.
 
 ### 2.3. Phase 4 Interrupt Polling & Final-Cycle ICR Reads
-Both C64 engines now share the CPU scheduler primitives `beginInstruction()`, `pollInterrupts()`, `canAdvanceCycle()` and `advanceCycle()`:
+All C64 cores share the CPU scheduler primitives (used by `c64-machine.js`) `beginInstruction()`, `pollInterrupts()`, `canAdvanceCycle()` and `advanceCycle()`:
 * **Penultimate-cycle polling:** Longer instructions poll IRQ/NMI at `cyclesRemaining === 2`; a new IRQ after that poll waits through the following instruction. `beginInstruction()` also pre-polls so two-cycle CLI/SEI retain their delayed mask behavior.
 * **CLI/SEI pipeline:** CLI delays recognition through one following instruction, while SEI does not cancel an IRQ already accepted with I clear.
 * **Targeted final ICR read:** `LDA $DC0D` samples the ICR value, acknowledges it and updates A/N/Z on the final read cycle. This prevents a newly raised timer flag from being skipped by an early instruction-level read. It is not a general conversion of all ALU/RMW reads to a complete bus-cycle model.
@@ -104,82 +102,44 @@ Phase 4 timing provenance, the pinned 513-byte CIA corpus, external long-latch o
 
 ---
 
-## 3. MOS 6581 R3 Digital Core: Oscillators, Waveforms & ADSR (`sid-chip.js`, `sid-waveforms-6581.js`, `sid-envelope.js`)
+## 3. Digital Part: Oscillators, Waveforms & ADSR (`sid-digital.js`, `sid-envelope.js`, `sid-combined.js`)
 
-### 3.1. Parallel 24-Bit Phase Accumulators & Symmetric Hard-Sync / RingMod
-On a real MOS 6581, all three 24-bit phase accumulators are clocked simultaneously on the $\Phi_1/\Phi_2$ clock phases. Our engine splits the 1MHz oscillator step into two parallel passes:
-1. **Pass 1 (`clockOscillatorsOneCycle`):** All 3 voices advance their 24-bit `phase`, latch their MSB rising edge (`0x800000`), and clock their 23-bit Noise LFSR on bit-19 (`0x080000`) rising edges.
-2. **Pass 2 (Hard-Sync & RingMod):** Hard-Sync (`ctrl & 2`) resets `ch.phase = 0` if the modulating neighbor voice (`v-1`) latched an MSB rising edge in Pass 1. Ring-Modulation (`ctrl & 4`) XORs the current voice's MSB with the synchronized neighbor voice's MSB (`ownMSB ^ prevMSB`).
+Both chips, 6581 and 8580, cycle by cycle. `OSC3` and `ENV3` match the reference in every cycle of every test program.
 
-### 3.2. Full 12-Bit Waveform Selector & DAC Latch
-The Exact path keeps the full 12-bit DAC input for sawtooth, triangle, pulse and noise; only the OSC3 read mirror is reduced to eight bits. Noise uses the documented LFSR taps at full scale. The direct 12-bit pulse comparator has no artificial PWM offset, and TEST forces all 12 pulse bits high.
-* **No-waveform latch:** With `ctrl & 0xF0 === 0`, the last 12-bit waveform-DAC input is retained instead of drifting toward a synthetic DC constant.
-* **Combined-selector baseline:** Multiple selected generators use the documented wired-AND topology at 12-bit resolution. The former invented bleed coefficients, frequency relaxation and `busCharge` approximation are removed from Exact. Analogue 6581 pull-down interactions still require real-chip capture calibration; logical AND alone is not claimed to reproduce them.
-* **Model-specific conversion:** `SIDChip.model` is explicitly `MOS6581_R3`, with separate waveform and envelope DAC bindings. The artistic Fantasy core remains separate and is not an Exact 8580 profile.
+* **Oscillators:** three 24-bit accumulators, hard sync after the cycle, ring modulation with the inverted MSB of the neighbour, a pulse comparator that lags by one cycle, a noise register that shifts two cycles after bit 19.
+* **Combined waveforms:** measured curves for `$30`, `$50`, `$60` and `$70` on both chips, far quieter than a logical AND. On the 6581 a sawtooth in the mix pulls the top accumulator bit down and the voice jumps an octave up.
+* **Envelope:** a free-running counter with 32,767 states, compared for equality, never reset by the gate. The ADSR delay bug, the single cycle of decay period at the start of an attack and the flip from 0 to 255 after an aborted attack all follow from that. The last one is Galway's wood block in *Wizball*.
 
-### 3.3. 15-Bit ADSR Envelope State Machine
-* **15-bit rate state:** The rate counter wraps at `$7FFF` and fires only on exact period equality. Shortening a rate below the running counter therefore waits for wraparound instead of forcing an immediate tick. A rising GATE restarts the rate phase; TEST does not.
-* **Two-clock GATE pipeline:** Gate changes enter Attack or Release after two SID clocks. Attack restarts the rate phase, resets the exponential divider and clears zero hold.
-* **Piecewise exponential Decay/Release:** Divider periods `1, 2, 4, 8, 16, 30` are loaded after decrements through envelope thresholds `93, 54, 26, 14, 6`. Attack increments linearly and switches to Decay at 255; envelope zero holds until the next Attack.
-
-See `sid-digital-model.md` for the exact digital contract, source references and remaining hardware-validation limits.
+Details and delays: `sid-digital-model.md`.
 
 ---
 
-## 4. MOS 6581 R3 Analog Path: Calibrated Filter, Mixer Routing & Parameterized DAC/DC (`sid-chip.js`, `sid-filter-6581.js`)
+## 4. Analogue Part: DACs, Filter, Mixer, Volume (`sid-analog.js`)
 
-### 4.1. Parameterized R-2R DAC Fingerprints (`WAVE_DAC_6581_R3`, `DAC_LUT_6581_R3`)
-The 8-bit envelope DAC retains the project's parameterized R3 bit weights (`[1.00, 1.98, 3.92, 8.08, 15.82, 31.90, 63.20, 127.10]`), mid-scale kink and cubic saturation. The waveform path expands that existing fingerprint to 4096 entries, adding four lower DAC-input bits by monotone segment interpolation. This removes premature 8-bit waveform quantization; it is not a new independent analogue DAC calibration. Phase 3 measures cutoff, damping and modal feedthrough, while DAC, DC and amplitude-dependent distortion acceptance remain open.
+There is no `tanh` in this model. It solves the NMOS circuit in volts: triode transistors as resistors, amplifier stages with a gain of about six, integrators whose resistance follows the signal. Loud voices therefore open the 6581 filter and squeeze each other, `$D418` digis are loud on the 6581 and faint on the 8580, and the unterminated DAC ladders step back at the large carries.
 
-### 4.2. Black-Box-Calibrated 2MHz Zero-Delay Feedback Filter
-The existing two-integrator multimode filter is solved at **1.970496 MHz** (two substeps per 985248Hz PAL SID clock) using trapezoidal **Zero-Delay Feedback (ZDF)** integration:
-$$\text{hp} = \frac{x - (g + k) \cdot s_1 - s_2}{1 + g(g + k)}, \quad \text{bp} = g \cdot \text{hp} + s_1, \quad \text{lp} = g \cdot \text{bp} + s_2$$
-* **Measured register maps:** `sid-filter-6581.js` expands nine measured cutoff anchors into 2048 entries and cutoff-dependent base damping/resonance slopes into a 2048×16 matrix. The fitted cutoff anchors span 240Hz to approximately 14.124kHz; they replace the former unsupported 30Hz–6.2kHz polynomial.
-* **Direct parameter binding:** Register writes set $g=\tan(\pi f_c/1970496)$ and damping $k$ directly from these maps. The old second feedback calculation, uncalibrated bandpass `tanh` path and temperature detuning of the measured filter are removed.
-* **Evidence boundary:** The maps were independently fitted to EXT-IN observations from libresidfp revision `c1791383ca843a855e5d4366da6a7277e34e801d` through its public API. No reference implementation code or internal tables were imported. This is agreement with an external reference model at the documented stimulus level, not a real-chip capture or universal MOS 6581 calibration.
-
-### 4.3. Additive Filter Modes, Feedthrough & Linear Master Volume
-* LP, BP and HP outputs remain additive, including LP+HP notch behavior. HP uses the documented $1/\sqrt{2}$ (−3dB) tap in every mode combination.
-* Separate BP and HP feedthrough terms (`0.24` and `0.08`) fit measured stopband floors. The previous shared heuristic leakage and inter-voice bleed coefficients are removed.
-* The sixteen `$D418` master-volume steps are linear from 0 through 1. The production analog entry point `processFilterMixer()` is directly exercised by the 639-point external-reference comparison: 1.876dB median absolute error, 6.737dB p95 and 3.396dB RMS. These are measured model-comparison results, not hardware acceptance figures.
-
-### 4.4. `3OFF` Routing & Parameterized Output VCA/DC
-* **`3OFF` direct disconnect:** Setting `$D418` bit 7 disconnects Voice 3 only from the direct unfiltered summer. Voice 3 routed into the filter through `$D417` bit 2 remains audible. No invented Voice-3 DC leakage path is added.
-* **Output VCA and DC remain parameterized:** The existing gain, soft saturation and nominal 0.9 master DC-bias model are retained. They are not relabeled as real-chip measurements; multi-level distortion, DC drift and `$D418` behavior still require hardware/reference identification.
-
-### 4.5. Temperature Control Boundary
-The Hardware Lab temperature control still adjusts the project's parameterized DAC gain/offset and output DC terms around 55°C. It no longer modifies cutoff, integrator constant or resonance damping, because doing so would detune the archived Phase-3 calibration. These remaining thermal terms are exploratory model parameters, not measured semiconductor laws.
-
-See `sid-filter-model.md` for provenance, measurement conditions, complete cutoff anchors and reproduction commands.
+Fitted against a reference emulator and compared over all 82 tunes: 33.8 dB on average, 20.7 dB at worst. Circuit, fit and limits: `sid-analog-model.md`.
 
 ---
 
 ## 5. Polyphase Decimation & C64 Mainboard Output Stage
 
 ### 5.1. 256-Phase Kaiser-Sinc Resampler (`sid-resampler.js`)
-Downsampling from $985,248\text{ Hz}$ to $48,000\text{ Hz}$ involves a non-integer ratio ($20.526\text{ cycles/sample}$). `SidResampler` preserves the existing cycle scheduler while replacing the former 32-phase/255-tap kernel in both C64 cores.
+Downsampling from $985,248\text{ Hz}$ to $48,000\text{ Hz}$ involves a non-integer ratio ($20.526\text{ cycles/sample}$). `SidResampler` does this for `sid-exact`, which feeds it the mean of two cycles (492,624 Hz); the other cores compute at a multiple of the host rate and only need short half-band filters (`half-band.js`).
 * A causal, odd-length **Kaiser-windowed sinc** is designed for the actual host rate. The bank contains 256 fractional phases plus an explicit interpolation endpoint; adjacent phases are interpolated per output sample.
-* Since `v1.7.8` the conversion runs in **two stages** through four times the host rate, like the Atari cores (`TwoStagePolyphaseResampler`). The steep filter then only works on the slow intermediate stream. A single stage needed 1511 taps per output sample at 48 kHz and 2741 at 44.1 kHz, more than half of the computing time of all three C64 cores at 44.1 kHz.
-* At 48 kHz the stages use 81 and 297 taps, stay within $0.0001\text{ dB}$ at 20 kHz in the worst un-interpolated branch, and measure at least $102.9\text{ dB}$ attenuation at the 24 kHz stopband start. At 44.1 kHz they use 91 and 493 taps and measure at least $99.4\text{ dB}$ at 22.05 kHz.
+* Since `v1.7.8` the conversion runs in **two stages** through four times the host rate, like the Atari cores (`TwoStagePolyphaseResampler`). The steep filter then only works on the slow intermediate stream. A single stage needed 1511 taps per output sample at 48 kHz and 2741 at 44.1 kHz, more than half of the computing time at 44.1 kHz.
+* With the full chip rate as input the stages use 81 and 297 taps at 48 kHz, stay within $0.0001\text{ dB}$ at 20 kHz in the worst un-interpolated branch, and measure at least $102.9\text{ dB}$ attenuation at the 24 kHz stopband start. At 44.1 kHz they use 91 and 493 taps and measure at least $99.4\text{ dB}$ at 22.05 kHz.
 * The linear-phase group delay is explicit: approximately $0.811\text{ ms}$ at 48 kHz, $1.440\text{ ms}$ at 44.1 kHz and $0.786\text{ ms}$ at 96 kHz. Impulse tests verify the runtime alignment.
 * Ring storage and coefficient tables are allocated only during setup. Mono and stereo convolution allocate nothing in the audio hot path; stereo shares each interpolated coefficient across both channels.
 
-### 5.2. C64 Mainboard Analog Stage & 16Hz `C13` Coupling (`dsp-utils.js`)
-The resampled signal passes through `C64AnalogFilter`, modeling the passive components on the Commodore 64 motherboard:
-1. **No Resampler-Droop EQ in the Exact path:** The old $+2.5\text{ dB}$ compensation belonged to the former 255-tap kernel and is disabled with `droopCompensation = 0` to avoid boosting the now-flat resampler.
-2. **16 kHz 1-Pole RC Lowpass:** Models the external audio output EMI filter cap.
-3. **16 Hz 1-Pole AC-Coupling Highpass (`C13` 10 µF Capacitor):** Preserves the 35–90 Hz sub-bass fundamental on `$D418` kick drums without a higher-cutoff generic DC blocker.
+### 5.2. Output Stage of the Board
+
+The output transistor with its capacitor (low-pass at about 16 kHz) and the coupling capacitor (high-pass at about 1.2 Hz) belong to the analogue model and run at the chip clock. Before the first note both are charged, otherwise every tune would start with a thump.
 
 Reproduce coefficient and timing measurements with `node tools/sid-resampler-measure.mjs` and streaming tests with `node --expose-gc --test test/sid-resampler.test.mjs`.
 
 ---
 
-## 6. The Audiophile Twin: `sid-fantasy.js` (CSG 8580 Studio Core)
-For listeners who prefer the crystal-clear HMOS-II sound of the later C64C (CSG 8580) combined with modern studio staging, the **SID 6581/8580 Chiptunes Fantasy Studio** core provides:
-* **Linear 8-Bit & 4-Bit HMOS-II R-2R DACs (`DAC_LUT_8580` / `VOLUME_DAC_8580`)** with zero distortion kink.
-* **20 kHz Studio Airband ZDF Stereo VCF** with extended high-frequency sheen.
-* **Constant-Power StereoSID Spatializer:** Voice 1 panned $-25\%$ Left (Lead), Voice 2 panned $+25\%$ Right (Chords/Arps), Voice 3 centered (Bass/Drums) — feeding directly into the Master Bus **Bauer Binaural Crossfeed (bs2b)** for zero headphone fatigue.
-* **48 Hz Sub-Harmonic Digidrum Transient Exciter:** Automatically detects steep `$D418` volume edges and injects a phase-locked 48 Hz sub-bass sine transient underneath 4-bit digidrums.
-* **Sample-Rate-Independent 16 Hz Output Coupling:** Both stereo output channels use `DCBlocker(sampleRate, 16.0)`, measured at −3.00 dB at 16 Hz and approximately −0.448 dB at 48 Hz. The coefficient is calculated during setup; the audio hot path remains allocation-free. Existing callers that omit the new arguments retain the legacy `0.995` coefficient.
+## 6. The Other Cores
 
-Phase 5 archives deterministic production-worklet renders, external-model STFT comparisons and before/after studio measurements in `sid-fantasy-studio.md` and `test/fixtures/sid-phase5-studio-reference.json`. The Exact renders remained byte-identical during this Fantasy-only adjustment. These comparisons are not real-chip captures and do not justify further analog retuning.
+Chiptunes Fantasy (studio stereo), Blade Runner (analogue synthesizers) and Simple (light) are described in `sid-cores.md`.

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { SidResampler } from '../js/worklets/lib/sid-resampler.js';
-import { C64AnalogFilter } from '../js/worklets/lib/dsp-utils.js';
 
 const INPUT_RATE = 985248;
 
@@ -169,15 +168,6 @@ test('stereo channels are independent and reset restores bit-identical output', 
     const repeated = render(left, 48000, right, 1400);
     assert.deepEqual(repeated.outL, first.outL);
     assert.deepEqual(repeated.outR, first.outR);
-});
-
-test('Exact output bypasses only obsolete droop EQ and preserves mainboard filters', () => {
-    const compensated = new C64AnalogFilter(48000);
-    const flatResampler = new C64AnalogFilter(48000, 0.0);
-    assert.equal(compensated.cComp, 0.22);
-    assert.equal(flatResampler.cComp, 0.0);
-    assert.equal(flatResampler.alphaLp, compensated.alphaLp);
-    assert.equal(flatResampler.alphaHp, compensated.alphaHp);
 });
 
 test('hot path remains allocation-free when GC instrumentation is enabled', t => {

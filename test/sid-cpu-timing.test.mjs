@@ -366,7 +366,7 @@ test('RSID reset exposes the PAL KERNAL CIA timer and enabled timer IRQ', () => 
     assert.equal(cpu.read(0xFFFC) | (cpu.read(0xFFFD) << 8), 0xFCE2);
 
     cpu.reset(0x1000, Uint8Array.from([0xEA]), 0x1000, 0, false);
-    assert.equal(cpu.cia1TimerALatch, 19705);
+    assert.equal(cpu.cia1TimerALatch, 0x4025, 'PSID tunes on the CIA timer run at 60 Hz on a PAL machine too');
     assert.equal(cpu.cia1IrqMask, 0x00, 'PSID host-play environment stays unchanged');
 });
 

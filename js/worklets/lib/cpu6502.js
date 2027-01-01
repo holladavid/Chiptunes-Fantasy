@@ -9,6 +9,12 @@
 // - Physical 6502 NMI Falling-Edge Pin Latching
 // =========================================================
 
+const POWER_ON_IO = [
+    [0xD011, 0x1B], [0xD016, 0xC8], [0xD018, 0x15], [0xD020, 0xFE], [0xD021, 0xF6],
+    [0xDC00, 0x7F], [0xDC01, 0xFF], [0xDC02, 0xFF], [0xDC03, 0x00],
+    [0xDD00, 0x97], [0xDD02, 0x3F]
+];
+
 export class CPU6502 {
     constructor(sid) {
         this.ram = new Uint8Array(65536);
@@ -22,7 +28,7 @@ export class CPU6502 {
         this.frameWrapped = false;
         this.todPulse50 = 19705;
         this.todPulse60 = 16421;
-        this.defaultCiaPeriod = 19705;
+        this.defaultCiaPeriod = 16421;
         this.foreignSidBases = new Set();
         
         this.a = 0; this.x = 0; this.y = 0;
@@ -80,8 +86,6 @@ export class CPU6502 {
 
         this.rdy = true; 
         this.isBadLine = false;
-        this.extraStallCycles = 0;
-        this.sidWriteHook = null;
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1; 
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
@@ -120,7 +124,7 @@ export class CPU6502 {
     }
 
     // STEP2(video): PAL = 985248 Hz, 63 cycles x 312 lines (19656 per frame); NTSC (6567R8) = 1022727 Hz,
-    // 65 cycles x 263 lines (17095 per frame). KERNAL CIA timer defaults: $4CF9 (19705) PAL, $4295 (17045) NTSC.
+    // 65 cycles x 263 lines (17095 per frame). The KERNAL programs CIA 1 timer A for 60 Hz on both: $4025 (16421) PAL, $4295 (17045) NTSC.
     setVideoStandard(system) {
         const ntsc = system === 'NTSC';
         this.videoStandard = ntsc ? 'NTSC' : 'PAL';
@@ -129,7 +133,7 @@ export class CPU6502 {
         this.rasterLines = ntsc ? 263 : 312;
         this.todPulse50 = Math.round(this.clockHz / 50);
         this.todPulse60 = Math.round(this.clockHz / 60);
-        this.defaultCiaPeriod = ntsc ? 17045 : 19705;
+        this.defaultCiaPeriod = ntsc ? 17045 : 16421;
         this.cia1TimerA = this.defaultCiaPeriod;
         this.cia1TimerALatch = this.defaultCiaPeriod;
         this.todCycleCounter = this.todPulse50;
@@ -177,6 +181,11 @@ export class CPU6502 {
         this.pendingIcrReadAddr = 0;
         this.pendingIcrReadTarget = 0;
         this.brkVectorPending = false;
+
+        // Was der KERNAL beim Einschalten hinterlässt. $02A6 sagt Programmen, ob sie auf einem PAL-Rechner
+        // laufen; ohne diesen Wert spielen Tunes wie Skate or Die im falschen Tempo.
+        this.ram[0x02A6] = this.videoStandard === 'NTSC' ? 0 : 1;
+        for (const [address, value] of POWER_ON_IO) this.ram[address] = value;
 
         for (let i = 0; i < prgCode.length; i++) {
             this.ram[loadAddr + i] = prgCode[i];
@@ -311,8 +320,6 @@ export class CPU6502 {
 
         this.rdy = true;
         this.isBadLine = false;
-        this.extraStallCycles = 0;
-        this.sidWriteHook = null;
 
         this.todTenths = 0; this.todSec = 0; this.todMin = 0; this.todHour = 1;
         this.todLatchTenths = 0; this.todLatchSec = 0; this.todLatchMin = 0; this.todLatchHour = 1;
@@ -369,6 +376,10 @@ export class CPU6502 {
         if (addr === 0xD012) return this.rasterCounter & 0xFF;
         if (addr === 0xD019) return this.ram[0xD019] | 0x70; 
         
+        // Tastatur und Joysticks: niemand drückt etwas, Eingänge liegen auf high.
+        if (addr === 0xDC00) return this.ram[0xDC00] | (~this.ram[0xDC02] & 0xFF);
+        if (addr === 0xDC01) return this.ram[0xDC01] | (~this.ram[0xDC03] & 0xFF);
+
         if (addr === 0xDC04) return this.cia1TimerA & 0xFF;
         if (addr === 0xDC05) return (this.cia1TimerA >> 8) & 0xFF;
         if (addr === 0xDC06) return this.cia1TimerB & 0xFF;
@@ -566,7 +577,6 @@ export class CPU6502 {
                     }
                 }
                 this.sid.writeReg(reg, val);
-                if (this.sidWriteHook) this.sidWriteHook(reg, val);
             }
         } else if (addr === 0xD011) {
             this.ram[0xD011] = val; 
@@ -909,10 +919,6 @@ export class CPU6502 {
                 this.rdy = false;
             } else {
                 this.rdy = true;
-            }
-            if (this.extraStallCycles > 0) { // Stückprofil: zusätzlicher DMA-Halt des VIC-II
-                this.rdy = false;
-                this.extraStallCycles--;
             }
             
             if (this.rasterCycles === 0 && this.rasterCounter === this.rasterIrqTarget) {

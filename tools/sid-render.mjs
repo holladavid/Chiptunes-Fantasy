@@ -1,6 +1,5 @@
-// Offline SID register-event renderer and regression baseline tool.
+// Offline SID register-event renderer. New baseline hashes: tools/rebaseline-sid.mjs
 //   node tools/sid-render.mjs --case pulse-adsr --out artifacts/sid --trace --raw
-//   node tools/sid-render.mjs --case all --update-baseline
 //   node tools/sid-render.mjs --case all --check
 
 import { createHash } from 'node:crypto';
@@ -15,7 +14,7 @@ for (let i = 2; i < process.argv.length; i++) {
     const arg = process.argv[i];
     if (!arg.startsWith('--')) throw new Error(`Unexpected argument: ${arg}`);
     const key = arg.slice(2);
-    if (['trace', 'raw', 'check', 'update-baseline'].includes(key)) args.set(key, true);
+    if (['trace', 'raw', 'check'].includes(key)) args.set(key, true);
     else args.set(key, process.argv[++i]);
 }
 
@@ -55,7 +54,6 @@ for (const testCase of cases) {
         cycles: testCase.cycles,
         events: testCase.events,
         traceStride: stride,
-        vcfOffset: 0,
         temperature: 55
     });
     const wav = encodeSidWav(harness.raw, harness.clock);
@@ -63,7 +61,6 @@ for (const testCase of cases) {
         cycles: testCase.cycles,
         traceStride: stride,
         clock: harness.clock,
-        vcfOffset: 0,
         temperature: 55,
         rawSha256: hashBytes(harness.raw),
         traceSha256: hashTrace(harness.trace),
@@ -76,28 +73,15 @@ for (const testCase of cases) {
         if (args.has('raw')) writeFileSync(join(outputDirectory, `${testCase.name}.raw.f32`), harness.raw);
         if (args.has('trace')) writeFileSync(join(outputDirectory, `${testCase.name}.trace.csv`), sidTraceToCsv(harness));
         writeFileSync(join(outputDirectory, `${testCase.name}.json`), JSON.stringify({
-            format: 'chiptunes-fantasy-sid-phase3-v1',
+            format: 'chiptunes-fantasy-sid-render-v4',
             eventSemantics: 'write at cycle start, then one SID clock',
-            signalTap: 'raw SID output before resampling, motherboard and master DSP',
+            signalTap: 'output of the analogue model per SID cycle, before the resampler',
             sampleFormat: 'mono IEEE-float32 WAV at native SID clock',
             name: testCase.name,
             ...result
         }, null, 2) + '\n');
     }
     console.log(`${testCase.name}: raw=${result.rawSha256} trace=${result.traceSha256}`);
-}
-
-if (args.has('update-baseline')) {
-    const baseline = {
-        format: 'chiptunes-fantasy-sid-phase3-v1',
-        purpose: 'self-generated regression pin; not a hardware accuracy reference',
-        eventSemantics: 'write at cycle start, then one SID clock',
-        signalTap: 'raw SID output before resampling, motherboard and master DSP',
-        cases: Object.fromEntries(results.map(({ name, ...result }) => [name, result]))
-    };
-    mkdirSync(dirname(baselinePath), { recursive: true });
-    writeFileSync(baselinePath, JSON.stringify(baseline, null, 2) + '\n');
-    console.log(`Updated ${baselinePath}`);
 }
 
 if (args.has('check')) {

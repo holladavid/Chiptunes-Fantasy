@@ -1,8 +1,8 @@
 // Deterministic, DOM-free SID measurement harness.
 // Writes are applied at the start of their cycle, followed by one SID clock.
-// The raw tap is SIDChip.outputSample: no resampler, motherboard or master DSP.
+// The raw tap is SIDChip.outputSample: chip and output stage of the board, no resampler or master DSP.
 
-import { SIDChip } from './sid-chip.js';
+import { NOMINAL_TEMPERATURE, SID_6581, SIDChip } from './sid-chip.js';
 
 export const SID_PAL_CLOCK = 985248;
 export const SID_REGISTER_COUNT = 29;
@@ -20,16 +20,16 @@ export class SidOfflineHarness {
         events = [],
         clock = SID_PAL_CLOCK,
         traceStride = 1,
-        vcfOffset = 0,
-        temperature = 55
+        model = SID_6581,
+        temperature = NOMINAL_TEMPERATURE
     }) {
         positiveInteger(cycles, 'cycles', true);
         positiveInteger(clock, 'clock');
         positiveInteger(traceStride, 'traceStride');
         if (cycles > 0xFFFFFFFF) throw new RangeError('cycles must fit the uint32 trace format');
         if (!Array.isArray(events)) throw new TypeError('events must be an array');
-        if (!Number.isFinite(vcfOffset) || !Number.isFinite(temperature)) {
-            throw new TypeError('vcfOffset and temperature must be finite numbers');
+        if (!Number.isFinite(temperature)) {
+            throw new TypeError('temperature must be a finite number');
         }
 
         this.cycles = cycles;
@@ -60,7 +60,7 @@ export class SidOfflineHarness {
             this.eventValues[i] = event.value;
         }
 
-        this.sid = new SIDChip(vcfOffset);
+        this.sid = new SIDChip(model, clock);
         this.sid.temperature = temperature;
 
         this.frameCount = Math.ceil(cycles / traceStride);
@@ -104,8 +104,8 @@ export class SidOfflineHarness {
                 const voiceOffset = frame * SID_VOICE_COUNT;
                 trace.cycle[frame] = cycle;
                 trace.output[frame] = sid.outputSample;
-                trace.filterLow[frame] = sid.filterLow;
-                trace.filterBand[frame] = sid.filterBand;
+                trace.filterLow[frame] = sid.analog.low;
+                trace.filterBand[frame] = sid.analog.band;
                 trace.activeCutoff[frame] = sid.activeCutoff;
                 trace.registers.set(sid.regs, frame * SID_REGISTER_COUNT);
 

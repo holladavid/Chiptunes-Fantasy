@@ -269,7 +269,7 @@ test('Pause, Fortsetzen und Spulen über Leertaste, Regler und Sperrbildschirm',
 test('ein gewählter Kern bleibt gewählt, und die Anzeige stimmt', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');
-    await page.selectOption('#core-selector', { label: await page.locator('#core-selector option', { hasText: 'Fantasy Studio' }).innerText() });
+    await page.selectOption('#core-selector', { label: await page.locator('#core-selector option', { hasText: 'Chiptunes Fantasy' }).innerText() });
     await waitForTrack(page, 'Commando');
     await assertAudible(page);
 
@@ -277,8 +277,26 @@ test('ein gewählter Kern bleibt gewählt, und die Anzeige stimmt', () => withAp
     await page.waitForFunction(() => window.location.hash === '#/amiga');
     await page.evaluate(() => { window.location.hash = '#/c64/games/commando.sid'; });
     await waitForTrack(page, 'Commando');
-    assert.match(await page.locator('#core-selector option:checked').innerText(), /Fantasy Studio/);
-    assert.match(await page.locator('#living-silicon-title').textContent(), /SID FANTASY STUDIO/);
+    assert.match(await page.locator('#core-selector option:checked').innerText(), /Chiptunes Fantasy/);
+    assert.match(await page.locator('#living-silicon-title').textContent(), /SID 6581 FANTASY STUDIO/);
+}));
+
+test('jeder C64-Kern spielt einen 6581- und einen 8580-Titel, und der Titel nennt den Chip', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    const cores = await page.locator('#core-selector option').count();
+    assert.equal(cores, 4);
+    for (const [hash, name, model] of [['commando', 'Commando', '6581'], ['robocop-3', 'Robocop 3', '8580']]) {
+        await page.evaluate((file) => { window.location.hash = `#/c64/games/${file}.sid`; }, hash);
+        await waitForTrack(page, name);
+        for (let core = 0; core < cores; core++) {
+            await page.selectOption('#core-selector', String(core));
+            await waitForTrack(page, name);
+            await assertAudible(page);
+            const isSynth = /Blade Runner/.test(await page.locator('#core-selector option:checked').innerText());
+            assert.match(await page.locator('#living-silicon-title').textContent(), isSynth ? /BLADE RUNNER SYNTHS/ : new RegExp(model));
+        }
+    }
 }));
 
 test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe des gewählten Kerns', () => withApp({

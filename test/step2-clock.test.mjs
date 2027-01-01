@@ -138,7 +138,7 @@ test('NTSC defaults survive reset: KERNAL CIA period $4295 and a 1.022727 MHz TO
     assert.equal(cpu.todCycleCounter, Math.round(1022727 / 50));
     cpu.setVideoStandard('PAL');
     cpu.reset(0x1000, Uint8Array.from([0xEA]), 0x1000, 0);
-    assert.equal(cpu.cia1TimerALatch, 19705);
+    assert.equal(cpu.cia1TimerALatch, 16421);
     assert.equal(cpu.cyclesPerLine, 63);
 });
 
@@ -188,19 +188,15 @@ test('writes and reads of an extra SID window no longer reach chip 1 through the
     assert.equal(sid.writes.length, 0);
 });
 
-// ---------------------------------------------------------------- SIDChip: filter follows the clock
-test('filter sub-clock follows the system clock while the cutoff in Hz stays a chip property', () => {
-    const chip = new SIDChip(0);
+// ---------------------------------------------------------------- SIDChip: analogue time constants are independent of the clock
+test('the filter keeps its cutoff in Hz when the system clock changes', () => {
+    const chip = new SIDChip();
     chip.writeReg(22, 64); // FC 512
     const cutoff = chip.activeCutoff;
-    const gPal = chip.g;
-    assert.equal(chip.filterSubclock, 1970496);
-
+    const perCycle = chip.analog.speed;
     chip.setClockRate(1022727);
-    assert.equal(chip.filterSubclock, 2045454);
     assert.equal(chip.activeCutoff, cutoff);
-    assert.ok(chip.g < gPal);
-    assert.ok(Math.abs(chip.g - Math.tan(Math.PI * cutoff / 2045454)) < 1e-12);
+    assert.ok(Math.abs(chip.analog.speed / perCycle - 985248 / 1022727) < 1e-12);
 });
 
 // ---------------------------------------------------------------- driver: clock system + VBI from the raster
@@ -239,11 +235,11 @@ test('PAL tune: play is called at the VIC frame rate (~50.125 Hz) and always at 
 
 test('NTSC tune: clock, CPU, SID filter and resampler switch to NTSC and play runs at ~59.83 Hz', () => {
     const processor = startTune('NTSC');
-    assert.equal(processor.clockSystem, 'NTSC');
+    assert.equal(processor.machine.system, 'NTSC');
     assert.equal(processor.clock, 1022727);
     assert.equal(processor.cpu.cyclesPerLine, 65);
-    assert.equal(processor.sid.filterSubclock, 2045454);
-    assert.equal(processor.resampler.inputRate, 1022727);
+    assert.ok(processor.sid.analog.rate < 1, 'the analogue part takes smaller steps');
+    assert.equal(processor.resampler.inputRate, 1022727 / 2, 'two cycles per input sample');
     runSeconds(processor, 1);
     const calls = processor.cpu.ram[0x0200];
     assert.ok(calls === 59 || calls === 60, `play calls in one second: ${calls}`);
@@ -255,16 +251,40 @@ test('subsong change keeps the NTSC clock for the fresh SID chip', () => {
     const before = processor.sid;
     processor.port.onmessage({ data: { type: 'CHANGE_SUBSONG', frame: 1, length: 5000 } });
     assert.notEqual(processor.sid, before);
-    assert.equal(processor.sid.filterSubclock, 2045454);
+    assert.ok(processor.sid.analog.rate < 1, 'the analogue part takes smaller steps');
     assert.equal(processor.cpu.cyclesPerLine, 65);
 });
 
 test('switching back to PAL reuses the cached PAL resampler', () => {
     const processor = startTune('PAL');
     const pal = processor.resampler;
-    processor.applyClockSystem('NTSC');
+    const tune = clockSystem => ({ isSidFile: true, c64Code: PROGRAM, loadAddress: 0x2000, initAddress: 0x2000, playAddress: 0x2006, startSong: 1, speed: 0, length: 50000, clockSystem });
+    processor.port.onmessage({ data: tune('NTSC') });
     assert.notEqual(processor.resampler, pal);
-    processor.applyClockSystem('PAL');
+    processor.port.onmessage({ data: tune('PAL') });
     assert.equal(processor.resampler, pal);
     assert.equal(processor.clock, 985248);
+});
+
+test('a program can tell PAL from NTSC and sees no key pressed', () => {
+    for (const [system, flag] of [['PAL', 1], ['NTSC', 0]]) {
+        const { cpu } = createCpu();
+        cpu.setVideoStandard(system);
+        cpu.reset(0x1000, Uint8Array.from([0xEA]), 0x1000, 0);
+        assert.equal(cpu.read(0x02A6), flag, `$02A6 on ${system}`);
+        assert.equal(cpu.read(0xDC01), 0xFF);
+        assert.equal(cpu.read(0xDC00), 0x7F);
+    }
+});
+
+test('interrupts that arrive while play is still running are lost, as with a real interrupt handler', () => {
+    // Play wartet rund 1,5 Timer-Perioden; der Timer läuft mit 2000 Takten.
+    const code = Uint8Array.from([0xA9, 0xD0, 0x8D, 0x04, 0xDC, 0xA9, 0x07, 0x8D, 0x05, 0xDC, 0x60,
+        0xEE, 0x00, 0x02, 0xA0, 0x02, 0xA2, 0x00, 0xCA, 0xD0, 0xFD, 0x88, 0xD0, 0xF8, 0x60]);
+    const processor = new (processors.get('sid-exact-processor'))();
+    processor.port.onmessage({ data: { isSidFile: true, c64Code: code, loadAddress: 0x2000, initAddress: 0x2000, playAddress: 0x200B, startSong: 1, speed: 1, length: 50000, clockSystem: 'PAL' } });
+    runSeconds(processor, 0.4);
+    const calls = processor.cpu.ram[0x0200];
+    const perSecond = calls / 0.4;
+    assert.ok(perSecond > 225 && perSecond < 260, `every second interrupt is dropped: ${perSecond} calls per second`);
 });

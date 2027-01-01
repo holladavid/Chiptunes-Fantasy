@@ -6,7 +6,7 @@
 // =========================================================
 
 import { CHIP_DETAIL_COUNT } from '../audio/chip-details.js';
-import { CORE_LABELS } from './silicon/core-labels.js';
+import { coreLabels } from './silicon/core-labels.js';
 import { Sid6581 } from './silicon/sid-6581.js';
 import { Paula8364 } from './silicon/paula-8364.js';
 import { Ym2149 } from './silicon/ym-2149.js';
@@ -36,6 +36,7 @@ export class LivingSilicon {
         this.peakLevels = new Float32Array(4);
         this.details = new Float32Array(CHIP_DETAIL_COUNT);
         this.coreId = null;
+        this.trackData = null;
     }
 
     setSystem(system) {
@@ -53,14 +54,15 @@ export class LivingSilicon {
 
         if (this.activeChip) {
             this.activeChip.mount();
-            this.activeChip.setCoreLabels(CORE_LABELS[this.coreId]);
+            this.activeChip.setCoreLabels(coreLabels(this.coreId, this.trackData));
         }
     }
 
     // Register und Pins gehören zum Chip; was dahinter rechnet, hängt vom gewählten Klangkern ab.
-    setCore(coreId) {
+    setCore(coreId, trackData = null) {
         this.coreId = coreId;
-        this.activeChip?.setCoreLabels(CORE_LABELS[coreId]);
+        this.trackData = trackData;
+        this.activeChip?.setCoreLabels(coreLabels(coreId, trackData));
     }
 
     setPlaybackState(state = 'idle') {

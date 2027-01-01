@@ -9,7 +9,6 @@ import {
     SidOfflineHarness,
     sidTraceToCsv
 } from '../js/worklets/lib/sid-offline.js';
-import { SIDChip } from '../js/worklets/lib/sid-chip.js';
 import { SID_SYNTHETIC_CORPUS } from './helpers/sid-corpus.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('./fixtures/sid-baseline.json', import.meta.url), 'utf8'));
@@ -39,12 +38,11 @@ function render(testCase) {
         cycles: testCase.cycles,
         events: testCase.events,
         traceStride: 64,
-        vcfOffset: 0,
         temperature: 55
     });
 }
 
-test('SID synthetic corpus matches the reviewed Phase 3 raw/trace/WAV hashes', () => {
+test('SID synthetic corpus matches the reviewed raw/trace/WAV hashes', () => {
     for (const testCase of SID_SYNTHETIC_CORPUS) {
         const harness = render(testCase);
         const expected = baseline.cases[testCase.name];
@@ -69,7 +67,6 @@ test('two offline runs are bit-identical and independent of playback randomness'
     } finally {
         Math.random = originalRandom;
     }
-    assert.equal(new SIDChip(0).vcfOffset, 0);
 });
 
 test('events are applied at cycle start in stable input order', () => {
@@ -83,7 +80,7 @@ test('events are applied at cycle start in stable input order', () => {
         traceStride: 1
     });
     const voiceZeroPhase = [...harness.trace.phase].filter((_, index) => index % 3 === 0);
-    assert.deepEqual(voiceZeroPhase, [0x34, 0x68, 0xBE, 0x114]);
+    assert.deepEqual(voiceZeroPhase.map(phase => phase - 0x555555), [0x34, 0x68, 0xBE, 0x114], 'counting from the power-on phase');
     assert.equal(harness.sid.regs[0], 0x56);
     assert.deepEqual([...harness.trace.cycle], [0, 1, 2, 3]);
 });
@@ -136,5 +133,5 @@ test('invalid event grids fail before emulation starts', () => {
         assert.throws(() => new SidOfflineHarness({ cycles: 4, events: [event] }), RangeError);
     }
     assert.throws(() => new SidOfflineHarness({ cycles: 4, traceStride: 0 }), RangeError);
-    assert.throws(() => new SidOfflineHarness({ cycles: 4, vcfOffset: NaN }), TypeError);
+    assert.throws(() => new SidOfflineHarness({ cycles: 4, temperature: NaN }), TypeError);
 });

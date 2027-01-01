@@ -1,7 +1,7 @@
 // Leistungstest: Auswertung, Urteil und Stoppuhr im Audio-Thread.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { describePicture, formatReport, rateResult, summarizeAudio, summarizeFrames, summarizeVerdict } from '../js/audio/performance-check.js';
 import { SPEED_TEST_STEPS } from '../js/app/speed-test-steps.js';
@@ -78,6 +78,11 @@ test('every step names an existing core and a tune that ships with the app', () 
             assert.ok(SPEED_TEST_STEPS.some((step) => step.system === system && step.core === id), `${id} fehlt im Leistungstest`);
         }
     }
+});
+
+test('the dialog names the number of cores it plays', () => {
+    const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    assert.match(page, new RegExp(`THE TEST PLAYS ${SPEED_TEST_STEPS.length} CORES`));
 });
 
 test('the probe measures cores without changing them and stays idle until asked', async () => {

@@ -2,6 +2,8 @@
 
 > *Von Nerds für Nerds: Wie ein zyklusgenauer 985.248-Hz-C64-Kern, ein dreistimmiger Yamaha CS-80 und ein Lexicon-224-Konzertsaal im Echtzeit-AudioWorklet miteinander verschmelzen.*
 
+> Dieses Dokument beschreibt den Kern v1.1, der bis v1.8.8 ausgeliefert wurde. Den heutigen Blade-Runner-Kern beschreibt `doc/specs/emulation/c64/sid-cores.md`.
+
 ---
 
 ## 1. System-Überblick & Signalfluss

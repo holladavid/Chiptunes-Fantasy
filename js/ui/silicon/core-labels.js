@@ -1,7 +1,7 @@
 // Register, Stimmen und Pins zeigt Living Silicon für jeden Klangkern gleich, denn sie kommen
-// vom selben Chip. Was danach rechnet, unterscheidet sich: Die Studio-Kerne haben weder das
-// 6581-Filter noch die Ausgangsstufe von Amiga oder Atari ST. Im SVG stehen die Texte der exakten
-// Kerne; hier steht nur, was andere Kerne stattdessen tun. Schlüssel: data-core-label im SVG.
+// vom selben Chip. Was danach rechnet, unterscheidet sich: Die Studio-Kerne haben zum Beispiel keine
+// Ausgangsstufe von Amiga oder Atari ST. Im SVG stehen die Texte der exakten Kerne; hier steht nur, was
+// andere Kerne stattdessen tun. Schlüssel: data-core-label im SVG.
 
 const STUDIO_NOTE = 'Registers, voices and pins are live chip data; filter and output stages belong to the studio core.';
 
@@ -14,18 +14,22 @@ const YM_16_STEPS = {
 
 export const CORE_LABELS = {
     'sid-fantasy': {
-        die: 'SID REGISTERS · 8580-STYLE STUDIO VOICES',
-        filterTech: '8580',
-        output: '8580 LINEAR DAC',
-        outputNote: 'STUDIO MASTER',
+        die: 'SID REGISTERS · STUDIO STEREO VOICES',
+        output: 'STUDIO STEREO',
+        outputNote: 'ROOM+MASTER',
         guideNote: STUDIO_NOTE
     },
     'sid-bladerunner': {
-        die: 'SID REGISTERS · CS-80 VOICE LAYER',
-        filterTech: 'HYBRID',
-        output: 'CS-80 STEREO',
-        outputNote: 'CHORUS+REVERB',
+        die: 'SID REGISTERS · ANALOG SYNTH LAYER',
+        filterTech: 'LADDER',
+        output: 'SYNTH STEREO',
+        outputNote: 'ECHO+HALL',
         guideNote: STUDIO_NOTE
+    },
+    'sid-simple': {
+        die: 'SID REGISTERS · LIGHT ENGINE FOR SLOW DEVICES',
+        outputNote: 'LIGHT CORE',
+        guideNote: 'Registers, voices and pins are live chip data; the light core computes the sound in larger steps.'
     },
     'paula-fantasy': {
         die: 'PAULA REGISTERS · AHI STUDIO MIXER',
@@ -84,3 +88,17 @@ export const CORE_LABELS = {
         guideNote: STUDIO_NOTE
     }
 };
+
+// Manche Stücke sind für den 8580 geschrieben; dann spielt auch ein 8580.
+const LABELS_8580 = {
+    die: 'CSG 8580 SOUND INTERFACE DEVICE · 3-VOICE DIE',
+    filterTech: 'HMOS',
+    output: '8580 OUT'
+};
+
+export const sidModelName = trackData => trackData?.sidModelFlag === 2 ? '8580' : '6581';
+
+export function coreLabels(coreId, trackData) {
+    const isSid8580 = coreId?.startsWith('sid-') && sidModelName(trackData) === '8580';
+    return isSid8580 ? { ...LABELS_8580, ...CORE_LABELS[coreId] } : CORE_LABELS[coreId];
+}
