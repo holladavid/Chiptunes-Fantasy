@@ -1,505 +1,328 @@
 // === js/visuals/dse/c64/retro-sunset.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: C64 RETRO SUNSET
-// Authentic 16-color VIC-II Colodore background aesthetics:
-// Ordered-dither sky band transitions, inner-edge sun dither,
-// climax sun slits, 1px horizon heat-haze, deterministic $D016
-// parallax water shimmer & 3-voice SID channel reactivity.
-// =========================================================
+// Sonnenuntergang am Meer. Der Himmel ist ein reiner Rasterverlauf: Die Farbe wechselt nur von Zeile
+// zu Zeile, wie es ein Interrupt auf $D021 kann. Sonne, Strahlen, Küste und Palmen liegen als
+// Multicolor-Bild darüber, das Wasser wird Zeile für Zeile mit $D016 verschoben.
+//
+// Die Spannung hebt die Sonne: halb versunken im ruhigen Teil, frei über dem Meer im Climax. Danach
+// geht sie unter, und über dem dunklen Wasser stehen Mond und Sterne.
 
-import { C64_PALETTE, rgbToHex } from '../../utils/hardware-constraints.js';
+import { BAYER, ColorField, LadderWipe, Pace, Sprite, approach, clamp01, hash, lerp, rasterColor, smoothstep, voiceLevel } from './vic-kit.js';
 
-const TWO_PI = Math.PI * 2;
-const TRANSITION_DURATION = 1.15;
+const HORIZON = 0.55;
+const SKIES = [
+    [0, 6, 4, 2, 8, 7, 1],      // Glut
+    [0, 6, 14, 4, 10, 7, 1]     // Miami
+];
+const NIGHT_SKY = [0, 0, 6, 6, 14, 4, 10];
+const SEA = [0, 6, 14, 4, 8, 7, 1];
+const NIGHT_SEA = [0, 0, 6, 11, 14, 14, 15];
+const SUN = [4, 2, 10, 8, 7, 7, 1];           // von unten nach oben
+const DUSK_SUN = [6, 4, 2, 2, 8, 8, 10];
 
-// 4x4 Bayer threshold matrix (0..15)
-const BAYER_4X4 = Object.freeze([
-    0, 8, 2, 10,
-    12, 4, 14, 6,
-    3, 11, 1, 9,
-    15, 7, 13, 5
+// Höhe der Sonnenmitte über dem Horizont, in Sonnenradien
+const SUN_HEIGHT = { starting: 0.05, playing: 0.2, buildup: 0.55, climax: 0.98, afterglow: -1.3, stopping: -1.2 };
+const HALO_TOP = 4.3;                         // hellste Stufe des Hofs, damit sich die Sonne davon abhebt
+const RAYS = 14;
+// Palmwedel: Richtung in halben Umdrehungen (-0.5 zeigt nach oben) und Länge
+const FRONDS = [[-1.02, 0.5], [-0.86, 0.6], [-0.7, 0.56], [-0.54, 0.42], [-0.36, 0.52], [-0.18, 0.6], [0, 0.5], [-0.62, 0.3], [-0.44, 0.3]];
+const WAVE_SECONDS = 0.8;
+
+const MOON = new Sprite([
+    '...111..',
+    '..111...',
+    '.111....',
+    '.111....',
+    '.111....',
+    '.1111..1',
+    '..11111.',
+    '...111..'
 ]);
-
-// Exact 16-color VIC-II Colodore hex cache
-const C64_HEX = Object.freeze(
-    C64_PALETTE.map(([r, g, b]) => rgbToHex(r, g, b))
-);
-
-// Fixed 32-bit deterministic water ripple bitmask ($D016 sprite stripe feel)
-const WATER_PATTERN = Object.freeze([
-    1, 0, 1, 1, 0, 0, 1, 0,
-    1, 0, 0, 0, 1, 1, 1, 0,
-    0, 1, 0, 0, 1, 0, 1, 1,
-    0, 1, 0, 0, 0, 0, 1, 0
-]);
-
-function clamp01(v) {
-    if (!Number.isFinite(v)) return 0;
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
-}
-
-function readChannel(arr, idx, fallback) {
-    if (!arr || idx >= arr.length) return fallback;
-    return clamp01(arr[idx]);
-}
-
-function fillClippedRect(ctx, x, y, rw, rh, bufW, bufH, minY = 0, maxY = bufH) {
-    let x0 = Math.floor(x);
-    let y0 = Math.floor(y);
-    let x1 = Math.floor(x + rw);
-    let y1 = Math.floor(y + rh);
-    if (x0 < 0) x0 = 0;
-    if (y0 < minY) y0 = minY;
-    if (x1 > bufW) x1 = bufW;
-    if (y1 > maxY) y1 = maxY;
-    const cw = x1 - x0;
-    const ch = y1 - y0;
-    if (cw > 0 && ch > 0) {
-        ctx.fillRect(x0, y0, cw, ch);
-    }
-}
+const GULL = [
+    new Sprite(['1.....1', '.1...1.', '..111..']),
+    new Sprite(['.......', '.11.11.', '1..1..1'])
+];
 
 export class C64RetroSunset {
     constructor() {
         this.name = 'C64 Retro Sunset';
+        this.pace = new Pace();
+        this.skies = new LadderWipe(SKIES);
+        this.field = new ColorField();
 
-        // Time & state tracking (100% time-based, zero frame counters)
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-
-        // Continuous simulation state (preserved across resize/rotation)
-        this.internalT = 0;
-        this.waterT = 0;
-        this.starCycle = 0;
-        this.smoothedSpeed = 1.0;
-        this.smoothedWaveSpeed = 1.0;
-        this.afterglowMix = 0.0;
-
-        // Discrete beat-driven state
-        this.lastBeatCount = 0;
-        this.beatParity = 0;
-        this.skyAccentPhase = 0;
-        this.waterWaveAge = 10.0;
-        this.waterWavePeak = 0.0;
-
-        // Instance-owned deterministic Xorshift32 PRNG (zero Math.random!)
-        this.prngState = 0x43363453; // 'C64S'
-
-        // Deterministic per-row water offsets for zero-moire $D016 scrolling
-        this.waterOffsets = new Uint16Array(256);
-        for (let i = 0; i < this.waterOffsets.length; i++) {
-            this.waterOffsets[i] = Math.floor(this._nextRandom() * 256);
-        }
-    }
-
-    _nextRandom() {
-        let x = this.prngState | 0;
-        x ^= x << 13;
-        x ^= x >>> 17;
-        x ^= x << 5;
-        this.prngState = x;
-        return (x >>> 0) / 4294967296;
-    }
-
-    resize() {
-        // Geometry derives dynamically from width/height;
-        // waterOffsets and time phases persist cleanly across rotations.
-    }
-
-    _drawBandDitherSeam(ctx, y, w, upperHex, lowerHex, maxY) {
-        if (y < 0 || y + 2 > maxY || w <= 0) return;
-        ctx.fillStyle = lowerHex;
-        for (let x = 0; x < w; x += 8) {
-            const bw = Math.min(4, w - x);
-            if (bw > 0) ctx.fillRect(x, y, bw, 1);
-            const x2 = x + 4;
-            if (x2 < w) {
-                const bw2 = Math.min(4, w - x2);
-                if (bw2 > 0) ctx.fillRect(x2, y + 1, bw2, 1);
-            }
-        }
-        ctx.fillStyle = upperHex;
-        for (let x = 4; x < w; x += 8) {
-            const bw = Math.min(4, w - x);
-            if (bw > 0) ctx.fillRect(x, y, bw, 1);
-        }
-    }
-
-    _drawPowerCurtain(ctx, w, h, horizon, revealRatio) {
-        const skyActiveTop = Math.min(horizon, Math.max(0, Math.ceil(horizon * (1.0 - revealRatio))));
-        const floorHeight = Math.max(1, h - horizon);
-        const floorActiveBottom = Math.min(
-            h,
-            Math.max(horizon, horizon + Math.floor(floorHeight * revealRatio))
-        );
-
-        ctx.fillStyle = C64_HEX[0];
-        if (skyActiveTop > 0) {
-            ctx.fillRect(0, 0, w, skyActiveTop);
-        }
-        if (floorActiveBottom < h) {
-            ctx.fillRect(0, floorActiveBottom, w, h - floorActiveBottom);
-        }
-
-        const bandPx = Math.max(4, Math.min(16, Math.floor(h * 0.08)));
-        const stepX = Math.max(2, Math.min(4, Math.floor(w * 0.02)));
-        const stepY = 2;
-
-        const topEnd = Math.min(horizon, skyActiveTop + bandPx);
-        for (let y = skyActiveTop; y < topEnd; y += stepY) {
-            const vis = (y - skyActiveTop + 1) / bandPx;
-            const bayerRow = ((y >> 1) & 3) * 4;
-            for (let x = 0; x < w; x += stepX) {
-                if (BAYER_4X4[bayerRow + ((x >> 2) & 3)] >= vis * 16) {
-                    const bw = Math.min(stepX, w - x);
-                    const bh = Math.min(stepY, topEnd - y);
-                    if (bw > 0 && bh > 0) ctx.fillRect(x, y, bw, bh);
-                }
-            }
-        }
-
-        const botStart = Math.max(horizon, floorActiveBottom - bandPx);
-        for (let y = botStart; y < floorActiveBottom; y += stepY) {
-            const vis = (floorActiveBottom - y) / bandPx;
-            const bayerRow = ((y >> 1) & 3) * 4;
-            for (let x = 0; x < w; x += stepX) {
-                if (BAYER_4X4[bayerRow + ((x >> 2) & 3)] >= vis * 16) {
-                    const bw = Math.min(stepX, w - x);
-                    const bh = Math.min(stepY, floorActiveBottom - y);
-                    if (bw > 0 && bh > 0) ctx.fillRect(x, y, bw, bh);
-                }
-            }
-        }
+        this.time = 0;
+        this.waterTime = 0;
+        this.night = 0;            // 0 bis 1
+        this.sunHeight = -1.2;
+        this.rays = 0;             // Stärke der Strahlen im Climax
+        this.rayTurn = 0;
+        this.waveAge = Infinity;   // Lichtstreifen, den ein Beat übers Wasser schickt
+        this.waveStrength = 0;
+        this.breeze = 0;
+        this.voices = new Float32Array(3);
+        this.beams = new Float32Array(0); // Strahlen einer Zeile, sie gelten für zwei
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        const safeT = Number.isFinite(t) ? t : (this.lastT !== null ? this.lastT : 0);
-
-        if (
-            !ctx ||
-            !Number.isFinite(width) ||
-            !Number.isFinite(height) ||
-            width <= 0 ||
-            height <= 0 ||
-            !Number.isFinite(width / height)
-        ) {
-            this.lastT = safeT;
-            return;
-        }
-
+        const { pace } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = safeT;
-            return;
+        const horizon = Math.min(h - 1, Math.max(1, Math.floor(h * HORIZON)));
+        this.follow(state, metrics);
+
+        if (this.field.fit(w, h)) this.beams = new Float32Array(this.field.columns);
+        const sun = this.placeSun(w, h, horizon);
+        this.paintSky(horizon, sun);
+        this.paintStars(horizon);
+        this.paintCoast(w, h, horizon);
+        this.paintSea(h, horizon, sun);
+        this.paintPalms(w, h, horizon);
+        this.field.draw(ctx, w);
+        this.drawMoon(ctx, w, h, horizon);
+        this.drawGulls(ctx, w, h, horizon);
+    }
+
+    follow(state, metrics) {
+        const { pace, voices } = this;
+        const { dt } = pace;
+        if (pace.level > 0) {
+            this.waveAge = 0;
+            this.waveStrength = pace.level / 3;
+            this.breeze += 0.25 * pace.level * (pace.count & 1 ? 1 : -1);
+            const mayChange = state !== 'afterglow' && state !== 'stopping';
+            if (mayChange && pace.count > 0 && pace.count % 8 === 0) this.skies.go(this.skies.next + 1);
         }
+        this.skies.share = Math.min(1, this.skies.share + dt / 1.6);
+        if (this.skies.share >= 1) this.skies.current = this.skies.next;
 
-        if (state === 'idle') {
-            this.lastT = safeT;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
+        for (let voice = 0; voice < 3; voice++) {
+            voices[voice] += (voiceLevel(metrics, voice) - voices[voice]) * approach(0.1, dt);
         }
+        const isAfterglow = state === 'afterglow';
+        const calm = isAfterglow ? 0.4 : 1;
+        this.time += dt * calm;
+        this.waterTime += dt * calm * (lerp(0.7, 2, pace.tension) + 2 * pace.impulse);
+        this.waveAge += dt;
+        this.breeze *= Math.exp(-dt / 0.5);
+        this.night += ((isAfterglow ? 1 : 0) - this.night) * approach(1.1, dt);
+        this.sunHeight += ((SUN_HEIGHT[state] ?? 0.2) - this.sunHeight) * approach(isAfterglow || state === 'stopping' ? 0.9 : 1.1, dt);
+        this.rays += ((state === 'climax' ? 1 : 0) - this.rays) * approach(0.5, dt);
+        this.rayTurn += dt * (0.12 + 0.5 * pace.impulse);
+    }
 
-        // Safe PAL-friendly dt clamped against tab jumps
-        let dt = this.lastT === null ? 0.02 : (safeT - this.lastT);
-        this.lastT = safeT;
-        if (!Number.isFinite(dt) || dt < 0) {
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.1;
-        }
+    placeSun(w, h, horizon) {
+        const minimum = Math.min(w, h);
+        const radius = Math.max(4, minimum * (0.235 + 0.02 * this.voices[0] + 0.03 * this.pace.impulse));
+        return { x: w * 0.5, y: horizon - this.sunHeight * radius, radius };
+    }
 
-        if (this.lastState !== state) {
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
+    // Gemeinsame Stufe zum Auf- und Abblenden: Alle Farben wandern die Leiter hinunter bis Schwarz.
+    get fade() {
+        return (1 - this.pace.visibility) * 6.5;
+    }
 
-        // ---------------------------------------------------------
-        // Defensive metric parsing (3 physical C64 SID voices)
-        // ---------------------------------------------------------
-        const safeMetrics = metrics || {};
-        const energy = clamp01(safeMetrics.energy ?? 0.35);
-        const pulse = clamp01(safeMetrics.pulse ?? 0);
-        const tension = clamp01(safeMetrics.tensionPct ?? 0.3);
-        const isClimaxLocked = Boolean(safeMetrics.isClimaxLocked);
+    paintSky(horizon, sun) {
+        const { field, skies, night, rays, fade, beams } = this;
+        const { cells, columns } = field;
+        const glow = (1.7 + 0.8 * this.pace.impulse) * (1 - 0.85 * night) * smoothstep(-1.1, 0.1, this.sunHeight);
+        const reach = sun.radius * 1.9;
+        const middle = sun.x / 2;
+        const sunColors = night > 0.35 ? DUSK_SUN : SUN;
+        const slitScroll = this.time * 0.32;
 
-        const beatArr = safeMetrics.beat;
-        const beatEnv = beatArr && beatArr.length > 0 ? clamp01(beatArr[0]) : 0;
+        for (let y = 0; y < horizon; y++) {
+            const place = y / horizon;
+            const base = 0.75 + 4.2 * Math.pow(place, 1.35) + 0.35 * this.voices[1] * place;
+            // Die Nacht zieht von oben her auf.
+            const ladder = night > place * 0.6 + 0.35 * BAYER[(y * 5) & 15] ? NIGHT_SKY : skies.at(1 - place);
+            const level = base - fade;
+            const out = y * columns;
+            cells.fill(rasterColor(ladder, level, y), out, out + columns);
 
-        const impulseArr = safeMetrics.beatImpulse;
-        const beatImpulse = impulseArr && impulseArr.length > 0
-            ? clamp01(impulseArr[0])
-            : beatEnv;
-
-        const beatStarted = Boolean(safeMetrics.beatStarted);
-        const beatStrength = Number.isFinite(safeMetrics.beatStrength)
-            ? clamp01(safeMetrics.beatStrength)
-            : beatImpulse;
-        const beatLevel = Number.isFinite(safeMetrics.beatLevel) ? safeMetrics.beatLevel : 0;
-
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const sidBass = readChannel(smooth, 0, energy);
-        const sidMid = readChannel(smooth, 1, energy * 0.85);
-        const sidHigh = readChannel(smooth, 2, energy * 0.7);
-
-        // ---------------------------------------------------------
-        // Discrete Beat Events (strictly gated on beatStarted)
-        // ---------------------------------------------------------
-        const allowDiscreteSwitches = state !== 'afterglow' && state !== 'stopping';
-        if (beatStarted) {
-            const incomingCount = Number.isFinite(safeMetrics.beatCount)
-                ? Math.floor(safeMetrics.beatCount)
-                : (this.lastBeatCount + 1);
-
-            if (incomingCount !== this.lastBeatCount || !Number.isFinite(safeMetrics.beatCount)) {
-                this.lastBeatCount = incomingCount;
-                this.beatParity = incomingCount & 1;
-
-                // Launch specular sparkle wave down the water cone
-                this.waterWaveAge = 0;
-                const levelWeight = beatLevel >= 3 ? 1.0 : (beatLevel === 2 ? 0.65 : (beatLevel === 1 ? 0.35 : 0.0));
-                this.waterWavePeak = Math.max(beatStrength, levelWeight);
-
-                if (allowDiscreteSwitches && incomingCount > 0 && incomingCount % 4 === 0) {
-                    this.skyAccentPhase = (this.skyAccentPhase + 1) & 1;
-                }
-            }
-        }
-
-        this.waterWaveAge = Math.min(10.0, this.waterWaveAge + dt);
-
-        // ---------------------------------------------------------
-        // Macro State Dynamics & Tension Mapping
-        // ---------------------------------------------------------
-        let targetSpeed = 1.0 + tension * 0.35;
-        let targetWaveSpeed = 1.0 + tension * 0.8;
-        let targetAfterglow = 0.0;
-
-        if (state === 'starting') {
-            targetSpeed = 0.85;
-            targetWaveSpeed = 0.9;
-        } else if (state === 'playing') {
-            targetSpeed = 0.95 + tension * 0.35;
-            targetWaveSpeed = 1.0 + tension * 0.7;
-        } else if (state === 'buildup') {
-            targetSpeed = 1.35 + tension * 0.45;
-            targetWaveSpeed = 2.0 + tension * 1.6;
-        } else if (state === 'climax') {
-            targetSpeed = 2.1 + tension * 0.55 + (isClimaxLocked ? 0.2 : 0);
-            targetWaveSpeed = 5.0 + tension * 2.2;
-        } else if (state === 'afterglow') {
-            // Preserve phases; slow cleanly down to dusk
-            targetSpeed = 0.32;
-            targetWaveSpeed = 0.38;
-            targetAfterglow = 1.0;
-        } else if (state === 'stopping') {
-            targetSpeed = 0.40;
-            targetWaveSpeed = 0.45;
-        }
-
-        this.smoothedSpeed += (targetSpeed - this.smoothedSpeed) * Math.min(1.0, dt * 3.0);
-        this.smoothedWaveSpeed += (targetWaveSpeed - this.smoothedWaveSpeed) * Math.min(1.0, dt * 3.0);
-        this.afterglowMix += (targetAfterglow - this.afterglowMix) * Math.min(1.0, dt * 2.0);
-        const ag = this.afterglowMix;
-
-        this.internalT = (this.internalT + dt * this.smoothedSpeed) % 4096;
-        const activeWaveSpeed = this.smoothedWaveSpeed + beatImpulse * (state === 'afterglow' ? 0.8 : 7.5);
-        this.waterT = (this.waterT + dt * activeWaveSpeed) % 4096;
-        this.starCycle = (this.starCycle + dt * (0.31 + 0.14 * sidHigh) * (1.0 - 0.45 * ag)) % TWO_PI;
-
-        // ---------------------------------------------------------
-        // Bayer 4x4 Transition Visibility (starting / stopping)
-        // ---------------------------------------------------------
-        let revealRatio = 1.0;
-        if (state === 'starting') {
-            revealRatio = clamp01((this.stateAge + 0.08) / TRANSITION_DURATION);
-        } else if (state === 'stopping') {
-            revealRatio = 1.0 - clamp01(this.stateAge / TRANSITION_DURATION);
-            if (revealRatio <= 0.001) {
-                ctx.fillStyle = C64_HEX[0];
-                ctx.fillRect(0, 0, w, h);
-                return;
-            }
-        }
-
-        // ---------------------------------------------------------
-        // Responsive Geometry (C64 200px height, Portrait -> Ultrawide)
-        // ---------------------------------------------------------
-        const horizon = Math.min(h - 1, Math.max(1, Math.floor(h * 0.55)));
-        const floorHeight = Math.max(1, h - horizon);
-        const minDim = Math.min(w, h);
-        const cx = Math.floor(w * 0.5);
-
-        // ---------------------------------------------------------
-        // 1. THE SKY (Clean VIC-II Bands + Subtle Ordered Dither Seams)
-        // ---------------------------------------------------------
-        // SID Mid shifts the warm orange/light-red boundary slightly upward
-        const warmLift = (sidMid * 0.05 + beatImpulse * 0.03) * (1.0 - ag);
-        const y1 = Math.max(1, Math.floor(horizon * (0.26 - warmLift * 0.3)));
-        const y2 = Math.max(y1, Math.floor(horizon * (0.52 - warmLift * 0.6)));
-        const y3 = Math.max(y2, Math.floor(horizon * (0.76 - warmLift * 0.4)));
-        const y4 = Math.max(y3, Math.floor(horizon * 0.90));
-
-        // Time-based subtle VIC-II band breathing (no frame counters)
-        const breathWindow = (this.internalT % 3.6) < 0.12 && ag < 0.4;
-        const duskPhase = ag > 0.55;
-        const deepTransition = ag > 0.25 && ag <= 0.55;
-
-        let cSky1 = duskPhase ? C64_HEX[0] : (breathWindow ? C64_HEX[14] : C64_HEX[6]);
-        let cSky2 = duskPhase ? C64_HEX[6] : (deepTransition ? C64_HEX[6] : C64_HEX[2]);
-        let cSky3 = duskPhase ? C64_HEX[14] : (deepTransition ? C64_HEX[4] : C64_HEX[10]);
-        let cSky4 = duskPhase ? C64_HEX[4] : (this.skyAccentPhase === 1 && tension > 0.5 ? C64_HEX[8] : C64_HEX[10]);
-        let cSky5 = duskPhase ? C64_HEX[2] : (state === 'climax' || tension > 0.4 ? C64_HEX[8] : C64_HEX[7]);
-        if (!duskPhase && y4 < horizon) {
-            cSky5 = C64_HEX[7];
-        }
-
-        ctx.fillStyle = cSky1; ctx.fillRect(0, 0, w, y1);
-        if (y2 > y1) { ctx.fillStyle = cSky2; ctx.fillRect(0, y1, w, y2 - y1); }
-        if (y3 > y2) { ctx.fillStyle = cSky3; ctx.fillRect(0, y2, w, y3 - y2); }
-        if (y4 > y3) { ctx.fillStyle = cSky4; ctx.fillRect(0, y3, w, y4 - y3); }
-        if (horizon > y4) { ctx.fillStyle = cSky5; ctx.fillRect(0, y4, w, horizon - y4); }
-
-        // Crisp 2px C64 checkerboard dither seams between sky bands
-        this._drawBandDitherSeam(ctx, y1 - 1, w, cSky1, cSky2, horizon - 1);
-        this._drawBandDitherSeam(ctx, y2 - 1, w, cSky2, cSky3, horizon - 1);
-        this._drawBandDitherSeam(ctx, y3 - 1, w, cSky3, cSky4, horizon - 1);
-        this._drawBandDitherSeam(ctx, y4 - 1, w, cSky4, cSky5, horizon - 1);
-
-        // Subtle single evening star high in the upper dark sky (SID High twinkle)
-        if (this.starCycle < 1.1 && y1 >= 6) {
-            const starBright = Math.sin((this.starCycle / 1.1) * Math.PI) * (0.7 + 0.3 * sidHigh);
-            const sxStar = Math.floor(w * 0.80);
-            const syStar = Math.max(2, Math.floor(y1 * 0.48));
-            ctx.fillStyle = starBright > 0.65 ? C64_HEX[1] : (starBright > 0.35 ? C64_HEX[3] : C64_HEX[14]);
-            fillClippedRect(ctx, sxStar, syStar, 2, 2, w, h, 0, horizon - 1);
-            if (starBright > 0.65) {
-                fillClippedRect(ctx, sxStar - 1, syStar, 4, 1, w, h, 0, horizon - 1);
-            }
-        }
-
-        // ---------------------------------------------------------
-        // 2. THE BLOCK SUN (Inner-Edge Dither & Climax Sun-Slits)
-        // ---------------------------------------------------------
-        const sunBlockSize = minDim < 64 ? 2 : 4;
-        const sunPulse = (0.65 * beatImpulse + 0.35 * sidBass) * (1.0 - 0.65 * ag);
-        const sunR = Math.max(sunBlockSize, Math.floor(minDim * (0.16 + 0.025 * sunPulse)));
-        const blockR = Math.max(1, Math.floor(sunR / sunBlockSize));
-        const rasterSunR = blockR * sunBlockSize;
-        const sy = Math.floor(horizon + rasterSunR * 0.375);
-
-        const edgeShift = Math.floor(this.internalT * 6.0) & 1;
-        const slitsActive = state === 'climax' && ag < 0.3 && (beatImpulse > 0.25 || isClimaxLocked);
-
-        const cSunCore = duskPhase ? C64_HEX[15] : C64_HEX[1];
-        const cSunEdge = duskPhase ? C64_HEX[14] : C64_HEX[7];
-
-        for (let by = -blockR; by <= 0; by++) {
-            const drawY = sy + by * sunBlockSize;
-            if (drawY >= horizon - 1 || drawY + sunBlockSize <= 0) continue;
-
-            const dx = Math.round(Math.sqrt(Math.max(0, blockR * blockR - by * by)));
-            if (dx <= 0) continue;
-
-            const startX = cx - dx * sunBlockSize;
-            const endX = cx + dx * sunBlockSize;
-            const spanW = endX - startX;
-
-            // Leave 1px sky slit in lower solar rows during climax
-            const hasSlit = slitsActive && by >= -Math.floor(blockR * 0.45) && (((Math.abs(by) + this.beatParity) & 1) === 1);
-            const drawBlockH = hasSlit && sunBlockSize >= 3 ? sunBlockSize - 1 : sunBlockSize;
-
-            ctx.fillStyle = cSunCore;
-            fillClippedRect(ctx, startX, drawY, spanW, drawBlockH, w, h, 0, horizon - 1);
-
-            // Inner-Edge Dithering: yellow/white edge flicker synced to time & SID Mid
-            const isEdgeBlock = ((Math.abs(by) + edgeShift) & 1) === 0;
-            if (isEdgeBlock || sidMid > 0.72) {
-                ctx.fillStyle = cSunEdge;
-                fillClippedRect(ctx, startX, drawY, sunBlockSize, drawBlockH, w, h, 0, horizon - 1);
-                fillClippedRect(ctx, endX - sunBlockSize, drawY, sunBlockSize, drawBlockH, w, h, 0, horizon - 1);
-            }
-        }
-
-        // ---------------------------------------------------------
-        // 3. HORIZON HEAT HAZE (1px time-based shimmer at horizon - 1)
-        // ---------------------------------------------------------
-        const hazeTick = Math.floor(this.internalT * (8.0 + 4.0 * sidHigh) + this.beatParity) & 1;
-        if (duskPhase) {
-            ctx.fillStyle = hazeTick === 0 ? C64_HEX[14] : C64_HEX[4];
-        } else {
-            ctx.fillStyle = (hazeTick === 0 || beatImpulse > 0.6) ? C64_HEX[1] : C64_HEX[7];
-        }
-        fillClippedRect(ctx, 0, horizon - 1, w, 1, w, h, 0, horizon);
-
-        // ---------------------------------------------------------
-        // 4. DETERMINISTIC $D016 PARALLAX WATER & CONE REFLECTION
-        // ---------------------------------------------------------
-        ctx.fillStyle = duskPhase ? C64_HEX[0] : C64_HEX[6];
-        ctx.fillRect(0, horizon, w, floorHeight);
-
-        const blockW = minDim < 64 ? 4 : 8;
-        const patternLen = WATER_PATTERN.length;
-        const coneBeatExpand = beatImpulse * (minDim * 0.08) * (1.0 - 0.6 * ag);
-        const coneSidBase = sidBass * (minDim * 0.04);
-        const whiteDepth = (8 + beatImpulse * 16 + sidHigh * 6) * (1.0 - 0.55 * ag);
-
-        const waveActive = this.waterWaveAge < 0.75 && this.waterWavePeak > 0.01;
-        const waveY = (this.waterWaveAge / 0.75) * floorHeight;
-
-        const waterBandColor = duskPhase ? C64_HEX[6] : C64_HEX[14];
-        const reflPrimary = duskPhase ? C64_HEX[14] : C64_HEX[7];
-        const reflSecondary = duskPhase ? C64_HEX[4] : C64_HEX[10];
-        const reflCore = duskPhase ? C64_HEX[15] : C64_HEX[1];
-
-        for (let y = horizon; y < h; y += 4) {
-            const stripH = Math.min(2, h - y);
-            if (stripH <= 0) break;
-
-            const dy = y - horizon;
-            const rowIdx = Math.floor(dy / 4);
-            const initOffset = this.waterOffsets[rowIdx & 255];
-            const pixelOffset = Math.floor(initOffset + this.waterT * (12 + dy * 0.35));
-            const shift = ((pixelOffset % blockW) + blockW) % blockW;
-
-            const coneW = Math.max(4, Math.floor((minDim * 0.08) + dy * 1.15 + coneSidBase + coneBeatExpand));
-            const onWaveRow = waveActive && Math.abs(dy - waveY) < 6;
-
-            for (let px = -shift; px < w; px += blockW) {
-                const i = Math.floor((px + pixelOffset) / blockW);
-                const bitIdx = ((i % patternLen) + patternLen) % patternLen;
-                if (WATER_PATTERN[bitIdx] !== 1) continue;
-
-                const segCenter = px + blockW * 0.5;
-                const distToCenter = Math.abs(segCenter - cx);
-
-                if (distToCenter < coneW) {
-                    if ((dy < whiteDepth && (bitIdx % 3 === 0)) || (onWaveRow && distToCenter < coneW * 0.85)) {
-                        ctx.fillStyle = reflCore;
-                    } else if (pulse > 0.45 && distToCenter < coneW * 0.35 && (bitIdx & 1) === 0) {
-                        ctx.fillStyle = reflCore;
-                    } else {
-                        ctx.fillStyle = ((dy % 8) < 4) ? reflPrimary : reflSecondary;
+            const dy = y + 0.5 - sun.y;
+            const pattern = (y & 3) * 4;
+            // Strahlen und Hof hellen den Himmel auf.
+            if (rays > 0.02 || Math.abs(dy) < reach) {
+                for (let x = 0; x < columns; x++) {
+                    const dx = (x + 0.5 - middle) * 2;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    let light = distance < reach ? glow * (1 - (distance - sun.radius) / (reach - sun.radius)) : 0;
+                    if (rays > 0.02) {
+                        if ((y & 1) === 0) beams[x] = this.beamAt(dx, dy, distance / sun.radius);
+                        light += beams[x];
                     }
-                } else {
-                    ctx.fillStyle = waterBandColor;
+                    if (light <= 0) continue;
+                    const height = Math.max(0, Math.min(Math.max(level, HALO_TOP), level + light));
+                    const step = Math.floor(height);
+                    cells[out + x] = ladder[height - step > BAYER[pattern + (x & 3)] ? step + 1 : step];
                 }
-
-                fillClippedRect(ctx, px, y, blockW, stripH, w, h, horizon, h);
             }
-        }
 
-        // ---------------------------------------------------------
-        // 5. BAYER 4x4 POWER CURTAIN (starting / stopping)
-        // ---------------------------------------------------------
-        if (revealRatio < 1.0) {
-            this._drawPowerCurtain(ctx, w, h, horizon, revealRatio);
+            const inside = sun.radius * sun.radius - dy * dy;
+            if (inside <= 0) continue;
+            const share = (dy + sun.radius) / (2 * sun.radius); // 0 oben, 1 unten
+            const slit = share * 7.5 - slitScroll;
+            if (share > 0.38 && slit - Math.floor(slit) < (share - 0.34) * 0.85) continue;
+            const color = rasterColor(sunColors, (1 - share) * 6.6 - fade * 0.9, y);
+            const half = Math.sqrt(inside) / 2;
+            cells.fill(color, out + Math.max(0, Math.round(middle - half)), out + Math.min(columns, Math.round(middle + half)));
         }
     }
+
+    beamAt(dx, dy, radii) {
+        const reach = clamp01(1.5 - radii / 5);
+        if (reach === 0) return 0;
+        const turn = (Math.atan2(dy, dx) / (2 * Math.PI) + this.rayTurn * 0.1) * RAYS;
+        const beam = 1 - Math.abs((turn - Math.floor(turn)) * 4 - 2);
+        return beam > 0 ? this.rays * 1.25 * Math.min(1, beam * 2.5) * reach : 0;
+    }
+
+    // Zwei Bergketten, die zur Mitte hin auslaufen und den Blick aufs Meer freigeben
+    paintCoast(w, h, horizon) {
+        const { field, night, fade } = this;
+        const { cells, columns } = field;
+        const minimum = Math.min(w, h);
+        const far = fade > 4.5 ? 0 : (night > 0.5 ? 6 : 4);
+        const ridge = fade > 3.5 ? 0 : (night > 0.5 ? 14 : 10);
+        for (let x = 0; x < columns; x++) {
+            const place = x / columns;
+            const side = clamp01(Math.abs(place - 0.5) * 2.6 - 0.32);
+            const back = side * minimum * (0.1 + 0.035 * Math.sin(x * 0.11 + 1) + 0.025 * Math.sin(x * 0.29) + 0.015 * hash(x >> 1));
+            const front = clamp01(Math.abs(place - 0.48) * 2.4 - 0.62) * minimum * (0.12 + 0.03 * Math.sin(x * 0.17 + 4) + 0.012 * hash((x >> 1) + 90));
+            const backTop = Math.round(horizon - back);
+            const frontTop = Math.round(horizon - front);
+            for (let y = Math.max(0, backTop); y < horizon; y++) {
+                if (y >= frontTop) cells[y * columns + x] = 0;
+                else cells[y * columns + x] = y === backTop && (x & 3) !== 3 ? ridge : ((y - backTop) > 5 && (x + y) & 1 ? 6 : far);
+            }
+        }
+    }
+
+    // Wellenreihen werden nach vorn breiter. Über die Mitte läuft der Lichtweg der Sonne.
+    paintSea(h, horizon, sun) {
+        const { field, night, pace, voices, fade, waterTime } = this;
+        const { cells, columns } = field;
+        const depth = Math.max(1, h - horizon);
+        const ladder = night > 0.45 ? NIGHT_SEA : SEA;
+        const top = ladder.length - 1;
+        const middle = sun.x / 2;
+        const shine = clamp01(1.25 + this.sunHeight * 0.8);
+        const crest = this.waveAge < WAVE_SECONDS ? this.waveAge / WAVE_SECONDS : 2;
+
+        let row = 0;
+        let rowTop = 0;
+        let rowHeight = 1;
+        for (let line = 0; line < depth; line++) {
+            if (line >= rowTop + rowHeight) {
+                row++;
+                rowTop += rowHeight;
+                rowHeight = 1 + Math.round(5 * rowTop / depth);
+            }
+            const near = line / depth;
+            const y = horizon + line;
+            const out = y * columns;
+            const isCrest = line - rowTop < Math.max(1, rowHeight >> 1);
+            const base = lerp(1.7, 0.55, Math.min(1, near * 1.5)) + (isCrest ? 0.25 : 0);
+            cells.fill(rasterColor(ladder, base - fade, y), out, out + columns);
+            if (!isCrest) continue;
+
+            // Wellenkämme
+            const length = 3 + Math.floor(near * 13);
+            const shift = waterTime * (2 + near * 9) * (row & 1 ? 1 : -0.7) + hash(row) * 97;
+            const swell = Math.sin(waterTime * 0.8 + row * 0.9) * (1 + near * 4);
+            const first = Math.floor(shift / length);
+            const offset = shift - first * length;
+            const foam = Math.max(0, Math.min(top, 1.9 + near * 0.5 - fade));
+            for (let i = 0; i * length < columns + length; i++) {
+                const seed = hash((first + i) * 31 + row * 977);
+                if (seed > 0.42) continue;
+                fillCells(cells, out, columns, i * length - offset + swell, length * (0.4 + seed), ladder[Math.round(foam)]);
+            }
+
+            // Lichtweg
+            if (shine <= 0) continue;
+            const half = (sun.radius * (0.42 + 0.95 * near) * (0.75 + 0.25 * voices[0] + 0.3 * pace.impulse)) / 2 * shine;
+            const isLit = Math.abs(near - crest) < 0.09;
+            const glint = 1 + near * 5;
+            for (let i = 0; i < 7; i++) {
+                const seed = hash(row * 13 + i * 71);
+                const sway = Math.sin(waterTime * (1.1 + seed * 1.7) + seed * 40);
+                const at = (seed * 2 - 1) * half + sway * half * 0.3;
+                const size = glint * (1.2 + 1.6 * hash(row * 7 + i * 29)) * (0.75 + 0.35 * sway);
+                const center = 1 - Math.abs(at) / (half * 1.3);
+                const height = 3.2 + 2.6 * center * (0.5 + 0.5 * voices[2]) + (isLit ? 1.6 * this.waveStrength : 0) - fade - 1.6 * night;
+                fillCells(cells, out, columns, middle + at - size / 2, size, ladder[Math.max(0, Math.min(top, Math.round(height)))]);
+            }
+        }
+    }
+
+    // Schattenrisse im Vordergrund: Stamm und Wedel als Kurven, die im Wind nachgeben
+    paintPalms(w, h, horizon) {
+        const size = Math.min(w, h) * 0.5;
+        const wind = 0.05 * Math.sin(this.time * 1.3) + 0.05 * this.breeze;
+        this.paintPalm(w * 0.075, h * 1.02, horizon - size * 0.42, size, 0.16, wind);
+        this.paintPalm(w * 0.17, h * 1.04, horizon - size * 0.12, size * 0.72, -0.12, wind * 1.3);
+        this.paintPalm(w * 0.93, h * 1.02, horizon - size * 0.3, size * 0.9, -0.2, wind);
+    }
+
+    paintPalm(footX, footY, crownY, size, lean, wind) {
+        const { cells, columns, rows } = this.field;
+        const crownX = footX + size * (lean + wind);
+        const tall = footY - crownY;
+        for (let y = Math.max(0, Math.floor(crownY)); y < Math.min(rows, footY); y++) {
+            const share = (footY - y) / tall;
+            const x = lerp(footX, crownX, share * share);
+            const ring = (y & 3) === 0 ? 0.7 : 0;
+            fillCells(cells, y * columns, columns, x / 2 - 1 - (1 - share) * 1.2 - ring / 2, 2 + (1 - share) * 2.4 + ring, 0);
+        }
+        for (const [direction, reach] of FRONDS) {
+            const angle = (direction + wind * 0.8) * Math.PI;
+            const length = size * reach;
+            for (let i = 0; i <= 36; i++) {
+                const share = i / 36;
+                const x = crownX + Math.cos(angle) * length * share;
+                const y = crownY + Math.sin(angle) * length * share + length * 0.85 * share * share;
+                const leaf = size * 0.1 * Math.sin(0.4 + share * 2.6) * (i % 4 === 0 ? 1 : 0.45); // hängende Fiedern
+                const bottom = Math.min(rows, y + 1.5 + leaf);
+                for (let line = Math.max(0, Math.floor(y)); line < bottom; line++) fillCells(cells, line * columns, columns, x / 2, 1, 0);
+            }
+        }
+    }
+
+    get starlight() {
+        return this.night - this.fade * 0.3;
+    }
+
+    paintStars(horizon) {
+        const { cells, columns } = this.field;
+        if (this.starlight < 0.35) return;
+        for (let i = 0; i < 30; i++) {
+            if (hash(i + 7) > (this.starlight - 0.3) * 1.5) continue;
+            const twinkle = Math.sin(this.time * (1.5 + 3 * hash(i + 40)) + i * 2.1);
+            const row = Math.floor(hash(i * 3 + 1) * horizon * 0.62);
+            cells[row * columns + Math.floor(hash(i * 3) * columns)] = twinkle > 0.5 ? 1 : (twinkle > -0.4 ? 15 : 14);
+        }
+    }
+
+    drawMoon(ctx, w, h, horizon) {
+        if (this.starlight < 0.6) return;
+        const scale = Math.max(1, Math.round(Math.min(w, h) / 80));
+        MOON.draw(ctx, Math.round(w * 0.7), Math.round(horizon * 0.2), { 1: 15 }, w, h, { scaleX: scale * 1.2, scaleY: scale });
+    }
+
+    drawGulls(ctx, w, h, horizon) {
+        if (this.night > 0.5 || this.fade > 1) return;
+        for (let i = 0; i < 3; i++) {
+            const path = (this.time * (9 + i * 2) + i * 37) % (w + 160) - 40;
+            const y = horizon * (0.3 + 0.07 * i) + 5 * Math.sin(this.time * 0.9 + i * 2);
+            const flap = Math.sin(this.time * (5 + i) + i * 1.7) > 0 ? 1 : 0;
+            GULL[flap].draw(ctx, Math.round(path + i * 13), Math.round(y), { 1: 0 }, w, h);
+        }
+    }
+}
+
+function fillCells(cells, start, columns, from, length, color) {
+    const left = Math.max(0, Math.round(from));
+    const right = Math.min(columns, Math.round(from + length));
+    if (right > left) cells.fill(color, start + left, start + right);
 }

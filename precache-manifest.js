@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '7f703ec90d55';
+self.PRECACHE_REVISION = 'd7cefdd84bc1';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -118,6 +118,7 @@ self.PRECACHE_FILES = [
     'js/visuals/dse/c64/sid-silicon-bg.js',
     'js/visuals/dse/c64/sine-scroller.js',
     'js/visuals/dse/c64/vector-star.js',
+    'js/visuals/dse/c64/vic-kit.js',
     'js/visuals/dse/registry.js',
     'js/visuals/dse/universal/copperbars.js',
     'js/visuals/dse/universal/limit-bar.js',

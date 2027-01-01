@@ -4,10 +4,14 @@
 // allem die Grafikkarte aus. Hier landen diese Rechtecke direkt in einem Pixelspeicher, der einmal
 // je Bild auf die Leinwand kommt. Das Ergebnis ist Pixel für Pixel dasselbe.
 //
+// Dichte Bilder wie Plasma oder Feuer gehen mit paintCells() noch schneller: ein ganzes Feld aus
+// Farbnummern auf einmal.
+//
 // Sobald ein Effekt etwas anderes benutzt (Muster, Bilder, Transparenz, Pfade), zeichnet er den
 // Rest dieses Bildes auf dem echten Kontext weiter.
 
 const SHORT_RUN = 12; // darunter ist eine Schleife schneller als TypedArray.fill()
+const FREE_CELL = 255;
 const OPAQUE_HEX = /^#[0-9a-f]{6}$/i;
 const OWN_MEMBERS = new Set(['constructor', 'canvas', 'fillStyle', 'fillRect', 'clearRect', 'globalAlpha', 'imageSmoothingEnabled']);
 
@@ -20,11 +24,12 @@ class PixelSurface {
         this.width = 0;
         this.height = 0;
         this.isDirect = false;
-        this.style = '#000000';
-        this.color = 0;
         this.colors = new Map();
+        this.palettes = new WeakMap();
         this.colorBytes = new Uint8Array(4);
         this.colorWord = new Uint32Array(this.colorBytes.buffer);
+        this.style = '#000000';
+        this.color = this.wordOf(this.style); // 0 wäre durchsichtig
     }
 
     begin() {
@@ -71,9 +76,7 @@ class PixelSurface {
                 this.context.fillStyle = value;
                 return;
             }
-            const rgb = parseInt(value.slice(1), 16);
-            this.colorBytes.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]);
-            color = this.colorWord[0];
+            color = this.wordOf(value);
             this.colors.set(value, color);
         }
         this.style = value;
@@ -105,6 +108,43 @@ class PixelSurface {
     clearRect(x, y, width, height) {
         if (this.isDirect) this.context.clearRect(x, y, width, height);
         else this.paint(x, y, width, height, 0);
+    }
+
+    // Zeichnet ein Feld aus Farbnummern, eine Zeile hoch und cellWidth Pixel breit je Zelle.
+    // Nummer 255 bleibt frei. false: Das Bild entsteht gerade auf der echten Leinwand, dort geht
+    // das nicht.
+    paintCells(cells, columns, rows, cellWidth, palette) {
+        if (this.isDirect) return false;
+        const { pixels, width } = this;
+        const words = this.wordsOf(palette);
+        const lines = Math.min(rows, this.height);
+        for (let line = 0; line < lines; line++) {
+            let cell = line * columns;
+            let pixel = line * width;
+            const end = pixel + Math.min(width, columns * cellWidth);
+            for (; pixel < end; cell++) {
+                const color = cells[cell];
+                const next = Math.min(end, pixel + cellWidth);
+                if (color === FREE_CELL) pixel = next;
+                else for (const word = words[color]; pixel < next; pixel++) pixels[pixel] = word;
+            }
+        }
+        return true;
+    }
+
+    wordsOf(palette) {
+        let words = this.palettes.get(palette);
+        if (!words) {
+            words = Uint32Array.from(palette, (style) => this.wordOf(style));
+            this.palettes.set(palette, words);
+        }
+        return words;
+    }
+
+    wordOf(style) {
+        const rgb = parseInt(style.slice(1), 16);
+        this.colorBytes.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]);
+        return this.colorWord[0];
     }
 
     paint(x, y, width, height, color) {

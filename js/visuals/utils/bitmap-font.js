@@ -1,8 +1,7 @@
 // === js/visuals/utils/bitmap-font.js ===
 // =========================================================
 // ALIASED 5x7 BITMAP FONT & PRECOMPUTED GLYPH RUNS
-// Extrahiert aus track-presenter.js (zero behavior change) +
-// vorberechnete Spalten-/Zeilenläufe für C64SineScroller.
+// Zeichensatz der Effekte, dazu Zeilenläufe zum schnellen Zeichnen.
 // =========================================================
 
 export const GLYPH_WIDTH = 5;
@@ -75,31 +74,7 @@ export const GLYPHS = Object.freeze({
     '•': [0, 0, 0x04, 0x0e, 0x04, 0, 0]
 });
 
-// Vorberechnete Spalten- & Zeilenläufe je Zeichen (zero per-frame allocations)
-export const GLYPH_COL_RUNS = Object.freeze((() => {
-    const map = Object.create(null);
-    for (const [ch, rows] of Object.entries(GLYPHS)) {
-        const cols = new Array(GLYPH_WIDTH);
-        for (let col = 0; col < GLYPH_WIDTH; col++) {
-            const bit = 1 << (4 - col);
-            const runs = [];
-            let runStart = -1;
-            for (let row = 0; row <= GLYPH_HEIGHT; row++) {
-                const on = row < GLYPH_HEIGHT && (rows[row] & bit) !== 0;
-                if (on) {
-                    if (runStart === -1) runStart = row;
-                } else if (runStart !== -1) {
-                    runs.push(Object.freeze({ start: runStart, len: row - runStart }));
-                    runStart = -1;
-                }
-            }
-            cols[col] = Object.freeze(runs);
-        }
-        map[ch] = Object.freeze(cols);
-    }
-    return map;
-})());
-
+// Vorberechnete Zeilenläufe je Zeichen
 export const GLYPH_ROW_RUNS = Object.freeze((() => {
     const map = Object.create(null);
     for (const [ch, rows] of Object.entries(GLYPHS)) {
@@ -122,10 +97,6 @@ export const GLYPH_ROW_RUNS = Object.freeze((() => {
     }
     return map;
 })());
-
-export function getGlyphColRuns(ch) {
-    return GLYPH_COL_RUNS[ch] || GLYPH_COL_RUNS['?'];
-}
 
 export function getGlyphRowRuns(ch) {
     return GLYPH_ROW_RUNS[ch] || GLYPH_ROW_RUNS['?'];

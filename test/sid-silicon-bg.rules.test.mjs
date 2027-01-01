@@ -483,14 +483,14 @@ test('VCF spectrum responds to cutoff, mode and resonance like a 2-pole filter',
 // ---------------------------------------------------------------------------
 // Budgets and invariants
 // ---------------------------------------------------------------------------
-test('Draw-call budget: <= 1900 fillRect per frame on every size', () => {
+test('Draw-call budget: <= 2300 fillRect per frame on every size', () => {
     for (const [name, { w, h }] of SIZES) {
         const d = new SidSiliconBg(); const ctx = new StrictCtx(w, h); let worst = 0;
         let t = 0;
         for (const [st, secs] of [['starting', 1.5], ['playing', 2], ['buildup', 2], ['climax', 3], ['afterglow', 1]]) {
             for (let i = 0; i < secs * 50; i++) { ctx.reset(); d.render(ctx, w, h, t, st, i * 0.02, scene(t, { tensionPct: st === 'climax' ? 0.95 : 0.4, isClimaxLocked: st === 'climax' })); worst = Math.max(worst, ctx.calls); t += 0.02; }
         }
-        assert.ok(worst <= 1900, `${name}: ${worst} fillRect in one frame`);
+        assert.ok(worst <= 2300, `${name}: ${worst} fillRect in one frame`);
     }
 });
 

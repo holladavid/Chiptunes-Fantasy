@@ -135,7 +135,7 @@ Demo-Scene-Elements are designed to react to **Macro-Dynamics** (the overall `st
 *   **Function:** IK+ inspired landscape.
 *   **Macro-Reaction (`state`):** Controls the base target speed of the scrolling water waves and base distortion amplitude.
 *   **Micro-Reaction (`beat`):** In `buildup`/`climax` states, the size of the Sun and the X-axis distortion of the water lines expand instantaneously with the beat envelope.
-*   **System Styling:** C64 chunky pixel blocks; Amiga copper sky gradients and sub-pixel sine-waves; Atari ST strict 16-color raster bands and horizontal sine displacement.
+*   **System Styling:** C64 raster-line sky with dithered glow, coast and palms; Amiga copper sky gradients and sub-pixel sine-waves; Atari ST strict 16-color raster bands and horizontal sine displacement.
 
 ### 5.3. `Starfield` (Background)
 *   **Function:** Universal 3D warp starfield.

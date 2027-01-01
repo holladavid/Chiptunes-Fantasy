@@ -14,6 +14,7 @@
 // =========================================================
 
 import { C64_PALETTE, rgbToHex, applyOrderedDitherFade } from '../../utils/hardware-constraints.js';
+import { BAYER, ColorField, FREE, HEX, LADDER, clamp01, hash, rasterColor } from './vic-kit.js';
 
 const COLORS = {
     black: rgbToHex(...C64_PALETTE[0]),
@@ -72,23 +73,19 @@ const CLOCK_HANDS = [
     [-1, 0]
 ];
 
-const BURST_COLORS = [
-    COLORS.yellow, COLORS.cyan, COLORS.lightRed, COLORS.lightGreen,
-    COLORS.orange, COLORS.lightBlue, COLORS.purple, COLORS.white
+// Farbleitern der Raketen: Funken kühlen vom weißen Kern aus Stufe um Stufe ab.
+const BURST_LADDERS = [
+    LADDER.FIRE, LADDER.BLUE, LADDER.PURPLE, LADDER.GREEN,
+    [0, 9, 8, 7, 1], [0, 6, 14, 3, 1], [0, 11, 12, 15, 1], [0, 6, 4, 10, 7, 1]
 ];
+const KINDS = 4; // 0 Kugel, 1 Trauerweide, 2 Ring, 3 Doppelkugel mit Knistern
+const TRAIL = 5; // Nachzieher je Funke
 
-const SECONDARY_COLORS = [
-    COLORS.orange, COLORS.lightBlue, COLORS.red, COLORS.green,
-    COLORS.red, COLORS.cyan, COLORS.lightRed, COLORS.yellow
-];
-
-// 16 radial unit directions (percentage steps -100..100)
-const DIRECTIONS = [
-    [100, 0], [92, 38], [71, 71], [38, 92],
-    [0, 100], [-38, 92], [-71, 71], [-92, 38],
-    [-100, 0], [-92, -38], [-71, -71], [-38, -92],
-    [0, -100], [38, -92], [71, -71], [92, -38]
-];
+// Himmel und Wiese von oben nach unten beziehungsweise von dunkel nach hell
+const SKY = [0, 6, 4, 2, 8, 7, 1];
+const MEADOW = [0, 6, 11, 5, 13];
+const LIGHTNING_SECONDS = 0.24;
+const LIGHTNING_PAUSE = 0.9;
 
 const PATH_TORCH_DEPTHS = [0.16, 0.36, 0.60, 0.84];
 
@@ -131,6 +128,10 @@ export class C64CastleFireworks {
         this.activeRimColor = null;
         this.lightningTimer = 0;
         this.lightningX = 0.3;
+        this.sinceLightning = Infinity;
+        this.sky = new ColorField();
+        this.ground = new ColorField();
+        this.groundLight = 0;
 
         // Pre-allocated firework burst pool (Zero-GC)
         this.bursts = Array.from({ length: MAX_BURSTS }, () => ({
@@ -138,8 +139,9 @@ export class C64CastleFireworks {
             y: 0,
             launchY: 0,
             startTime: -Infinity,
-            color: COLORS.yellow,
-            secondaryColor: COLORS.orange,
+            ladder: LADDER.FIRE,
+            kind: 0,
+            seed: 0,
             strength: 0,
             tier: 0,
             duration: 0,
@@ -370,6 +372,7 @@ export class C64CastleFireworks {
         this.beatPulse = Math.max(0, this.beatPulse - dt * 2.8);
         this.heavyPulse = Math.max(0, this.heavyPulse - dt * 3.2);
         this.lightningTimer = Math.max(0, this.lightningTimer - dt);
+        this.sinceLightning += dt;
 
         this.windPhase = (this.windPhase + dt * (1.2 + this.tension * 3.0)) % 628.318;
         this.torchPhase = (this.torchPhase + dt * (9.0 + this.tension * 7.0 + this.beatPulse * 8.0)) % 628.318;
@@ -397,8 +400,10 @@ export class C64CastleFireworks {
                 }
 
                 // Trigger Carpathian Lightning on heavy beats + high tension
-                if ((strength >= 0.76 && this.tension >= 0.50) || (state === 'climax' && beatCount % 4 === 0 && strength >= 0.58)) {
-                    this.lightningTimer = 0.24;
+                if (this.sinceLightning > LIGHTNING_PAUSE
+                    && ((strength >= 0.76 && this.tension >= 0.50) || (state === 'climax' && beatCount % 4 === 0 && strength >= 0.58))) {
+                    this.lightningTimer = LIGHTNING_SECONDS;
+                    this.sinceLightning = 0;
                     this.lightningX = (beatCount & 1) === 0 ? this.width * 0.26 : this.width * 0.80;
                 }
 
@@ -429,35 +434,9 @@ export class C64CastleFireworks {
         ctx.fillRect(0, 0, width, height);
 
         const hRow = this.horizonRow;
-        const band0 = Math.floor(hRow * 0.22);
-        const band1 = Math.floor(hRow * 0.54);
-        const crimsonRows = this.tension > 0.35 ? Math.floor(hRow * (this.tension - 0.35) * 0.36) : 0;
-        const band2 = Math.max(band1 + 4, hRow - crimsonRows);
-
-        if (band1 > band0) {
-            this.gridRect(ctx, 0, band0, this.totalCols + 1, band1 - band0, COLORS.darkBlue);
-            this.drawSubtleRasterSplit(ctx, band0, COLORS.black, COLORS.darkBlue);
-        }
-
-        if (band2 > band1) {
-            this.gridRect(ctx, 0, band1, this.totalCols + 1, band2 - band1, COLORS.purple);
-            this.drawSubtleRasterSplit(ctx, band1, COLORS.darkBlue, COLORS.purple);
-        }
-
-        if (hRow > band2) {
-            const horizonGlow = this.tension > 0.72 && this.heavyPulse > 0.3 ? COLORS.red : COLORS.brown;
-            this.gridRect(ctx, 0, band2, this.totalCols + 1, hRow - band2, horizonGlow);
-            this.drawSubtleRasterSplit(ctx, band2, COLORS.purple, horizonGlow);
-        }
-
-        // Lightning Flash & Forked Bolt
-        if (this.lightningTimer > 0) {
-            if ((Math.floor(this.lightningTimer * 36) & 1) === 0) {
-                this.gridRect(ctx, 0, 2, this.totalCols + 1, 1, COLORS.lightBlue);
-                this.gridRect(ctx, 0, band0, this.totalCols + 1, 1, COLORS.white);
-            }
-            this.drawLightningBolt(ctx, this.lightningX, this.floorY);
-        }
+        this.paintSky(width, height, t);
+        this.sky.draw(ctx, width);
+        if (this.lightningTimer > 0) this.drawLightningBolt(ctx, this.lightningX, this.floorY);
 
         // Twinkling Stars
         const twinkle = Math.floor(t * (3 + this.tension * 3));
@@ -485,6 +464,46 @@ export class C64CastleFireworks {
         // High Drifting Gothic Clouds (kept high so they frame spires cleanly)
         this.drawCloud(ctx, width, 0.35, 0.12, 22, 0.12);
         this.drawCloud(ctx, width, 0.78, 0.19, 18, -0.09);
+    }
+
+    // Der Nachthimmel ist ein Rasterverlauf. Feuerwerk und Blitze hellen ihn rundum mit Dither auf.
+    paintSky(width, height, t) {
+        const { sky } = this;
+        sky.fit(width, height);
+        const { cells, columns } = sky;
+        const horizon = Math.min(sky.rows, this.floorY);
+        cells.fill(FREE, horizon * columns);
+        const dusk = 2.1 + 1.5 * this.tension + 0.3 * this.beatPulse;
+        for (let y = 0; y < horizon; y++) {
+            cells.fill(rasterColor(SKY, 0.15 + dusk * (y / horizon) ** 1.5, y), y * columns, (y + 1) * columns);
+        }
+
+        const minimum = Math.min(width, height);
+        for (const burst of this.bursts) {
+            const share = (t - burst.startTime) / burst.duration;
+            if (share < 0.18 || share >= 1) continue;
+            this.brighten(burst.x, burst.y, burst.maxRadius * 1.25 + minimum * 0.03, 1.5 * burst.strength * (1 - share), horizon, burst.ladder);
+        }
+        if (this.lightningTimer > 0) {
+            this.brighten(this.lightningX, horizon * 0.35, minimum * 0.42, 1.6 * this.lightningTimer / LIGHTNING_SECONDS, horizon, LADDER.BLUE);
+        }
+    }
+
+    // Runder Schein: hebt dunkle Himmelszellen auf der Leiter des Lichts an
+    brighten(x, y, radius, light, horizon, ladder) {
+        const { cells, columns } = this.sky;
+        for (let line = Math.max(0, Math.floor(y - radius)); line < Math.min(horizon, y + radius); line++) {
+            const dy = (line - y) / radius;
+            const half = radius * Math.sqrt(Math.max(0, 1 - dy * dy));
+            const pattern = (line & 3) * 4;
+            for (let column = Math.max(0, Math.floor((x - half) / 2)); column < Math.min(columns, (x + half) / 2); column++) {
+                const dx = (column * 2 + 1 - x) / radius;
+                const level = light * (1 - dx * dx - dy * dy) * 1.5;
+                const step = Math.floor(level);
+                const color = level - step > BAYER[pattern + (column & 3)] ? step + 1 : step;
+                if (color > 0) cells[line * columns + column] = ladder[Math.min(2, color)];
+            }
+        }
     }
 
     drawLightningBolt(ctx, startX, horizon) {
@@ -665,7 +684,7 @@ export class C64CastleFireworks {
         const burst = this.bursts[this.burstCursor];
         this.burstCursor = (this.burstCursor + 1) % this.bursts.length;
 
-        const colorIndex = ((beatCount + salvoIndex * 3) % BURST_COLORS.length + BURST_COLORS.length) % BURST_COLORS.length;
+        const colorIndex = Math.abs(beatCount + salvoIndex * 3) % BURST_LADDERS.length;
         const lane = (beatCount * 5 + 2 + salvoIndex * 4) % 9;
         const verticalBand = (beatCount * 3 + 1 + salvoIndex) % 3;
 
@@ -676,95 +695,74 @@ export class C64CastleFireworks {
         burst.y = this.floorY * (0.14 + verticalBand * 0.14);
         burst.launchY = this.floorY * 0.70;
         burst.startTime = t;
-        burst.color = BURST_COLORS[colorIndex];
-        burst.secondaryColor = SECONDARY_COLORS[colorIndex];
+        burst.ladder = BURST_LADDERS[colorIndex];
+        burst.kind = tier === 0 ? 0 : Math.abs(beatCount * 7 + salvoIndex) % KINDS;
+        burst.seed = beatCount * 131 + salvoIndex * 17;
         burst.strength = strength;
         burst.tier = tier;
-        burst.duration = 0.72 + strength * 0.45 + (tier === 2 ? 0.20 : 0);
-        burst.maxRadius = Math.min(width, height) * (0.065 + strength * 0.105 + tier * 0.015);
-        burst.particleCount = tier >= 1 ? 16 : 8;
+        burst.duration = (burst.kind === 1 ? 1.5 : 1.05) + strength * 0.5;
+        burst.maxRadius = Math.min(width, height) * (0.08 + strength * 0.11 + tier * 0.015);
+        burst.particleCount = [12, 16, 26][tier];
     }
 
     updateFireworks(ctx, width, height, t) {
-        const u = this.pixelSize;
         this.activeRimColor = null;
-        let freshestAge = Infinity;
-
-        for (let b = 0; b < this.bursts.length; b++) {
-            const burst = this.bursts[b];
+        let freshest = Infinity;
+        for (const burst of this.bursts) {
             const age = t - burst.startTime;
             if (age < 0 || age >= burst.duration) continue;
-
-            const progress = age / burst.duration;
-
-            if (progress < 0.65 && age < freshestAge) {
-                freshestAge = age;
-                this.activeRimColor = progress < 0.15 ? COLORS.white : burst.color;
+            const share = age / burst.duration;
+            const { ladder } = burst;
+            if (share < 0.65 && age < freshest) {
+                freshest = age;
+                this.activeRimColor = share < 0.15 ? COLORS.white : HEX[ladder[ladder.length - 2]];
             }
+            if (share < 0.16) this.drawRocket(ctx, burst, share / 0.16);
+            else this.drawSparks(ctx, burst, (share - 0.16) / 0.84, height, t);
+        }
+    }
 
-            // Ascending mortar rocket trail
-            if (progress < 0.18) {
-                const trailProgress = progress / 0.18;
-                const trailHeadY = burst.launchY - (burst.launchY - burst.y) * trailProgress;
-                this.rect(ctx, burst.x, trailHeadY, u, u * 2, COLORS.white);
-                this.rect(ctx, burst.x, trailHeadY + u * 2, u, u * 2, COLORS.yellow);
-                this.rect(ctx, burst.x, trailHeadY + u * 4, u, u * 2, COLORS.orange);
-            }
+    drawRocket(ctx, burst, share) {
+        const u = this.pixelSize;
+        const rise = 1 - (1 - share) ** 2;
+        const y = burst.launchY - (burst.launchY - burst.y) * rise;
+        for (let i = 0; i < 6; i++) {
+            const wobble = i > 2 && hash(burst.seed + i + Math.floor(share * 12)) > 0.5 ? u : 0;
+            this.rect(ctx, burst.x + wobble, y + i * u * 2, u, u * 2, [COLORS.white, COLORS.yellow, COLORS.yellow, COLORS.orange, COLORS.red, COLORS.brown][i]);
+        }
+    }
 
-            const radius = burst.maxRadius * Math.pow(progress, 0.72);
-            const gravity = progress * progress * height * (burst.tier === 2 ? 0.052 : 0.038);
+    // Ort eines Funkens: Er schießt hinaus, wird von der Luft gebremst und sinkt.
+    placeSpark(burst, angle, reach, share, height) {
+        const isWillow = burst.kind === 1;
+        const way = burst.maxRadius * reach * (1 - Math.exp(-share * (isWillow ? 3.2 : 4.2)));
+        const fall = height * (isWillow ? 0.17 : 0.07) * burst.strength ** 0.5 * share * share;
+        return [burst.x + Math.cos(angle) * way, burst.y + Math.sin(angle) * way * 0.92 + fall];
+    }
 
-            const activeCount = progress > 0.75
-                ? Math.max(4, Math.floor(burst.particleCount * (1 - (progress - 0.75) * 3.5)))
-                : burst.particleCount;
-
-            if (progress < 0.22) {
-                const flashSpan = burst.tier === 2 ? 3 : 2;
-                this.rect(ctx, burst.x - u * flashSpan, burst.y, u * (flashSpan * 2 + 1), u, COLORS.white);
-                this.rect(ctx, burst.x, burst.y - u * flashSpan, u, u * (flashSpan * 2 + 1), COLORS.white);
-                if (burst.tier >= 1) {
-                    this.rect(ctx, burst.x - u, burst.y - u, u * 3, u * 3, burst.color);
-                }
-            }
-
-            const step = burst.particleCount === 8 ? 2 : 1;
-            for (let i = 0; i < activeCount; i++) {
-                const dirIdx = (i * step) % DIRECTIONS.length;
-                const dx = DIRECTIONS[dirIdx][0];
-                const dy = DIRECTIONS[dirIdx][1];
-
-                const px = burst.x + (dx * radius) / 100;
-                const py = burst.y + (dy * radius) / 100 + gravity;
-
-                const isCrackle = burst.tier === 2 && progress > 0.58 && ((i + Math.floor(t * 24)) % 3 === 0);
-                const headColor = isCrackle
-                    ? COLORS.white
-                    : ((progress < 0.30 && i % 4 === 0)
-                        ? COLORS.white
-                        : (progress > 0.68 ? burst.secondaryColor : burst.color));
-
-                if (progress < 0.72) {
-                    const tailDist = Math.max(0, radius - u * 2.5);
-                    const tailX = burst.x + (dx * tailDist) / 100;
-                    const tailY = burst.y + (dy * tailDist) / 100 + gravity * 0.84;
-                    this.rect(ctx, tailX, tailY, u, u, burst.secondaryColor);
-
-                    if (burst.tier === 2 && radius > u * 5) {
-                        const deepDist = Math.max(0, radius - u * 5.0);
-                        const deepX = burst.x + (dx * deepDist) / 100;
-                        const deepY = burst.y + (dy * deepDist) / 100 + gravity * 0.68;
-                        this.rect(ctx, deepX, deepY, u, u, COLORS.brown);
-                    }
-                }
-
-                this.rect(ctx, px, py, u, u, headColor);
-
-                if (burst.tier >= 1 && (i & 1) === 0 && progress > 0.12 && progress < 0.82) {
-                    const innerRadius = radius * 0.52;
-                    const ix = burst.x + (dx * innerRadius) / 100;
-                    const iy = burst.y + (dy * innerRadius) / 100 + gravity * 0.55;
-                    this.rect(ctx, ix, iy, u, u, burst.secondaryColor);
-                }
+    drawSparks(ctx, burst, share, height, t) {
+        const u = this.pixelSize;
+        const { ladder, kind, seed, particleCount } = burst;
+        const top = ladder.length - 1;
+        if (share < 0.12) { // Zerleger
+            const span = burst.tier + 2;
+            this.rect(ctx, burst.x - u * span, burst.y, u * (span * 2 + 1), u, COLORS.white);
+            this.rect(ctx, burst.x, burst.y - u * span, u, u * (span * 2 + 1), COLORS.white);
+        }
+        for (let i = 0; i < particleCount; i++) {
+            const angle = (i + 0.35 * hash(seed + i)) / particleCount * Math.PI * 2;
+            const isInner = kind === 3 && i % 2 === 1;
+            const reach = kind === 2 ? 1 : (isInner ? 0.52 : 0.72 + 0.28 * hash(seed + i * 5));
+            const isCrackling = kind === 3 && share > 0.5 && hash(seed + i * 3 + Math.floor(t * 18)) > 0.6;
+            if (share > 0.7 && hash(seed + i * 9) < (share - 0.7) * 3.4 && !isCrackling) continue; // verloschen
+            for (let trail = kind === 2 ? 1 : TRAIL - 1; trail >= 0; trail--) {
+                const earlier = share - trail * (kind === 1 ? 0.05 : 0.028);
+                if (earlier <= 0) continue;
+                const [x, y] = this.placeSpark(burst, angle, reach, earlier, height);
+                if (y > this.floorY) continue;
+                const heat = (1 - earlier * 0.85) * top - trail * 0.75;
+                if (heat < 0.6) continue;
+                this.rect(ctx, x, y, u, u, trail === 0 && isCrackling ? COLORS.white : HEX[ladder[Math.max(1, Math.min(top, Math.round(heat + 0.3)))]]);
             }
         }
     }
@@ -1085,6 +1083,39 @@ export class C64CastleFireworks {
         this.gridRect(ctx, topMossCol + 5, topMossRow - 1, 1, 1, COLORS.lightBlue);
     }
 
+    paintMeadow() {
+        const { ground, width, height, floorY } = this;
+        // Nur neu rechnen, wenn sich das Licht sichtbar ändert
+        const light = Math.round((1 + 0.2 * this.lightningTimer / LIGHTNING_SECONDS + 0.14 * this.beatPulse) * 25) / 25;
+        if (!ground.fit(width, height) && light === this.groundLight) return;
+        this.groundLight = light;
+        const { cells, columns, rows } = ground;
+        cells.fill(FREE);
+        const depth = rows - floorY;
+        const gate = this.gateCol * this.pixelSize / 2;
+        for (let hill = 0; hill < 5; hill++) {
+            const near = hill / 4;
+            const crest = floorY + depth * (0.03 + 0.2 * hill);
+            const swing = depth * (0.05 + 0.03 * hill);
+            const fade = depth * (0.24 + 0.1 * near);
+            for (let x = 0; x < columns; x++) {
+                const place = x / columns * 6.28;
+                const wave = Math.sin(place * (1.7 - 0.2 * hill) + hill * 2.3) + 0.4 * Math.sin(place * 4.1 + hill);
+                const top = Math.max(floorY, Math.round(crest - swing * wave));
+                // Mondlicht von links oben, warmer Schein vor dem Burgtor
+                const slope = Math.cos(place * (1.7 - 0.2 * hill) + hill * 2.3);
+                const crestLight = (1.9 + 0.55 * slope + 0.5 * near) * light;
+                const glow = hill < 2 ? Math.max(0, 1 - Math.abs(x - gate) / (columns * 0.14)) : 0;
+                for (let y = top; y < rows; y++) {
+                    const level = Math.max(0.35 * near, crestLight * (1 - (y - top) / fade)) + 0.7 * glow * clamp01(1 - (y - floorY) / (depth * 0.4));
+                    const grass = level + (hash(x * 7 + y * 131) - 0.5) * 0.5; // Halme
+                    const step = Math.floor(Math.max(0, grass));
+                    cells[y * columns + x] = MEADOW[Math.min(MEADOW.length - 1, grass - step > BAYER[(y & 3) * 4 + (x & 3)] ? step + 1 : step)];
+                }
+            }
+        }
+    }
+
     drawForeground(ctx) {
         const hRow = this.horizonRow;
         const totalRows = Math.ceil(this.height / this.pixelSize);
@@ -1118,29 +1149,9 @@ export class C64CastleFireworks {
             }
         }
 
-        // 3. Organic Rolling Meadow Ridges & Dithered Terraces
-        for (let r = 1; r < fgRows; r += 2) {
-            const depth = r / Math.max(1, fgRows);
-            const row = hRow + r;
-            const curveShift = Math.round(Math.sin(depth * 9.0) * 6);
-
-            // Left rolling grassy knolls
-            const leftKnollCol = Math.floor(cols * 0.08) + curveShift;
-            const leftKnollW = Math.floor(cols * (0.14 + depth * 0.06));
-            this.gridRect(ctx, leftKnollCol, row, leftKnollW, 1, (r % 4 === 1) ? COLORS.darkBlue : COLORS.green);
-
-            // Right terraced woodland slopes
-            const rightSlopeCol = Math.floor(this.gateCol + cols * (0.10 + depth * 0.18)) - curveShift;
-            if (rightSlopeCol < cols) {
-                const rw = Math.min(cols - rightSlopeCol, Math.floor(cols * 0.24));
-                this.gridRect(ctx, rightSlopeCol, row, rw, 1, COLORS.darkBlue);
-                if (r % 4 === 1 && rw > 4) {
-                    this.gridRect(ctx, rightSlopeCol + 2, row, Math.floor(rw * 0.55), 1, COLORS.green);
-                } else if (rw > 6) {
-                    this.gridRect(ctx, rightSlopeCol + 4, row, Math.floor(rw * 0.35), 1, COLORS.brown);
-                }
-            }
-        }
+        // 3. Hügel, hintereinander gestaffelt, mit Mondlicht auf den Kuppen
+        this.paintMeadow();
+        this.ground.draw(ctx, this.width);
 
         // 4. Bob Ross Waterfall (under Viaduct Arch) & Shimmering Mountain Stream
         const archCol = this.viaductArchCol;

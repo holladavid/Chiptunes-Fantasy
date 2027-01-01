@@ -15,7 +15,8 @@
 //
 // Layer contract: background. Everything that matters lives ABOVE
 // horizon = floor(height * 0.55); a floor DSE may cover the rest at any time.
-// Below the horizon only optional substrate details are drawn.
+// Below the horizon the register file $D400-$D418 shows every bit the player sets. Bits light up
+// when they change. Without registers a quiet logic fabric takes its place.
 // =========================================================
 
 import {
@@ -25,6 +26,7 @@ import {
     drawAliasedLine,
     drawAliasedLineClipped
 } from '../../utils/hardware-constraints.js';
+import { GLYPH_STEP, getGlyphRowRuns } from '../../utils/bitmap-font.js';
 
 // StageManager TRANSITION_TIME for managed DSEs.
 const TRANSITION_TIME = 1.5;
@@ -34,6 +36,14 @@ const MAX_DT = 0.1;
 const POOL = 6;                // electrons per voice (sprite-multiplexer budget)
 const MAX_BARS = 72;
 const MAX_PADS = 96;
+const REGISTERS = 25;          // $D400 to $D418
+const REGISTER_GROUPS = Object.freeze([
+    Object.freeze({ label: 'VOICE 1', first: 0, count: 7 }),
+    Object.freeze({ label: 'VOICE 2', first: 7, count: 7 }),
+    Object.freeze({ label: 'VOICE 3', first: 14, count: 7 }),
+    Object.freeze({ label: 'FILTER', first: 21, count: 4 })
+]);
+const BIT_COOLING = 4.5;       // per second
 const SPAN_OCT = 6.0;          // octaves shown by the VCF spectrum
 
 const PAL = Object.freeze(C64_PALETTE.map(([r, g, b]) => rgbToHex(r, g, b)));
@@ -215,6 +225,9 @@ export class SidSiliconBg {
         // Zero-allocation register cache
         this.lastRegs = new Uint8Array(32);
         this.regsSeen = false;
+        this.bitAge = new Float32Array(REGISTERS * 8); // 1 = just changed
+        this.shownRegs = new Uint8Array(REGISTERS);
+        this.hasRegs = false;
 
         // Per-voice SID state: 16-bit-style phase, 23-bit hardware LFSR
         this.phase = new Float32Array(3);
@@ -852,6 +865,19 @@ export class SidSiliconBg {
         }
     }
 
+    _simRegisterFile(dt, regs) {
+        const { bitAge, shownRegs } = this;
+        for (let i = 0; i < bitAge.length; i++) bitAge[i] = Math.max(0, bitAge[i] - dt * BIT_COOLING);
+        if (regs && regs.length >= REGISTERS) {
+            for (let r = 0; r < REGISTERS; r++) {
+                const changed = this.hasRegs ? regs[r] ^ shownRegs[r] : 0;
+                for (let bit = 0; changed >> bit; bit++) if ((changed >> bit) & 1) bitAge[r * 8 + bit] = 1;
+                shownRegs[r] = regs[r];
+            }
+        }
+        this.hasRegs = Boolean(regs && regs.length >= REGISTERS);
+    }
+
     _simElectrons(dt, imp) {
         const scale = (0.7 + 0.3 * this.smoothedSpeed) * (1.0 + imp * 0.45) * (this.stage >= 2 ? 0.55 : 1.0);
         for (let v = 0; v < 3; v++) {
@@ -1006,6 +1032,10 @@ export class SidSiliconBg {
         this._r(ctx, 0, hz + 2, w, 1);
         ctx.fillStyle = S.grat;
         this._r(ctx, 0, h - 9, w, 1);
+        if (this.hasRegs && this._drawRegisterFile(ctx, w, hz + 5, h - 11)) {
+            this._drawPadRow(ctx, h - 5);
+            return;
+        }
         if (L.detail < 1) return;
         const np = L.nPads;
         const yEnd = h - 14;
@@ -1025,6 +1055,56 @@ export class SidSiliconBg {
             }
         }
         this._drawPadRow(ctx, h - 5);
+    }
+
+    // One column per register, bit 7 on top. false: not enough room for legible cells.
+    _drawRegisterFile(ctx, w, top, bottom) {
+        const S = this.S;
+        const isRow = w >= 200;                              // four groups side by side, else 2 x 2
+        const slots = isRow ? REGISTERS + 3 : 2 * 7 + 1;     // columns including the gaps
+        const lines = isRow ? 1 : 2;
+        const cellX = Math.min(14, Math.floor((w - 12) / slots));
+        const cellY = Math.floor(((bottom - top) / lines - 10) / 8);
+        if (cellX < 4 || cellY < 3) return false;
+        const left = Math.floor((w - slots * cellX) / 2);
+        for (let g = 0; g < REGISTER_GROUPS.length; g++) {
+            const group = REGISTER_GROUPS[g];
+            const x0 = left + (isRow ? group.first + g : (g & 1) * 8) * cellX;
+            const y0 = top + (isRow ? 0 : (g >> 1) * Math.floor((bottom - top) / 2));
+            this._label(ctx, group.label, x0, y0 + 8 * cellY + 2, group.count * cellX, S.rail);
+            ctx.fillStyle = S.rail;
+            this._r(ctx, x0, y0 + 8 * cellY, isRow ? group.count * cellX - 1 : 7 * cellX - 1, 1);
+            // In 2 x 2 the four filter registers fill the width of seven.
+            const wide = isRow ? cellX : Math.floor(7 * cellX / group.count);
+            for (let r = 0; r < group.count; r++) {
+                const reg = group.first + r;
+                const value = this.shownRegs[reg];
+                for (let bit = 0; bit < 8; bit++) {
+                    const age = this.bitAge[reg * 8 + bit];
+                    const x = x0 + r * wide;
+                    const y = y0 + (7 - bit) * cellY;
+                    if ((value >> bit) & 1) {
+                        ctx.fillStyle = age > 0.85 ? S.padOn[2] : (age > 0.45 ? S.padOn[1] : S.rail);
+                        this._r(ctx, x, y, wide - 2, Math.max(2, cellY - 3));
+                    } else {
+                        ctx.fillStyle = age > 0.5 ? S.rail : S.grat;
+                        this._r(ctx, x + (wide >> 1) - 1, y + (cellY >> 1) - 1, 2, 1);
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    _label(ctx, text, x, y, room, color) {
+        if (text.length * GLYPH_STEP > room + 2) return;
+        ctx.fillStyle = color;
+        for (let i = 0; i < text.length; i++) {
+            const rows = getGlyphRowRuns(text[i]);
+            for (let line = 0; line < rows.length; line++) {
+                for (const run of rows[line]) this._r(ctx, x + i * GLYPH_STEP + run.start, y + line, run.len, 1);
+            }
+        }
     }
 
     // -----------------------------------------------------
@@ -1720,6 +1800,7 @@ export class SidSiliconBg {
         this._simVoices(dt, hasRegs, regs, state, tension, imp);
         this._simSpectrum(dt, hasRegs, regs, tension, imp, pulse, energy);
         this._simPads(dt);
+        this._simRegisterFile(dt, regs);
         this._simElectrons(dt, imp);
         this._computeBusSteps(state, tension, locked);
 

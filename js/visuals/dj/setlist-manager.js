@@ -542,6 +542,11 @@ export class SetlistManager {
     }
 
     triggerPresenter(stageManager, info, trackMetadata) {
+        // Manche Effekte nennen das laufende Stück in ihrem Text.
+        for (const dse of this.registeredDSEs) {
+            if (typeof dse.announceTrack === 'function') dse.announceTrack(trackMetadata);
+        }
+
         let candidates = this.registeredDSEs.filter(d =>
             !d.metadata.isDisabled &&
             d.metadata.lifecycle === 'oneshot' &&

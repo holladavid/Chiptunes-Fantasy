@@ -61,7 +61,7 @@ test('fireworks are triggered by exact beats, not a lingering beat envelope', ()
         beatStrength: 0.9
     }));
     assert.equal(scene.burstCursor, 1);
-    assert.equal(scene.bursts[0].particleCount, 16);
+    assert.equal(scene.bursts[0].particleCount, 26);
 
     scene.render(ctx, 320, 200, 1.02, 'playing', 0.02, createMetrics({
         beat: [1, 1, 1, 1],

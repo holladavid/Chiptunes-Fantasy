@@ -1,658 +1,321 @@
 // === js/visuals/dse/c64/raster-road.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: C64 RASTER ROAD (FLOOR)
-// VIC-II Scanline-Perspektivstraße unterhalb horizon = floor(0.55 * h):
-// 4 Farbfamilien per Wipe (Gras/Wüste/Eis/Nacht), Zeilen-Dither-Dunstzone,
-// 3 SID-Lanes mit Hysterese, Z-sortierte Pylonen & Hard-Beat-Gates,
-// Climax-Speed-Streaks.
-// =========================================================
+// Fahrt über eine Landstraße, Zeile für Zeile perspektivisch gerechnet wie in den Rennspielen der
+// Achtziger. Vier Landschaften wechseln im Takt, am Rand stehen Bäume, Kakteen oder Laternen, und
+// bei kräftigen Beats taucht vorn ein Wagen auf, den man überholt.
+//
+// Die drei Fahrspuren leuchten mit den drei SID-Stimmen. Alles bleibt unter dem Horizont, darüber
+// gehört das Bild dem Hintergrund.
 
-import {
-    C64_PALETTE,
-    rgbToHex,
-    createXorshift32,
-    bayerFadeCells,
-    drawAliasedLineClipped
-} from '../../utils/hardware-constraints.js';
+import { BAYER, ColorField, FREE, LADDER, Pace, Sprite, approach, hash, lerp, smoothstep, voiceLevel } from './vic-kit.js';
 
-const HEX = Object.freeze(C64_PALETTE.map(([r, g, b]) => rgbToHex(r, g, b)));
+const HORIZON = 0.55;
+const BAND = 0.5;                 // Länge eines hellen und eines dunklen Streifens
+const TOP_SPEED = 2.8;
+const CAR_POOL = 4;
+const CAR_START = 11;
+const SCENERY_STEP = 0.8;         // Abstand der Dinge am Straßenrand
+const SCENERY_COUNT = 13;
+const WIPE_SECONDS = 0.8;
+const RAINBOW = [2, 8, 7, 5, 14, 4];
 
-// Abgeglichen mit StageManager (TRANSITION_TIME = 1.5) & DSEBaseline.runTransition
-const T_IN = 1.5;
-const T_OUT = 1.5;
-const WIPE_DURATION = 0.6;
-const BEATLESS_PENDING_TIMEOUT = 1.2;
-const HARD_COOLDOWN = 0.25;
-const GATE_POOL_SIZE = 3;
-const GATE_SPAWN_Z = 5.5;
-const MIN_GATE_Z_GAP = 1.35;
-const STREAK_POOL_SIZE = 12;
-const PYLON_COUNT = 10;
-const MAX_PROPS = PYLON_COUNT + GATE_POOL_SIZE;
-
-// 0: Gras, 1: Wüste, 2: Eis, 3: Nacht (afterglow erzwingt 3)
-const FAMILIES = Object.freeze([
-    Object.freeze({
-        grass: Object.freeze([13, 5]),
-        road: Object.freeze([11, 12]),
-        roadLit: Object.freeze([12, 15]),
-        kerb: Object.freeze([2, 1]),
-        center: 1,
-        medCenter: 7,
-        gate: 1
-    }),
-    Object.freeze({
-        grass: Object.freeze([7, 8]),
-        road: Object.freeze([12, 15]),
-        roadLit: Object.freeze([15, 1]),
-        kerb: Object.freeze([9, 1]),
-        center: 1,
-        medCenter: 7,
-        gate: 1
-    }),
-    Object.freeze({
-        grass: Object.freeze([1, 15]),
-        road: Object.freeze([11, 12]),
-        roadLit: Object.freeze([12, 15]),
-        kerb: Object.freeze([14, 1]),
-        center: 3,
-        medCenter: 7,
-        gate: 1
-    }),
-    Object.freeze({
-        grass: Object.freeze([6, 0]),
-        road: Object.freeze([0, 11]),
-        roadLit: Object.freeze([11, 12]),
-        kerb: Object.freeze([4, 3]),
-        center: 7,
-        medCenter: 1,
-        gate: 7
-    })
+const FIR = new Sprite([
+    '....1....',
+    '...112...',
+    '...122...',
+    '..11222..',
+    '...122...',
+    '..11222..',
+    '.1112222.',
+    '..11222..',
+    '.1112222.',
+    '111222222',
+    '....3....',
+    '....3....'
+]);
+const BUSH = new Sprite([
+    '...111....',
+    '.1111121..',
+    '1141112212',
+    '1111122122',
+    '.112242222',
+    '..22222.2.'
+]);
+const CACTUS = new Sprite([
+    '...12...',
+    '...12...',
+    '...12.1.',
+    '1..12.12',
+    '12.12.12',
+    '12.12222',
+    '1111222.',
+    '..112...',
+    '...12...',
+    '...12...',
+    '...12...'
+]);
+const ROCK = new Sprite([
+    '...111...',
+    '.1111222.',
+    '111122222',
+    '112222223'
+]);
+const LAMP = new Sprite([
+    '.4444.',
+    '445544',
+    '.4444.',
+    '..12..',
+    '..12..',
+    '..12..',
+    '..12..',
+    '..12..',
+    '..12..',
+    '..12..',
+    '..12..',
+    '.1122.'
+]);
+const CAR = new Sprite([
+    '......1111111111......',
+    '.....148444444442.....',
+    '....14884444444442....',
+    '...1144444444444422...',
+    '.11111111111111111122.',
+    '1222222222222222222223',
+    '1666622222222222266663',
+    '1666622277777722266663',
+    '2333333377777733333333',
+    '5555555555555555555555',
+    '5555533333333333355555',
+    '55555............55555',
+    '.555..............555.'
 ]);
 
-const RAINBOW_KERB = Object.freeze([2, 8, 7, 5]);
+// Leiter und Stufen je Streifen, dazu was am Rand steht
+const LANDS = [
+    { ladder: [0, 9, 5, 13], ground: [1.4, 1.9], kerb: [2, 1], things: [BUSH, FIR], paint: { 1: 13, 2: 5, 3: 9, 4: 10 }, fir: { 1: 5, 2: 11, 3: 9 } },
+    { ladder: [6, 14, 3, 1], ground: [2.1, 2.75], kerb: [6, 1], things: [FIR, ROCK], paint: { 1: 1, 2: 14, 3: 9 } },
+    { ladder: [0, 9, 8, 7], ground: [1.65, 2.2], kerb: [2, 7], things: [CACTUS, ROCK], paint: { 1: 13, 2: 5, 3: 9 }, rock: { 1: 10, 2: 2, 3: 9 } },
+    { ladder: [0, 6, 14, 3], ground: [0.55, 0.95], kerb: [4, 3], things: [LAMP], paint: { 1: 12, 2: 11, 4: 7, 5: 1 } }
+];
+const ROCK_PAINT = { 1: 15, 2: 12, 3: 11 };
+const NIGHT = 3;
+const ASPHALT = LADDER.GREY;
+const CAR_PAINTS = [[10, 2, 9], [3, 14, 6], [7, 8, 9], [13, 5, 11]];
 
-const FALLBACK_TENSION = Object.freeze({
-    starting: 0.25,
-    playing: 0.30,
-    buildup: 0.65,
-    climax: 1.0,
-    afterglow: 0.20,
-    stopping: 0.20
-});
-
-function clamp01(v) {
-    if (!Number.isFinite(v)) return 0;
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
-}
-
-function lerp(a, b, k) {
-    return a + (b - a) * k;
-}
-
-function fr(ctx, x, y, w, h, bufW, minY, bufH) {
-    let x0 = Math.round(x);
-    let y0 = Math.round(y);
-    let x1 = Math.round(x + w);
-    let y1 = Math.round(y + h);
-    if (x0 < 0) x0 = 0;
-    if (y0 < minY) y0 = minY;
-    if (x1 > bufW) x1 = bufW;
-    if (y1 > bufH) y1 = bufH;
-    const cw = x1 - x0;
-    const ch = y1 - y0;
-    if (cw > 0 && ch > 0) {
-        ctx.fillRect(x0, y0, cw, ch);
-    }
-}
+const path = (z) => 1.9 * Math.sin(z * 0.21) + 1.1 * Math.sin(z * 0.47 + 1);
 
 export class C64RasterRoad {
     constructor() {
         this.name = 'C64 Raster Road';
+        this.pace = new Pace();
+        this.field = new ColorField();
 
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-        this.simT = 0;
-        this.ten = 0.30;
-
-        this.dist = 0;
-        this.lastVEff = 0;
-        this.curveSign = 1;
-        this.curveSignTarget = 1;
-        this.kerbPhase = 0;
-
-        // Beat tracking (-1 verhindert Verschlucken von beatCount === 0)
-        this.lastBeatCount = -1;
-        this.hardCooldown = 0;
-        this.mediumFlashTimer = 0;
-        this.rainbowKerbTimer = 0;
-
-        // Familien & Wipe-Status
-        this.famIdx = 0;
-        this.savedFamIdx = 0;
-        this.wipeFrom = 0;
-        this.wipeTo = 0;
-        this.wipeActive = false;
-        this.wipeElapsed = 0;
-        this.pendingFamily = -1;
-        this.pendingTimer = 0;
-
-        // 3 SID-Lanes mit Hysterese (>= 0.6 an, < 0.4 aus)
-        this.laneLit = new Uint8Array(3);
-
-        // Feste Pools & einheitlicher Z-Sortierpuffer (keine Allokation im Renderloop)
-        this.rng = createXorshift32(0x524F4144);
-        this.gates = Array.from({ length: GATE_POOL_SIZE }, () => ({ active: false, z: GATE_SPAWN_Z }));
-        this.streaks = Array.from({ length: STREAK_POOL_SIZE }, () => ({
-            side: this.rng.int(2) === 0 ? -1 : 1,
-            offsetRatio: 1.35 + this.rng.float() * 1.85,
-            z: 1.0 + this.rng.float() * 4.5,
-            len: 0.35 + this.rng.float() * 0.45
-        }));
-        this.propZ = new Float32Array(MAX_PROPS);
-        this.propType = new Uint8Array(MAX_PROPS); // 0 = Pylonen-Paar, 1 = Gate
-        this.propIndex = new Uint8Array(MAX_PROPS);
-        this.propOrder = new Uint8Array(MAX_PROPS);
-        this.floorClip = { x: 0, y: 0, width: 0, height: 0 };
-    }
-
-    _startWipe(nextFam) {
-        const target = ((nextFam % 4) + 4) % 4;
-        const current = this.wipeActive ? this.wipeTo : this.famIdx;
-        if (target === current && !this.wipeActive) return;
-        this.wipeFrom = current;
-        this.wipeTo = target;
-        this.wipeElapsed = 0;
-        this.wipeActive = true;
-    }
-
-    _resetStreak(s, farStart = false) {
-        s.side = this.rng.int(2) === 0 ? -1 : 1;
-        s.offsetRatio = 1.35 + this.rng.float() * 1.85;
-        s.z = farStart ? (4.6 + this.rng.float() * 1.0) : (1.0 + this.rng.float() * 4.5);
-        s.len = 0.35 + this.rng.float() * 0.45;
-    }
-
-    _spawnGate() {
-        const minAllowedZ = GATE_SPAWN_Z - MIN_GATE_Z_GAP;
-        let slot = -1;
-        let lowestZ = Infinity;
-        let lowestIdx = 0;
-
-        for (let i = 0; i < GATE_POOL_SIZE; i++) {
-            const g = this.gates[i];
-            if (g.active) {
-                if (g.z > minAllowedZ) {
-                    // Vorheriges Gate steckt noch zu nah am Horizont -> keinen Stau spawnen
-                    return false;
-                }
-                if (g.z < lowestZ) {
-                    lowestZ = g.z;
-                    lowestIdx = i;
-                }
-            } else if (slot === -1) {
-                slot = i;
-            }
-        }
-
-        const target = slot !== -1 ? this.gates[slot] : this.gates[lowestIdx];
-        target.active = true;
-        target.z = GATE_SPAWN_Z;
-        return true;
-    }
-
-    resize() {
-        // Alle Größen berechnen sich dynamisch aus (w, h);
-        // Fahrtdistanz, Pools, Kurvenphase & Familie bleiben erhalten.
+        this.driven = 0;
+        this.speed = 0.6;
+        this.land = 0;
+        this.nextLand = 0;
+        this.landShare = 1;       // die neue Landschaft zieht vom Horizont heran
+        this.keptLand = 0;
+        this.curve = 0.5;
+        this.mirror = 1;          // spiegelt die Kurven, wechselt weich
+        this.mirrorTarget = 1;
+        this.lanes = new Float32Array(3);
+        this.rainbow = 0;
+        this.brake = 0;
+        this.cars = Array.from({ length: CAR_POOL }, () => ({ isActive: false, z: 0, lane: 0, paint: 0 }));
+        this.steer = 0;
+        this.view = { w: 0, h: 0, horizon: 0, depth: 0, half: 0 };
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        const safeT = Number.isFinite(t) ? t : (this.lastT !== null ? this.lastT : 0);
-        if (
-            !ctx ||
-            !Number.isFinite(width) ||
-            !Number.isFinite(height) ||
-            width <= 0 ||
-            height <= 0 ||
-            !Number.isFinite(width / height)
-        ) {
-            this.lastT = safeT;
-            return;
-        }
-
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = safeT;
-            return;
-        }
+        const horizon = Math.min(h - 1, Math.max(0, Math.floor(h * HORIZON)));
+        this.view = { w, h, horizon, depth: h - horizon, half: 0.5 * Math.min(0.9 * w, 1.15 * h) };
+        if (field.fit(w, h)) field.cells.fill(FREE);
 
-        if (state === 'idle') {
-            this.lastT = safeT;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
-        }
+        this.changeLand(state);
+        if (pace.level > 0) this.hit(state, metrics);
+        this.drive(state, metrics);
+        this.paintGround();
+        field.draw(ctx, w);
+        if (pace.visibility > 0.55) this.drawThings(ctx, state);
+    }
 
-        let dt = this.lastT === null ? 0.02 : (safeT - this.lastT);
-        this.lastT = safeT;
-        if (!Number.isFinite(dt) || dt < 0) {
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.1;
+    changeLand(state) {
+        const { pace } = this;
+        if (pace.hasChanged && state === 'afterglow') {
+            this.keptLand = this.nextLand;
+            this.goTo(NIGHT);
+        } else if (pace.hasChanged && pace.previousState === 'afterglow' && state !== 'stopping') {
+            this.goTo(this.keptLand);
         }
+        this.landShare = Math.min(1, this.landShare + pace.dt / WIPE_SECONDS);
+        if (this.landShare >= 1) this.land = this.nextLand;
+    }
 
-        const prevState = this.lastState;
-        if (prevState !== state) {
-            this.lastState = state;
-            this.stateAge = 0;
-            if (state === 'afterglow') {
-                if (prevState === 'idle' || prevState === 'starting') {
-                    this.famIdx = 3;
-                    this.wipeTo = 3;
-                    this.wipeActive = false;
-                    this.pendingFamily = -1;
+    goTo(land) {
+        if (land === this.nextLand) return;
+        this.land = this.nextLand;
+        this.nextLand = land;
+        this.landShare = 0;
+    }
+
+    hit(state, metrics) {
+        const { pace } = this;
+        this.brake = [0, 0.4, 0.8, 1][pace.level];
+        if (state === 'afterglow' || state === 'stopping') return;
+        if (pace.level === 3) {
+            this.sendCar(metrics);
+            if (state === 'climax') this.rainbow = 1;
+        }
+        if (pace.count <= 0) return;
+        if (pace.count % 4 === 0) this.goTo((this.nextLand + 1) % LANDS.length);
+        if (pace.count % 8 === 0) this.mirrorTarget = -this.mirrorTarget;
+    }
+
+    // Ein Wagen in der Spur der lautesten Stimme, mit Abstand zum vorigen
+    sendCar(metrics) {
+        const free = this.cars.find((car) => !car.isActive);
+        if (!free || this.cars.some((car) => car.isActive && car.z > CAR_START - 3)) return;
+        let lane = 0;
+        for (let voice = 1; voice < 3; voice++) if (voiceLevel(metrics, voice) > voiceLevel(metrics, lane)) lane = voice;
+        if (lane === 1) lane = this.pace.count & 1 ? 0 : 2; // die Mitte gehört dem eigenen Wagen
+        free.isActive = true;
+        free.z = CAR_START;
+        free.lane = lane;
+        free.paint = 1 + Math.abs(this.pace.count) % (CAR_PAINTS.length - 1); // Rot fährt nur man selbst
+    }
+
+    drive(state, metrics) {
+        const { pace, lanes } = this;
+        const { dt } = pace;
+        const calm = state === 'afterglow' ? 0.45 : 1;
+        this.speed = Math.min(TOP_SPEED, lerp(0.7, 2, pace.tension) * calm * (1 + 0.6 * pace.impulse));
+        this.driven += this.speed * dt;
+        this.mirror += (this.mirrorTarget - this.mirror) * approach(0.7, dt);
+        this.curve += (lerp(0.35, 1, pace.tension) * calm - this.curve) * approach(0.8, dt);
+        this.rainbow = Math.max(0, this.rainbow - dt / 0.5);
+        this.brake *= Math.exp(-dt / 0.16);
+        for (let voice = 0; voice < 3; voice++) lanes[voice] += (voiceLevel(metrics, voice) - lanes[voice]) * approach(0.08, dt);
+        for (const car of this.cars) {
+            if (!car.isActive) continue;
+            car.z -= Math.max(0.5, this.speed * 0.75) * dt * 1.6;
+            if (car.z < 0.75) car.isActive = false;
+        }
+        const pull = (this.centerAt(3) - this.centerAt(1)) / Math.max(1, this.view.half);
+        this.steer += (pull - this.steer) * approach(0.2, dt);
+    }
+
+    // Mitte der Straße in der Entfernung z, in Bildpunkten. Die Kamera schaut halb in die Kurve.
+    centerAt(z) {
+        const { w, half } = this.view;
+        const slope = (path(this.driven + 0.6) - path(this.driven)) / 0.6;
+        const drift = path(this.driven + z) - path(this.driven) - slope * z * 0.55;
+        return w / 2 + drift * this.curve * this.mirror * half / z;
+    }
+
+    paintGround() {
+        const { field, pace, view, lanes, rainbow, driven } = this;
+        const { cells, columns } = field;
+        const { horizon, depth, half } = view;
+        const reach = pace.visibility * depth;
+        for (let row = 0; row < depth; row++) {
+            const y = horizon + row;
+            const out = y * columns;
+            if (row > reach) {
+                cells.fill(FREE, out, out + columns);
+                continue;
+            }
+            const near = (row + 1) / depth;
+            const z = 1 / near;
+            const place = (z + driven) / BAND;
+            const isLight = Math.floor(place) & 1;
+            // In der Ferne verschwimmen die Streifen, statt zu flimmern.
+            const haze = smoothstep(4.5, 9, z);
+            const land = LANDS[near < this.landShare ? this.nextLand : this.land];
+            const ground = lerp(land.ground[isLight], (land.ground[0] + land.ground[1]) / 2, haze);
+            const asphalt = lerp(isLight ? 1.75 : 1.5, 1.6, haze);
+            const kerbStep = Math.floor(place * 2);
+            const kerb = haze > 0.6 ? land.kerb[row & 1] : (rainbow > 0 ? RAINBOW[((kerbStep % 6) + 6) % 6] : land.kerb[kerbStep & 1]);
+            const hasDash = haze < 0.8 && place - Math.floor(place / 2) * 2 < 1;
+
+            const middle = this.centerAt(z) / 2;
+            const wide = half * near / 2 * (1 + 0.03 * pace.impulse);
+            const kerbWidth = Math.max(0.6, wide * 0.09);
+            const dashWidth = Math.max(0.5, wide * 0.018);
+            const pattern = (y & 3) * 4;
+            for (let x = 0; x < columns; x++) {
+                const across = x + 0.5 - middle;
+                const away = Math.abs(across);
+                const threshold = BAYER[pattern + (x & 3)];
+                if (away > wide + kerbWidth) {
+                    cells[out + x] = stepOf(land.ladder, ground, threshold);
+                } else if (away > wide) {
+                    cells[out + x] = kerb;
                 } else {
-                    this.savedFamIdx = this.wipeActive ? this.wipeTo : this.famIdx;
-                    if ((this.wipeActive ? this.wipeTo : this.famIdx) !== 3) {
-                        this.pendingFamily = 3;
-                        this.pendingTimer = 0;
+                    const lane = across < -wide / 3 ? 0 : (across > wide / 3 ? 2 : 1);
+                    if (hasDash && Math.abs(away - wide / 3) < dashWidth) {
+                        cells[out + x] = 1;
+                        continue;
                     }
-                }
-            } else if (prevState === 'afterglow' && state !== 'stopping') {
-                const returnFam = this.savedFamIdx === 3 ? 0 : this.savedFamIdx;
-                if ((this.wipeActive ? this.wipeTo : this.famIdx) !== returnFam) {
-                    this.pendingFamily = returnFam;
-                    this.pendingTimer = 0;
+                    const lit = lanes[lane] * (0.35 + 0.75 * near);
+                    cells[out + x] = stepOf(ASPHALT, asphalt + lit, threshold);
                 }
             }
-        } else {
-            this.stateAge += dt;
-        }
-
-        // Sichtbarkeit auf dem Floor-Layer (abgeglichen mit StageManager 1.5 s)
-        const effectiveStateTime = Number.isFinite(stateTime) ? stateTime : this.stateAge;
-        let vis = 1.0;
-        if (state === 'starting') {
-            vis = clamp01((effectiveStateTime + 0.06) / T_IN);
-        } else if (state === 'stopping') {
-            vis = 1.0 - clamp01(effectiveStateTime / T_OUT);
-            if (vis <= 0.001) {
-                return;
-            }
-        }
-
-        // Asymmetrische Tension-Glättung (§2)
-        const targetTenBase = clamp01(metrics?.tensionPct ?? FALLBACK_TENSION[state] ?? 0.2);
-        let targetTen = targetTenBase;
-        if (state === 'afterglow') targetTen = Math.min(targetTen, 0.30);
-        if (state === 'starting' || state === 'stopping') targetTen = Math.min(targetTen, 0.25);
-        const tau = targetTen > this.ten ? 0.30 : 0.90;
-        this.ten += (targetTen - this.ten) * (1 - Math.exp(-dt / tau));
-
-        // Defensive Beat-Auswertung (§2)
-        const rawImpulse = metrics?.beatImpulse?.[0];
-        const rawBeat = metrics?.beat?.[0];
-        const impulse = clamp01(Number.isFinite(rawImpulse) ? rawImpulse : rawBeat);
-
-        const count = Number.isFinite(metrics?.beatCount)
-            ? Math.floor(metrics.beatCount)
-            : (this.lastBeatCount + 1);
-        const onBeat = metrics?.beatStarted === true && count !== this.lastBeatCount;
-        const rawStrength = Number.isFinite(metrics?.beatStrength) ? metrics.beatStrength : 1;
-        const level = !onBeat ? 0 : ([1, 2, 3].includes(metrics?.beatLevel)
-            ? metrics.beatLevel
-            : (rawStrength < 1 / 3 ? 1 : (rawStrength < 2 / 3 ? 2 : 3)));
-        if (onBeat) {
-            this.lastBeatCount = count;
-        }
-
-        // Cooldowns & Timer
-        this.hardCooldown = Math.max(0, this.hardCooldown - dt);
-        this.mediumFlashTimer = Math.max(0, this.mediumFlashTimer - dt);
-        this.rainbowKerbTimer = Math.max(0, this.rainbowKerbTimer - dt);
-
-        if (this.wipeActive) {
-            this.wipeElapsed += dt;
-            if (this.wipeElapsed >= WIPE_DURATION) {
-                this.wipeActive = false;
-                this.famIdx = this.wipeTo;
-            }
-        }
-
-        if (this.pendingFamily !== -1) {
-            this.pendingTimer += dt;
-            if (onBeat || this.pendingTimer >= BEATLESS_PENDING_TIMEOUT) {
-                this._startWipe(this.pendingFamily);
-                this.pendingFamily = -1;
-                this.pendingTimer = 0;
-            }
-        }
-
-        // Diskrete Beat-Reaktionen (§5.5)
-        if (onBeat) {
-            if (level === 1) {
-                this.kerbPhase ^= 1;
-            } else if (level === 2) {
-                this.kerbPhase ^= 1;
-                this.mediumFlashTimer = 0.55;
-            } else if (level === 3) {
-                this.kerbPhase ^= 1;
-                if (this.hardCooldown <= 0 && state !== 'afterglow' && state !== 'stopping') {
-                    this.hardCooldown = HARD_COOLDOWN;
-                    this._spawnGate();
-                    if (state === 'climax' || this.ten > 0.70) {
-                        this.rainbowKerbTimer = 0.30;
-                    }
-                }
-            }
-
-            if (count > 0 && state !== 'afterglow' && state !== 'stopping') {
-                if (count % 4 === 0) {
-                    const nextFam = ((this.wipeActive ? this.wipeTo : this.famIdx) + 1) % 4;
-                    this._startWipe(nextFam);
-                    if (state !== 'afterglow') this.savedFamIdx = nextFam;
-                    this.pendingFamily = -1;
-                }
-                if (count % 8 === 0) {
-                    this.curveSignTarget = -this.curveSignTarget;
-                }
-            }
-        }
-
-        // SID-Kanäle 0..2 -> Lane-Hysterese (an ab >= 0.6, aus ab < 0.4)
-        for (let k = 0; k < 3; k++) {
-            const rawCh = metrics?.smooth?.[k];
-            const chVal = clamp01(Number.isFinite(rawCh) ? rawCh : 0);
-            if (this.laneLit[k]) {
-                if (chVal < 0.4) this.laneLit[k] = 0;
-            } else {
-                if (chVal >= 0.6) this.laneLit[k] = 1;
-            }
-        }
-
-        // Zeit- & Bewegungssimulation
-        const isAfterglow = state === 'afterglow';
-        let v = lerp(0.28, 1.10, this.ten);
-        if (isAfterglow) v *= 0.35;
-        const vEff = Math.min(1.7, v * (1 + 1.5 * impulse));
-        this.lastVEff = vEff;
-        this.dist += vEff * dt;
-        this.simT += dt * (isAfterglow ? 0.35 : 1.0);
-
-        let curveAmp = lerp(0.15, 0.90, this.ten);
-        if (isAfterglow) curveAmp = Math.min(curveAmp, 0.20);
-        this.curveSign += (this.curveSignTarget - this.curveSign) * (1 - Math.exp(-dt / 0.16));
-        const curve = curveAmp * this.curveSign * (
-            0.7 * Math.sin(0.37 * this.simT) + 0.3 * Math.sin(0.91 * this.simT + 1.3)
-        );
-
-        // Gates und Speed-Streaks fortschalten
-        for (let i = 0; i < GATE_POOL_SIZE; i++) {
-            const g = this.gates[i];
-            if (!g.active) continue;
-            g.z -= vEff * dt;
-            if (g.z < 1.0) g.active = false;
-        }
-
-        const showStreaks = !isAfterglow && (state === 'climax' || this.ten > 0.70) && vis > 0.45;
-        if (showStreaks) {
-            for (let i = 0; i < STREAK_POOL_SIZE; i++) {
-                const s = this.streaks[i];
-                s.z -= vEff * 1.65 * dt;
-                if (s.z < 0.8) this._resetStreak(s, true);
-            }
-        }
-
-        // ---------------------------------------------------------
-        // Geometrie unterhalb horizon = floor(0.55 * height)
-        // ---------------------------------------------------------
-        const horizon = Math.min(h - 1, Math.max(0, Math.floor(h * 0.55)));
-        const H = h - horizon;
-        if (H <= 0) return;
-
-        const minDim = Math.min(w, h);
-        const hwB = 0.5 * Math.min(0.92 * w, 1.05 * h);
-        const roadWidthVis = (state === 'starting' || state === 'stopping') ? vis : 1.0;
-        const hwScale = (1 + 0.04 * impulse) * roadWidthVis;
-        const period = 0.28;
-        const wipeProgress = this.wipeActive ? clamp01(this.wipeElapsed / WIPE_DURATION) : 1.0;
-        const rainbowActive = this.rainbowKerbTimer > 0 && !isAfterglow;
-        const mediumFlash = this.mediumFlashTimer > 0;
-        const lit0 = this.laneLit[0] === 1;
-        const lit1 = this.laneLit[1] === 1;
-        const lit2 = this.laneLit[2] === 1;
-        const sameLaneLit = (lit0 === lit1) && (lit1 === lit2);
-
-        // 1. Scanlines r = 1..H (y = horizon .. h - 1)
-        for (let r = 1; r <= H; r++) {
-            const y = horizon + r - 1;
-            const p = r / H;
-            const z = H / r;
-            const fam = FAMILIES[(this.wipeActive && p > wipeProgress) ? this.wipeFrom : this.famIdx];
-
-            const inHaze = (period * r * r) / H < 1.5;
-            const band = inHaze ? (r & 1) : (Math.floor((z + this.dist) / period) & 1);
-            const kerbBand = inHaze ? (r & 1) : ((band ^ this.kerbPhase) & 1);
-
-            const cx = w * 0.5 + curve * (1 - p) * (1 - p) * 0.30 * w;
-            const hw = hwB * p * hwScale;
-            const xl = Math.round(cx - hw);
-            const xr = Math.round(cx + hw);
-            const roadW = xr - xl;
-            const kw = hw >= 2 ? Math.min(Math.floor(hw), Math.max(1, Math.round(hw * 0.10))) : 0;
-            const kL = xl - kw;
-            const kR = xr + kw;
-
-            const grassColor = HEX[fam.grass[band]];
-            const kerbColor = (rainbowActive && !inHaze)
-                ? HEX[RAINBOW_KERB[(Math.floor(r / 3) + kerbBand) & 3]]
-                : HEX[fam.kerb[kerbBand]];
-
-            // Linkes Gras
-            if (kL > 0) {
-                ctx.fillStyle = grassColor;
-                fr(ctx, 0, y, Math.min(w, kL), 1, w, horizon, h);
-            }
-
-            // Linker Kerb
-            if (kw > 0 && xl > 0 && kL < w) {
-                ctx.fillStyle = kerbColor;
-                fr(ctx, kL, y, kw, 1, w, horizon, h);
-            }
-
-            // Straße (3 SID-Lanes + Mittelstriche)
-            if (roadW > 0 && xr > 0 && xl < w) {
-                if (sameLaneLit) {
-                    ctx.fillStyle = HEX[lit0 ? fam.roadLit[band] : fam.road[band]];
-                    fr(ctx, xl, y, roadW, 1, w, horizon, h);
-                } else {
-                    const l1 = Math.round(xl + roadW / 3);
-                    const l2 = Math.round(xl + (2 * roadW) / 3);
-                    if (l1 > xl) {
-                        ctx.fillStyle = HEX[lit0 ? fam.roadLit[band] : fam.road[band]];
-                        fr(ctx, xl, y, l1 - xl, 1, w, horizon, h);
-                    }
-                    if (l2 > l1) {
-                        ctx.fillStyle = HEX[lit1 ? fam.roadLit[band] : fam.road[band]];
-                        fr(ctx, l1, y, l2 - l1, 1, w, horizon, h);
-                    }
-                    if (xr > l2) {
-                        ctx.fillStyle = HEX[lit2 ? fam.roadLit[band] : fam.road[band]];
-                        fr(ctx, l2, y, xr - l2, 1, w, horizon, h);
-                    }
-                }
-
-                // Mittelstriche an den Lane-Grenzen (nur band == 0, außerhalb Dunstzone, hw >= 6)
-                if (!inHaze && band === 0 && hw >= 6) {
-                    const mw = Math.max(1, Math.round(hw * 0.02));
-                    const mOff = Math.floor(mw * 0.5);
-                    const s1X = Math.round(xl + roadW / 3) - mOff;
-                    const s2X = Math.round(xl + (2 * roadW) / 3) - mOff;
-                    const baseStripe = mediumFlash ? fam.medCenter : fam.center;
-
-                    ctx.fillStyle = HEX[(lit0 || lit1) ? 1 : baseStripe];
-                    fr(ctx, s1X, y, mw, 1, w, horizon, h);
-
-                    ctx.fillStyle = HEX[(lit1 || lit2) ? 1 : baseStripe];
-                    fr(ctx, s2X, y, mw, 1, w, horizon, h);
-                }
-            }
-
-            // Rechter Kerb
-            if (kw > 0 && kR > 0 && xr < w) {
-                ctx.fillStyle = kerbColor;
-                fr(ctx, xr, y, kw, 1, w, horizon, h);
-            }
-
-            // Rechtes Gras
-            if (kR < w) {
-                ctx.fillStyle = grassColor;
-                fr(ctx, kR, y, w - Math.max(0, kR), 1, w, horizon, h);
-            }
-        }
-
-        // 2. Speed-Streaks (nur high/climax, Pool 12, außerhalb der Straße, geclippt)
-        if (showStreaks) {
-            this.floorClip.x = 0;
-            this.floorClip.y = horizon;
-            this.floorClip.width = w;
-            this.floorClip.height = H;
-
-            for (let i = 0; i < STREAK_POOL_SIZE; i++) {
-                const s = this.streaks[i];
-                const z0 = s.z;
-                const z1 = Math.max(0.55, s.z - s.len);
-                const p0 = 1 / z0;
-                const p1 = 1 / z1;
-                if (p0 > 1.0) continue;
-
-                const y0 = horizon + H * p0 - 1;
-                const y1 = Math.min(h - 1, horizon + H * p1 - 1);
-                const cx0 = w * 0.5 + curve * (1 - p0) * (1 - p0) * 0.30 * w;
-                const cx1 = w * 0.5 + curve * (1 - p1) * (1 - p1) * 0.30 * w;
-                const hw0 = hwB * p0 * hwScale;
-                const hw1 = hwB * p1 * hwScale;
-
-                const x0 = cx0 + s.side * hw0 * s.offsetRatio;
-                const x1 = cx1 + s.side * hw1 * s.offsetRatio;
-                const streakColor = (i & 1) === 0 ? HEX[1] : HEX[15];
-                drawAliasedLineClipped(ctx, x0, y0, x1, y1, streakColor, this.floorClip);
-            }
-        }
-
-        // 3. Einheitlicher Z-Painter-Pass (fern -> nah) für Pylonen & Gates
-        if (!isAfterglow && vis > 0.35) {
-            let propCount = 0;
-
-            if (this.ten >= 0.35) {
-                for (let k = 0; k < PYLON_COUNT; k++) {
-                    const rawZ = k * 0.55 - this.dist;
-                    const zk = (((rawZ % 5.5) + 5.5) % 5.5) + 1.0;
-                    const rk = H / zk;
-                    if (rk < 1 || rk > H) continue;
-                    this.propZ[propCount] = zk;
-                    this.propType[propCount] = 0;
-                    this.propIndex[propCount] = k;
-                    this.propOrder[propCount] = propCount;
-                    propCount++;
-                }
-            }
-
-            for (let i = 0; i < GATE_POOL_SIZE; i++) {
-                const g = this.gates[i];
-                if (!g.active) continue;
-                const rg = H / g.z;
-                if (rg < 1 || rg > H) continue;
-                this.propZ[propCount] = g.z;
-                this.propType[propCount] = 1;
-                this.propIndex[propCount] = i;
-                this.propOrder[propCount] = propCount;
-                propCount++;
-            }
-
-            // Insertion-Sort absteigend nach z (größtes z zuerst = am weitesten entfernt)
-            for (let i = 1; i < propCount; i++) {
-                const keyIdx = this.propOrder[i];
-                const keyZ = this.propZ[keyIdx];
-                let j = i - 1;
-                while (j >= 0 && this.propZ[this.propOrder[j]] < keyZ) {
-                    this.propOrder[j + 1] = this.propOrder[j];
-                    j--;
-                }
-                this.propOrder[j + 1] = keyIdx;
-            }
-
-            const headHex = HEX[mediumFlash ? 7 : 2];
-            const bodyHex = HEX[1];
-            const outlineHex = HEX[0];
-
-            for (let idx = 0; idx < propCount; idx++) {
-                const item = this.propOrder[idx];
-                const zItem = this.propZ[item];
-                const pItem = 1 / zItem;
-                const rItem = H * pItem;
-                const baseY = Math.round(horizon + rItem - 1);
-                const cxItem = w * 0.5 + curve * (1 - pItem) * (1 - pItem) * 0.30 * w;
-                const hwItem = hwB * pItem * hwScale;
-
-                if (this.propType[item] === 0) {
-                    // Pylonen-Paar
-                    const pylonH = Math.max(2, Math.round(0.12 * minDim * pItem));
-                    const pylonW = Math.max(1, Math.round(pylonH / 4));
-                    const topY = baseY - pylonH;
-                    const headH = Math.min(2, pylonH);
-                    const bodyH = pylonH - headH;
-                    const lx = Math.round(cxItem - hwItem * 1.18 - pylonW * 0.5);
-                    const rx = Math.round(cxItem + hwItem * 1.18 - pylonW * 0.5);
-
-                    ctx.fillStyle = outlineHex;
-                    fr(ctx, lx - 1, topY - 1, pylonW + 2, pylonH + 2, w, horizon, h);
-                    ctx.fillStyle = headHex;
-                    fr(ctx, lx, topY, pylonW, headH, w, horizon, h);
-                    if (bodyH > 0) {
-                        ctx.fillStyle = bodyHex;
-                        fr(ctx, lx, topY + headH, pylonW, bodyH, w, horizon, h);
-                    }
-
-                    ctx.fillStyle = outlineHex;
-                    fr(ctx, rx - 1, topY - 1, pylonW + 2, pylonH + 2, w, horizon, h);
-                    ctx.fillStyle = headHex;
-                    fr(ctx, rx, topY, pylonW, headH, w, horizon, h);
-                    if (bodyH > 0) {
-                        ctx.fillStyle = bodyHex;
-                        fr(ctx, rx, topY + headH, pylonW, bodyH, w, horizon, h);
-                    }
-                } else {
-                    // Hard-Beat Gate
-                    const fam = FAMILIES[(this.wipeActive && pItem > wipeProgress) ? this.wipeFrom : this.famIdx];
-                    const postH = Math.max(4, Math.round(0.20 * minDim * pItem));
-                    const postW = Math.max(2, Math.round(postH * 0.14));
-                    const barH = Math.max(2, Math.round(postW * 0.9));
-                    const topY = Math.max(horizon, baseY - postH);
-                    const actualH = Math.max(2, baseY - topY);
-
-                    const leftPostX = Math.round(cxItem - hwItem - postW);
-                    const rightPostX = Math.round(cxItem + hwItem);
-                    const spanW = Math.max(postW * 2, rightPostX + postW - leftPostX);
-
-                    ctx.fillStyle = outlineHex;
-                    fr(ctx, leftPostX - 1, topY - 1, postW + 2, actualH + 2, w, horizon, h);
-                    fr(ctx, rightPostX - 1, topY - 1, postW + 2, actualH + 2, w, horizon, h);
-                    fr(ctx, leftPostX - 1, topY - 1, spanW + 2, barH + 2, w, horizon, h);
-
-                    ctx.fillStyle = HEX[fam.gate];
-                    fr(ctx, leftPostX, topY, postW, actualH, w, horizon, h);
-                    fr(ctx, rightPostX, topY, postW, actualH, w, horizon, h);
-                    fr(ctx, leftPostX, topY, spanW, barH, w, horizon, h);
-                }
-            }
-        }
-
-        // 4. Bayer-Fade nur unterhalb horizon bei vis < 1
-        if (vis < 1.0) {
-            bayerFadeCells(ctx, 0, horizon, w, H, vis, 2, HEX[0]);
         }
     }
+
+    // Von fern nach nah: Dinge am Rand, überholte Wagen, zuletzt der eigene
+    drawThings(ctx, state) {
+        const { driven, cars, view } = this;
+        const first = Math.floor(driven / SCENERY_STEP) + 1;
+        for (let i = SCENERY_COUNT; i >= 0; i--) {
+            const z = (first + i) * SCENERY_STEP - driven + 0.55;
+            for (const car of cars) {
+                if (car.isActive && car.z <= z && car.z > z - SCENERY_STEP) this.drawCar(ctx, car.z, car.lane, CAR_PAINTS[car.paint], 1);
+            }
+            if (z < 0.8 || z > 12) continue;
+            const land = LANDS[1 / z < this.landShare ? this.nextLand : this.land];
+            for (const side of [-1, 1]) this.drawScenery(ctx, first + i, z, side, land);
+        }
+        if (view.depth < 24) return;
+        const isNight = state === 'afterglow';
+        this.drawCar(ctx, 1.22, 1, isNight ? [12, 11, 0] : CAR_PAINTS[0], 1.05, true);
+    }
+
+    drawScenery(ctx, number, z, side, land) {
+        const seed = hash(number * 2 + (side > 0 ? 1 : 0));
+        const thing = land.things[Math.floor(seed * 7.3) % land.things.length];
+        if (thing !== LAMP && seed < 0.22) return;
+        const { w, h, horizon, depth, half } = this.view;
+        const ground = horizon + depth / z;
+        // Nichts ragt über den Horizont: Alles hier ist niedriger als die Augenhöhe des Fahrers.
+        const share = thing === ROCK ? 0.26 : (thing === BUSH ? 0.4 : 0.86);
+        const scaleY = depth / z * share / thing.height;
+        const scaleX = scaleY * (thing === LAMP ? 0.95 : 1.7);
+        const offset = half / z * (thing === LAMP ? 1.3 : 1.28 + seed * 0.9);
+        const x = this.centerAt(z) + side * (offset + thing.width * scaleX / 2) - thing.width * scaleX / 2;
+        const paint = (thing === ROCK && (land.rock ?? ROCK_PAINT)) || (thing === FIR && land.fir) || land.paint;
+        thing.draw(ctx, x, ground - thing.height * scaleY, paint, w, h, { scaleX, scaleY, top: horizon, flip: side > 0 && thing !== LAMP });
+    }
+
+    drawCar(ctx, z, lane, [light, body, dark], size, isOwn = false) {
+        const { w, h, horizon, depth, half } = this.view;
+        const wide = half / z * 0.56 * size;
+        const scaleX = wide / CAR.width;
+        const scaleY = Math.min(wide * 0.6, depth / z * 0.8) / CAR.height;
+        const hop = isOwn ? this.pace.impulse * 2 : 0;
+        const across = (lane - 1) * half / z * 0.66 + (isOwn ? -this.steer * wide * 0.4 : 0);
+        const x = (isOwn ? w / 2 + (this.centerAt(z) - w / 2) * 0.6 : this.centerAt(z)) + across - wide / 2;
+        const lamp = this.brake > 0.5 ? 1 : (this.brake > 0.2 ? 10 : 2);
+        const colors = { 1: light, 2: body, 3: dark, 4: 6, 5: 0, 6: lamp, 7: 15, 8: 14 };
+        CAR.draw(ctx, x, horizon + depth / z - CAR.height * scaleY - hop, colors, w, h, { scaleX, scaleY, top: horizon });
+    }
+}
+
+function stepOf(ladder, level, threshold) {
+    const step = Math.floor(level);
+    return ladder[Math.max(0, Math.min(ladder.length - 1, level - step > threshold ? step + 1 : step))];
 }

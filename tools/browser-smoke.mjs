@@ -286,8 +286,10 @@ test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe 
 }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Wing of Death Level');
-    await page.waitForFunction(() => /^DIGI: SMP #0\d$/.test(document.querySelector('.ym-digi-status').textContent), null, { timeout: 15000 });
-    assert.equal(await page.locator('.ym-digi-target').textContent(), 'TIMER 6.1kHz -> DAC C');
+    // Beide Zeilen im selben Augenblick lesen: Ein Schlag dauert nur wenige Bilder.
+    const target = await page.waitForFunction(() => /^DIGI: SMP #0\d$/.test(document.querySelector('.ym-digi-status').textContent)
+        && document.querySelector('.ym-digi-target').textContent, null, { timeout: 15000 });
+    assert.equal(await target.jsonValue(), 'TIMER 6.1kHz -> DAC C');
     const board = page.locator('[data-core-label="board"]');
     assert.equal(await board.textContent(), 'ATARI ST · BOARD MODEL');
 

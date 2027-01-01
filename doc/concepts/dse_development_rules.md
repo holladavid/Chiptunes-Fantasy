@@ -172,7 +172,7 @@ Regeln:
 - `beatLevel` darf zusammen mit `beatStarted` eine soft-, medium- oder hard-Variante auswählen. Der während des Abklingens erhaltene Levelwert allein ist kein neues Ereignis.
 - `beatStrength` beschreibt die Impulsgröße, nicht die Dauerlautstärke und nicht die Tension.
 - Ein Beat-Test MUSS auch mehrere Frames mit aktiver Hüllkurve, aber ohne neues `beatStarted`, enthalten.
-- **Strobe-Schutz:** Der `OnsetDetector` meldet höchstens sieben Beats in einer Sekunde. Diese Grenze darf nicht steigen. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
+- **Strobe-Schutz:** Der `OnsetDetector` meldet höchstens sieben Beats in einer Sekunde. Diese Grenze darf nicht steigen. Nach WCAG 2.3.1 darf es auf keinem großen Teil des Bildes mehr als drei Blitze in einer Sekunde geben, auch nicht durch schnelle Farbkreise oder vorbeiziehende Muster. `test/c64-effects.test.mjs` misst das für die C64-Effekte. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
 
 ### 3.4 Kanalzuordnung
 
@@ -228,11 +228,17 @@ Alle sichtbaren universellen DSEs verwenden bei fehlendem `beatImpulse` weiterhi
 | Amiga | `PaulaSiliconBg` | 4 L-R-R-L DMA-Säulen, 3D-Busspuren, Z-Welle, Oktant-Moiré und Copper-Himmel | DOM-frei ohne Offscreen-Canvas/Global-Cache (`test/paula-silicon-bg.test.mjs`) |
 | Amiga | `AmigaRetroSunset` | Sonnenpuls, Berg-Rimlight, Wasser-Shimmer, Climax-Slits; 16./24.-Beat-Fisch/Möwen | Kachelnde Berge, 2 Wolken, Xorshift32, Blue-Hour-Afterglow (`test/retro-sunset.test.mjs`) |
 | Amiga | `AmigaCastleFireworks` | Gestufte OCS-Nachtpalette, Copper-Raster, Burg & Feuerwerk nach Tension/Beat | Burst-Zündung nur auf dedupliziertem `beatStarted` (`test/amiga-castle-fireworks.test.mjs`) |
-| C64 | `ChunkyPlasma` | 4 VIC-II-Ramps, 4 Plasmafamilien, Zoom-Bounce, PETSCII-Subblock-Dither (`smooth[0..2]`) | Wiederverwendbare Zeilenpuffer, Bayer-Night-Afterglow (`test/chunky-plasma.test.mjs`) |
-| C64 | `C64RetroSunset` | Sonnenradius, Kegelbreite, Glanztiefe, Sky-Dither-Säume, 1px-Heat-Haze (`smooth[0..2]`) | Rein zeitbasiert ohne `frameCounter`, Xorshift32 `$D016`-Wasser (`test/c64-retro-sunset.test.mjs`) |
-| C64 | `SidSiliconBg` | 3 SID-Oszillatoren + VCF-Kamm, Bus-Elektronen nach `beatLevel`, ADSR-Schutz | Adaptives Landscape-/Portrait-Layout, Fallback ohne `regs` (`test/sid-silicon-bg.test.mjs`) |
-| C64 | `C64VectorStar` | FOV-/Spitzen-Kick, 4 Raster-Paletten, 4 Modi inkl. 2-Step-Ghost-Trails (`smooth[0..2]`) | `0.06s`-6510-Stutter auf `dt`, geclippt, geometrisches Starting/Stopping (`test/c64-vector-star.test.mjs`) |
-| C64 | `C64CastleFireworks` | VIC-II-Nachtszene mit Burg, Vordergrund & Beat-Feuerwerk | Bursts nur auf `beatStarted` (`test/c64-castle-fireworks.test.mjs`) |
+| C64 | `ChunkyPlasma` | 4 Muster aus überlagerten Wellen, je Welle eine SID-Stimme; 4 Farbkreise, die in einer Farbwelt auf- und in einer anderen absteigen | Zellen von 2 × 2 Pixeln mit Multicolor-Dither, Beat nur weich im Maßstab (`test/c64-effects.test.mjs`) |
+| C64 | `C64RetroSunset` | Spannung hebt die Sonne, Strahlen im Climax, Lichtstreifen je Beat auf dem Wasser, Nacht mit Mond im Afterglow | Himmel als reiner Rasterverlauf, Hof und Strahlen in Dither (`test/c64-effects-details.test.mjs`) |
+| C64 | `SidSiliconBg` | 3 SID-Oszillatoren + VCF-Kamm, Bus-Elektronen nach `beatLevel`; unter dem Horizont alle Bits von $D400 bis $D418 | Adaptives Landscape-/Portrait-Layout, Fallback ohne `regs` (`test/sid-silicon-bg.test.mjs`) |
+| C64 | `C64VectorStar` | Zacken strecken sich mit ihrer SID-Stimme; massiv, mit Lichtkanten, aus Glas oder mit Nachbildern | 24 gefüllte Flächen mit Lichtquelle, Drehung mit 25 Bildern/s (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64CastleFireworks` | Raketen in 4 Formen, deren Schein den Himmel aufhellt; Blitze höchstens alle 0,9 s | Rasterhimmel, gestaffelte Hügel; Zündung nur auf `beatStarted` (`test/c64-castle-fireworks.test.mjs`) |
+| C64 | `C64RasterTunnel` | Ringe tragen den Stimmenpegel vom Moment ihres Auftauchens; Beats schicken Lichtringe | Gewundener Schacht mit 4 Kachelmustern (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64FireWall` | Drei Brandherde für drei Stimmen, Stichflammen und Funken nach `beatLevel` | Hitzerechnung mit Kühlkarte, Glut und nasser Boden (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64RasterRoad` | Fahrspuren leuchten mit den Stimmen, harte Beats schicken Wagen; 4 Landschaften je Takt | Kurven aus einer Bahnfunktion, alles bleibt unter dem Horizont (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64DanceFloor` | Platten glimmen in ihrer Farbe nach; Ringe, Schachbrett, Pegel, Diagonalen; Spiegelkugel im Climax | Eigener 2-Hz-Takt ohne Beats (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64SineScroller` | Welle je Drittel nach Stimme, Glanzlicht ab mittlerem Beat; nennt über `announceTrack()` das laufende Stück | Hires-Schrift mit Fase, Schatten auf dem Boden (`test/c64-effects-details.test.mjs`) |
+| C64 | `C64BorderRasters` | Balken und Kugeln reihum nach Stimme, harte Beats lassen die Kette springen | Rahmen höchstens ein Viertel der kurzen Seite, höchstens 8 Sprites (`test/c64-effects-details.test.mjs`) |
 | Atari | `AtariDotTorus` | Scale-Kick, 4 Shifter-Paletten, 4 Morph-Modi, 1×1/2×2-Tiefenpass (`smooth[0..2]`) | Symmetrische 3-Achsen-Float-Phasen für 50 Hz PAL (`test/atari-dot-torus.test.mjs`) |
 | Atari | `AtariBobs` | Radius-/Warp-Schub, Ketten-Highlight-Welle, 3D-Bob-Größe (`smooth[0..2]`) | DOM-freie Scanline-Kreis-LUT, symmetrische 4-Quadranten-Spiegelung (`test/atari-bobs.test.mjs`) |
 | Atari | `AtariRetroSunset` | Sonnenpuls, Wasserwelle, Torii-Kanji, Bonsai-Rascheln & fallende Blütenblätter | DOM-frei, geclippte Kurven-Bonsai-Äste, Zen-Afterglow (`test/atari-retro-sunset.test.mjs`) |
@@ -297,6 +303,7 @@ Innerhalb von DSEs gilt:
 - Ausschließlich opakes Pixel-Rastering.
 - Rechtecke mit ganzzahligen Koordinaten und Größen über `fillRect()` zeichnen.
 - Füllfarben als `#rrggbb` angeben. Dann landen die Rechtecke seit `v1.7.9` direkt in einem Pixelspeicher (`js/visuals/utils/pixel-surface.js`) und kosten fast nichts. Muster, Bilder und Transparenz funktionieren weiter, zeichnen den Rest des Bildes aber langsamer auf der echten Leinwand.
+- Dichte Bilder (Plasma, Feuer, Tunnel) als Feld aus Farbnummern rechnen und mit `ColorField` aus `js/visuals/dse/c64/vic-kit.js` in einem Schritt zeichnen. Der Baukasten bringt auch die Farbleitern nach Helligkeit, Rasterverläufe, Sprites und die gemeinsame Uhr `Pace` mit.
 - Linien, Kreise und Polygone mit Bresenham-/Scanline-Verfahren oder den vorhandenen Aliasing-Helfern zeichnen.
 - Keine antialiasing-erzeugenden Canvas-Pfade wie `arc()`, beliebige `lineTo()`-Konturen oder weich gezeichnete Strokes.
 - Keine Canvas-Schatten, Weichzeichner, Gradienten mit unerlaubten Mischfarben oder Compositing-Tricks.
@@ -570,10 +577,10 @@ node --test \
   test/paula-silicon-bg.test.mjs \
   test/retro-sunset.test.mjs \
   test/amiga-castle-fireworks.test.mjs \
-  test/chunky-plasma.test.mjs \
-  test/c64-retro-sunset.test.mjs \
   test/sid-silicon-bg.test.mjs \
-  test/c64-vector-star.test.mjs \
+  test/c64-effects.test.mjs \
+  test/c64-effects-details.test.mjs \
+  test/vic-kit.test.mjs \
   test/c64-castle-fireworks.test.mjs \
   test/atari-dot-torus.test.mjs \
   test/atari-bobs.test.mjs \
