@@ -19,6 +19,7 @@ const DEFAULT_FRAME_INTERVAL = 1 / 60;
 const BLOOM_SCALE = 0.25;
 const COLOR_LUT_SIZE = 32;
 const CORR_POINTS = 64;
+const DIVISIONS = 10;                // Felder in der Breite, auf schmalen Bildschirmen weniger
 const IDLE_CLEAR_SECONDS = 1.25;
 const EPSILON = 1e-7;
 const NO_LAYER = 255;
@@ -239,6 +240,7 @@ export class Oscilloscope {
         this.width = 0;
         this.height = 0;
         this.pixelRatio = 1;         // Leinwandpixel je CSS-Pixel, für die Beschriftung
+        this.divisions = DIVISIONS;  // Felder in der Breite
         this.configuredFftSize = 0;
         this.configuredSampleRate = 0;
         this.configuredTimeWindowMs = 0;
@@ -550,7 +552,17 @@ export class Oscilloscope {
         }
     }
 
-    // Raster aus zehn Feldern in der Breite, jedes ein Zehntel der Zeitbasis. Nach unten läuft es aus, damit die Frequenzbalken frei bleiben.
+    // Ein Feld ist überall ein Zehntel der Zeitbasis. Schmale Bildschirme zeigen weniger Felder statt
+    // derselben Zeit auf einem Viertel der Breite, sonst wird der Strahl auf dem Handy zum Farbband.
+    updateDivisions() {
+        const divisions = clamp(2 * Math.round(this.width / this.pixelRatio / 130), 4, DIVISIONS);
+        if (divisions === this.divisions) return;
+        this.divisions = divisions;
+        this.colorKey = '';          // Raster neu zeichnen
+        this.updateWindowSampleCount();
+    }
+
+    // Raster in Feldern. Nach unten läuft es aus, damit die Frequenzbalken frei bleiben.
     buildGraticule() {
         const ctx = this.graticuleCtx;
         const { width: w, height: h } = this;
@@ -563,10 +575,11 @@ export class Oscilloscope {
         const field = h * FULL_SCALE / 4;                 // vier Felder nach oben und unten
         const last = Math.min(h, middle + field * 3);
 
-        for (let i = 1; i < 10; i++) {
-            const x = Math.round(w * i / 10);
+        const { divisions } = this;
+        for (let i = 1; i < divisions; i++) {
+            const x = Math.round(w * i / divisions);
             for (let y = 0; y < last; y += 4) {           // gepunktet: ein Pixel an, drei aus
-                ctx.fillStyle = color((i === 5 ? 0.34 : 0.2) * clamp01((last - y) / (field * 1.5)));
+                ctx.fillStyle = color((i === divisions / 2 ? 0.34 : 0.2) * clamp01((last - y) / (field * 1.5)));
                 ctx.fillRect(x, y, 1, 1);
             }
         }
@@ -579,10 +592,10 @@ export class Oscilloscope {
         // Mittellinie mit fünf Teilstrichen je Feld wie beim Tektronix 465
         ctx.fillStyle = color(0.2);
         ctx.fillRect(0, middle, w, 1);
-        for (let i = 0; i <= 50; i++) {
+        for (let i = 0; i <= divisions * 5; i++) {
             const half = i % 5 === 0 ? 4 : 2;
             ctx.fillStyle = color(i % 5 === 0 ? 0.4 : 0.24);
-            ctx.fillRect(Math.min(w - 1, Math.round(w * i / 50)), middle - half, 1, half * 2 + 1);
+            ctx.fillRect(Math.min(w - 1, Math.round(w * i / (divisions * 5))), middle - half, 1, half * 2 + 1);
         }
 
         const size = Math.round(17 * this.pixelRatio);
@@ -590,14 +603,15 @@ export class Oscilloscope {
         ctx.textAlign = 'right';
         ctx.textBaseline = 'top';
         ctx.fillStyle = color(0.95);
-        ctx.fillText(`${(this.options.timeWindowMs / 10).toFixed(1)} ms/DIV`, w - size * 0.6, size * 0.4);
+        ctx.fillText(`${(this.options.timeWindowMs / DIVISIONS).toFixed(1)} ms/DIV`, w - size * 0.6, size * 0.4);
     }
 
     updateWindowSampleCount() {
         const fftSize = this.configuredFftSize;
         if (fftSize <= 0) return;
         const maxWindow = fftSize > 128 ? fftSize - 64 : Math.max(16, fftSize - 4);
-        const requestedSamples = Math.round(this.audioSampleRate * (this.options.timeWindowMs / 1000));
+        const visibleMs = this.options.timeWindowMs * this.divisions / DIVISIONS;
+        const requestedSamples = Math.round(this.audioSampleRate * (visibleMs / 1000));
         this.windowSampleCount = Math.min(maxWindow, Math.max(64, requestedSamples));
         this.configuredTimeWindowMs = this.options.timeWindowMs;
     }
@@ -1244,6 +1258,7 @@ export class Oscilloscope {
             this.pixelRatio = pixelRatio;
             this.colorKey = '';      // Raster neu beschriften
         }
+        this.updateDivisions();
 
         const effectiveColor = PHOSPHOR_TINTS[this.options.phosphorTint] || lineColor || '#55ff55';
         this.prepareColors(effectiveColor);

@@ -207,7 +207,7 @@ function renderMuseumContent(scrollToTop = true) {
     const scrollHintBtn = document.createElement('button');
     scrollHintBtn.type = 'button';
     scrollHintBtn.className = 'museum-scroll-hint-btn';
-    scrollHintBtn.textContent = '[ ↓ FULL MUSEUM (A) ]';
+    scrollHintBtn.innerHTML = '[ ↓ FULL MUSEUM<span class="key-hint"> (A)</span> ]';
     scrollHintBtn.addEventListener('click', () => setRightPanelMode('museum'));
     scrollHint.appendChild(scrollHintBtn);
     info.appendChild(scrollHint);
@@ -247,7 +247,7 @@ export function toggleMuseumExpanded() {
 export function openMuseumEntry() {
     setRightPanelMode('museum');
     setMuseumTab(hasMuseumTrack() ? 'story' : 'hardware', { scrollToTop: true });
-    if (window.matchMedia('(max-width: 800px), (max-width: 1024px) and (max-height: 580px) and (orientation: landscape)').matches) {
+    if (document.documentElement.scrollHeight > window.innerHeight + 1) { // Handy und Tablet: die Seite rollt
         document.querySelector('.museum-archive-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 }

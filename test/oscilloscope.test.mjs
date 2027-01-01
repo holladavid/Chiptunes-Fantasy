@@ -150,10 +150,10 @@ test('Oscilloscope clamps numeric bounds and rejects invalid enums in setOptions
 test('Oscilloscope updates timeWindowMs immediately and protects trigger headroom at high sample rates', () => {
     const outCanvas = createMockCanvas();
     const outCtx = outCanvas.getContext();
-    const osc = new Oscilloscope(320, 120, { createCanvas: createMockCanvas });
+    const osc = new Oscilloscope(1440, 120, { createCanvas: createMockCanvas });
     const getters = createSineGetters(220, 0.5, 48000, 2048);
 
-    osc.render(outCtx, 320, 120, getters, '#55ff55', 0.016);
+    osc.render(outCtx, 1440, 120, getters, '#55ff55', 0.016);
     assert.equal(osc.windowSampleCount, Math.round(48000 * 0.032));
 
     osc.setOptions({ timeWindowMs: 10 });
@@ -161,8 +161,17 @@ test('Oscilloscope updates timeWindowMs immediately and protects trigger headroo
 
     const highRateGetters = createSineGetters(220, 0.5, 192000, 2048);
     osc.setOptions({ timeWindowMs: 36 });
-    osc.render(outCtx, 320, 120, highRateGetters, '#55ff55', 0.016);
+    osc.render(outCtx, 1440, 120, highRateGetters, '#55ff55', 0.016);
     assert.ok(osc.windowSampleCount <= 2048 - 64);
+});
+
+test('Oscilloscope shows fewer divisions on narrow screens and keeps the time per division', () => {
+    for (const [width, pixelRatio, divisions] of [[1440, 1, 10], [780, 2, 6], [640, 2, 4], [844, 1, 10]]) {
+        const osc = new Oscilloscope(width, 120, { createCanvas: createMockCanvas });
+        osc.render(createMockCanvas().getContext(), width, 120, createSineGetters(220, 0.5, 48000, 2048), '#55ff55', 0.016, pixelRatio);
+        assert.equal(osc.divisions, divisions, `${width}px`);
+        assert.equal(osc.windowSampleCount, Math.round(48000 * 0.0032 * divisions), `${width}px: 3,2 ms je Feld`);
+    }
 });
 
 test('Oscilloscope triggerMode toggles between auto correlation lock and free run', () => {

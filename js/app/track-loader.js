@@ -13,7 +13,7 @@ import { clearMediaControls, syncMediaTrack } from './media-controls.js';
 import {
     clearBinaryBadges, keepMuseumTab, resetBinaryLive, setBinaryLive, setMuseumTab, setMuseumTrack, syncBinaryAnalysisDOM
 } from './museum-panel.js';
-import { getActiveCoreName, setPlaybackState, syncSubsongDisplay } from './playback-view.js';
+import { describeOrigin, setPlaybackState, syncSubsongDisplay } from './playback-view.js';
 import {
     getSelectedTrack, getSubsongCount, getSubsongSeconds, getTracks, isHipcTrack, isLoadedHipcTrack, isLoadedSidTrack,
     isLoadedSndhTrack, state
@@ -187,7 +187,7 @@ function changeSidSubsong(subsong) {
     clearBinaryBadges();
     syncBinaryAnalysisDOM(true);
     state.currentScrollerText = buildSubsongScrollerText({ meta, title: state.currentTrackTitle, subsong });
-    if (state.isPlaying) setPlaybackState('playing', `SUB ${subsong}/${meta.songs} · ${getActiveCoreName()}`);
+    if (state.isPlaying) setPlaybackState('playing', `SUB ${subsong}/${meta.songs} · ${describeOrigin()}`);
     else setPlaybackState('paused');
     syncMediaTrack(getSelectedTrack());
     syncAddressBar();

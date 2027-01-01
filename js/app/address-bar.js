@@ -4,7 +4,7 @@
 
 import { bootFileName, buildTrackHash, findLinkedTrack, parseTrackHash } from '../ui/track-link.js';
 import { trackRegistry } from '../../tracks/index.js';
-import { byId } from './dom.js';
+import { byId, setLabel } from './dom.js';
 import { getDefaultSubsong, getTracks, state } from './state.js';
 
 const DEFAULT_TITLE = document.title;
@@ -44,7 +44,8 @@ export function syncCopyLinkButton(message = '') {
     const button = byId('btn-copy-link');
     clearTimeout(copyLinkResetTimer);
     button.disabled = state.loadedTrackIndex < 0;
-    button.textContent = `[ ${message || 'COPY LINK'} ]`;
+    if (message) button.textContent = `[ ${message} ]`;
+    else setLabel(button, '[ COPY ', 'LINK', ' ]');
     if (message) copyLinkResetTimer = setTimeout(syncCopyLinkButton, 2000);
 }
 

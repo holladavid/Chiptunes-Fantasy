@@ -278,7 +278,7 @@ test('ein gewählter Kern bleibt gewählt, und die Anzeige stimmt', () => withAp
     await page.evaluate(() => { window.location.hash = '#/c64/games/commando.sid'; });
     await waitForTrack(page, 'Commando');
     assert.match(await page.locator('#core-selector option:checked').innerText(), /Fantasy Studio/);
-    assert.match(await page.locator('#living-silicon-title').innerText(), /SID FANTASY STUDIO/);
+    assert.match(await page.locator('#living-silicon-title').textContent(), /SID FANTASY STUDIO/);
 }));
 
 test('Living Silicon nennt Digidrums mit Stimme und Timer und die Ausgangsstufe des gewählten Kerns', () => withApp({
@@ -682,4 +682,90 @@ test('Demo-Effekte: Pixelspeicher und Leinwand zeichnen Pixel für Pixel dasselb
     const drawn = result.report.filter(({ isBlank }) => !isBlank);
     assert.ok(drawn.length >= 36, `nur ${drawn.length} Effekte haben etwas gezeichnet`);
     assert.equal(result.report.find(({ name }) => name === 'AtariEnchantedCastle').directFrames, 0);
+}));
+
+// Läuft im Browser: liefert jeden Verstoß gegen die Regeln der Oberfläche als lesbare Zeile.
+function auditLayout() {
+    const problems = [];
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const isShown = (element) => element.checkVisibility() && element.getBoundingClientRect().width > 1;
+    const describe = (element) => `${element.id || element.className} „${element.textContent.trim().slice(0, 30)}“`;
+    const isScrolledAway = (element, y) => {
+        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+            const { overflowY } = getComputedStyle(parent);
+            const rect = parent.getBoundingClientRect();
+            if (/auto|scroll/.test(overflowY) && (y < rect.top || y > rect.bottom)) return true;
+        }
+        return false;
+    };
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push(`Seite ist ${document.documentElement.scrollWidth}px breit`);
+
+    for (const control of document.querySelectorAll('#demo-container :is(button, select, input)')) {
+        if (!isShown(control) || control.closest('#info-text, #brand-logo')) continue;
+        const rect = control.getBoundingClientRect();
+        // Text darf die Taste ausfüllen, aber nicht über ihren Rand laufen
+        if (control.matches('button') && control.scrollWidth > control.clientWidth + 1) problems.push(`abgeschnitten: ${describe(control)}`);
+        if (rect.right > window.innerWidth + 1) problems.push(`ragt hinaus: ${describe(control)}`);
+        if (isTouch && (rect.height < 40 || rect.width < 40)) problems.push(`zu klein zum Tippen: ${describe(control)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (y < 0 || y > window.innerHeight || isScrolledAway(control, y)) continue;
+        const top = document.elementFromPoint(x, y);
+        const isUnderSticky = ['#scroller-zone', '#playback-bar'].some((bar) => top?.closest(bar) && getComputedStyle(top.closest(bar)).position === 'sticky' && !control.closest(bar));
+        if (top && !control.contains(top) && !isUnderSticky && !control.closest('#visual-zone')) problems.push(`verdeckt: ${describe(control)}`);
+    }
+    for (const line of document.querySelectorAll('#living-silicon-title, #time-current, #time-total, #subsong-display, .silicon-toolbar-status, .museum-archive-trigger')) {
+        if (isShown(line) && line.getBoundingClientRect().height > 2.9 * parseFloat(getComputedStyle(line).fontSize) && !line.matches('button')) problems.push(`umgebrochen: ${describe(line)}`);
+    }
+    return problems;
+}
+
+const LAYOUT_DEVICES = {
+    'Handy klein': { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    'Handy hoch': PHONE,
+    'Handy quer': { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    'Tablet hoch': { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    'Tablet quer': { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    'Laptop': { viewport: { width: 1280, height: 720 } },
+    'Full HD': { viewport: { width: 1920, height: 970 } },
+    'WQHD': { viewport: { width: 2560, height: 1300 } },
+    'Ultrawide': { viewport: { width: 3440, height: 1300 } }
+};
+
+for (const [name, device] of Object.entries(LAYOUT_DEVICES)) {
+    test(`Oberfläche auf ${name}: nichts abgeschnitten, verdeckt oder zu klein, auf allen drei Rechnern`, () => withApp({
+        hash: '#/c64/games/commando.sid', device
+    }, async (page) => {
+        await boot(page);
+        await waitForTrack(page, 'Commando', '1/19');
+        await page.evaluate(() => document.fonts.ready);
+        for (const hash of [null, '#/amiga/games/lotus-2-title.mod', '#/atari/games/captain-blood.sndh']) {
+            if (hash) {
+                await page.evaluate((next) => { window.location.hash = next; }, hash);
+                await page.waitForFunction((next) => document.body.classList.contains(`theme-${next.split('/')[1]}`) && document.body.dataset.playbackState === 'playing', hash);
+            }
+            await page.waitForTimeout(700); // die Umschaltung flackert
+            assert.deepEqual(await page.evaluate(auditLayout), [], `${name} ${hash || 'C64'}`);
+        }
+    }));
+}
+
+test('Lab Mode und Pure Audio passen auch auf die flache Bühne eines Laptops', () => withApp({
+    hash: '#/c64/games/commando.sid', device: { viewport: { width: 1366, height: 768 } }
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    const isInsideStage = (selector) => page.evaluate((query) => {
+        const stage = document.getElementById('visual-zone').getBoundingClientRect();
+        return [...document.querySelectorAll(query)].every((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.height > 0 && rect.top >= stage.top && rect.bottom <= stage.bottom;
+        });
+    }, selector);
+    await page.click('#btn-hud-toggle');
+    await page.waitForTimeout(400);
+    assert.ok(await isInsideStage('#hud-matrix .hud-channel'), 'alle fünf Registerfelder sind ganz zu sehen');
+    await page.click('#btn-hud-toggle');
+    await page.click('#btn-eco');
+    assert.ok(await isInsideStage('#btn-eco-off, #eco-track-title'), 'Titel und [ WAKE UP ] sind ganz zu sehen');
 }));

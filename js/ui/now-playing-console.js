@@ -23,6 +23,18 @@ export function resolveTrackTitle(embeddedName, song) {
     return song?.listTitle || song?.title || 'UNTITLED TRACK';
 }
 
+// Woher das Stück kommt: Name in der Bibliothek, wenn sich die Datei anders nennt („bootup“ ist
+// Lotus II), dann Komponist und Jahr, soweit die Datei sie kennt.
+export function formatOrigin(title, metadata, song) {
+    const plain = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const listTitle = cleanMetaValue(song?.listTitle);
+    return [
+        plain(listTitle) === plain(title) ? '' : listTitle,
+        cleanMetaValue(metadata?.author),
+        cleanMetaValue(metadata?.released) || cleanMetaValue(metadata?.year)
+    ].filter(Boolean).join(' · ') || cleanMetaValue(metadata?.type);
+}
+
 function displayValue(value, fallback = 'NOT IN FILE') {
     return cleanMetaValue(value) || fallback;
 }

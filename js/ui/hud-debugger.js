@@ -319,7 +319,7 @@ export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
                         <div class="hud-channel">
                             <h4>[ HARDWARE ENVELOPE ]</h4>
                             <div class="hud-row">
-                                <label>Frequency</label>
+                                <label>Freq</label>
                                 <div class="hud-bar"><div class="hud-bar-fill" id="env-bar"></div></div>
                                 <span class="hud-val" id="env-val">0.0 Hz</span>
                             </div>
@@ -353,7 +353,7 @@ export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
                                 <span class="hud-val" id="c64-cut-val">0Hz 55°</span>
                             </div>
                             <div class="hud-row">
-                                <label>Resonance</label>
+                                <label>Reso</label>
                                 <div class="hud-bar"><div class="hud-bar-fill" id="c64-res-bar"></div></div>
                                 <span class="hud-val" id="c64-res-val">0</span>
                             </div>
@@ -364,7 +364,7 @@ export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
                                 <div class="hud-led" id="c64-hp-led"></div><span>HP</span>
                             </div>
                             <div class="hud-row">
-                                <label>Routing</label>
+                                <label>Route</label>
                                 <div class="hud-led" id="c64-route-1-led"></div><span style="margin-right:12px">V1</span>
                                 <div class="hud-led" id="c64-route-2-led"></div><span style="margin-right:12px">V2</span>
                                 <div class="hud-led" id="c64-route-3-led"></div><span>V3</span>
@@ -378,7 +378,7 @@ export function updateChipHUD({ system: activeSystem, isPlaying, chip }) {
                                 <span class="hud-val" id="c64-vol-val">0</span>
                             </div>
                             <div class="hud-row">
-                                <label>Voice3 Off</label>
+                                <label>V3 off</label>
                                 <div class="hud-led" id="c64-v3off-led"></div>
                             </div>
                         </div>

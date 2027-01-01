@@ -5,8 +5,8 @@
 import { neighborSubsong } from '../audio/track-navigation.js';
 import { hasPlayableTrackData, indefiniteDurationLabel } from '../audio/sndh-track.js';
 import { formatFrameTime } from '../audio/playback-timing.js';
-import { buildNowPlayingModel, NowPlayingConsole } from '../ui/now-playing-console.js';
-import { byId, isVisualFullscreen } from './dom.js';
+import { buildNowPlayingModel, formatOrigin, NowPlayingConsole } from '../ui/now-playing-console.js';
+import { byId, isVisualFullscreen, setLabel } from './dom.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import {
     canSeekActiveTrack, getActiveCore, getSelectedTrack, getSubsongCount, getTracks, isLoadedSidTrack, state, ui
@@ -60,7 +60,7 @@ export function syncActiveCore() {
     element.textContent = label;
     element.title = label;
     const siliconTitle = SILICON_TITLES[getActiveCore()?.id] || getActiveCoreName();
-    byId('living-silicon-title').textContent = `> LIVING SILICON · ${siliconTitle}`;
+    byId('living-silicon-core').textContent = ` · ${siliconTitle}`;
     byId('chip-zoom-title').textContent = siliconTitle;
     ui.silicon?.setCore(getActiveCore()?.id);
 }
@@ -119,7 +119,7 @@ export function syncStageModeUI() {
 
     const fullscreenButton = document.getElementById('btn-fullscreen');
     if (fullscreenButton) {
-        fullscreenButton.textContent = fullscreen ? '[ EXIT ]' : '[ FULL ]';
+        setLabel(fullscreenButton, '[ ', fullscreen ? 'EXIT' : 'FULL', ' ]');
         fullscreenButton.setAttribute('aria-pressed', String(fullscreen));
         fullscreenButton.setAttribute('aria-label', fullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren');
     }
@@ -146,7 +146,8 @@ export function syncSubsongDisplay() {
     const visible = totalSongs > 1 || (totalSongs > 0 && isLoadedSidTrack());
     if (display) {
         display.classList.toggle('hidden', !visible);
-        display.innerText = visible ? `[SUB ${state.currentSubsongIndex}/${totalSongs}]` : '';
+        if (visible) setLabel(display, '[SUB ', `${state.currentSubsongIndex}/${totalSongs}`, ']');
+        else display.textContent = '';
     }
 
     const hasPrevious = neighborSubsong(state.currentSubsongIndex, totalSongs, -1) !== null;
@@ -169,6 +170,12 @@ function getTitleWithSubsong() {
         : state.currentTrackTitle;
 }
 
+// Dritte Zeile bei laufendem Stück. Der Klangkern steht schon in der ersten.
+export function describeOrigin() {
+    const metadata = state.loadedTrackIndex === state.currentTrackIndex ? state.trackData.metadata : null;
+    return formatOrigin(state.currentTrackTitle, metadata, getSelectedTrack()) || getActiveCoreName();
+}
+
 export function setPlaybackState(nextState, detail = '') {
     state.playbackState = nextState;
     const nowPlaying = document.getElementById('now-playing');
@@ -183,7 +190,7 @@ export function setPlaybackState(nextState, detail = '') {
     }
     if (status) status.textContent = STATUS_LABELS[nextState];
     if (title) title.textContent = state.currentTrackTitle || 'AWAITING INJECTION';
-    if (detailElement) detailElement.textContent = detail || DEFAULT_DETAILS[nextState] || getActiveCoreName();
+    if (detailElement) detailElement.textContent = detail || DEFAULT_DETAILS[nextState] || describeOrigin();
 
     syncActiveCore();
     syncNowPlayingConsole();

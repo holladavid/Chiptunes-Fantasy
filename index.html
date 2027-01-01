@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.8.6",
+      "softwareVersion": "1.8.7",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.6 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.7 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -254,10 +254,10 @@
                             <button id="btn-hud-info" type="button" class="hidden" title="Cheat Sheet ein- oder ausblenden"
                                 aria-label="Cheat Sheet ein- oder ausblenden" aria-controls="hud-legend" aria-expanded="false">[?]</button>
                             <button id="btn-hud-toggle" type="button" title="Lab Mode [L]" aria-keyshortcuts="L"
-                                aria-controls="hud-body" aria-expanded="false">[ LAB MODE: OFF ]</button>
+                                aria-controls="hud-body" aria-expanded="false"><span class="label-wide">[ </span>LAB<span class="label-wide"> MODE: OFF ]</span></button>
                         </div>
                         <button id="btn-hud-crossfeed" type="button" title="Stereo Blend / Binaural Crossfeed umschalten"
-                            aria-pressed="false">[ STEREO BLEND: OFF ]</button>
+                            aria-pressed="false"><span class="label-wide">[ </span>STEREO<span class="label-wide"> BLEND: OFF ]</span></button>
                     </div>
                 </div>
                 
@@ -320,9 +320,9 @@
                 <div class="fs-stage-actions">
                     <button id="btn-display-setup" type="button" title="CRT &amp; Scope Setup [C]"
                         aria-label="CRT und Oszilloskop Einstellungen öffnen" aria-controls="display-setup-dialog"
-                        aria-expanded="false" aria-keyshortcuts="C">[ CRT / SCOPE ]</button>
+                        aria-expanded="false" aria-keyshortcuts="C"><span class="label-wide">[ </span>CRT<span class="label-wide"> / SCOPE ]</span></button>
                     <button id="btn-fullscreen" type="button" title="Fullscreen [F]" aria-label="Vollbild aktivieren"
-                        aria-controls="visual-zone" aria-pressed="false" aria-keyshortcuts="F">[ FULL ]</button>
+                        aria-controls="visual-zone" aria-pressed="false" aria-keyshortcuts="F"><span class="label-wide">[ </span>FULL<span class="label-wide"> ]</span></button>
                 </div>
             </div>
             
@@ -334,10 +334,10 @@
             <div class="controls">
                 <!-- Hardware Demoscene Terminology -->
                 <button id="btn-prev" type="button" title="Previous Track [P]" aria-label="Vorheriges Stück"
-                    aria-keyshortcuts="P">&lt; MEM</button>
+                    aria-keyshortcuts="P"><span class="label-wide">&lt; MEM</span><span class="label-narrow">|&lt;</span></button>
                 <button id="btn-play" type="button" title="Play/Pause [Space]" aria-label="Wiedergabe starten oder pausieren">INJECT ROM</button>
                 <button id="btn-next" type="button" title="Next Track [N]" aria-label="Nächstes Stück"
-                    aria-keyshortcuts="N">BUS &gt;</button>
+                    aria-keyshortcuts="N"><span class="label-wide">BUS &gt;</span><span class="label-narrow">&gt;|</span></button>
                 <button id="btn-scene-dj" type="button" class="scene-dj-toggle" data-scene-dj-toggle
                     title="Scene-DJ: Demo zur Musik [D]" aria-label="Scene-DJ: Demo zur Musik" aria-pressed="false"
                     aria-keyshortcuts="D"><i class="scene-dj-led" aria-hidden="true"></i><span class="btn-verb">START </span>DEMO</button>
@@ -382,7 +382,7 @@
                     <select id="core-selector" aria-label="Emulations-Core"></select>
                     <button id="btn-speed-test" type="button" class="speed-test-btn"
                         title="Leistungstest: Schafft dieses Gerät alle Klangkerne?" aria-label="Leistungstest öffnen"
-                        aria-controls="speed-test" aria-expanded="false">[ TEST ]</button>
+                        aria-controls="speed-test" aria-expanded="false"><span class="label-wide">[ </span>TEST<span class="label-wide"> ]</span></button>
                 </div>
 
                 <!-- Leistungstest: verdeckt die Bibliothek, solange er offen ist -->
@@ -420,7 +420,7 @@
             <!-- Rechte Spalte: Museum / Info -->
             <div id="museum-panel">
                 <div class="museum-toolbar living-silicon-toolbar">
-                    <span class="museum-toolbar-title" id="living-silicon-title">&gt; LIVING SILICON · MOS 6581 SID</span>
+                    <span class="museum-toolbar-title" id="living-silicon-title">&gt; LIVING SILICON<span id="living-silicon-core"> · MOS 6581 SID</span></span>
                     <span class="silicon-toolbar-status" role="status" aria-live="polite">
                         <span class="silicon-status-led" aria-hidden="true"></span>
                         <span id="silicon-playback-status" data-state="idle">STANDBY</span>
@@ -440,11 +440,11 @@
                     <button id="btn-museum-expand" type="button" class="museum-toolbar-title museum-archive-trigger"
                         title="Museum vergrößern oder zurück in Split-Ansicht [A]"
                         aria-pressed="false" aria-keyshortcuts="A">
-                        <span>&gt; DATABASE &amp; ARCHIVE</span>
+                        <span>&gt; <span class="label-wide">DATABASE &amp; </span>ARCHIVE</span>
                         <span id="museum-expand-badge" class="museum-expand-badge">[ EXPAND ]</span>
                     </button>
                     <button id="btn-copy-link" type="button" class="museum-link-btn" aria-live="polite"
-                        title="Link zu diesem Stück kopieren oder teilen" disabled>[ COPY LINK ]</button>
+                        title="Link zu diesem Stück kopieren oder teilen" disabled><span class="label-wide">[ COPY </span>LINK<span class="label-wide"> ]</span></button>
                     <div class="museum-subtabs" role="tablist" aria-label="Museumsansicht wählen">
                         <button id="btn-museum-story" type="button" class="museum-subtab-btn" role="tab"
                             data-museum-tab="story" aria-selected="false" aria-controls="info-text"
@@ -471,7 +471,7 @@
                     <button type="button" data-scroller-mode="tech" aria-pressed="false" title="Format- und Hardwaredetails">TECH</button>
                     <button type="button" data-scroller-mode="story" aria-pressed="false" title="Hintergrund aus dem Museum">STORY</button>
                     <button type="button" id="scroller-open-museum" aria-label="Passenden Eintrag im Museum öffnen"
-                        title="Vollständigen Museums-Eintrag öffnen [A]">MUSEUM ↗</button>
+                        title="Vollständigen Museums-Eintrag öffnen [A]">MUSEUM ↑</button>
                     <button type="button" id="scroller-toggle" aria-pressed="false" aria-label="Lauftext anhalten" title="Lauftext anhalten">HOLD</button>
                 </div>
             </div>

@@ -4,7 +4,7 @@
 
 import { getPaulaNode, setMasterCrossfeed } from '../audio/audio-controller.js';
 import { chipCheatSheets } from '../content/cheatsheets.js';
-import { byId } from './dom.js';
+import { byId, setLabel } from './dom.js';
 import { state } from './state.js';
 
 function setLegendVisible(visible) {
@@ -18,7 +18,7 @@ function setLabPanelExpanded(expanded) {
     byId('chip-hud').classList.toggle('collapsed', !expanded);
     byId('visual-zone').classList.toggle('lab-mode-expanded', expanded);
     const toggle = byId('btn-hud-toggle');
-    toggle.innerText = expanded ? '[ LAB MODE: ON ]' : '[ LAB MODE: OFF ]';
+    setLabel(toggle, '[ ', 'LAB', ` MODE: ${expanded ? 'ON' : 'OFF'} ]`);
     toggle.setAttribute('aria-expanded', String(expanded));
     if (!expanded) setLegendVisible(false);
 }
@@ -43,7 +43,7 @@ export function initLabPanel() {
     crossfeedButton.addEventListener('click', () => {
         isCrossfeedOn = !isCrossfeedOn;
         setMasterCrossfeed(isCrossfeedOn);
-        crossfeedButton.innerText = isCrossfeedOn ? '[ STEREO BLEND: ON ]' : '[ STEREO BLEND: OFF ]';
+        setLabel(crossfeedButton, '[ ', 'STEREO', ` BLEND: ${isCrossfeedOn ? 'ON' : 'OFF'} ]`);
         crossfeedButton.setAttribute('aria-pressed', String(isCrossfeedOn));
     });
 

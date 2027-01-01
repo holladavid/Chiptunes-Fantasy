@@ -2,7 +2,7 @@
 // Linke Spalte: Ordneransicht, Suche und Markierung des laufenden Stücks.
 
 import { getTracklistEntries, searchTracks } from '../../tracks/index.js';
-import { byId } from './dom.js';
+import { byId, setLabel } from './dom.js';
 import { getTracks, state } from './state.js';
 
 const SYSTEM_LABELS = { c64: 'C64', amiga: 'AMIGA', atari: 'ATARI ST' };
@@ -72,7 +72,7 @@ function renderTracklistBreadcrumb(isSearching) {
     if (isSearching) {
         const scope = document.createElement('span');
         scope.className = 'breadcrumb-current';
-        scope.textContent = 'SEARCH / ALL PATHS';
+        scope.textContent = 'SEARCH ALL';
         breadcrumb.appendChild(scope);
         return;
     }
@@ -161,9 +161,8 @@ function renderTracklist(options = {}) {
 
     const count = document.getElementById('tracklist-count');
     if (count) {
-        count.textContent = isSearching
-            ? `${entries.length} / ${songs.length} TRACKS`
-            : `${entries.length} ITEMS`;
+        if (isSearching) setLabel(count, '', `${entries.length} / ${songs.length}`, ' TRACKS');
+        else count.textContent = `${entries.length} ITEMS`;
     }
     const clearButton = document.getElementById('btn-clear-track-search');
     if (clearButton) clearButton.hidden = !isSearching;

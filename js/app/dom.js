@@ -3,6 +3,17 @@
 
 export const byId = (id) => document.getElementById(id);
 
+// Beschriftung, von der auf dem Handy nur der Kern bleibt: „[ LAB MODE: OFF ]“ wird zu „LAB“.
+export function setLabel(element, before, core, after = '') {
+    const wide = (text) => {
+        const span = document.createElement('span');
+        span.className = 'label-wide';
+        span.textContent = text;
+        return span;
+    };
+    element.replaceChildren(wide(before), core, wide(after));
+}
+
 export function escapeHtml(text) {
     return String(text ?? '')
         .replace(/&/g, '&amp;')

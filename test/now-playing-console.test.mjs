@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildNowPlayingModel, resolveTrackTitle } from '../js/ui/now-playing-console.js';
+import { buildNowPlayingModel, formatOrigin, resolveTrackTitle } from '../js/ui/now-playing-console.js';
 import { advanceScrollerOffset, buildScrollerContent, htmlToPlainText } from '../js/visuals/scroller.js';
 
 const tracks = [
@@ -197,4 +197,11 @@ test('parser placeholders fall back to the curated playlist title', () => {
     assert.equal(resolveTrackTitle('mod.guardian dragon', song), 'mod.guardian dragon');
     assert.equal(resolveTrackTitle('LEVEL-1.HIPC', song), 'Title Screen', 'Hippel-Parser melden den Dateinamen');
     assert.equal(resolveTrackTitle('TITLE.HIP', song), 'Title Screen');
+});
+
+test('the third line names library title, composer and year instead of repeating the core', () => {
+    assert.equal(formatOrigin('bootup', { type: 'ProTracker' }, { listTitle: 'Lotus II – Title' }), 'Lotus II – Title');
+    assert.equal(formatOrigin('Commando', { author: 'Rob Hubbard', released: '1985 Elite' }, { listTitle: 'Commando' }), 'Rob Hubbard · 1985 Elite');
+    assert.equal(formatOrigin('space_debris', { type: 'ProTracker' }, { listTitle: 'Space Debris' }), 'ProTracker', 'gleicher Name, anders geschrieben');
+    assert.equal(formatOrigin('Test', { author: '<?>', year: 'Unknown' }, { listTitle: 'Test' }), '');
 });
