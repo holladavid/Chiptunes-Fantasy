@@ -368,10 +368,10 @@ export class ProTrackerPlayer {
 
     arpeggio(voice, channel) {
         const step = this.counter % 3;
-        const halftones = step === 0 ? 0 : step === 1 ? voice.param >> 4 : voice.param & 15;
         this.usedEffects |= USED.ARPEGGIO;
-        channel.writePER(halftones === 0 ? voice.period
-            : arpeggioPeriod(voice.finetune, voice.period, halftones));
+        // Auch null Halbtöne schlägt ProTracker nach: Liegt die Periode zwischen zwei Tönen, rückt sie auf den höheren.
+        channel.writePER(step === 0 ? voice.period
+            : arpeggioPeriod(voice.finetune, voice.period, step === 1 ? voice.param >> 4 : voice.param & 15));
     }
 
     // Ausschlag einer Schwingung; die zweite Hälfte der 256 Schritte zählt negativ.

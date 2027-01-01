@@ -1,0 +1,1227 @@
+{
+  "format": "chiptunes-fantasy-amiga-registers-v1",
+  "reference": "UADE 3.00",
+  "passed": true,
+  "tunes": [
+    {
+      "path": "games/giana-sisters/title-screen.mod",
+      "tuneSha256": "418a9cb2ab98300d4ffff9942f472ed22d2e72e8fcc7723fb6d177e289c6bfce",
+      "song": 0,
+      "seconds": 121,
+      "ticks": 6050,
+      "restarts": 993,
+      "differences": 0,
+      "registersSha256": "f08e4618470f4dbe62834e6b214e14d44898124848db1dd7f62b56bba318fc37"
+    },
+    {
+      "path": "games/giana-sisters/get-ready.mod",
+      "tuneSha256": "c3497530de47086e208fc50bc71bde09bb5840ef6c31b15985075cd9ed4ec1fb",
+      "song": 0,
+      "seconds": 5,
+      "ticks": 250,
+      "restarts": 31,
+      "differences": 0,
+      "registersSha256": "bf5cd33379eebb2793b936f0f9685f709b16bd9227d1fb998aab944ec086abd5"
+    },
+    {
+      "path": "games/giana-sisters/ingame-1-ground.mod",
+      "tuneSha256": "2894060a390bf6e8d0fc9af78c8e1a8adcc099d7c4d65999d3010ee4c442607e",
+      "song": 0,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 274,
+      "differences": 0,
+      "registersSha256": "2e3f4e6f89b7363d40242711f58c80c74019f430b9a1a67caebca4ab3e4a6d10"
+    },
+    {
+      "path": "games/giana-sisters/ingame-2-cave.mod",
+      "tuneSha256": "7b30a47be6905b1fd8be3fd98d3b8bcb67e87b86243778433b23d5946ab6bdf2",
+      "song": 0,
+      "seconds": 82,
+      "ticks": 4100,
+      "restarts": 1237,
+      "differences": 0,
+      "registersSha256": "ee875142009c7f9fa1f7fffd3f88960a7ab27516ec44240dfaf16a506ce90f52"
+    },
+    {
+      "path": "games/blood-money-title.mod",
+      "tuneSha256": "9a74135c7fbf1b56ae3a8a7442f9a0edb143f1dafdfa7f099fd821121706213a",
+      "song": 0,
+      "seconds": 295,
+      "ticks": 14750,
+      "restarts": 5232,
+      "differences": 0,
+      "registersSha256": "e2fefe454e4052a966b9af2d7dd8d128cdb0a90d535b4dc5cd6f3999ef992e20"
+    },
+    {
+      "path": "games/shadow-of-the-beast-title.mod",
+      "tuneSha256": "ea9a9a6b5fe38a40fc60ea01b9a928330b9d05aed9d23a85596bde76c52ace66",
+      "song": 0,
+      "seconds": 100,
+      "ticks": 5000,
+      "restarts": 538,
+      "differences": 0,
+      "registersSha256": "5e8476273fc9a888e78b8e2ac3ffdf4b8a936f687cbcf34caf7c435b3bf3c214"
+    },
+    {
+      "path": "games/dragonflight/titletune.hipc",
+      "tuneSha256": "ff75098224ee7016147021f283ea7e82cfd5b0c9869bebd9bd4945b28ca2784e",
+      "song": 0,
+      "seconds": 572,
+      "ticks": 28600,
+      "restarts": 4341,
+      "differences": 0,
+      "registersSha256": "b8a139b11d3bfb8154e9a351ee594602c8794d6e8afd6201082930a87bba736f"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 0,
+      "seconds": 77,
+      "ticks": 3850,
+      "restarts": 33,
+      "differences": 0,
+      "registersSha256": "a4de6396141df753ccd1c00f0beb2ab326878b7592d78cbba57d18f5a1f1d1af"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 1,
+      "seconds": 202,
+      "ticks": 10100,
+      "restarts": 474,
+      "differences": 0,
+      "registersSha256": "1f4a6eea9f2b86444d60efdd613e3531586879c818eca40948a8e52ed078b2a0"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 2,
+      "seconds": 116,
+      "ticks": 5800,
+      "restarts": 398,
+      "differences": 0,
+      "registersSha256": "2073d9067100d8469b3946cc12d9e3cab594051dd6be3a1593eec96114c3271f"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 3,
+      "seconds": 135,
+      "ticks": 6750,
+      "restarts": 140,
+      "differences": 0,
+      "registersSha256": "fffa57c0d45618a5286866b4977e946018416c080d9262e75941915ee9b87bf1"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 0,
+      "seconds": 180,
+      "ticks": 9000,
+      "restarts": 378,
+      "differences": 0,
+      "registersSha256": "043a4f05f415fffb320906d62aa09ef5133716638090bdc97663a44d6762cd21"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 1,
+      "seconds": 250,
+      "ticks": 12500,
+      "restarts": 950,
+      "differences": 0,
+      "registersSha256": "02d2555ca8bc4482f0243c10549c30dd4ae769fcd832f7a655659b0e760a6125"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 2,
+      "seconds": 205,
+      "ticks": 10250,
+      "restarts": 167,
+      "differences": 0,
+      "registersSha256": "7c85b58e5c6b7f981da6238643d513a20f10a5e9b802ed4819064c7fdea4c0e3"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 0,
+      "seconds": 260,
+      "ticks": 13000,
+      "restarts": 584,
+      "differences": 0,
+      "registersSha256": "d49e9940cda31c479c9c813b93720a067a95cc241e7e81c7a42149a1afa798e4"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 1,
+      "seconds": 180,
+      "ticks": 9000,
+      "restarts": 1020,
+      "differences": 0,
+      "registersSha256": "770bf51a412747885b744df5e6b2644ecdb020e5e6d97d67628c58ff544668a7"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 2,
+      "seconds": 101,
+      "ticks": 5050,
+      "restarts": 105,
+      "differences": 0,
+      "registersSha256": "77abd5475f903b658eeb01b97e07829bd7105482bcfc437f0431c9057391cad5"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 3,
+      "seconds": 116,
+      "ticks": 5800,
+      "restarts": 247,
+      "differences": 0,
+      "registersSha256": "048bb1aa62ccb0e3f04f0b348590673d96e5a15818afdf49f0f0b849ea48d565"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 4,
+      "seconds": 112,
+      "ticks": 5600,
+      "restarts": 878,
+      "differences": 0,
+      "registersSha256": "de8336b2369f4bc6796274d931d7b8e4098061e43c8609cd7a5a14c0c1470dda"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 5,
+      "seconds": 96,
+      "ticks": 4800,
+      "restarts": 558,
+      "differences": 0,
+      "registersSha256": "e4e9256c7ea17c7ccb995c83ae900f111cfb69896ab6ad91aa88a109fead8788"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 6,
+      "seconds": 112,
+      "ticks": 5600,
+      "restarts": 300,
+      "differences": 0,
+      "registersSha256": "5bdfb0e058b603909c26208ffa96cf33d40562e4ae75d2d18b1f55e037e9d973"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 0,
+      "seconds": 108,
+      "ticks": 5400,
+      "restarts": 44,
+      "differences": 0,
+      "registersSha256": "e2e785deccd313f0ddf8705d4162558592c9d359084f2f115fe6b727306466ce"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 1,
+      "seconds": 504,
+      "ticks": 25200,
+      "restarts": 3575,
+      "differences": 0,
+      "registersSha256": "9084f4733b8ba48f18f4be73b95ac6a7c1e5e589bbe1deb246cdfcd3b7ce817f"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 2,
+      "seconds": 108,
+      "ticks": 5400,
+      "restarts": 671,
+      "differences": 0,
+      "registersSha256": "9acff0feb444de0e8fbe7385d0b3db56f0d91b9941d130df2aa6b8e2f6acfdad"
+    },
+    {
+      "path": "games/dragonflight/ani.hipc",
+      "tuneSha256": "8903051f54bfb73c65d94681d3e2ddc01c5a3332bcd2758e53d7cd31959b9a82",
+      "song": 0,
+      "seconds": 77,
+      "ticks": 3850,
+      "restarts": 591,
+      "differences": 0,
+      "registersSha256": "fe01a320f1d8e991b92ac1de0be74b1338e720d20be2c89d2d63494e42cadd71"
+    },
+    {
+      "path": "games/dragonflight/ani.hipc",
+      "tuneSha256": "8903051f54bfb73c65d94681d3e2ddc01c5a3332bcd2758e53d7cd31959b9a82",
+      "song": 1,
+      "seconds": 85,
+      "ticks": 4250,
+      "restarts": 273,
+      "differences": 0,
+      "registersSha256": "b5313728b1f8fe678648a2036dc5c7dca96c98d43a1ed432d567df0627767348"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 0,
+      "seconds": 106,
+      "ticks": 5300,
+      "restarts": 308,
+      "differences": 0,
+      "registersSha256": "c9e540fdd3f3baca1762cd87fddd62d6f48f5b28cb7f1a3ff02a351b00ae4f6a"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 1,
+      "seconds": 116,
+      "ticks": 5800,
+      "restarts": 1268,
+      "differences": 0,
+      "registersSha256": "68a27d6eb29129332a1021b3358866d466c16626c62a2d9c37db43e71624f0f9"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 2,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 268,
+      "differences": 0,
+      "registersSha256": "23ade6dafcc4c5612dc9cfa39e5b9ad3b531ddc9fd8e02bd5587c310dd9a2ba0"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 3,
+      "seconds": 96,
+      "ticks": 4800,
+      "restarts": 664,
+      "differences": 0,
+      "registersSha256": "ffc825f90e936bbc4c3d341229c1453f0e94039599b87f59f93355eaf2acdb66"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 4,
+      "seconds": 79,
+      "ticks": 3950,
+      "restarts": 549,
+      "differences": 0,
+      "registersSha256": "bf465e2fdead40c612ab1ba77a05d41f754e0ba6fe05e667b944cb3a49c72820"
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "tuneSha256": "7fa081abf82c336960f8cd5359558437baa228e9d9f9ba5b70036b5eedbfac98",
+      "song": 0,
+      "seconds": 423,
+      "ticks": 21150,
+      "restarts": 7228,
+      "differences": 0,
+      "registersSha256": "2040e6efb03aa9fd76ff1a247da34a48635c473860f35655944609bbdb844837"
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "tuneSha256": "c178d60880eed948d6b2dbc79881294a805f7bab29578cba39f58d8c1d77bddb",
+      "song": 0,
+      "seconds": 269,
+      "ticks": 13450,
+      "restarts": 4313,
+      "differences": 0,
+      "registersSha256": "3888777a5a46b26c123fbfb9664fd92466e7636955b64b6957d22202c6c4fe66"
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "tuneSha256": "c178d60880eed948d6b2dbc79881294a805f7bab29578cba39f58d8c1d77bddb",
+      "song": 1,
+      "seconds": 10,
+      "ticks": 500,
+      "restarts": 128,
+      "differences": 0,
+      "registersSha256": "9a3780fac5fdbfab2fe6f2069f7538e29d4d03a49489af8eaa6fd1fadfdec51b"
+    },
+    {
+      "path": "games/wings-of-death/level-2.hipc",
+      "tuneSha256": "51151bd5b1b73767cfe8ae4538fb0d040b8608c8b85a6ad7d78869d873d0ea71",
+      "song": 0,
+      "seconds": 200,
+      "ticks": 10000,
+      "restarts": 3856,
+      "differences": 0,
+      "registersSha256": "84ac48a10e48e7a4f2fdb274e217eff3f7bf61bf535540aac055a53aa4142246"
+    },
+    {
+      "path": "games/wings-of-death/level-3.hipc",
+      "tuneSha256": "4c8d97a910b098e5ab0728a91870b2c6d9ebc7d67eb8094be45d0fbff49ac026",
+      "song": 0,
+      "seconds": 224,
+      "ticks": 11200,
+      "restarts": 5248,
+      "differences": 0,
+      "registersSha256": "21373f98d6495868556737233f5831b907b575930f8f49fcd4d52df75483b433"
+    },
+    {
+      "path": "games/wings-of-death/level-4.hipc",
+      "tuneSha256": "dc5e550f0ce11cc4db3accfce855491b50e017e29a0141afecc0d55949644c57",
+      "song": 0,
+      "seconds": 311,
+      "ticks": 15550,
+      "restarts": 5686,
+      "differences": 0,
+      "registersSha256": "715c720a0d721c36131d960e32d5998ef9c900571c69b3f5a7606f31fc96a445"
+    },
+    {
+      "path": "games/wings-of-death/level-5.hipc",
+      "tuneSha256": "ad007e6f78d155d9a47c82a13f1f771bc0654829f069d468dbeef96a9ab1facd",
+      "song": 0,
+      "seconds": 260,
+      "ticks": 13000,
+      "restarts": 6787,
+      "differences": 0,
+      "registersSha256": "2b1d404d94f43e71b96bba326779fdcba64826ca1ddf57c815eb3fe6b1772f90"
+    },
+    {
+      "path": "games/wings-of-death/level-6.hipc",
+      "tuneSha256": "ef45fc531ab8507a9e5ae08b262e5445d761107068ac7e52fc0ba8c518cd0179",
+      "song": 0,
+      "seconds": 263,
+      "ticks": 13150,
+      "restarts": 7067,
+      "differences": 0,
+      "registersSha256": "e63bf3e16ba7fb30e3e97fe4914a0ffdf2940f7af69e61a62838393ec20c847a"
+    },
+    {
+      "path": "games/wings-of-death/level-7.hipc",
+      "tuneSha256": "49ed4feeff7b1beec887db922a33258ec6390eefabda7924f8335df143c5bd39",
+      "song": 0,
+      "seconds": 220,
+      "ticks": 11000,
+      "restarts": 5799,
+      "differences": 0,
+      "registersSha256": "d36d380f08bf9d25004722c2d0fad1059f692021047a7444927a362f5e5c6739"
+    },
+    {
+      "path": "games/wings-of-death/end.hipc",
+      "tuneSha256": "49fe34cb7e57205fc54f56859ae1e21c205c709a5e37722e46a1003f688939d9",
+      "song": 0,
+      "seconds": 122,
+      "ticks": 6100,
+      "restarts": 2340,
+      "differences": 0,
+      "registersSha256": "7912a5a1a8ca3df8cb601624ef5d9f4538123c665fe6936c6a5fd1cda9ebe761"
+    },
+    {
+      "path": "games/speedball-2-title.mod",
+      "tuneSha256": "aa65e64931fc2007680dba5c5675887d47a80a810163ec40e47bfba35a2c33ac",
+      "song": 0,
+      "seconds": 229,
+      "ticks": 11450,
+      "restarts": 4224,
+      "differences": 0,
+      "registersSha256": "e4690706b7f7a87dd7c232f45833f861364cd5915a168a1c26fbda7e714eb2ea"
+    },
+    {
+      "path": "games/gods.mod",
+      "tuneSha256": "840dfcd7eb65feaf7a40c0c65aafc3ce87361a552f5564b9530f0c8bdf096920",
+      "song": 0,
+      "seconds": 193,
+      "ticks": 9650,
+      "restarts": 2513,
+      "differences": 0,
+      "registersSha256": "b9c032c0b7819a1f4a735ceb45b88c94823d584ded2dc547a77f209b5ce9ef3b"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 0,
+      "seconds": 65,
+      "ticks": 3250,
+      "restarts": 722,
+      "differences": 0,
+      "registersSha256": "0d38a3fa73b974ada9059f0e3c9ee53f1b505111097e3f2f137a3db5c3e4d686"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 1,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 778,
+      "differences": 0,
+      "registersSha256": "28482ee167eda2dd634c8e53cc27f7aea334a0ce9546b7bfb825b41ba223d49a"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 2,
+      "seconds": 53,
+      "ticks": 2650,
+      "restarts": 524,
+      "differences": 0,
+      "registersSha256": "9043c76272a73786a74efb8481f3d4c4c659beb4d16ec5e4f3f79580c335dc67"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 3,
+      "seconds": 49,
+      "ticks": 2450,
+      "restarts": 755,
+      "differences": 0,
+      "registersSha256": "f2099c76675a9d5540dde3ad47e3d1139904e0f8fac79e49ee771cea997ddc69"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 4,
+      "seconds": 29,
+      "ticks": 1450,
+      "restarts": 307,
+      "differences": 0,
+      "registersSha256": "6484aedf6f33e129928b3f9832c0d615a4ca1e07d8d60b227347a3a92b7379e1"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 5,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 673,
+      "differences": 0,
+      "registersSha256": "1ccdbf9bf2343089552d1ad96c7f2356812cdf010b36a84e5a19fb176ec00cc7"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 6,
+      "seconds": 39,
+      "ticks": 1950,
+      "restarts": 746,
+      "differences": 0,
+      "registersSha256": "610076166c2b81c0716db554ed3a8fcc39378ae0e91718207e0a79bc29a9a5bb"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 7,
+      "seconds": 32,
+      "ticks": 1600,
+      "restarts": 222,
+      "differences": 0,
+      "registersSha256": "2d79f50d79a2b681c19d4f4c91d069711f6207e4a6a917b8a05dee52820b54c0"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 8,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 684,
+      "differences": 0,
+      "registersSha256": "03372e7e16a21fa976c4f60654c1e92085bd3a39a7db71eebec3ac909c8730e6"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 9,
+      "seconds": 33,
+      "ticks": 1650,
+      "restarts": 455,
+      "differences": 0,
+      "registersSha256": "e55a919ef0d127534fc53ed23ea9e15011c1e657f271c8c862ae3394e9412b39"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 10,
+      "seconds": 29,
+      "ticks": 1450,
+      "restarts": 508,
+      "differences": 0,
+      "registersSha256": "4a85fe5df66e65ba6bdbee8525691f649704703da9d3b524531243acd08bb573"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 11,
+      "seconds": 58,
+      "ticks": 2900,
+      "restarts": 523,
+      "differences": 0,
+      "registersSha256": "552567ef86dcdad637e7ce0f64c961377d4b21c447221ad874e58a8d20283691"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 12,
+      "seconds": 49,
+      "ticks": 2450,
+      "restarts": 576,
+      "differences": 0,
+      "registersSha256": "7c6636f15557c971dc6cfef16f205b32901a2a5028ae54c1af515d4208dfe84f"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 13,
+      "seconds": 17,
+      "ticks": 850,
+      "restarts": 213,
+      "differences": 0,
+      "registersSha256": "f8394428b246716b3cab9bf4ec920e04c2f28a40218b914520a98ef0cfab2e56"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 14,
+      "seconds": 61,
+      "ticks": 3050,
+      "restarts": 649,
+      "differences": 0,
+      "registersSha256": "a8a29654de145bac4b56d8c3560dfd663618675ab1df5a2fe87223e067fc9544"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 15,
+      "seconds": 53,
+      "ticks": 2650,
+      "restarts": 651,
+      "differences": 0,
+      "registersSha256": "a5f5c2aef260ad350274d102cf2e4d00d5722f88ea383e485244431c20aa1de5"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 16,
+      "seconds": 32,
+      "ticks": 1600,
+      "restarts": 401,
+      "differences": 0,
+      "registersSha256": "e1905d9fd741efec91a9341b9fcbf3c1fa929c2e43813aff95a8a82ce184453a"
+    },
+    {
+      "path": "games/lemmings.mod",
+      "tuneSha256": "f02628cfffe6f6e4f7f94dd8c47130d50e7a56d1d72581ca1915c02a250e8bce",
+      "song": 17,
+      "seconds": 25,
+      "ticks": 1250,
+      "restarts": 283,
+      "differences": 0,
+      "registersSha256": "24899b89bc571303e6f72c3dabfa7b0335f9c57adfc037ec0a4160d314e47ee1"
+    },
+    {
+      "path": "games/another-world-intro.mod",
+      "tuneSha256": "dd64a50b8b1e91dcde0e0e4f628c68c97a8cbe2758cb62c408d8dfbaa0ce5a5d",
+      "song": 0,
+      "seconds": 135,
+      "ticks": 6750,
+      "restarts": 634,
+      "differences": 0,
+      "registersSha256": "2c645c7ed12ad5bc73feddcb735c690a00f63791b25d1da32f001567e6e4efb3"
+    },
+    {
+      "path": "games/lotus-2-title.mod",
+      "tuneSha256": "b141bffe12488a515a601aa5092185f8dfc0361758b2675e1ea54d2aeca7172a",
+      "song": 0,
+      "seconds": 212,
+      "ticks": 10600,
+      "restarts": 3297,
+      "differences": 0,
+      "registersSha256": "76308111c63983a1fd1e5a3fba8608ab2283fe9ea101c25766bae7c70e9f95b8"
+    },
+    {
+      "path": "games/moongazr.mod",
+      "tuneSha256": "66587ad6e327dc9527f27e74b548938a709950f1794d91af3c9ece866d5da978",
+      "song": 0,
+      "seconds": 389,
+      "ticks": 19450,
+      "restarts": 5571,
+      "differences": 0,
+      "registersSha256": "e8a78609cc99581d5a68ffffbccceef8375202d35d9a69b0b84465cd25437ee9"
+    },
+    {
+      "path": "games/agony-intro.mod",
+      "tuneSha256": "27f85e06236e14a44b330b65fe28d7a95f3377dea84dc4a09a2d78a8f8f26da7",
+      "song": 0,
+      "seconds": 329,
+      "ticks": 16450,
+      "restarts": 1470,
+      "differences": 0,
+      "registersSha256": "61372e2ccbd8ba8ab9425665167d0ecc3ef8707e15f993f6ad4c0fb66fbc2e5b"
+    },
+    {
+      "path": "games/amberstar/city-walk.hipc",
+      "tuneSha256": "def6906440df2e03f372bc14956f6007823edf471361a769116f53140d6ba211",
+      "song": 0,
+      "seconds": 122,
+      "ticks": 6100,
+      "restarts": 1851,
+      "differences": 0,
+      "registersSha256": "46cb870474aeb1fa522abd260b3cb04b29520c542e2524f5a173bafba4ed83b0"
+    },
+    {
+      "path": "games/amberstar/dreamcave.hipc",
+      "tuneSha256": "5f40ffce3d01eb10edc7c3bd4f649c5e086b78599a0d45106608ffe9365caf16",
+      "song": 0,
+      "seconds": 180,
+      "ticks": 9000,
+      "restarts": 85,
+      "differences": 0,
+      "registersSha256": "18eef9ef6420e7cb2aa3722b63504b5d45ff77cc60e0aaa6320a2ee328d7c31e"
+    },
+    {
+      "path": "games/amberstar/eriks-revenge.hipc",
+      "tuneSha256": "5a67963a30633aa027afc89a6729891403c72c6165ff22d3358bb4900e4bb070",
+      "song": 0,
+      "seconds": 160,
+      "ticks": 8000,
+      "restarts": 1367,
+      "differences": 0,
+      "registersSha256": "07551a26766a60a282a2eb335808d59e5fdf68a95a0b7e08b3bda855b1b7ace6"
+    },
+    {
+      "path": "games/amberstar/fanfares.hipc",
+      "tuneSha256": "3829d58f5c6747a95ab4988f067ba61f49258736385accedab442c0a36b1e1e5",
+      "song": 0,
+      "seconds": 202,
+      "ticks": 10100,
+      "restarts": 1293,
+      "differences": 0,
+      "registersSha256": "e5f6943bd3fd3a543da764ef65bbed7f8183ecfc5db7c9fee8444c9c542b86f0"
+    },
+    {
+      "path": "games/amberstar/flying-high.hipc",
+      "tuneSha256": "55069959ef2631175432070d6689cccca361c1f5a34d466c8be2f666b2f61901",
+      "song": 0,
+      "seconds": 154,
+      "ticks": 7700,
+      "restarts": 1703,
+      "differences": 0,
+      "registersSha256": "b1ac11986fb266b3569b3ccd409f73bbcca4b064faa37325df67447ab6a7a504"
+    },
+    {
+      "path": "games/amberstar/funkey-dungeon.hipc",
+      "tuneSha256": "6682e4255b6287408d4d2aba376a82d6559b36014f6b7c0a38d2b384b07b2de4",
+      "song": 0,
+      "seconds": 154,
+      "ticks": 7700,
+      "restarts": 1191,
+      "differences": 0,
+      "registersSha256": "92ebd0705350d69819a405c2da4ceb4cefd157218d046080ff787858e392a0b5"
+    },
+    {
+      "path": "games/amberstar/gwens-lament.hipc",
+      "tuneSha256": "1bb0529cb73338af2d2c9bfcee02a67c620c495de5c61c3439949e97ed613b41",
+      "song": 0,
+      "seconds": 123,
+      "ticks": 6150,
+      "restarts": 768,
+      "differences": 0,
+      "registersSha256": "5c161134d48baffd6e5bc279ddb6e26b472e1d5a683fff8874e63d7e2b3c3bd5"
+    },
+    {
+      "path": "games/amberstar/hasta-la-vista.hipc",
+      "tuneSha256": "80ff05e63830ce028b1ed4c43cc3c95cfff1f1cbff041794c7ab050b4bc65c7b",
+      "song": 0,
+      "seconds": 284,
+      "ticks": 14200,
+      "restarts": 1691,
+      "differences": 0,
+      "registersSha256": "05e24989f0e336b47dfe29902715817c9a3002dcd03b74c31682099d58fc3948"
+    },
+    {
+      "path": "games/amberstar/high-seas.hipc",
+      "tuneSha256": "abc5ecb6c3da8f2ca9f2d0301e88de155b14ee27c729d61afa4e429453aabc73",
+      "song": 0,
+      "seconds": 144,
+      "ticks": 7200,
+      "restarts": 1540,
+      "differences": 0,
+      "registersSha256": "26c33dece629ce5e72bbea1214e73b2ca0c581e564d651a34fbbd2aec5d73f12"
+    },
+    {
+      "path": "games/amberstar/horse-song.hipc",
+      "tuneSha256": "75c3a8d17f7d7df92e193a28d80c23c1b1a1356317a1993b03d2fd4227a31f15",
+      "song": 0,
+      "seconds": 159,
+      "ticks": 7950,
+      "restarts": 3340,
+      "differences": 0,
+      "registersSha256": "cdd78f10884500592b69740dba9a9fcd9c0a8347bb0372ed5083f34a363139b0"
+    },
+    {
+      "path": "games/amberstar/irish-spring.hipc",
+      "tuneSha256": "ca9cd91e4819a23b210d0758b3604bcf1a7e17f8e86bd95ebcfadd876b1decd4",
+      "song": 0,
+      "seconds": 164,
+      "ticks": 8200,
+      "restarts": 1142,
+      "differences": 0,
+      "registersSha256": "b2902027f7b0c5cf4fd2b367082e1b3fbd0b59ba63cdf7f01dd81b6a001381ef"
+    },
+    {
+      "path": "games/amberstar/lullaby.hipc",
+      "tuneSha256": "a3aced36a54497cf0f8e727211852d5b82d330594438b9d4a7d1279b933d2331",
+      "song": 0,
+      "seconds": 96,
+      "ticks": 4800,
+      "restarts": 132,
+      "differences": 0,
+      "registersSha256": "644a1f463ae8fdd9143bd48acd8760e47e98d443285763d1666b59bc74d61276"
+    },
+    {
+      "path": "games/amberstar/lurking-horror.hipc",
+      "tuneSha256": "c1af916b44056cd1a0a0227ce0ec6c913df438b1964dbc13cbd09bc6640f0fef",
+      "song": 0,
+      "seconds": 250,
+      "ticks": 12500,
+      "restarts": 1623,
+      "differences": 0,
+      "registersSha256": "eb652f62836729815882d4bb65191ca181d053ab66adbb9026d4f203d932df53"
+    },
+    {
+      "path": "games/amberstar/minor-quarrels.hipc",
+      "tuneSha256": "d010ffff37c10da62d577728877c3bb0bc8dda91907bd4a3a3351705689fa989",
+      "song": 0,
+      "seconds": 385,
+      "ticks": 19250,
+      "restarts": 3319,
+      "differences": 0,
+      "registersSha256": "db781a8b4cb370f85d809d44514d402da796e3fd3c67b522d0e6c333513d77e8"
+    },
+    {
+      "path": "games/amberstar/misty-orc-hop.hipc",
+      "tuneSha256": "fe4917b7386eedd8b15d87d1459ab26de7bf91bce5e3840471fd85e667e9ebe6",
+      "song": 0,
+      "seconds": 154,
+      "ticks": 7700,
+      "restarts": 1334,
+      "differences": 0,
+      "registersSha256": "2303aa2fdf4695898b8d124c680bde528b9fe3029ac8ca20ff8663f67ff34ff5"
+    },
+    {
+      "path": "games/amberstar/mystic-moments.hipc",
+      "tuneSha256": "f5a5c907aaca070934f5c2d7cbbf0294622a0379d5832b4a3819507043045eb8",
+      "song": 0,
+      "seconds": 225,
+      "ticks": 11250,
+      "restarts": 330,
+      "differences": 0,
+      "registersSha256": "42a3e41a8bcd159ed7bad528c2ea316dc45b11f7c4e3a3cff6259a1b41c3174c"
+    },
+    {
+      "path": "games/amberstar/ode-to-schnism.hipc",
+      "tuneSha256": "76bfdcef4b268c137b385c2da54168ce79399ee18a875c86701488346e939fa3",
+      "song": 0,
+      "seconds": 108,
+      "ticks": 5400,
+      "restarts": 971,
+      "differences": 0,
+      "registersSha256": "78fa6490163b3a022d511e26629488fc42d7d650d5b417bd84d13559e73371b6"
+    },
+    {
+      "path": "games/amberstar/travellers-tune.hipc",
+      "tuneSha256": "f7cefcda468c56c40f00788aab35e0f45d709a9360ebf7e3bbee043aab1e35e4",
+      "song": 0,
+      "seconds": 141,
+      "ticks": 7050,
+      "restarts": 2726,
+      "differences": 0,
+      "registersSha256": "7316674dffbfabf3e51582ba3c18596f5596502869545178d08aa44a69b69bdd"
+    },
+    {
+      "path": "games/amberstar/ingame.hipc",
+      "tuneSha256": "46315de9958926b1deb93fbdb33fff18154edcc1199005d2e9cb3592f7a0c37e",
+      "song": 0,
+      "seconds": 160,
+      "ticks": 8000,
+      "restarts": 1443,
+      "differences": 0,
+      "registersSha256": "caf0d531a5899cf037d4c70279cc623a6ac0df3b2099042087c8e8c528df4ea4"
+    },
+    {
+      "path": "games/dune-wormsign.mod",
+      "tuneSha256": "e234f0affa57193ed6a909c76a7f6f80e0d3ed188d4b57ca7a6d42e308dc91cf",
+      "song": 0,
+      "seconds": 250,
+      "ticks": 12500,
+      "restarts": 1969,
+      "differences": 0,
+      "registersSha256": "b2ce1f9739dcf9f53c3949989b78a7cc9c5ea8669701c6c9c1b7316d71839e8b"
+    },
+    {
+      "path": "games/pinball-dreams-beatbox.mod",
+      "tuneSha256": "f0a352eafcc96e13fa86d782e57657e2742ebb7da4174b88cc6397d9b59e59cc",
+      "song": 0,
+      "seconds": 45,
+      "ticks": 2250,
+      "restarts": 595,
+      "differences": 0,
+      "registersSha256": "8aed4255cef1f9128e68b0b3971ed60697a3877cf345fc62c8fa00db3edbf348"
+    },
+    {
+      "path": "games/pinball-dreams-beatbox.mod",
+      "tuneSha256": "f0a352eafcc96e13fa86d782e57657e2742ebb7da4174b88cc6397d9b59e59cc",
+      "song": 1,
+      "seconds": 108,
+      "ticks": 5400,
+      "restarts": 1790,
+      "differences": 0,
+      "registersSha256": "e020cfbc04dc59372782db69a59eb4c0bb12e5d6b7c113fd2f2afa82c5db742e"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 0,
+      "seconds": 49,
+      "ticks": 2450,
+      "restarts": 840,
+      "differences": 0,
+      "registersSha256": "5ce475b6b9514108b3dea8d96e536e768d4005d7f4fd4991f112185c0eef1e40"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 1,
+      "seconds": 49,
+      "ticks": 2450,
+      "restarts": 396,
+      "differences": 0,
+      "registersSha256": "f89d081134112e1a87f5afd2720e65c16866552698ca6c0dc34e543f3ef3aa1a"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 2,
+      "seconds": 53,
+      "ticks": 2650,
+      "restarts": 774,
+      "differences": 0,
+      "registersSha256": "c759595c79d681301b28b15064dd7a4ac676b59a4e9be1a458628db9464210cd"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 3,
+      "seconds": 19,
+      "ticks": 950,
+      "restarts": 286,
+      "differences": 0,
+      "registersSha256": "93cec9d0af0791f66a10ad024c64586ab5f9e6af61003c3033ee5f7ae652665a"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 4,
+      "seconds": 25,
+      "ticks": 1250,
+      "restarts": 390,
+      "differences": 0,
+      "registersSha256": "99a63943205eb6a978c9a6dce097c6472e0ed625b506b3aad423c561e447a60a"
+    },
+    {
+      "path": "games/pinball-fantasies-party-land.mod",
+      "tuneSha256": "a0877e4372abe64b70d9e361bf257ea5a84c948771f0eace3433d5f6399060b5",
+      "song": 5,
+      "seconds": 24,
+      "ticks": 1200,
+      "restarts": 421,
+      "differences": 0,
+      "registersSha256": "19459c307de197dfdfb32e1bded5324cb83d026bc588b81783445bf9515b21db"
+    },
+    {
+      "path": "games/project-x-bladswede.mod",
+      "tuneSha256": "a3b22ca23b8c672235fa40a431b2f74e4f2cb5e27fe5e2572dff14bdef520c4a",
+      "song": 0,
+      "seconds": 346,
+      "ticks": 17300,
+      "restarts": 7156,
+      "differences": 0,
+      "registersSha256": "0eaeab5a394359292bff46d355f4296156cee41306a9838e255faced877e3e28"
+    },
+    {
+      "path": "games/lotus-3-breathless.mod",
+      "tuneSha256": "410cda51b776f8217321c68998b07aed6441aa304e92032c4eb1cdb868d51309",
+      "song": 0,
+      "seconds": 212,
+      "ticks": 10600,
+      "restarts": 4055,
+      "differences": 0,
+      "registersSha256": "91e93f689e84779a5a94ab7192c5841e913ac0a09ab30fa11ee9f230b4d593d2"
+    },
+    {
+      "path": "games/jaguar-xj220-moody-breeze.mod",
+      "tuneSha256": "ff310c6cd0bb476672582b2c14bf76052eef62ad2d172ab27334861829b2d2b9",
+      "song": 0,
+      "seconds": 221,
+      "ticks": 11050,
+      "restarts": 2909,
+      "differences": 0,
+      "registersSha256": "d7987a9457262b039d29869c58f9b398f94b9ed7b4ef5b50a7c4afe3d8cff4d7"
+    },
+    {
+      "path": "games/cannon-fodder.mod",
+      "tuneSha256": "889c89dbeb8ca837819c708e0512cb5e25a99e521d86ec383775a652cfae6e61",
+      "song": 0,
+      "seconds": 193,
+      "ticks": 9650,
+      "restarts": 470,
+      "differences": 0,
+      "registersSha256": "034aeba6765ea11fb4cca7f97f4d656158376ead0e3a06804f678074fd37b548"
+    },
+    {
+      "path": "games/chaos-engine-k8.mod",
+      "tuneSha256": "c0b419226b2a5c939f7e414c17e82de0e4208f788549ab8e18a53d8dc8d5ad96",
+      "song": 0,
+      "seconds": 154,
+      "ticks": 7700,
+      "restarts": 1375,
+      "differences": 0,
+      "registersSha256": "c7e4a5fe726b99b96ddab798e26b8dec83f89c8a9e6b1fd3da207175982b066d"
+    },
+    {
+      "path": "games/superfrog-title.mod",
+      "tuneSha256": "4d51f8c975a1dfd95d158b4b7fc8f04444a890a815e3b1f450eeff4ebf71b766",
+      "song": 0,
+      "seconds": 168,
+      "ticks": 8400,
+      "restarts": 2072,
+      "differences": 0,
+      "registersSha256": "8754dbcca2688f81d24a04726208b5329ef9962b4faa05f6644336613c3735da"
+    },
+    {
+      "path": "demoscene/occ-san-geen.mod",
+      "tuneSha256": "1b205665b4220ffb95ccae30bd8cff42483a32e172b5416131ba7c1de9aa6aaf",
+      "song": 0,
+      "seconds": 361,
+      "ticks": 18050,
+      "restarts": 9804,
+      "differences": 0,
+      "registersSha256": "66e0550531ed68cc78d152dcc2b6c4974c030757413957f6e7d8e57eef7c9343"
+    },
+    {
+      "path": "demoscene/cream-of-the-earth.mod",
+      "tuneSha256": "2f24986dc737e4c704f78b4e0a32fe8e2ebffd29e9add1e15f4231ec97cc6572",
+      "song": 0,
+      "seconds": 303,
+      "ticks": 15150,
+      "restarts": 4190,
+      "differences": 0,
+      "registersSha256": "ea72403a6534cedb35c311c84cc5247c0f5e9246894feef86fdccca487b97e25"
+    },
+    {
+      "path": "demoscene/red-sector-theme.mod",
+      "tuneSha256": "2e30a2ca0706e838e441c2a7b42fe2fbad5dca5796659891c6aca742ebc472b6",
+      "song": 0,
+      "seconds": 455,
+      "ticks": 22750,
+      "restarts": 5124,
+      "differences": 0,
+      "registersSha256": "2ff5c5d94f191e1d00d918be61c51667fad11a409b657df910c83d35b2817381"
+    },
+    {
+      "path": "demoscene/macrocosm.mod",
+      "tuneSha256": "f5107492e2e61b927349fa0b02a30537c598a30bb4fcbefd9393dfa866f93006",
+      "song": 0,
+      "seconds": 298,
+      "ticks": 14900,
+      "restarts": 4700,
+      "differences": 0,
+      "registersSha256": "8d0b4e6199854fe1dd480b894e208def6eafc16a3f6336eac8562a6c22959bd1"
+    },
+    {
+      "path": "demoscene/obvious-disaster.mod",
+      "tuneSha256": "cdc2f7e9fd3e1539f31a6e0c2f76b7dd1097717693f40228cf46ba76979bfc38",
+      "song": 0,
+      "seconds": 254,
+      "ticks": 12700,
+      "restarts": 3351,
+      "differences": 0,
+      "registersSha256": "60a6aab7169232e6daed2d872a000f13bbc0c3f71608011a2bcc49909f44afd8"
+    },
+    {
+      "path": "demoscene/hysteria.mod",
+      "tuneSha256": "8122b73e518f0eaea0aebde30b22d50f35c8972fe19fa6d967d0b04eb3c4d345",
+      "song": 0,
+      "seconds": 448,
+      "ticks": 22400,
+      "restarts": 5821,
+      "differences": 0,
+      "registersSha256": "bea51c8f5fcf5bbe5b02927670a3d8601be8fc8319eaefd1c0c2a90d817c0416"
+    },
+    {
+      "path": "demoscene/enigma-a-final-hyperbase.mod",
+      "tuneSha256": "2dfcf41ef3a77ae7d380c76064578a233b5fbd15fee99d1daf53ffb83caf33c1",
+      "song": 0,
+      "seconds": 360,
+      "ticks": 18000,
+      "restarts": 5458,
+      "differences": 0,
+      "registersSha256": "6c2ed35b71e450832cb510cf8cc6ace6e543d38c09e5a57226019a149c60359e"
+    },
+    {
+      "path": "demoscene/space-debris.mod",
+      "tuneSha256": "71e1cbdc8d19fef19fdcf68021ca53e7b9e4d0cdd5266abba73dd369d70d911c",
+      "song": 0,
+      "seconds": 383,
+      "ticks": 19150,
+      "restarts": 4910,
+      "differences": 0,
+      "registersSha256": "c8a1a703ae66c15a6438fef7f80b5db7304d59502e3606aef9b61387256f467a"
+    },
+    {
+      "path": "demoscene/global-trash-3-v2.mod",
+      "tuneSha256": "48044e1150b807bd772b76ac51849ad098fc173cc5a2b26db05a83c8e444a0e3",
+      "song": 0,
+      "seconds": 404,
+      "ticks": 20200,
+      "restarts": 7038,
+      "differences": 0,
+      "registersSha256": "ee0fee6ae8aeac1dfdafb3a8bc1a56cd2865058ac9ab629c57d598db2f3ddd4d"
+    },
+    {
+      "path": "demoscene/elysium.mod",
+      "tuneSha256": "73eaff8065dbc987045499b1bcf6d179a3043419a43306483caa96c93dfd4c37",
+      "song": 0,
+      "seconds": 279,
+      "ticks": 13950,
+      "restarts": 6673,
+      "differences": 0,
+      "registersSha256": "6ce7d7d31ea927942384cbe99b5ae24a6efaceeaa5e5dc3cbf46b88655e7ea6a"
+    },
+    {
+      "path": "demoscene/guardian-dragon.mod",
+      "tuneSha256": "812b4f023dc900201b9487d8b53da2809aa1682cb456a89fcb26d7a66c9e1b1d",
+      "song": 0,
+      "seconds": 554,
+      "ticks": 27700,
+      "restarts": 9405,
+      "differences": 0,
+      "registersSha256": "5cad2dd8411fe3c9e4a378ead1fe7d532342f985bec4b2088ff040d62d5fad71"
+    },
+    {
+      "path": "demoscene/towards-immortality.mod",
+      "tuneSha256": "b880b7f82e99839940564d6b3605e64c31b0fab7d1a9b90dd295ed77a9d45bf3",
+      "song": 0,
+      "seconds": 292,
+      "ticks": 14600,
+      "restarts": 2453,
+      "differences": 0,
+      "registersSha256": "7d802bb53aeb39c510bc320bf1092d93d342e4e00b5ab86878bed848e380bb1d"
+    },
+    {
+      "path": "demoscene/sanctuary.mod",
+      "tuneSha256": "30613fd7000ada991246b436740c6e3914e388dfd43f299712f6a0eb368d0086",
+      "song": 0,
+      "seconds": 260,
+      "ticks": 13000,
+      "restarts": 4454,
+      "differences": 0,
+      "registersSha256": "cc28ee00c67952c95a07035b3ee85bf5f207f9c67f7d122cf028f739eabd207b"
+    },
+    {
+      "path": "demoscene/stardust-memories.mod",
+      "tuneSha256": "06469c4f95b63e7035395df049eed4376198cd7a4fc4a8d649b0792e6a5a66b8",
+      "song": 0,
+      "seconds": 301,
+      "ticks": 15050,
+      "restarts": 4937,
+      "differences": 0,
+      "registersSha256": "ab03b620af42dcc01d91ee8817509a5edb6ce5f6728d9b6d7ecfa6310c15eb3c"
+    },
+    {
+      "path": "demoscene/condom-corruption.mod",
+      "tuneSha256": "f74f635926482845decf2ecdf214e1f53f7100a41871609f5c6789940fc1ef14",
+      "song": 0,
+      "seconds": 260,
+      "ticks": 13948,
+      "restarts": 4953,
+      "differences": 0,
+      "registersSha256": "0841c5f4db2274e6ef2a66111881e428aa4bb72720108543b6c6e49278b30dbd"
+    },
+    {
+      "path": "demoscene/guitar-slinger.mod",
+      "tuneSha256": "c229a506d1bae69c0681462bf85d5e0e02cbbfcff9efec064481d3b09b699728",
+      "song": 0,
+      "seconds": 374,
+      "ticks": 15576,
+      "restarts": 2075,
+      "differences": 0,
+      "registersSha256": "423b9b42fea7f1b6557bb75645a5926a5c727e27a1a447f6e56137d7c2509215"
+    },
+    {
+      "path": "demoscene/trans-atlantic.mod",
+      "tuneSha256": "1452ef44239d0e39b463ab36093370d5562f2625a5dc291412a96048a545c946",
+      "song": 0,
+      "seconds": 408,
+      "ticks": 20400,
+      "restarts": 7998,
+      "differences": 0,
+      "registersSha256": "0cc1ebc579aa183e084c0ce1958aba929d366ebf2f4155d71d4e86ab5eb0d4ee"
+    },
+    {
+      "path": "demoscene/acid-injection.mod",
+      "tuneSha256": "778c1cf778aafe0184bf6964f736ad581bc2cfaffd2c7629c4567131a925c21f",
+      "song": 0,
+      "seconds": 285,
+      "ticks": 15390,
+      "restarts": 1694,
+      "differences": 0,
+      "registersSha256": "d5b9153a5796d8a73f4da45f5b21c963a39ec013cff84e1096139b03d313bd52"
+    },
+    {
+      "path": "demoscene/desert-dream-4.mod",
+      "tuneSha256": "e05fb3c9c2f35989ec083a3ef473d8e4f40740433a6cfbb3c79f272ba15b2c29",
+      "song": 0,
+      "seconds": 318,
+      "ticks": 15900,
+      "restarts": 1729,
+      "differences": 0,
+      "registersSha256": "e4e5a8e6d752a75d3311fd6bfb7f044069799db5d06fe3e3942175952c88993b"
+    },
+    {
+      "path": "demoscene/elekfunk.mod",
+      "tuneSha256": "9d7ce6b7f334f31b44f5949054e953f773784ad6470344e31387e76a3aa90ec4",
+      "song": 0,
+      "seconds": 252,
+      "ticks": 12600,
+      "restarts": 5152,
+      "differences": 0,
+      "registersSha256": "6647e5c9d9901a219302db7b3f7ca5ab3bf74a7de4e2f052f34e1c8990a1121d"
+    },
+    {
+      "path": "demoscene/physical-presence.mod",
+      "tuneSha256": "01afe3cfdb6361f5f90dc9c90ab91394aa7eb13cac080e8862c2a8ad6b584045",
+      "song": 0,
+      "seconds": 415,
+      "ticks": 23239,
+      "restarts": 7523,
+      "differences": 0,
+      "registersSha256": "afbbdebe248759f9fd489e75892bef121bac6effbe674eeedbd90bbc2d9588d4"
+    },
+    {
+      "path": "demoscene/phantazia.mod",
+      "tuneSha256": "6c293d0e70393c6ee8f1ab5297819108d54e7aaaf3285391e669ecd380c23314",
+      "song": 0,
+      "seconds": 200,
+      "ticks": 10000,
+      "restarts": 4512,
+      "differences": 0,
+      "registersSha256": "d49a1ca74d5da3a5906dfd4f1b8c3776a94da9636594d766da07ea1d2839ee58"
+    },
+    {
+      "path": "demoscene/carillon.mod",
+      "tuneSha256": "1c05c865847a80b1bce88d4611e3fb48ea741107c012df3e558e0b7b24918a0f",
+      "song": 0,
+      "seconds": 22,
+      "ticks": 1100,
+      "restarts": 147,
+      "differences": 0,
+      "registersSha256": "11f2073c6d81b89c03c73a30690e83fc69f80cb59640cafbcf427c791faa0c24"
+    }
+  ]
+}

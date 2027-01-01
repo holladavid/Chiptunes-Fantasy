@@ -1,5 +1,5 @@
 // Der COSO-Player an kleinen selbst gebauten Stücken: eine Regel je Test. Dass die Regeln stimmen, zeigt
-// amiga-hippel-registers.test.mjs am Original-Code.
+// amiga-registers.test.mjs am Original-Code.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

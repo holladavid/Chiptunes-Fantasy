@@ -51,7 +51,8 @@ Writes registers only, at the moments ProTracker 2.3 writes them: channels off, 
 - `1xx`, `2xx` and `Axx` have no memory; `3xx`, `4xx`, `7xx` and `9xx` do,
 - `9xx` counts twice when the sample number stands next to it again,
 - a sample number without a note swaps the sample at the end of the running loop,
-- arpeggios above B-3 wrap around in the period table, for each finetune separately,
+- arpeggios above B-3 run on into the next row of the period table; each row ends with a zero, one semitone of silence,
+- an arpeggio moves a period between two notes to the higher one, even with zero halftones,
 - a new tempo counts one tick later, because the CIA timer is already loaded,
 - notes outside the three octaves play at their written period.
 

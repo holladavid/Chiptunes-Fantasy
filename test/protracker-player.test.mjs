@@ -1,5 +1,5 @@
 // Der ProTracker-Abspieler: Effekte, Zeit und Eigenheiten. Die Erwartungen folgen dem Abspieler von
-// ProTracker 2.3, der Vergleich mit einem zweiten Programm steht in module-reference.test.mjs.
+// ProTracker 2.3; Vergleiche mit anderen Programmen stehen in module-reference.test.mjs und amiga-registers.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -61,6 +61,17 @@ test('a sample number without a note changes volume and loop, but does not strik
 test('0xy arpeggio cycles through three notes of the same finetune', () => {
     const { watch } = play({ patterns: [{ '0:0': [C2, 1, 0, 0x47] }], samples: { 1: { finetune: 2 } } });
     assert.deepEqual(watch(6, 'period'), [periodOf(2, 12), periodOf(2, 16), periodOf(2, 19), periodOf(2, 12), periodOf(2, 16), periodOf(2, 19)]);
+});
+
+test('0xy beyond the highest note: first silence, then the lowest notes of the next finetune', () => {
+    const { watch } = play({ patterns: [{ '0:0': [127, 1, 0, 0x34], '1:0': [0, 0, 0, 0x50] }] });
+    assert.deepEqual(watch(9, 'period'), [127, 0, 850, 127, 0, 850, 127, periodOf(1, 1), 127]);
+});
+
+test('0xy moves a period between two notes to the higher one, even with zero halftones', () => {
+    const { watch } = play({ patterns: [{ '0:0': [C3, 1, 1, 1], '1:0': [0, 0, 0, 0x30] }] });
+    watch(6, 'period');
+    assert.deepEqual(watch(6, 'period'), [209, 170, 202, 209, 170, 202]);
 });
 
 test('1xx and 2xx slide on the ticks between rows, have no memory and stop at the edges', () => {

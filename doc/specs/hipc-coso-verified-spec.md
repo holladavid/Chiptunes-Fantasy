@@ -172,7 +172,7 @@ Beginnt eine Welle von vorn, schaltet der Player ihre DMA sofort ab und schreibt
 
 ## 10. Nachweis
 
-`tools/amiga-hippel-registers.mjs` spielt jeden Song in UADE und bei uns und vergleicht Periode, Lautstärke, Neustarts, Adresse und Länge aller vier Stimmen in jedem Tick. Der Bericht liegt in `doc/verification/amiga/hippel-registers.json`. `test/amiga-hippel-registers.test.mjs` rechnet unsere Seite bei jedem Testlauf nach und vergleicht die Prüfsummen; dafür ist UADE nicht nötig. Wie man UADE dafür baut, steht in [amiga-measurement-tools.md](emulation/amiga/amiga-measurement-tools.md).
+`tools/amiga-registers.mjs` spielt jeden Song in UADE und bei uns und vergleicht Periode, Lautstärke, Neustarts, Adresse und Länge aller vier Stimmen in jedem Tick. Der Bericht liegt in `doc/verification/amiga/registers.json`. `test/amiga-registers.test.mjs` rechnet unsere Seite bei jedem Testlauf nach und vergleicht die Prüfsummen; dafür ist UADE nicht nötig. Wie man UADE dafür baut, steht in [amiga-measurement-tools.md](emulation/amiga/amiga-measurement-tools.md).
 
 Die Wellenform vergleicht `tools/uade_fit.py`. Es rechnet, welcher Anteil der Energie von UADE sich aus unseren Stimmen ergibt, mit fester Zeitachse und mit ±40 Samples Spielraum je Tick (je 55 s, dieselben Aufnahmen):
 
