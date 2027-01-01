@@ -82,7 +82,7 @@ globalThis.document = {
 };
 
 function createFixture() {
-    let amplitude = 180;
+    let spectrum = (bin) => -30 - (bin % 97) * 0.4;
     const buffers = [];
     const timeBuffers = [];
     let readCount = 0;
@@ -92,12 +92,10 @@ function createFixture() {
     const analyser = {
         frequencyBinCount: 2048,
         fftSize: 4096,
-        getByteFrequencyData(array) {
+        getFloatFrequencyData(array) {
             readCount++;
             buffers.push(array);
-            for (let i = 0; i < array.length; i++) {
-                array[i] = Math.max(0, Math.min(255, amplitude - (i % 97)));
-            }
+            for (let i = 0; i < array.length; i++) array[i] = spectrum(i);
         },
         getFloatTimeDomainData(array) {
             timeReadCount++;
@@ -119,7 +117,7 @@ function createFixture() {
         getters,
         buffers,
         timeBuffers,
-        setAmplitude(value) { amplitude = value; },
+        setSpectrum(value) { spectrum = value; },
         setOscValue(value) { oscValue = value; },
         setWaveform(value) { waveform = value; },
         setPlaying(value) { playing = value; },
@@ -131,18 +129,22 @@ function createFixture() {
 function renderFftAtRate(fft, fixture, width, height, frames, dt) {
     const ctx = new FakeCanvas().getContext('2d');
     for (let i = 0; i < frames; i++) {
-        fft.render(ctx, width, height, fixture.getters, '#6c5eb5', dt, 'c64');
+        fft.render(ctx, width, height, fixture.getters, 'c64', dt);
     }
 }
 
-test('FFT reuses its analyser buffer and samples at 30 Hz', () => {
+test('FFT reuses its analyser buffer and samples once per frame, at most 75 times a second', () => {
     const fixture = createFixture();
     const fft = new FftAnalyzer();
     renderFftAtRate(fft, fixture, 1280, 480, 120, 1 / 60);
 
-    assert.ok(fixture.readCount >= 59 && fixture.readCount <= 60);
+    assert.equal(fixture.readCount, 120);
+    const fast = createFixture();
+    renderFftAtRate(new FftAnalyzer(), fast, 1280, 480, 120, 1 / 120);
+    assert.equal(fast.readCount, 60);
     assert.equal(new Set(fixture.buffers).size, 1);
     assert.equal(fft.dataArray.length, 2048);
+    assert.equal(fixture.getters.getAnalyserNode().smoothingTimeConstant, 0);
 });
 
 test('FFT logarithmic bin ranges stay ordered and inside the analyser buffer', () => {
@@ -165,30 +167,67 @@ test('FFT peak hold and gravity are independent of display refresh rate', () => 
 
     renderFftAtRate(fast, fastFixture, 1280, 480, 60, 1 / 120);
     renderFftAtRate(slow, slowFixture, 1280, 480, 15, 1 / 30);
-    fastFixture.setAmplitude(0);
-    slowFixture.setAmplitude(0);
+    fastFixture.setSpectrum(() => -Infinity);
+    slowFixture.setSpectrum(() => -Infinity);
     renderFftAtRate(fast, fastFixture, 1280, 480, 60, 1 / 120);
     renderFftAtRate(slow, slowFixture, 1280, 480, 15, 1 / 30);
 
     for (let i = 0; i < fast.barCount; i++) {
-        assert.ok(Math.abs(fast.peaks[i] - slow.peaks[i]) <= fast.segmentStep * 2);
+        assert.ok(Math.abs(fast.peaks[i] - slow.peaks[i]) <= 0.07);
         assert.ok(Math.abs(fast.levels[i] - slow.levels[i]) < 0.08);
     }
+});
+
+// Ein einzelner Ton im Band von 1 kHz, alles andere weit darunter
+const toneAt = (db) => (bin) => (bin === Math.round(1000 / (48000 / 4096)) ? db : -160);
+
+test('FFT shows decibels: a voice 12 dB quieter stands one division lower', () => {
+    const settle = (spectrum) => {
+        const fixture = createFixture();
+        fixture.setSpectrum(spectrum);
+        const fft = new FftAnalyzer();
+        renderFftAtRate(fft, fixture, 1280, 480, 120, 1 / 60);
+        return fft;
+    };
+    const loudBin = Math.round(1000 / (48000 / 4096));
+    const quietBin = Math.round(4000 / (48000 / 4096));
+    const bandOf = (fft, bin) => fft.exactBinRanges.findIndex((from, i) => bin >= from && bin <= fft.exactBinRanges[i + 1]);
+    const heights = [-32, -44].map((db) => {
+        const fft = settle((bin) => (bin === loudBin ? -20 : (bin === quietBin ? db : -160)));
+        return fft.levels[bandOf(fft, quietBin)];
+    });
+    assert.ok(Math.abs(heights[0] - heights[1] - 12 / 48) < 0.01, `Abstand ${heights[0] - heights[1]}`);
+    const loud = settle(toneAt(-12));
+    const quiet = settle(toneAt(-32));
+    assert.ok(Math.abs(Math.max(...loud.levels) - Math.max(...quiet.levels)) < 0.02, 'leise Stücke nutzen die ganze Höhe');
+    assert.ok(Math.max(...loud.levels) < 1, 'und laute stoßen nicht oben an');
+});
+
+test('FFT survives digital silence and rises again afterwards', () => {
+    const fixture = createFixture();
+    fixture.setSpectrum(() => -Infinity);
+    const fft = new FftAnalyzer();
+    renderFftAtRate(fft, fixture, 1280, 480, 30, 1 / 60);
+    assert.ok(fft.levels.every((level) => level === 0));
+    fixture.setSpectrum(toneAt(-20));
+    renderFftAtRate(fft, fixture, 1280, 480, 30, 1 / 60);
+    assert.ok(Math.max(...fft.levels) > 0.8);
+    assert.ok([...fft.levels, ...fft.peaks, fft.ceilingDb].every(Number.isFinite));
 });
 
 test('FFT keeps its cached grid instance and handles zero-sized frames', () => {
     const fixture = createFixture();
     const fft = new FftAnalyzer();
     const ctx = new FakeCanvas().getContext('2d');
-    fft.render(ctx, 800, 400, fixture.getters, '#6c5eb5', 1 / 60, 'c64');
+    fft.render(ctx, 800, 400, fixture.getters, 'c64', 1 / 60);
     const grid = fft.staticGrid;
     const key = fft.layoutKey;
 
-    fft.render(ctx, 800, 400, fixture.getters, '#6c5eb5', 1 / 60, 'c64');
+    fft.render(ctx, 800, 400, fixture.getters, 'c64', 1 / 60);
     assert.equal(fft.staticGrid, grid);
     assert.equal(fft.layoutKey, key);
-    fft.render(ctx, 0, 0, fixture.getters, '#6c5eb5', 1 / 60, 'c64');
-    fft.render(ctx, 390, 296, fixture.getters, '#6c5eb5', 1 / 60, 'c64');
+    fft.render(ctx, 0, 0, fixture.getters, 'c64', 1 / 60);
+    fft.render(ctx, 390, 296, fixture.getters, 'c64', 1 / 60);
     assert.equal(fft.staticGrid, grid);
     assert.equal(fft.width, 390);
     assert.equal(fft.height, 296);
@@ -249,7 +288,7 @@ test('Oscilloscope min/max raster preserves single-sample impulses', () => {
     const osc = new Oscilloscope(1280, 480);
     const analyser = fixture.getters.getAnalyserNode();
     osc.configureAnalyser(analyser, fixture.getters.getAudioContext());
-    osc.setOptions({ triggerMode: 'free' }); // Fenster beginnt bei Sample 0
+    osc.setOptions({ triggerMode: 'free', gainMode: 'fixed' }); // Fenster beginnt bei Sample 0
     osc.captureWaveform(analyser);
 
     // Volle Auflösung: die beiden Impuls-Samples dürfen in benachbarten Spalten liegen.
@@ -269,7 +308,7 @@ test('Oscilloscope uses a bounded spark pool and survives clear and resize', () 
     for (let i = 0; i < 300; i++) {
         osc.render(ctx, 640, 320, fixture.getters, '#6c5eb5', 1 / 60);
     }
-    assert.equal(osc.sparks.length, 64);
+    assert.equal(osc.sparks.length, 128);
     assert.ok(osc.sparks.every(spark => Number.isFinite(spark.x) && Number.isFinite(spark.y)));
     assert.ok(osc.hasMemory);
 

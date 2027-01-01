@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'bc1c683677d4';
+self.PRECACHE_REVISION = 'b2bc5ed528c7';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',

@@ -27,7 +27,8 @@ export const OSC_BOUNDS = Object.freeze({
     timeWindowMs: Object.freeze({ min: 8, max: 36, step: 1 }),
     persistence: Object.freeze({ min: 0, max: 1, step: 0.05 }),
     bloom: Object.freeze({ min: 0, max: 1, step: 0.02 }),
-    graticule: Object.freeze({ min: 0, max: 1, step: 0.05 })
+    graticule: Object.freeze({ min: 0, max: 1, step: 0.05 }),
+    sparkCount: Object.freeze({ min: 16, max: 512, step: 16 })
 });
 
 export const EMU_BOUNDS = Object.freeze({
@@ -37,6 +38,7 @@ export const EMU_BOUNDS = Object.freeze({
 export const CRT_QUALITIES = Object.freeze(['off', 'low', 'medium', 'high']);
 export const CRT_MASK_TYPES = Object.freeze(['slot', 'delta', 'grille']);
 export const OSC_BEAM_MODES = Object.freeze(['sparks', 'spot', 'off']);
+export const OSC_GAIN_MODES = Object.freeze(['auto', 'fixed']);
 export const OSC_TRIGGER_MODES = Object.freeze(['auto', 'free']);
 export const OSC_PHOSPHOR_TINTS = Object.freeze(['system', 'p31', 'p11', 'amber']);
 export const DSE_REFRESH_DIVISORS = Object.freeze([1, 2, 3, 4]);
@@ -59,11 +61,13 @@ export const CRT_DEFAULTS = Object.freeze({
 
 export const OSC_DEFAULTS = Object.freeze({
     gain: 1.24,
+    gainMode: 'auto',
     timeWindowMs: 32,
     persistence: 0.5,
     bloom: 0.52,
     graticule: 0.55,
     beamMode: 'sparks',
+    sparkCount: 128,
     triggerMode: 'auto',
     phosphorTint: 'system'
 });
@@ -182,11 +186,13 @@ export function sanitizeOscSettings(raw, base = OSC_DEFAULTS) {
     const src = (raw && typeof raw === 'object') ? raw : {};
     return {
         gain: clampNumber(src.gain, OSC_BOUNDS.gain, base.gain),
+        gainMode: pickEnum(src.gainMode, OSC_GAIN_MODES, base.gainMode),
         timeWindowMs: clampInt(src.timeWindowMs, OSC_BOUNDS.timeWindowMs, base.timeWindowMs),
         persistence: clampNumber(src.persistence, OSC_BOUNDS.persistence, base.persistence),
         bloom: clampNumber(src.bloom, OSC_BOUNDS.bloom, base.bloom),
         graticule: clampNumber(src.graticule, OSC_BOUNDS.graticule, base.graticule),
         beamMode: pickEnum(src.beamMode, OSC_BEAM_MODES, base.beamMode),
+        sparkCount: clampInt(src.sparkCount, OSC_BOUNDS.sparkCount, base.sparkCount),
         triggerMode: pickEnum(src.triggerMode, OSC_TRIGGER_MODES, base.triggerMode),
         phosphorTint: pickEnum(src.phosphorTint, OSC_PHOSPHOR_TINTS, base.phosphorTint)
     };

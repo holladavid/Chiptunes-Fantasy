@@ -1,88 +1,62 @@
 // === js/visuals/components/fft-analyzer.js ===
-// =========================================================
-// REAL-TIME FFT SPECTRUM ANALYZER COMPONENT
-// Exact sub-bin logarithmic interpolation, row-batched VFD/CRT
-// phosphor anode segments, decaying phosphor trails & peak reticles.
-// =========================================================
+// Frequenzbalken wie auf einem Messgerät mit Leuchtsegmenten: 48 Bänder von 45 Hz bis 12 kHz, sechs je
+// Oktave. Jeder Balken zeigt den lautesten Teilton seines Bandes in Dezibel. Eine Rasterlinie sind
+// 12 dB, ein Segment 1,5 dB.
+//
+// Die oberste Linie folgt langsam dem lautesten Band der letzten Sekunden. So nutzt ein leises Stück die
+// ganze Höhe und ein lautes stößt nicht oben an. Zu den Höhen hin steigt die Empfindlichkeit, weil die
+// Obertöne einer Rechteck- oder Sägezahnwelle mit jeder Oktave schwächer werden.
 
-const SAMPLE_INTERVAL = 1 / 30;
+const SAMPLE_INTERVAL = 1 / 75;      // jedes Bild bei 60 Hz, jedes zweite bei 120 Hz
 const MIN_FREQUENCY = 45;
 const MAX_FREQUENCY = 12000;
+const BARS = 48;
+
+const RANGE_DB = 48;                 // vom Boden bis zur obersten Linie
+const TILT_DB = 3;                   // je Oktave
+const HEADROOM_DB = 3;               // so viel bleibt über dem lautesten Band frei
+const CEILING_FALL_DB = 5;           // je Sekunde sinkt die oberste Linie, wenn es leiser wird
+const SILENT_DB = -200;              // digitale Stille meldet der Browser als -Infinity
+const LOWEST_CEILING_DB = -62;       // Stille wird nicht zum Rauschen hochgezogen
+
+const SHARE = 0.43;                  // Anteil der Bühnenhöhe
+const PEAK_HOLD = 0.44;              // Sekunden
+const PEAK_FALL = 0.55;              // Anteil der Höhe je Sekunde
+const LABEL_SIZE = 17;               // Schriftgröße in CSS-Pixeln
 
 const PALETTES = {
-    c64: {
-        low: '#352879',
-        mid: '#6c5eb5',
-        high: '#a49dff',
-        peak: '#ffffff',
-        grid: '#6c5eb5'
-    },
-    amiga: {
-        low: '#0055ff',
-        mid: '#ff8800',
-        high: '#ffffff',
-        peak: '#ffffff',
-        grid: '#ff8800'
-    },
-    atari: {
-        low: '#33ff33',
-        mid: '#ffff33',
-        high: '#ff3333',
-        peak: '#ffffff',
-        grid: '#33ff33'
-    }
+    c64: { low: '#352879', mid: '#6c5eb5', high: '#a49dff', peak: '#ffffff', grid: '#6c5eb5' },
+    amiga: { low: '#0055ff', mid: '#ff8800', high: '#ffffff', peak: '#ffffff', grid: '#ff8800' },
+    atari: { low: '#33ff33', mid: '#ffff33', high: '#ff3333', peak: '#ffffff', grid: '#33ff33' }
 };
 
-function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-}
-
-function clamp01(value) {
-    return Math.max(0, Math.min(1, value));
-}
-
-function hexToRgb(hex) {
-    return [
-        parseInt(hex.slice(1, 3), 16),
-        parseInt(hex.slice(3, 5), 16),
-        parseInt(hex.slice(5, 7), 16)
-    ];
-}
-
-function rgba(hex, alpha) {
-    const [r, g, b] = hexToRgb(hex);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function mixHexWhite(hex, amount) {
-    const [r, g, b] = hexToRgb(hex);
-    const rw = Math.round(r + (255 - r) * amount);
-    const gw = Math.round(g + (255 - g) * amount);
-    const bw = Math.round(b + (255 - b) * amount);
-    return `rgb(${rw}, ${gw}, ${bw})`;
-}
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const clamp01 = (value) => clamp(value, 0, 1);
+const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const rgba = (hex, alpha) => `rgba(${channels(hex).join(', ')}, ${alpha})`;
+const towardsWhite = (hex, amount) => `rgb(${channels(hex).map((value) => Math.round(value + (255 - value) * amount)).join(', ')})`;
 
 export class FftAnalyzer {
     constructor() {
-        this.barCount = 48;
-        this.levels = new Float32Array(this.barCount);
-        this.targets = new Float32Array(this.barCount);
-        this.trails = new Float32Array(this.barCount);
-        this.peaks = new Float32Array(this.barCount);
-        this.peakHoldSeconds = new Float32Array(this.barCount);
-        this.activeSegs = new Uint8Array(this.barCount);
-        this.trailSegs = new Uint8Array(this.barCount);
-        this.barX = new Int32Array(this.barCount);
-        this.barWidths = new Int32Array(this.barCount);
-        this.exactBinRanges = new Float32Array(this.barCount + 1);
+        this.barCount = BARS;
+        // Alle Pegel von 0 am Boden bis 1 an der obersten Linie
+        this.levels = new Float32Array(BARS);
+        this.targets = new Float32Array(BARS);
+        this.trails = new Float32Array(BARS);
+        this.peaks = new Float32Array(BARS);
+        this.peakHoldSeconds = new Float32Array(BARS);
+        this.barX = new Int32Array(BARS);
+        this.barWidths = new Int32Array(BARS);
+        this.exactBinRanges = new Float32Array(BARS + 1);
+        this.bandDb = new Float32Array(BARS);
+        this.ceilingDb = LOWEST_CEILING_DB;
 
         this.dataArray = null;
+        this.analyser = null;
         this.analyserKey = '';
         this.layoutKey = '';
         this.staticGrid = null;
-        this.staticGridCtx = null;
-        this.segmentColors = [];
-        this.segmentCoreColors = [];
+        this.strips = new Map();          // Balkenbreite -> ganz beleuchteter Balken
         this.sampleAccumulator = 0;
 
         this.width = 0;
@@ -90,388 +64,238 @@ export class FftAnalyzer {
         this.baseY = 0;
         this.maxBarHeight = 0;
         this.maxSegments = 0;
-        this.segmentHeight = 4;
-        this.segmentGap = 1;
-        this.segmentStep = 5;
+        this.segmentHeight = 3;
+        this.segmentStep = 4;
         this.palette = PALETTES.c64;
     }
 
     configureAnalyser(analyser, audioCtx) {
         if (!analyser || !audioCtx) return;
-
         const key = `${analyser.frequencyBinCount}:${analyser.fftSize}:${audioCtx.sampleRate}`;
-        if (key === this.analyserKey) return;
-
+        if (analyser === this.analyser && key === this.analyserKey) return;
+        this.analyser = analyser;
         this.analyserKey = key;
-        if (!this.dataArray || this.dataArray.length !== analyser.frequencyBinCount) {
-            this.dataArray = new Uint8Array(analyser.frequencyBinCount);
-        }
+        analyser.smoothingTimeConstant = 0;              // die Trägheit der Balken steckt in move()
+        if (this.dataArray?.length !== analyser.frequencyBinCount) this.dataArray = new Float32Array(analyser.frequencyBinCount);
 
+        // Gebrochene Grenzen der Bänder, ab Bin 1, damit ein Gleichanteil draußen bleibt
         const hzPerBin = audioCtx.sampleRate / analyser.fftSize;
-        const maxFreq = Math.min(MAX_FREQUENCY, audioCtx.sampleRate * 0.48);
-        const ratio = maxFreq / MIN_FREQUENCY;
-        const maxBinIndex = analyser.frequencyBinCount - 1;
-
-        // Exakte gebrochene Bin-Grenzen (ab Bin 1, damit DC-Offset in Bin 0 außen vor bleibt)
-        for (let i = 0; i <= this.barCount; i++) {
-            const freq = MIN_FREQUENCY * Math.pow(ratio, i / this.barCount);
-            this.exactBinRanges[i] = clamp(freq / hzPerBin, 1.0, maxBinIndex);
+        const ratio = Math.min(MAX_FREQUENCY, audioCtx.sampleRate * 0.48) / MIN_FREQUENCY;
+        for (let i = 0; i <= BARS; i++) {
+            this.exactBinRanges[i] = clamp(MIN_FREQUENCY * ratio ** (i / BARS) / hzPerBin, 1, analyser.frequencyBinCount - 1);
         }
     }
 
-    buildLayout(width, height, system) {
-        const key = `${width}x${height}:${system}`;
+    // pixelRatio: Leinwandpixel je CSS-Pixel, damit die Beschriftung überall gleich groß ist
+    buildLayout(width, height, system, pixelRatio) {
+        const labelSize = Math.round(LABEL_SIZE * pixelRatio);
+        const key = `${width}x${height}:${system}:${labelSize}`;
         if (key === this.layoutKey) return;
         this.layoutKey = key;
 
         this.width = width;
         this.height = height;
         this.palette = PALETTES[system] || PALETTES.c64;
-        this.segmentHeight = height < 360 ? 3 : 4;
-        this.segmentGap = 1;
-        this.segmentStep = this.segmentHeight + this.segmentGap;
-        this.baseY = Math.max(1, height - (width < 600 ? 17 : 21));
-        this.maxSegments = Math.max(3, Math.floor((height * 0.43) / this.segmentStep));
+        // 32 Segmente zu 1,5 dB. Auf sehr flachen Bühnen halb so viele, sonst bleibt keine Fuge.
+        const room = height * SHARE;
+        this.maxSegments = room / 32 >= 2.5 ? 32 : 16;
+        this.segmentStep = Math.max(2, Math.round(room / this.maxSegments));
+        this.segmentHeight = this.segmentStep - Math.max(1, Math.round(this.segmentStep * 0.2));
         this.maxBarHeight = this.maxSegments * this.segmentStep;
+        this.baseY = Math.max(1, height - labelSize - 4);
 
-        const barGap = width < 600 ? 1 : 2;
-        for (let i = 0; i < this.barCount; i++) {
-            const left = Math.floor((i * width) / this.barCount);
-            const right = Math.floor(((i + 1) * width) / this.barCount);
-            this.barX[i] = left + Math.floor(barGap / 2);
-            this.barWidths[i] = Math.max(1, right - left - barGap);
+        const gap = width < 600 ? 1 : Math.max(2, Math.round(width / BARS * 0.08));
+        for (let i = 0; i < BARS; i++) {
+            const left = Math.floor((i * width) / BARS);
+            const right = Math.floor(((i + 1) * width) / BARS);
+            this.barX[i] = left + Math.floor(gap / 2);
+            this.barWidths[i] = Math.max(1, right - left - gap);
         }
 
-        this.segmentColors.length = this.maxSegments;
-        this.segmentCoreColors.length = this.maxSegments;
-        for (let segment = 0; segment < this.maxSegments; segment++) {
-            const level = segment / Math.max(1, this.maxSegments - 1);
-            const baseHex = level > 0.82
-                ? this.palette.high
-                : level > 0.55 ? this.palette.mid : this.palette.low;
-            this.segmentColors[segment] = baseHex;
-            // Heißer VFD-Filament-Kern in der Mitte jedes aktiven Segments
-            this.segmentCoreColors[segment] = mixHexWhite(baseHex, level > 0.82 ? 0.65 : 0.42);
+        this.strips.clear();
+        for (const barWidth of this.barWidths) {
+            if (!this.strips.has(barWidth)) this.strips.set(barWidth, this.buildStrip(barWidth));
         }
-
-        if (!this.staticGrid) {
-            this.staticGrid = document.createElement('canvas');
-            this.staticGridCtx = this.staticGrid.getContext('2d');
-        }
-        this.staticGrid.width = width;
-        this.staticGrid.height = height;
-        this.buildStaticGrid(system);
+        this.buildStaticGrid(system, labelSize);
     }
 
-    buildStaticGrid(system) {
-        const ctx = this.staticGridCtx;
-        const width = this.width;
-        const height = this.height;
-        const topY = Math.max(0, this.baseY - this.maxBarHeight);
+    // Ein Balken mit allen Segmenten an. Beim Zeichnen wird davon nur der untere Teil kopiert.
+    buildStrip(barWidth) {
+        const strip = document.createElement('canvas');
+        strip.width = barWidth;
+        strip.height = this.maxBarHeight;
+        const ctx = strip.getContext('2d');
+        for (let segment = 0; segment < this.maxSegments; segment++) {
+            const level = segment / (this.maxSegments - 1);
+            const color = level > 0.82 ? this.palette.high : (level > 0.55 ? this.palette.mid : this.palette.low);
+            const top = this.maxBarHeight - (segment + 1) * this.segmentStep + this.segmentStep - this.segmentHeight;
+            ctx.fillStyle = color;
+            ctx.fillRect(0, top, barWidth, this.segmentHeight);
+            if (barWidth < 3 || this.segmentHeight < 3) continue;
+            // heißer Glühfaden in der Mitte jedes Segments
+            ctx.fillStyle = towardsWhite(color, level > 0.82 ? 0.65 : 0.42);
+            const thread = Math.max(1, Math.round(this.segmentHeight / 4));
+            ctx.fillRect(1, top + ((this.segmentHeight - thread) >> 1), barWidth - 2, thread);
+        }
+        return strip;
+    }
+
+    buildStaticGrid(system, labelSize) {
+        this.staticGrid ??= document.createElement('canvas');
+        this.staticGrid.width = this.width;
+        this.staticGrid.height = this.height;
+        const ctx = this.staticGrid.getContext('2d');
+        const { width, height, baseY, palette } = this;
+        const topY = Math.max(0, baseY - this.maxBarHeight);
         ctx.clearRect(0, 0, width, height);
 
-        // Unbeleuchtete VFD-Anoden-Matrix mit feinem Kathoden-Innenpunkt
-        const unlitBody = rgba(this.palette.grid, 0.065);
-        const unlitCore = rgba(this.palette.grid, 0.11);
-        for (let i = 0; i < this.barCount; i++) {
-            const bx = this.barX[i];
-            const bw = this.barWidths[i];
+        // Dunkle Segmente
+        ctx.fillStyle = rgba(palette.grid, 0.075);
+        for (let i = 0; i < BARS; i++) {
             for (let segment = 0; segment < this.maxSegments; segment++) {
-                const y = this.baseY - (segment + 1) * this.segmentHeight - segment * this.segmentGap;
-                ctx.fillStyle = unlitBody;
-                ctx.fillRect(bx, y, bw, this.segmentHeight);
-                if (bw >= 3 && this.segmentHeight >= 3) {
-                    ctx.fillStyle = unlitCore;
-                    ctx.fillRect(bx + 1, y + 1, bw - 2, 1);
-                }
+                ctx.fillRect(this.barX[i], baseY - segment * this.segmentStep - this.segmentHeight, this.barWidths[i], this.segmentHeight);
             }
         }
 
-        // Kalibrierte dB-Messlinien (25%, 50%, 75%, 100%)
+        // Alle 12 dB eine Linie
         for (let quarter = 1; quarter <= 4; quarter++) {
-            const y = Math.round(this.baseY - (this.maxBarHeight * quarter) / 4);
-            ctx.fillStyle = rgba(this.palette.grid, quarter === 4 ? 0.18 : 0.11);
-            ctx.fillRect(0, y, width, 1);
+            ctx.fillStyle = rgba(palette.grid, quarter === 4 ? 0.3 : 0.2);
+            ctx.fillRect(0, Math.round(baseY - this.maxBarHeight * quarter / 4), width, 1);
         }
+        ctx.fillStyle = rgba(palette.grid, 0.52);
+        ctx.fillRect(0, baseY + 1, width, 1);
 
-        // Doppelt abgesetzte Instrumenten-Basislinie
-        ctx.fillStyle = rgba(this.palette.grid, 0.52);
-        ctx.fillRect(0, this.baseY + 1, width, 1);
-        ctx.fillStyle = rgba(this.palette.grid, 0.22);
-        ctx.fillRect(0, this.baseY + 2, width, 1);
-
-        const logRange = Math.log(MAX_FREQUENCY / MIN_FREQUENCY);
-
-        // Feine logarithmische Zwischen-Ticks wie auf einem HP-Audio-Analysator
-        const minorFrequencies = [
-            60, 70, 80, 90, 200, 300, 400, 600, 700, 800, 900,
-            2000, 3000, 5000, 6000, 8000, 10000
-        ];
-        ctx.fillStyle = rgba(this.palette.grid, 0.22);
-        for (const freq of minorFrequencies) {
-            const ratio = Math.log(freq / MIN_FREQUENCY) / logRange;
-            const x = Math.round(ratio * width);
-            if (x > 4 && x < width - 4) {
-                ctx.fillRect(x, this.baseY + 2, 1, 2);
+        // Frequenzen: jeder Teilstrich eine runde Zahl, wie auf logarithmischem Papier
+        const place = (frequency) => Math.log(frequency / MIN_FREQUENCY) / Math.log(MAX_FREQUENCY / MIN_FREQUENCY) * width;
+        ctx.fillStyle = rgba(palette.grid, 0.45);
+        for (const decade of [10, 100, 1000, 10000]) {
+            for (let digit = 1; digit < 10; digit++) {
+                const frequency = decade * digit;
+                if (frequency > MIN_FREQUENCY && frequency < MAX_FREQUENCY) ctx.fillRect(Math.round(place(frequency)), baseY + 2, 1, 3);
             }
         }
-
-        const majorFrequencies = width < 600
-            ? [50, 500, 4000, 12000]
-            : [50, 100, 500, 1000, 4000, 12000];
-
-        ctx.font = `${width < 600 ? 9 : 11}px "VT323", monospace`;
+        ctx.font = `${labelSize}px "VT323", monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-
-        for (const frequency of majorFrequencies) {
-            const ratio = Math.log(frequency / MIN_FREQUENCY) / logRange;
-            const x = Math.max(12, Math.min(width - 12, Math.round(ratio * width)));
-            ctx.fillStyle = rgba(this.palette.grid, 0.65);
-            ctx.fillRect(x, this.baseY + 2, 1, 5);
-            ctx.fillStyle = rgba(this.palette.grid, 0.88);
-            const label = frequency >= 1000 ? `${frequency / 1000}K` : String(frequency);
-            ctx.fillText(label, x, height - 2);
+        const isNarrow = width / labelSize < 40;
+        for (const frequency of isNarrow ? [50, 200, 1000, 4000, 12000] : [50, 100, 200, 500, 1000, 2000, 5000, 12000]) {
+            const x = clamp(Math.round(place(frequency)), labelSize, width - labelSize);
+            ctx.fillStyle = towardsWhite(palette.grid, 0.45);
+            ctx.fillText(frequency >= 1000 ? `${frequency / 1000}K` : String(frequency), x, height);
         }
 
-        // Seitliche Messgeräte-Einfassung
-        ctx.fillStyle = rgba(this.palette.grid, 0.45);
+        if (this.maxBarHeight > labelSize * 10) {         // im flachen Fenster läge der Strahl darüber
+            ctx.textAlign = 'right';
+            ctx.fillText('12 dB/DIV', width - labelSize * 0.6, topY + labelSize + 2);
+        }
+
+        ctx.fillStyle = rgba(palette.grid, 0.45);
         ctx.fillRect(0, topY, 1, this.maxBarHeight);
         ctx.fillRect(width - 1, topY, 1, this.maxBarHeight);
-
-        // Sauber über dem Spektrum ohne Kollision mit den Frequenz-Labels
         if (system === 'amiga' && topY >= 4) {
-            ctx.fillStyle = rgba(this.palette.mid, 0.42);
-            for (let x = 0; x < width; x += 16) {
-                ctx.fillRect(x, topY - 3, 8, 1);
-            }
+            ctx.fillStyle = rgba(palette.mid, 0.42);
+            for (let x = 0; x < width; x += 16) ctx.fillRect(x, topY - 3, 8, 1);
         }
     }
 
-    // Kubische Catmull-Rom-Abtastung zwischen benachbarten FFT-Bins (ab Bin 1)
-    sampleSubBin(binPos) {
+    // Lautester Wert zwischen zwei gebrochenen Bins, dazwischen linear
+    loudestBetween(from, to) {
         const data = this.dataArray;
-        const maxIdx = data.length - 1;
-        const i1 = clamp(Math.floor(binPos), 1, maxIdx);
-        const frac = binPos - i1;
-
-        const i0 = Math.max(1, i1 - 1);
-        const i2 = Math.min(maxIdx, i1 + 1);
-        const i3 = Math.min(maxIdx, i1 + 2);
-
-        const y0 = data[i0];
-        const y1 = data[i1];
-        const y2 = data[i2];
-        const y3 = data[i3];
-
-        const c0 = y1;
-        const c1 = 0.5 * (y2 - y0);
-        const c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
-        const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-
-        const val = ((c3 * frac + c2) * frac + c1) * frac + c0;
-        return clamp(val, 0, 255);
+        const at = (bin) => {
+            const index = Math.min(data.length - 2, Math.floor(bin));
+            const [left, right] = [Math.max(SILENT_DB, data[index]), Math.max(SILENT_DB, data[index + 1])];
+            return left + (right - left) * (bin - index);
+        };
+        let loudest = Math.max(at(from), at(to));
+        for (let bin = Math.ceil(from); bin <= to; bin++) loudest = Math.max(loudest, data[bin]);
+        return loudest;
     }
 
-    sampleSpectrum(analyser, isPlaying) {
-        if (!analyser || !this.dataArray || !isPlaying) {
-            this.targets.fill(0);
-            return;
+    sampleSpectrum(analyser, elapsed) {
+        analyser.getFloatFrequencyData(this.dataArray);
+        const octaves = Math.log2(MAX_FREQUENCY / MIN_FREQUENCY);
+        let loudest = -Infinity;
+        for (let i = 0; i < BARS; i++) {
+            const db = this.loudestBetween(this.exactBinRanges[i], this.exactBinRanges[i + 1]) + TILT_DB * octaves * i / BARS;
+            this.bandDb[i] = db;
+            if (db > loudest) loudest = db;
         }
+        this.ceilingDb = Math.max(LOWEST_CEILING_DB, loudest + HEADROOM_DB, this.ceilingDb - CEILING_FALL_DB * elapsed);
+        for (let i = 0; i < BARS; i++) this.targets[i] = clamp01(1 + (this.bandDb[i] - this.ceilingDb) / RANGE_DB);
+    }
 
-        analyser.getByteFrequencyData(this.dataArray);
-
-        for (let i = 0; i < this.barCount; i++) {
-            const startBin = this.exactBinRanges[i];
-            const endBin = Math.max(startBin + 0.15, this.exactBinRanges[i + 1]);
-            const span = endBin - startBin;
-
-            let sum = 0;
-            let maximum = 0;
-            const steps = Math.min(24, Math.max(3, Math.ceil(span * 1.5)));
-
-            for (let s = 0; s <= steps; s++) {
-                const pos = startBin + (span * s) / steps;
-                const value = this.sampleSubBin(pos);
-                sum += value;
-                if (value > maximum) maximum = value;
+    move(dt) {
+        const attack = 1 - Math.exp(-30 * dt);
+        const release = 1 - Math.exp(-9 * dt);
+        const trailDecay = 1 - Math.exp(-4.2 * dt);
+        for (let i = 0; i < BARS; i++) {
+            const target = this.targets[i];
+            this.levels[i] += (target - this.levels[i]) * (target > this.levels[i] ? attack : release);
+            const level = this.levels[i];
+            this.trails[i] = Math.max(level, this.trails[i] + (level - this.trails[i]) * trailDecay);
+            if (level >= this.peaks[i]) {
+                this.peaks[i] = level;
+                this.peakHoldSeconds[i] = PEAK_HOLD;
+            } else if (this.peakHoldSeconds[i] > 0) {
+                this.peakHoldSeconds[i] -= dt;
+            } else {
+                this.peaks[i] = Math.max(level, this.peaks[i] - PEAK_FALL * dt);
             }
-
-            const average = sum / (steps + 1);
-            // Psychoakustische Höhenanhebung (+4.5 dB/Oktave Tilt), ideal für Chiptune-Oberwellen
-            const highFrequencyBoost = 1 + Math.pow(i / (this.barCount - 1), 0.85) * 0.62;
-            const mixedLevel = (average * 0.65 + maximum * 0.35) / 255;
-            // Leichte Röhren-/VFD-Kompression für lebendigere Mitten
-            const shaped = Math.pow(clamp01(mixedLevel * highFrequencyBoost), 0.92);
-            this.targets[i] = clamp01(shaped);
         }
     }
 
-    render(ctx, width, height, stateGetters, lineColor, deltaTime = 1 / 60, system = '') {
+    render(ctx, width, height, stateGetters, system, deltaTime = 1 / 60, pixelRatio = 1) {
         if (width <= 0 || height <= 0) return;
-
-        const resolvedSystem = system || (
-            lineColor === '#ff8800' ? 'amiga' : lineColor === '#55ff55' ? 'atari' : 'c64'
-        );
-        this.buildLayout(width, height, resolvedSystem);
+        this.buildLayout(width, height, system, pixelRatio);
 
         const analyser = stateGetters.getAnalyserNode();
-        const audioCtx = stateGetters.getAudioContext();
-        const isPlaying = stateGetters.getIsPlaying();
-        this.configureAnalyser(analyser, audioCtx);
-
-        const dt = Number.isFinite(deltaTime) ? Math.max(0, Math.min(0.1, deltaTime)) : 1 / 60;
-        if (!isPlaying) {
+        this.configureAnalyser(analyser, stateGetters.getAudioContext());
+        const dt = Number.isFinite(deltaTime) ? clamp(deltaTime, 0, 0.1) : 1 / 60;
+        if (!analyser || !stateGetters.getIsPlaying()) {
             this.targets.fill(0);
             this.sampleAccumulator = 0;
         } else {
             this.sampleAccumulator += dt;
             if (this.sampleAccumulator >= SAMPLE_INTERVAL) {
-                this.sampleAccumulator %= SAMPLE_INTERVAL;
-                this.sampleSpectrum(analyser, true);
+                this.sampleSpectrum(analyser, this.sampleAccumulator);
+                this.sampleAccumulator = 0;
             }
         }
+        this.move(dt);
+        this.paint(ctx, system);
+    }
 
-        const attackBlend = 1 - Math.exp(-30 * dt);
-        const releaseBlend = 1 - Math.exp(-11.5 * dt);
-        const trailDecayBlend = 1 - Math.exp(-4.2 * dt);
-        const peakFallSpeed = this.maxBarHeight * 0.55;
-
-        const gridTop = Math.max(0, this.baseY - this.maxBarHeight - (resolvedSystem === 'amiga' ? 4 : 0));
-        const gridHeight = height - gridTop;
-
+    paint(ctx, system) {
+        const { width, height, baseY, maxBarHeight, maxSegments, segmentStep, palette } = this;
+        const gridTop = Math.max(0, baseY - maxBarHeight - (system === 'amiga' ? 4 : 0));
         ctx.save();
-        ctx.drawImage(
-            this.staticGrid,
-            0, gridTop, width, gridHeight,
-            0, gridTop, width, gridHeight
-        );
+        ctx.drawImage(this.staticGrid, 0, gridTop, width, height - gridTop, 0, gridTop, width, height - gridTop);
 
-        let maxActiveSeg = 0;
-        const peakThreshold = this.segmentStep * 0.5;
-        let hasAnyPeak = false;
-
-        // 1. Pegel, Afterglow-Spuren & Peak-Hold pro Balken aktualisieren
-        for (let i = 0; i < this.barCount; i++) {
-            const target = this.targets[i];
-            const blend = target > this.levels[i] ? attackBlend : releaseBlend;
-            this.levels[i] += (target - this.levels[i]) * blend;
-
-            if (this.levels[i] >= this.trails[i]) {
-                this.trails[i] = this.levels[i];
-            } else {
-                this.trails[i] += (this.levels[i] - this.trails[i]) * trailDecayBlend;
+        for (let i = 0; i < BARS; i++) {
+            const [x, barWidth] = [this.barX[i], this.barWidths[i]];
+            const strip = this.strips.get(barWidth);
+            const lit = Math.round(this.levels[i] * maxSegments) * segmentStep;
+            const trail = Math.round(this.trails[i] * maxSegments) * segmentStep;
+            if (trail > lit) {
+                ctx.globalAlpha = 0.18;
+                ctx.drawImage(strip, 0, maxBarHeight - trail, barWidth, trail - lit, x, baseY - trail, barWidth, trail - lit);
             }
-
-            const barHeight = this.levels[i] * this.maxBarHeight;
-            const trailHeight = this.trails[i] * this.maxBarHeight;
-
-            if (barHeight >= this.peaks[i]) {
-                this.peaks[i] = barHeight;
-                this.peakHoldSeconds[i] = 0.44;
-            } else if (this.peakHoldSeconds[i] > 0) {
-                this.peakHoldSeconds[i] = Math.max(0, this.peakHoldSeconds[i] - dt);
-            } else {
-                this.peaks[i] = Math.max(barHeight, this.peaks[i] - peakFallSpeed * dt);
-            }
-
-            if (this.peaks[i] > peakThreshold) hasAnyPeak = true;
-
-            const aSeg = Math.min(this.maxSegments, Math.round(barHeight / this.segmentStep));
-            const tSeg = Math.min(this.maxSegments, Math.round(trailHeight / this.segmentStep));
-            this.activeSegs[i] = aSeg;
-            this.trailSegs[i] = tSeg;
-            if (aSeg > maxActiveSeg) maxActiveSeg = aSeg;
-        }
-
-        // 2. Abklingende Phosphor-Geistersegmente & vertikaler Balken-Halo
-        for (let i = 0; i < this.barCount; i++) {
-            const aSeg = this.activeSegs[i];
-            const tSeg = this.trailSegs[i];
-            const x = this.barX[i];
-            const barWidth = this.barWidths[i];
-
-            if (tSeg > aSeg) {
-                const span = Math.max(1, tSeg - aSeg);
-                for (let segment = aSeg; segment < tSeg; segment++) {
-                    const fade = 1 - (segment - aSeg) / span;
-                    const y = this.baseY - (segment + 1) * this.segmentHeight - segment * this.segmentGap;
-                    ctx.fillStyle = this.segmentColors[segment];
-                    ctx.globalAlpha = fade * 0.28;
-                    ctx.fillRect(x, y, barWidth, this.segmentHeight);
-                }
-            }
-
-            if (aSeg > 1) {
-                const topSegY = this.baseY - aSeg * this.segmentStep + this.segmentGap;
-                const litHeight = this.baseY - topSegY;
-                ctx.fillStyle = this.segmentColors[aSeg - 1];
-                ctx.globalAlpha = 0.12;
-                ctx.fillRect(x - 1, topSegY - 1, barWidth + 2, litHeight + 2);
+            if (lit > 0) {
+                ctx.globalAlpha = 1;
+                ctx.drawImage(strip, 0, maxBarHeight - lit, barWidth, lit, x, baseY - lit, barWidth, lit);
             }
         }
 
-        // 3. Aktive VFD-Segmente & heiße Innen-Filamente (zeilenweise gebatcht)
-        const drawCores = this.segmentHeight >= 3;
-        const coreH = Math.max(1, this.segmentHeight - 2);
-        ctx.globalAlpha = 1;
-
-        for (let segment = 0; segment < maxActiveSeg; segment++) {
-            const y = this.baseY - (segment + 1) * this.segmentHeight - segment * this.segmentGap;
-
-            ctx.fillStyle = this.segmentColors[segment];
-            for (let i = 0; i < this.barCount; i++) {
-                if (this.activeSegs[i] > segment) {
-                    ctx.fillRect(this.barX[i], y, this.barWidths[i], this.segmentHeight);
-                }
-            }
-
-            if (drawCores) {
-                ctx.fillStyle = this.segmentCoreColors[segment];
-                for (let i = 0; i < this.barCount; i++) {
-                    if (this.activeSegs[i] > segment && this.barWidths[i] >= 3) {
-                        ctx.fillRect(this.barX[i] + 1, y + 1, this.barWidths[i] - 2, coreH);
-                    }
-                }
+        // Spitzenwerte mit schwachem Hof
+        const thick = Math.max(2, Math.round(segmentStep / 3));
+        for (const [grow, color, alpha] of [[1, palette.high, 0.28], [0, palette.peak, 1]]) {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            for (let i = 0; i < BARS; i++) {
+                const y = baseY - Math.round(this.peaks[i] * maxSegments) * segmentStep;
+                if (y < baseY) ctx.fillRect(this.barX[i] - grow, y - grow, this.barWidths[i] + grow * 2, thick + grow * 2);
             }
         }
-
-        // 4. Weißglühende Oberkante auf dem obersten aktiven Segment
-        ctx.globalAlpha = 0.92;
-        for (let i = 0; i < this.barCount; i++) {
-            const aSeg = this.activeSegs[i];
-            if (aSeg === 0) continue;
-            const capY = this.baseY - aSeg * this.segmentStep + this.segmentGap;
-            ctx.fillStyle = this.segmentCoreColors[aSeg - 1];
-            ctx.fillRect(this.barX[i], capY, this.barWidths[i], 1);
-        }
-
-        // 5. Peak-Hold-Indikatoren mit Phosphor-Korona (in 2 globalen Batches)
-        if (hasAnyPeak) {
-            ctx.globalAlpha = 0.28;
-            ctx.fillStyle = this.palette.high;
-            for (let i = 0; i < this.barCount; i++) {
-                if (this.peaks[i] <= peakThreshold) continue;
-                const snappedPeak = Math.round(this.peaks[i] / this.segmentStep) * this.segmentStep;
-                const peakY = this.baseY - snappedPeak - 1;
-                ctx.fillRect(this.barX[i] - 1, peakY - 1, this.barWidths[i] + 2, 4);
-            }
-
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = this.palette.peak;
-            for (let i = 0; i < this.barCount; i++) {
-                if (this.peaks[i] <= peakThreshold) continue;
-                const snappedPeak = Math.round(this.peaks[i] / this.segmentStep) * this.segmentStep;
-                const peakY = this.baseY - snappedPeak - 1;
-                const bw = this.barWidths[i];
-                const x = this.barX[i];
-                ctx.fillRect(x, peakY, bw, 2);
-                if (bw >= 5) {
-                    ctx.fillRect(x + 1, peakY - 1, bw - 2, 1);
-                }
-            }
-        }
-
         ctx.restore();
     }
 }

@@ -3,7 +3,8 @@
 // REAL-TIME PCM CRT PHOSPHOR SWEEP OSCILLOSCOPE
 // True Z-axis velocity modulation (dwell-time intensity),
 // dual-stage P31/P11 phosphor persistence, optical glass
-// halation, HF-rejected MSE correlation trigger & cathode beam.
+// halation, HF-rejected correlation trigger, automatic V/DIV
+// & a cathode beam that sheds sparks.
 // =========================================================
 //
 // Nutzung:
@@ -15,10 +16,8 @@
 import { hasPlayableTrackData } from '../../audio/sndh-track.js';
 
 const DEFAULT_FRAME_INTERVAL = 1 / 60;
-const TRIGGER_HYSTERESIS = 0.0008;   // absolute Untergrenze; darüber gelten 8 % des Spitzenpegels
 const BLOOM_SCALE = 0.25;
 const COLOR_LUT_SIZE = 32;
-const MAX_SPARKS = 64;
 const CORR_POINTS = 64;
 const IDLE_CLEAR_SECONDS = 1.25;
 const EPSILON = 1e-7;
@@ -29,6 +28,34 @@ const NO_LAYER = 255;
 const MIN_STEP_SECONDS = 0.01;
 // Einlagerung in die Memory-Schicht: bei 60 Hz 0.26, sonst proportional zur Fade-Rate des Schritts.
 const MEMORY_DEPOSIT_AT_60HZ = 0.26;
+
+// Eine Alpha-Fläche hat nur 256 Stufen. Verblasst sie in zu kleinen Schritten, bleiben ihre letzten
+// Stufen durch Rundung für immer stehen und legen sich als grauer Schleier über das Bild. Deshalb
+// verblassen Spur und Nachleuchten seltener, dafür in Schritten, die zählen.
+const LEAST_FADE = 0.34;
+const LEAST_MEMORY_FADE = 0.2;
+
+// Der Strahl liegt etwas über der Bildmitte, weil unten die Frequenzbalken stehen.
+const MIDDLE = 0.42;
+const FULL_SCALE = 0.42;             // Bildhöhen je Einheit Signal bei Verstärkung 1
+
+// Automatische Verstärkung: Chips und Stücke unterscheiden sich im Pegel um das Zehnfache. Der
+// Spitzenwert der letzten Sekunden soll bei gain = 1.24 etwa ein Drittel der Höhe erreichen.
+const AUTO_TARGET = 0.62;
+const AUTO_LIMITS = [0.6, 10];
+const AUTO_RELEASE_SECONDS = 2.5;    // so träge, dass laut und leise innerhalb eines Stücks sichtbar bleiben
+const SILENCE = 0.002;
+
+// Trigger: Suche nach der Stelle, die dem letzten Bild am ähnlichsten sieht
+const TRIGGER_STRIDE = 6;            // erst grob in Schritten, dann genau
+const TRIGGER_MEMORY = 0.5;          // Anteil der bisherigen Vorlage je Bild
+const ZERO_CROSSING_BONUS = 0.15;    // bei Gleichstand gewinnt der steigende Nulldurchgang
+
+// Funken: Der Strahl wirft so viele ab, dass im lauten Betrieb sparkCount zugleich leben.
+const MAX_SPARKS = 512;
+const SPARK_SECONDS = 0.45;          // mittlere Lebensdauer
+const SPARK_STREAK_SECONDS = 0.07;  // so lang belichtet, wird aus einem Punkt ein kurzer Strich
+const SPARK_SHADES = 6;
 
 const DEFAULT_RGB = [85, 255, 85];
 
@@ -50,13 +77,20 @@ const TRIGGER_MODES = Object.freeze({
     free: 'free'
 });
 
+const GAIN_MODES = Object.freeze({
+    auto: 'auto',
+    fixed: 'fixed'
+});
+
 const DEFAULT_OPTIONS = Object.freeze({
     gain: 1.24,             // Vertikale Amplitude (0.50 .. 2.50)
+    gainMode: 'auto',       // 'auto' | 'fixed': gain wirkt auf den nachgeführten oder den rohen Pegel
     timeWindowMs: 32,       // Zeitbasis in ms (8 .. 36)
     persistence: 0.5,       // Phosphor-Nachleuchten (0 .. 1)
     bloom: 0.52,            // Optische Glas-Halation (0 .. 1)
     graticule: 0.55,        // Geätzte Mittenskala (0 .. 1)
     beamMode: 'sparks',     // 'sparks' | 'spot' | 'off'
+    sparkCount: 128,        // so viele Funken leben höchstens zugleich (16 .. 512)
     triggerMode: 'auto',    // 'auto' | 'free'
     phosphorTint: 'system'  // 'system' | 'p31' | 'p11' | 'amber'
 });
@@ -81,11 +115,13 @@ function resolveOptions(user) {
     const merged = { ...DEFAULT_OPTIONS, ...(user || null) };
     return {
         gain: clampNumber(merged.gain, 0.5, 2.5, DEFAULT_OPTIONS.gain),
+        gainMode: has(GAIN_MODES, merged.gainMode) ? merged.gainMode : DEFAULT_OPTIONS.gainMode,
         timeWindowMs: clampNumber(merged.timeWindowMs, 8, 36, DEFAULT_OPTIONS.timeWindowMs),
         persistence: clampNumber(merged.persistence, 0, 1, DEFAULT_OPTIONS.persistence),
         bloom: clampNumber(merged.bloom, 0, 1, DEFAULT_OPTIONS.bloom),
         graticule: clampNumber(merged.graticule, 0, 1, DEFAULT_OPTIONS.graticule),
         beamMode: has(BEAM_MODES, merged.beamMode) ? merged.beamMode : DEFAULT_OPTIONS.beamMode,
+        sparkCount: Math.round(clampNumber(merged.sparkCount, 16, MAX_SPARKS, DEFAULT_OPTIONS.sparkCount)),
         triggerMode: has(TRIGGER_MODES, merged.triggerMode) ? merged.triggerMode : DEFAULT_OPTIONS.triggerMode,
         phosphorTint: has(PHOSPHOR_TINTS, merged.phosphorTint) ? merged.phosphorTint : DEFAULT_OPTIONS.phosphorTint
     };
@@ -202,12 +238,16 @@ export class Oscilloscope {
 
         this.width = 0;
         this.height = 0;
+        this.pixelRatio = 1;         // Leinwandpixel je CSS-Pixel, für die Beschriftung
         this.configuredFftSize = 0;
         this.configuredSampleRate = 0;
         this.configuredTimeWindowMs = 0;
         this.timeDomainData = null;
         this.triggerFilterBuf = null;
-        this.prevTriggerWave = new Float32Array(CORR_POINTS);
+        this.triggerTemplate = new Float32Array(CORR_POINTS); // letztes Bild, mittelwertfrei, Länge 1
+        this.triggerWave = new Float32Array(CORR_POINTS);
+        this.peakLevel = 0;          // nachgeführter Spitzenpegel
+        this.autoGain = 1;
         this.timeDomainBytes = null;
         this.audioSampleRate = 48000;
         this.windowSampleCount = 0;
@@ -232,9 +272,14 @@ export class Oscilloscope {
         this.dwellLut = new Float64Array(0);
         this.yMargin = 0;
         this.yUsable = 1;
+        this.scale = 1;              // Bühnenhöhe im Verhältnis zum normalen Fenster
+        this.dotScale = 1;
 
         this.stepAccumulator = 0;
         this.forceStep = true;
+        this.fadeSeconds = 0;        // Zeit seit dem letzten Verblassen der Spur
+        this.memorySeconds = 0;      // dasselbe für das Nachleuchten
+        this.memoryDeposit = 0;      // Anteil der Spur, der in diesem Schritt ins Nachleuchten übergeht
         this.sweepActive = false;
         this.sweepPhase = 0;
         this.beamX = 0;
@@ -252,19 +297,11 @@ export class Oscilloscope {
         this.bloomStyle = { color: '', alpha: -1 };
         this.randomState = 0x6d2b79f5;
 
-        // Fester Partikel-Pool für ballistische Kathoden-Funken an steilen Flanken
-        this.sparks = Array.from({ length: MAX_SPARKS }, () => ({
-            x: 0,
-            y: 0,
-            px: 0,
-            py: 0,
-            vx: 0,
-            vy: 0,
-            life: 0,
-            decay: 0
-        }));
+        this.sparks = [];
         this.sparkCursor = 0;
+        this.sparkDebt = 0;          // angesammelter Bruchteil des nächsten Funkens
         this.hasActiveSparks = false;
+        this.fillSparkPool();
 
         this.resize(width, height);
     }
@@ -278,6 +315,7 @@ export class Oscilloscope {
 
         const prevTriggerMode = this.options.triggerMode;
         const prevTimeWindowMs = this.options.timeWindowMs;
+        const prevSparkCount = this.options.sparkCount;
 
         for (const key of OPTION_KEYS) {
             if (has(options, key) && options[key] !== undefined) {
@@ -296,16 +334,14 @@ export class Oscilloscope {
             this.clearSurface(this.bloomCtx, this.bloom);
         }
 
-        if (this.options.beamMode !== 'sparks' && this.hasActiveSparks) {
-            for (const spark of this.sparks) spark.life = 0;
-            this.hasActiveSparks = false;
-        }
+        if (this.options.sparkCount !== prevSparkCount) this.fillSparkPool();
+        if (this.options.beamMode !== 'sparks') this.killSparks();
 
         if (prevTriggerMode !== this.options.triggerMode && this.options.triggerMode === 'auto') {
             this.captureCount = 0;
-            this.prevTriggerWave.fill(0);
         }
 
+        if (prevTimeWindowMs !== this.options.timeWindowMs && this.colorKey) this.buildGraticule();
         if (prevTimeWindowMs !== this.options.timeWindowMs && this.configuredFftSize > 0) {
             this.updateWindowSampleCount();
             if (this.sweepActive && this.timeDomainData) {
@@ -313,6 +349,21 @@ export class Oscilloscope {
                 this.beamY = this.getSweepY(this.beamX);
             }
         }
+    }
+
+    // Ein kleinerer Vorrat behält die jüngsten Funken, die ältesten fallen weg.
+    fillSparkPool() {
+        const { sparkCount } = this.options;
+        const alive = this.sparks.filter((spark) => spark.life > 0).sort((a, b) => b.life - a.life);
+        this.sparks = Array.from({ length: sparkCount }, (_, i) => alive[i] ?? { x: 0, y: 0, vx: 0, vy: 0, life: 0, decay: 0 });
+        this.sparkCursor = 0;
+        this.sparkDebt = 0;
+    }
+
+    killSparks() {
+        for (const spark of this.sparks) spark.life = 0;
+        this.sparkDebt = 0;
+        this.hasActiveSparks = false;
     }
 
     copySurface(source) {
@@ -356,6 +407,9 @@ export class Oscilloscope {
         const margin = Math.min(6, Math.floor(height * 0.04));
         this.yMargin = margin;
         this.yUsable = Math.max(1, height - margin * 2);
+        // Auf der hohen Vollbildbühne wachsen Funken und Brennfleck mit, sonst gingen sie unter.
+        this.scale = clamp(height / 270, 0.6, 4);
+        this.dotScale = Math.sqrt(this.scale);
         const size = Math.max(0, height) + 2;
         if (this.dwellLut.length !== size) {
             this.dwellLut = new Float64Array(size);
@@ -422,9 +476,8 @@ export class Oscilloscope {
         if (this.sweepActive && this.timeDomainData) {
             this.buildSweepRaster();
         }
-        this.beamY = this.sweepActive ? this.getSweepY(this.beamX) : Math.floor(height * 0.5);
-        for (const spark of this.sparks) spark.life = 0;
-        this.hasActiveSparks = false;
+        this.beamY = this.sweepActive ? this.getSweepY(this.beamX) : Math.floor(height * MIDDLE);
+        this.killSparks();
         this.forceStep = true;
     }
 
@@ -433,8 +486,8 @@ export class Oscilloscope {
         this.triggered = false;
         this.captureCount = 0;
         this.signalRms = 0;
+        this.peakLevel = 0;
         if (this.timeDomainData) this.timeDomainData.fill(0);
-        this.prevTriggerWave.fill(0);
         this.columnMin.fill(0);
         this.columnMax.fill(0);
         this.columnTop.fill(0);
@@ -444,15 +497,14 @@ export class Oscilloscope {
         this.sweepActive = false;
         this.sweepPhase = 0;
         this.beamX = 0;
-        this.beamY = Math.floor(this.height * 0.5);
+        this.beamY = Math.floor(this.height * MIDDLE);
         this.hasCurrentTrace = false;
         this.hasMemory = false;
         this.activeIdleFade = 0;
         this.idleElapsed = 0;
         this.stepAccumulator = 0;
         this.forceStep = true;
-        for (const spark of this.sparks) spark.life = 0;
-        this.hasActiveSparks = false;
+        this.killSparks();
         this.clearSurface(this.offscreenCtx, this.offscreen);
         this.clearSurface(this.memoryCtx, this.memory);
         this.clearSurface(this.bloomCtx, this.bloom);
@@ -498,47 +550,47 @@ export class Oscilloscope {
         }
     }
 
+    // Raster aus zehn Feldern in der Breite, jedes ein Zehntel der Zeitbasis. Nach unten läuft es aus, damit die Frequenzbalken frei bleiben.
     buildGraticule() {
         const ctx = this.graticuleCtx;
-        const w = this.width;
-        const h = this.height;
+        const { width: w, height: h } = this;
         if (w <= 0 || h <= 0) return;
 
         ctx.clearRect(0, 0, w, h);
-        const [r, g, b] = this.baseRgb;
-        const midY = Math.round(h * 0.5);
-        const midX = Math.round(w * 0.5);
+        const [r, g, b] = this.baseRgb.map((value) => Math.round(value + (255 - value) * 0.25));
+        const color = (alpha) => `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+        const middle = Math.round(h * MIDDLE);
+        const field = h * FULL_SCALE / 4;                 // vier Felder nach oben und unten
+        const last = Math.min(h, middle + field * 3);
 
-        // Geätzte 0V-Mittellinie mit 5er-Sub-Ticks wie beim Tektronix 465
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.11)`;
-        ctx.fillRect(0, midY, w, 1);
-
-        const majorStepX = Math.max(24, Math.round(w / 10));
-        const minorStepX = majorStepX / 5;
-
-        for (let x = 0; x <= w; x += minorStepX) {
-            const rx = Math.round(x);
-            const isMajor = Math.abs(Math.round(x / majorStepX) * majorStepX - x) < 1.5;
-            const tickHalf = isMajor ? 4 : 2;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${isMajor ? 0.22 : 0.12})`;
-            ctx.fillRect(rx, midY - tickHalf, 1, tickHalf * 2 + 1);
+        for (let i = 1; i < 10; i++) {
+            const x = Math.round(w * i / 10);
+            for (let y = 0; y < last; y += 4) {           // gepunktet: ein Pixel an, drei aus
+                ctx.fillStyle = color((i === 5 ? 0.34 : 0.2) * clamp01((last - y) / (field * 1.5)));
+                ctx.fillRect(x, y, 1, 1);
+            }
+        }
+        for (let i = -3; i <= 2; i++) {
+            if (i === 0) continue;
+            ctx.fillStyle = color(i > 0 ? 0.12 : 0.18);
+            for (let x = 0; x < w; x += 4) ctx.fillRect(x, Math.round(middle + i * field), 1, 1);
         }
 
-        // Vertikale Trigger-Mittelachse (blendet nach unten sanft aus, damit der FFT-Analyzer frei bleibt)
-        const maxVertY = Math.round(h * 0.62);
-        const majorStepY = Math.max(18, Math.round(h / 8));
-        const minorStepY = majorStepY / 5;
-
-        for (let y = 8; y <= maxVertY; y += minorStepY) {
-            const ry = Math.round(y);
-            const fade = clamp01(1 - Math.max(0, (ry - h * 0.45) / (h * 0.18)));
-            const isMajor = Math.abs(Math.round((y - midY) / majorStepY) * majorStepY - (y - midY)) < 1.5;
-            const tickHalf = isMajor ? 4 : 2;
-            const alpha = (isMajor ? 0.18 : 0.09) * fade;
-            if (alpha <= 0.01) continue;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-            ctx.fillRect(midX - tickHalf, ry, tickHalf * 2 + 1, 1);
+        // Mittellinie mit fünf Teilstrichen je Feld wie beim Tektronix 465
+        ctx.fillStyle = color(0.2);
+        ctx.fillRect(0, middle, w, 1);
+        for (let i = 0; i <= 50; i++) {
+            const half = i % 5 === 0 ? 4 : 2;
+            ctx.fillStyle = color(i % 5 === 0 ? 0.4 : 0.24);
+            ctx.fillRect(Math.min(w - 1, Math.round(w * i / 50)), middle - half, 1, half * 2 + 1);
         }
+
+        const size = Math.round(17 * this.pixelRatio);
+        ctx.font = `${size}px "VT323", monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = color(0.95);
+        ctx.fillText(`${(this.options.timeWindowMs / 10).toFixed(1)} ms/DIV`, w - size * 0.6, size * 0.4);
     }
 
     updateWindowSampleCount() {
@@ -573,7 +625,7 @@ export class Oscilloscope {
         return true;
     }
 
-    captureWaveform(analyser) {
+    captureWaveform(analyser, dt = DEFAULT_FRAME_INTERVAL) {
         const data = this.timeDomainData;
         const trigBuf = this.triggerFilterBuf;
         if (!analyser || !data || !trigBuf) return false;
@@ -605,90 +657,95 @@ export class Oscilloscope {
             if (av > peak) peak = av;
         }
         this.signalRms = Math.sqrt(sumSq / data.length);
+        this.followLevel(peak, dt);
 
-        if (this.options.triggerMode === 'free') {
+        if (this.options.triggerMode === 'free' || peak < SILENCE) {
             this.triggerPosition = 0;
             this.triggered = false;
-            this.captureCount++;
-            this.buildSweepRaster();
-            return true;
-        }
-
-        // 2. HF-Reject Trigger-Konditionierungsfilter (einpoliger Tiefpass),
-        // damit SID-Rauschen, Oberwellen oder PWM-Spitzen den Nulldurchgang nicht verwackeln.
-        let lp = data[0];
-        const alpha = 0.22;
-        let trigPeak = 0;
-        let trigPower = 0;
-        for (let i = 0; i < data.length; i++) {
-            lp += (data[i] - lp) * alpha;
-            trigBuf[i] = lp;
-            const absLp = Math.abs(lp);
-            if (absLp > trigPeak) trigPeak = absLp;
-            trigPower += lp * lp;
-        }
-        // Flankensteilheit und Korrelationsfehler pegelnormiert: gleiches Verhalten bei laut und leise
-        const invPower = 1 / Math.max(trigPower / data.length, 1e-10);
-        const invPeak = 1 / Math.max(trigPeak, 1e-6);
-
-        // 3. Schmitt-Trigger mit adaptiver Hysterese & auflösungsunabhängigem MSE-Korrelations-Lock
-        const dynamicHysteresis = Math.max(TRIGGER_HYSTERESIS, peak * 0.08);
-        const maximumStart = Math.max(1, data.length - this.windowSampleCount - 2);
-        let armed = false;
-        let bestPos = 0;
-        let bestScore = -Infinity;
-        let foundAny = false;
-
-        const corrStride = Math.max(1, Math.floor(this.windowSampleCount / CORR_POINTS));
-        const invCorrPoints = 1 / CORR_POINTS;
-
-        for (let i = 2; i <= maximumStart; i++) {
-            const prev = trigBuf[i - 1];
-            const curr = trigBuf[i];
-            if (prev < -dynamicHysteresis) armed = true;
-            if (!armed || prev > 0 || curr <= 0) continue;
-
-            const fraction = clamp(-prev / Math.max(EPSILON, curr - prev), 0, 1);
-            const candidatePos = i - 1 + fraction;
-            const slope = (curr - trigBuf[i - 2]) * invPeak;
-
-            // Auflösungs- und pegelunabhängiger Mean Squared Error (-MSE) gegen die Vorperiode
-            let mseNeg = 0;
-            if (this.captureCount > 0) {
-                for (let k = 0; k < CORR_POINTS; k++) {
-                    const idx = Math.min(data.length - 1, i + k * corrStride);
-                    const diff = trigBuf[idx] - this.prevTriggerWave[k];
-                    mseNeg -= diff * diff;
-                }
-                mseNeg *= invCorrPoints * invPower;
+        } else {
+            // HF-Reject: Der Trigger hört auf das Signal hinter einem einpoligen Tiefpass, damit Rauschen,
+            // Oberwellen und PWM-Spitzen das Bild nicht verwackeln.
+            let lowPass = data[0];
+            for (let i = 0; i < data.length; i++) {
+                lowPass += (data[i] - lowPass) * 0.22;
+                trigBuf[i] = lowPass;
             }
-
-            // Bevorzuge frühe stabile Triggerpunkte mit steiler Flanke und hoher Periodenähnlichkeit
-            const positionPenalty = (i / maximumStart) * 0.06;
-            const score = mseNeg * 0.25 + slope * 0.225 - positionPenalty;
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestPos = candidatePos;
-                foundAny = true;
-                if (this.captureCount > 0 && mseNeg > -0.016 && i > 8) break;
-            }
-            armed = false;
-        }
-
-        this.triggerPosition = foundAny ? bestPos : 0;
-        this.triggered = foundAny;
-
-        // Referenz-Hüllkurve für den nächsten Frame mit leichtem Leaky-Integrator speichern
-        const baseIdx = Math.floor(this.triggerPosition);
-        for (let k = 0; k < CORR_POINTS; k++) {
-            const idx = Math.min(data.length - 1, baseIdx + k * corrStride);
-            this.prevTriggerWave[k] = this.prevTriggerWave[k] * 0.65 + trigBuf[idx] * 0.35;
+            this.triggerPosition = this.findTrigger();
+            this.triggered = true;
         }
 
         this.captureCount++;
         this.buildSweepRaster();
         return true;
+    }
+
+    // Spitzenpegel der letzten Sekunden: springt sofort hoch, sinkt langsam. Stille lässt ihn stehen.
+    followLevel(peak, dt) {
+        if (peak < SILENCE) return;
+        if (peak >= this.peakLevel || this.captureCount === 0) this.peakLevel = peak;
+        else this.peakLevel += (peak - this.peakLevel) * (1 - Math.exp(-dt / AUTO_RELEASE_SECONDS));
+        this.autoGain = clamp(AUTO_TARGET / this.peakLevel, ...AUTO_LIMITS);
+    }
+
+    // Beginn des Bildausschnitts. Das erste Bild startet am steilsten steigenden Nulldurchgang. Jedes
+    // weitere sucht die Stelle, an der die Welle dem letzten Bild am ähnlichsten sieht, erst grob, dann
+    // genau. So bleibt ein mehrstimmiges Stück stehen, auch wenn seine Nulldurchgänge wandern.
+    findTrigger() {
+        const signal = this.triggerFilterBuf;
+        const { triggerWave: wave, triggerTemplate: template } = this;
+        const last = Math.max(1, signal.length - this.windowSampleCount - 2);
+        const stride = Math.max(1, Math.floor(this.windowSampleCount / CORR_POINTS));
+        const isFirst = this.captureCount === 0;
+        let peak = EPSILON;
+        for (let i = 0; i < signal.length; i++) peak = Math.max(peak, Math.abs(signal[i]));
+
+        const load = (at) => {
+            let mean = 0;
+            for (let k = 0; k < CORR_POINTS; k++) mean += wave[k] = signal[Math.min(signal.length - 1, at + k * stride)];
+            mean /= CORR_POINTS;
+            let power = EPSILON;
+            for (let k = 0; k < CORR_POINTS; k++) {
+                wave[k] -= mean;
+                power += wave[k] * wave[k];
+            }
+            return 1 / Math.sqrt(power);
+        };
+        const score = (at) => {
+            const rise = (signal[Math.min(signal.length - 1, at + 8)] - signal[Math.max(0, at - 8)]) / (2 * peak);
+            const isCrossing = Math.max(0, rise) * Math.max(0, 1 - Math.abs(signal[at]) / (peak * 0.5));
+            const early = 0.03 * at / last;
+            if (isFirst) return isCrossing - early;
+            const norm = load(at);
+            let match = 0;
+            for (let k = 0; k < CORR_POINTS; k++) match += wave[k] * template[k];
+            return match * norm + ZERO_CROSSING_BONUS * isCrossing - early;
+        };
+
+        let best = 1;
+        let bestScore = -Infinity;
+        const search = (from, to, step) => {
+            for (let at = from; at <= to; at += step) {
+                const value = score(at);
+                if (value > bestScore) [best, bestScore] = [at, value];
+            }
+        };
+        search(1, last, isFirst ? 1 : TRIGGER_STRIDE);
+        if (!isFirst) search(Math.max(1, best - TRIGGER_STRIDE + 1), Math.min(last, best + TRIGGER_STRIDE - 1), 1);
+
+        const norm = load(best);
+        let power = EPSILON;
+        for (let k = 0; k < CORR_POINTS; k++) {
+            template[k] = isFirst ? wave[k] * norm : template[k] * TRIGGER_MEMORY + wave[k] * norm * (1 - TRIGGER_MEMORY);
+            power += template[k] * template[k];
+        }
+        const scale = 1 / Math.sqrt(power);
+        for (let k = 0; k < CORR_POINTS; k++) template[k] *= scale;
+
+        // Liegt hier ein steigender Nulldurchgang, zählt er auf den Bruchteil eines Samples genau.
+        for (const at of [best, best + 1]) {
+            if (signal[at - 1] <= 0 && signal[at] > 0) return at - 1 + signal[at - 1] / (signal[at - 1] - signal[at]);
+        }
+        return best;
     }
 
     // Kubische Catmull-Rom-Interpolation + dezenter analoger Transienten-Overshoot
@@ -718,12 +775,18 @@ export class Oscilloscope {
         return cubic + stepAccent;
     }
 
+    // Bildhöhen je Einheit Signal
+    verticalGain() {
+        const { gain, gainMode } = this.options;
+        return gain * FULL_SCALE * (gainMode === 'auto' ? this.autoGain : 1);
+    }
+
     valueToY(value) {
         if (this.offscreen.height <= 2) return 0;
-        // Authentisches thermisches Vorverstärker-Rauschen (~0.25 px), damit die 0V-Linie analog lebt
-        const thermalNoise = (this.nextRandom() - 0.5) * 0.0018;
-        const normalized = clamp01(0.5 - (value + thermalNoise) * this.options.gain * 0.42);
-        return this.yMargin + Math.round(normalized * this.yUsable);
+        // Thermisches Rauschen des Verstärkers, etwa ein Viertelpixel: Damit lebt auch die Nulllinie.
+        const noise = (this.nextRandom() - 0.5) * 0.5;
+        const normalized = clamp01(MIDDLE - value * this.verticalGain());
+        return this.yMargin + clamp(Math.round(normalized * this.yUsable + noise), 0, this.yUsable);
     }
 
     buildSweepRaster() {
@@ -770,7 +833,7 @@ export class Oscilloscope {
     }
 
     getSweepY(x) {
-        if (this.columnMid.length === 0) return Math.floor(this.height * 0.5);
+        if (this.columnMid.length === 0) return Math.floor(this.height * MIDDLE);
         return this.columnMid[clamp(Math.round(x), 0, this.columnMid.length - 1)];
     }
 
@@ -803,24 +866,29 @@ export class Oscilloscope {
         const fastRate = getFastFadeRate(persistence);
         const slowRate = getSlowFadeRate(persistence);
 
-        const fastFade = isActive
-            ? clamp(1 - Math.exp(-fastRate * dt), 0.10, 0.55)
-            : clamp(1 - Math.exp(-(fastRate * (8.5 / 16.5)) * dt), 0.06, 0.40);
+        this.fadeSeconds += dt;
+        const fastFade = 1 - Math.exp(-fastRate * (isActive ? 1 : 8.5 / 16.5) * this.fadeSeconds);
 
-        const slowFade = isActive
-            ? clamp(1 - Math.exp(-slowRate * dt), 0.02, 0.28)
-            : clamp(1 - Math.exp(-(slowRate * 1.25) * dt), 0.03, 0.35);
+        this.memorySeconds += dt;
+        const slowFade = Math.min(0.6, 1 - Math.exp(-slowRate * (isActive ? 1 : 1.25) * this.memorySeconds));
+        this.memoryDeposit = 0;
 
         const bloomFade = clamp(1 - Math.exp(-18.0 * dt), 0.15, 0.55);
 
         if (this.offscreen.width > 0 && this.offscreen.height > 0) {
-            this.offscreenCtx.save();
-            this.offscreenCtx.globalCompositeOperation = 'destination-out';
-            this.offscreenCtx.fillStyle = getFadeStyle(fastFade);
-            this.offscreenCtx.fillRect(0, 0, this.offscreen.width, this.offscreen.height);
-            this.offscreenCtx.restore();
+            if (fastFade >= LEAST_FADE) {
+                this.fadeSeconds = 0;
+                this.offscreenCtx.save();
+                this.offscreenCtx.globalCompositeOperation = 'destination-out';
+                this.offscreenCtx.fillStyle = getFadeStyle(Math.min(0.7, fastFade));
+                this.offscreenCtx.fillRect(0, 0, this.offscreen.width, this.offscreen.height);
+                this.offscreenCtx.restore();
+            }
 
-            if (memoryActive && this.hasMemory) {
+            if (memoryActive && slowFade >= LEAST_MEMORY_FADE) {
+                this.memorySeconds = 0;
+                // Ablagern und Verblassen halten sich die Waage: gleiche Helligkeit bei jeder Bildrate
+                this.memoryDeposit = clamp01(MEMORY_DEPOSIT_AT_60HZ * slowFade / (1 - Math.exp(-slowRate / 60)));
                 this.memoryCtx.save();
                 this.memoryCtx.globalCompositeOperation = 'destination-out';
                 this.memoryCtx.fillStyle = getFadeStyle(slowFade);
@@ -852,12 +920,10 @@ export class Oscilloscope {
 
         const beamMode = this.options.beamMode;
         const showBeam = beamMode !== 'off';
-        const allowSparks = beamMode === 'sparks';
         const bloomActive = this.options.bloom > 0.001;
 
         // Stroboskopischer Kathoden-Fokusstrahl wandert sichtbar über die Welle (~2.1 Sweeps/Sek),
         // während die gesamte getriggerte Welle mit echter Verweildauer-Physik den Phosphor anregt.
-        const prevBeamX = this.beamX;
         if (showBeam) {
             const sweepRate = 2.15 + clamp01(this.signalRms * 1.8) * 0.85;
             this.sweepPhase = (this.sweepPhase + dt * sweepRate) % 1;
@@ -867,7 +933,6 @@ export class Oscilloscope {
 
         const beamCol = Math.round(this.beamX);
         const cometLength = Math.max(18, Math.round(width * 0.14));
-        const sparkWindow = Math.max(2, Math.ceil(width * dt * 2.5));
 
         const columnTop = this.columnTop;
         const columnBottom = this.columnBottom;
@@ -889,7 +954,7 @@ export class Oscilloscope {
             bState.alpha = -1;
         }
 
-        // Durchlauf 1: Parameter je Spalte bestimmen, Bloom einspeisen, Funken auslösen
+        // Durchlauf 1: Parameter je Spalte bestimmen, Bloom einspeisen
         for (let x = 0; x < width; x++) {
             const top = columnTop[x];
             const bottom = columnBottom[x];
@@ -944,13 +1009,6 @@ export class Oscilloscope {
                 const bloomY = Math.round((segTop + (span - 1) * 0.5) * bScaleY - bloomHeight * 0.5);
                 applyDrawStyle(bCtx, bState, this.coreColors[colorIdx], totalEnergy * 0.55);
                 bCtx.fillRect(bloomX, bloomY, 2, bloomHeight);
-            }
-
-            // Kathoden-Funken an extrem steilen Flanken auslösen, wenn der Fokusstrahl passiert
-            if (allowSparks && deltaY > 14 && distBehindBeam <= sparkWindow) {
-                if (this.nextRandom() < 0.45) {
-                    this.spawnSparks(x, mid, deltaY);
-                }
             }
         }
 
@@ -1007,46 +1065,57 @@ export class Oscilloscope {
 
         ctx.restore();
 
-        // Aktuelle Fluoreszenz-Spur in die langsamer abklingende Phosphoreszenz-Schicht übertragen.
-        // Die Einlagerung folgt der Fade-Rate des Schritts: gleiche Helligkeit bei jeder Bildrate.
-        if (this.options.persistence > 0.001) {
-            const slowRate = getSlowFadeRate(this.options.persistence);
-            const slowFade = clamp(1 - Math.exp(-slowRate * dt), 0.02, 0.28);
-            const refFade = Math.max(EPSILON, 1 - Math.exp(-slowRate / 60));
+        // Die frische Spur lagert sich im langsamer abklingenden Nachleuchten ab.
+        if (this.options.persistence <= 0.001) {
+            this.hasMemory = false;
+        } else if (this.memoryDeposit > 0) {
             this.memoryCtx.save();
             this.memoryCtx.globalCompositeOperation = 'lighter';
-            this.memoryCtx.globalAlpha = clamp01(MEMORY_DEPOSIT_AT_60HZ * slowFade / refFade);
+            this.memoryCtx.globalAlpha = this.memoryDeposit;
             this.memoryCtx.drawImage(this.offscreen, 0, 0);
             this.memoryCtx.restore();
             this.hasMemory = true;
-        } else {
-            this.hasMemory = false;
         }
 
         this.hasCurrentTrace = true;
         this.activeIdleFade = 1;
         this.idleElapsed = 0;
 
-        // Falls der Fokusstrahl beim Wrap-Around über eine Flanke lief
-        if (allowSparks && prevBeamX > this.beamX && this.signalRms > 0.05) {
-            const dy0 = Math.abs(columnBottom[0] - columnTop[0]);
-            if (dy0 > 12) this.spawnSparks(0, this.beamY, dy0);
-        }
+        if (beamMode === 'sparks') this.emitSparks(dt);
     }
 
-    spawnSparks(x, y, speed) {
-        const count = Math.min(3, Math.floor(speed / 22) + 1);
-        for (let i = 0; i < count; i++) {
+    // Der Strahl verliert Funken auf dem Stück, das er in diesem Schritt überstrichen hat. An steilen
+    // Flanken sprühen sie, auf ruhigen Strecken glimmen nur wenige nach.
+    emitSparks(dt) {
+        if (this.peakLevel < SILENCE || this.signalRms < SILENCE / 4) return;
+        const { width, height } = this.offscreen;
+        const { sparkCount } = this.options;
+        const window = Math.max(2, Math.ceil(width * dt * 2.5));
+        const beam = Math.round(this.beamX);
+        const steepAt = (column) => clamp01(this.colSpan[column] / (height * 0.2));
+        const draw = () => (beam - Math.floor(this.nextRandom() * window) + width) % width;
+
+        let steepest = 0;
+        for (let i = 0; i < window; i++) steepest = Math.max(steepest, steepAt((beam - i + width) % width));
+        this.sparkDebt = Math.min(sparkCount, this.sparkDebt + sparkCount / SPARK_SECONDS * dt * (0.6 + 0.5 * steepest));
+
+        for (; this.sparkDebt >= 1; this.sparkDebt--) {
+            let x = draw();
+            for (let i = 0; i < 2; i++) {            // von drei Spalten gewinnt die steilste
+                const other = draw();
+                if (this.colSpan[other] > this.colSpan[x]) x = other;
+            }
+            const steep = steepAt(x);
+            const angle = this.nextRandom() * 2 * Math.PI;
+            const speed = (24 + this.nextRandom() * (56 + 130 * steep)) * this.scale;
             const spark = this.sparks[this.sparkCursor];
-            this.sparkCursor = (this.sparkCursor + 1) % MAX_SPARKS;
+            this.sparkCursor = (this.sparkCursor + 1) % this.sparks.length;
             spark.x = x;
-            spark.y = y;
-            spark.px = x;
-            spark.py = y;
-            spark.vx = -(38 + this.nextRandom() * 125);
-            spark.vy = (this.nextRandom() - 0.5) * Math.min(speed * 4.2, 190);
+            spark.y = this.colSegTop[x] + this.nextRandom() * this.colSpan[x];
+            spark.vx = Math.cos(angle) * speed - 40 * this.scale;
+            spark.vy = Math.sin(angle) * speed - 30 * steep * this.scale;
             spark.life = 1;
-            spark.decay = 1.6 + this.nextRandom() * 1.9;
+            spark.decay = (0.65 + this.nextRandom() * 0.8) / SPARK_SECONDS;
         }
         this.hasActiveSparks = true;
     }
@@ -1054,26 +1123,42 @@ export class Oscilloscope {
     updateSparks(deltaTime) {
         if (!this.hasActiveSparks) return;
         const drag = Math.exp(-3.2 * deltaTime);
-        const gravity = 140 * deltaTime;
+        const gravity = 170 * this.scale * deltaTime;
         let anyAlive = false;
 
         for (const spark of this.sparks) {
             if (spark.life <= 0) continue;
-            spark.px = spark.x;
-            spark.py = spark.y;
             spark.vx *= drag;
             spark.vy = spark.vy * drag + gravity;
             spark.x += spark.vx * deltaTime;
             spark.y += spark.vy * deltaTime;
             spark.life -= spark.decay * deltaTime;
-
-            if (spark.life <= 0 || spark.x < -4 || spark.y < -4 || spark.y > this.offscreen.height + 4) {
-                spark.life = 0;
-            } else {
-                anyAlive = true;
-            }
+            if (spark.life <= 0 || spark.x < -4 || spark.y < -4 || spark.y > this.offscreen.height + 4) spark.life = 0;
+            else anyAlive = true;
         }
         this.hasActiveSparks = anyAlive;
+    }
+
+    // Funken als kurze Striche. Sie kühlen in wenigen Stufen von Weiß auf Phosphor ab; je Stufe genügt
+    // ein Pfad, deshalb kosten auch 512 Funken kaum Zeit.
+    drawSparks(ctx) {
+        ctx.lineCap = 'round';
+        for (let shade = 0; shade < SPARK_SHADES; shade++) {
+            const heat = (shade + 0.5) / SPARK_SHADES;
+            let isEmpty = true;
+            for (const spark of this.sparks) {
+                if (spark.life <= 0 || Math.min(SPARK_SHADES - 1, Math.floor(spark.life * SPARK_SHADES)) !== shade) continue;
+                if (isEmpty) ctx.beginPath();
+                isEmpty = false;
+                ctx.moveTo(spark.x - spark.vx * SPARK_STREAK_SECONDS, spark.y - spark.vy * SPARK_STREAK_SECONDS);
+                ctx.lineTo(spark.x, spark.y);
+            }
+            if (isEmpty) continue;
+            ctx.strokeStyle = this.coreColors[Math.round(heat * (COLOR_LUT_SIZE - 1))];
+            ctx.lineWidth = (1.2 + 0.9 * heat) * Math.sqrt(this.dotScale);
+            ctx.globalAlpha = clamp01(0.25 + heat);
+            ctx.stroke();
+        }
     }
 
     drawBeamAndSparks(ctx, lineColor) {
@@ -1083,24 +1168,12 @@ export class Oscilloscope {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        // Ballistische Funken als kurze Bewegungs-Vektoren (Shutter-Streak) zeichnen
-        if (this.hasActiveSparks) {
-            ctx.lineCap = 'round';
-            for (const spark of this.sparks) {
-                if (spark.life <= 0) continue;
-                ctx.strokeStyle = spark.life > 0.55 ? '#ffffff' : lineColor;
-                ctx.lineWidth = spark.life > 0.65 ? 1.6 : 1.0;
-                ctx.globalAlpha = clamp01(spark.life * 0.9);
-                ctx.beginPath();
-                ctx.moveTo(spark.px, spark.py);
-                ctx.lineTo(spark.x, spark.y);
-                ctx.stroke();
-            }
-        }
+        if (this.hasActiveSparks) this.drawSparks(ctx);
 
         if (showBeam) {
             const bx = this.beamX;
             const by = this.beamY;
+            const dot = this.dotScale;
             const colIdx = clamp(Math.round(bx), 0, Math.max(0, this.width - 1));
             const localSlope = Math.abs(
                 this.getSweepY(colIdx) - this.getSweepY(Math.max(0, colIdx - 3))
@@ -1110,21 +1183,22 @@ export class Oscilloscope {
             ctx.globalAlpha = 0.24;
             ctx.fillStyle = lineColor;
             ctx.beginPath();
-            ctx.arc(bx, by, 7.5, 0, Math.PI * 2);
+            ctx.arc(bx, by, 7.5 * dot, 0, Math.PI * 2);
             ctx.fill();
 
             // 2. Mittlere heiße Korona
             ctx.globalAlpha = 0.55;
             ctx.fillStyle = this.coreColors[Math.max(0, COLOR_LUT_SIZE - 6)];
             ctx.beginPath();
-            ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+            ctx.arc(bx, by, 3.2 * dot, 0, Math.PI * 2);
             ctx.fill();
 
             // 3. Anamorphotischer CRT-Horizontal-Streak & vertikaler Deflektions-Blitz
             const flareHeight = Math.min(this.height * 0.42, 7 + localSlope * 1.45);
             ctx.globalAlpha = 0.68;
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(Math.round(bx - 14), Math.round(by), 29, 1);
+            const reach = Math.round(14 * dot);
+            ctx.fillRect(Math.round(bx - reach), Math.round(by), reach * 2 + 1, 1);
             ctx.fillRect(
                 Math.round(bx),
                 Math.round(by - flareHeight * 0.5),
@@ -1136,17 +1210,17 @@ export class Oscilloscope {
             ctx.globalAlpha = 1;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(bx, by, 1.7, 0, Math.PI * 2);
+            ctx.arc(bx, by, 1.7 * dot, 0, Math.PI * 2);
             ctx.fill();
         }
 
         ctx.restore();
     }
 
-    // Ein Simulationsschritt: Welle erfassen, Phosphor abklingen lassen, Spur einbrennen, Funken bewegen.
+    // Ein Simulationsschritt: Welle erfassen, Phosphor abklingen lassen, Spur einbrennen, Funken abwerfen.
     // Capture läuft vor dem Fade, damit auch ein fehlschlagender Capture den Idle-Pfad (mit Löschen) nimmt.
     simulate(dt, mayCapture, analyser) {
-        const captured = mayCapture && this.captureWaveform(analyser);
+        const captured = mayCapture && this.captureWaveform(analyser, dt);
         this.fadePhosphorSurfaces(dt, captured);
 
         if (captured) {
@@ -1156,11 +1230,9 @@ export class Oscilloscope {
             this.sweepActive = false;
             this.activeIdleFade = Math.max(0, this.activeIdleFade - dt * 2.4);
         }
-
-        this.updateSparks(dt);
     }
 
-    render(ctx, width, height, stateGetters, lineColor, deltaTime = DEFAULT_FRAME_INTERVAL) {
+    render(ctx, width, height, stateGetters, lineColor, deltaTime = DEFAULT_FRAME_INTERVAL, pixelRatio = 1) {
         width = Math.floor(width);
         height = Math.floor(height);
         if (!(width > 0) || !(height > 0)) return;
@@ -1168,6 +1240,10 @@ export class Oscilloscope {
             this.resize(width, height);
         }
         if (this.offscreen.width <= 0 || this.offscreen.height <= 0) return;
+        if (pixelRatio !== this.pixelRatio) {
+            this.pixelRatio = pixelRatio;
+            this.colorKey = '';      // Raster neu beschriften
+        }
 
         const effectiveColor = PHOSPHOR_TINTS[this.options.phosphorTint] || lineColor || '#55ff55';
         this.prepareColors(effectiveColor);
@@ -1191,6 +1267,7 @@ export class Oscilloscope {
             this.simulate(stepDt, mayCapture, analyser);
         }
 
+        this.updateSparks(dt);
         this.compose(ctx, width, height, effectiveColor);
     }
 
@@ -1245,3 +1322,4 @@ Oscilloscope.DEFAULT_OPTIONS = DEFAULT_OPTIONS;
 Oscilloscope.PHOSPHOR_TINTS = PHOSPHOR_TINTS;
 Oscilloscope.BEAM_MODES = BEAM_MODES;
 Oscilloscope.TRIGGER_MODES = TRIGGER_MODES;
+Oscilloscope.GAIN_MODES = GAIN_MODES;

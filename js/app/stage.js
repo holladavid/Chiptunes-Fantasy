@@ -165,6 +165,7 @@ export function syncSceneDjUI(active) {
         const verb = button.querySelector('.btn-verb');
         if (verb) verb.textContent = active ? 'STOP ' : 'START ';
     }
+    ui.displaySetup?.sync();
     if (!active) return;
     document.body.classList.remove('scene-dj-invite');
     try {

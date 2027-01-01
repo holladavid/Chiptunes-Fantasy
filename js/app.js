@@ -201,6 +201,7 @@ function createPanels() {
         playbackBar: byId('playback-bar'),
         getSystem: () => state.activeSystem,
         isVisualFullscreen,
+        isDemoActive: () => ui.sceneDj.isSceneDjActive(),
         onOpenChange: resetMouseIdleTimer
     });
 }

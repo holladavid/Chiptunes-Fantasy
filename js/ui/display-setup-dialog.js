@@ -6,9 +6,12 @@
 // =========================================================
 
 import {
+    CRT_BOUNDS,
     CRT_DEFAULTS,
-    OSC_DEFAULTS,
+    EMU_BOUNDS,
     EMU_DEFAULTS,
+    OSC_BOUNDS,
+    OSC_DEFAULTS,
     displaySettings,
     SYSTEM_CRT_PRESETS
 } from '../visuals/display-settings.js';
@@ -62,16 +65,21 @@ const CRT_ENUM_GROUPS = Object.freeze([
     }
 ]);
 
+const percent = v => `${Math.round(v * 100)}%`;
+const pixels = digits => v => `${v.toFixed(digits)} px`;
+const times = v => `${v.toFixed(2)}x`;
+
+// Grenzen und Schrittweiten stehen in display-settings.js
 const CRT_SLIDER_SPECS = Object.freeze([
-    { key: 'pitch', label: 'MASK PITCH', min: 2, max: 8, step: 0.5, format: v => `${v.toFixed(1)} px` },
-    { key: 'maskStrength', label: 'MASK DEPTH', min: 0, max: 1.3, step: 0.05, format: v => `${Math.round(v * 100)}%` },
-    { key: 'scanlineStrength', label: 'SCANLINES', min: 0, max: 1, step: 0.05, format: v => `${Math.round(v * 100)}%` },
-    { key: 'beamBlur', label: 'BEAM BLUR', min: 0, max: 1, step: 0.05, format: v => `${v.toFixed(2)} px` },
-    { key: 'halation', label: 'HALATION', min: 0, max: 0.5, step: 0.02, format: v => `${Math.round(v * 100)}%`, requiresHighQuality: true },
-    { key: 'convergence', label: 'R/B DRIFT', min: 0, max: 4, step: 0.1, format: v => `${v.toFixed(1)} px` },
-    { key: 'curvature', label: 'TUBE CURVE', min: 0, max: 0.056, step: 0.002, format: v => (v <= 0.0005 ? 'FLAT' : `${(v * 100).toFixed(1)}%`) },
-    { key: 'vignette', label: 'VIGNETTE', min: 0, max: 0.8, step: 0.02, format: v => `${Math.round(v * 100)}%` },
-    { key: 'contrast', label: 'CONTRAST', min: 0.75, max: 1.75, step: 0.05, format: v => `${v.toFixed(2)}x` }
+    { key: 'pitch', label: 'MASK PITCH', format: pixels(1) },
+    { key: 'maskStrength', label: 'MASK DEPTH', format: percent },
+    { key: 'scanlineStrength', label: 'SCANLINES', format: percent },
+    { key: 'beamBlur', label: 'BEAM BLUR', format: pixels(2) },
+    { key: 'halation', label: 'HALATION', format: percent, blockedBy: crt => (crt.quality !== 'high' ? 'HIGH ONLY' : '') },
+    { key: 'convergence', label: 'R/B DRIFT', format: pixels(1) },
+    { key: 'curvature', label: 'TUBE CURVE', format: v => (v <= 0.0005 ? 'FLAT' : `${(v * 100).toFixed(1)}%`) },
+    { key: 'vignette', label: 'VIGNETTE', format: percent },
+    { key: 'contrast', label: 'CONTRAST', format: times }
 ]);
 
 const OSC_ENUM_GROUPS = Object.freeze([
@@ -95,22 +103,30 @@ const OSC_ENUM_GROUPS = Object.freeze([
     {
         key: 'phosphorTint',
         label: 'PHOSPHOR',
-        wide: true,
         options: [
             { value: 'system', label: 'SYS' },
             { value: 'p31', label: 'P31' },
             { value: 'p11', label: 'P11' },
             { value: 'amber', label: 'AMBER' }
         ]
+    },
+    {
+        key: 'gainMode',
+        label: 'V/DIV',
+        options: [
+            { value: 'auto', label: 'AUTO' },
+            { value: 'fixed', label: 'FIX' }
+        ]
     }
 ]);
 
 const OSC_SLIDER_SPECS = Object.freeze([
-    { key: 'gain', label: 'V/DIV GAIN', min: 0.5, max: 2.5, step: 0.02, format: v => `${v.toFixed(2)}x` },
-    { key: 'timeWindowMs', label: 'TIMEBASE', min: 8, max: 36, step: 1, format: v => `${Math.round(v)} ms` },
-    { key: 'persistence', label: 'PERSISTENCE', min: 0, max: 1, step: 0.05, format: v => `${Math.round(v * 100)}%` },
-    { key: 'bloom', label: 'PHOSPHOR GLOW', min: 0, max: 1, step: 0.02, format: v => `${Math.round(v * 100)}%` },
-    { key: 'graticule', label: 'GRATICULE', min: 0, max: 1, step: 0.05, format: v => (v <= 0.005 ? 'OFF' : `${Math.round(v * 100)}%`) }
+    { key: 'gain', label: 'V/DIV GAIN', format: times },
+    { key: 'timeWindowMs', label: 'TIME/DIV', format: v => `${(v / 10).toFixed(1)} ms` }, // zehn Felder in der Breite
+    { key: 'sparkCount', label: 'PARTICLES', format: v => String(Math.round(v)), blockedBy: osc => (osc.beamMode !== 'sparks' ? 'SPARKS ONLY' : '') },
+    { key: 'persistence', label: 'PERSISTENCE', format: percent },
+    { key: 'bloom', label: 'PHOSPHOR GLOW', format: percent },
+    { key: 'graticule', label: 'GRATICULE', format: v => (v <= 0.005 ? 'OFF' : percent(v)) }
 ]);
 
 const EMU_ENUM_GROUPS = Object.freeze([
@@ -147,10 +163,11 @@ const EMU_ENUM_GROUPS = Object.freeze([
 ]);
 
 const EMU_SLIDER_SPECS = Object.freeze([
-    { key: 'sidTemperature', label: 'SID TEMP', min: 15, max: 75, step: 1, format: v => `${Math.round(v)} °C`, requiresC64: true }
+    { key: 'sidTemperature', label: 'SID TEMP', format: v => `${Math.round(v)} °C`, blockedBy: (emu, system) => (system !== 'c64' ? 'C64 ONLY' : '') }
 ]);
 
-const EMU_RATE_LABELS = Object.freeze({ 1: '50 HZ', 2: '25 HZ', 3: '16.7 HZ', 4: '12.5 HZ' });
+const TABS = Object.freeze(['crt', 'osc', 'emu']);
+const differs = (values, defaults) => Object.keys(defaults).some(key => values[key] !== defaults[key]);
 
 function createElement(tag, className, textContent) {
     const el = document.createElement(tag);
@@ -166,6 +183,7 @@ export class DisplaySetupDialog {
         this.visualZone = options.visualZone || document.getElementById('visual-zone');
         this.playbackBar = options.playbackBar || document.getElementById('playback-bar');
         this.getSystem = typeof options.getSystem === 'function' ? options.getSystem : () => 'c64';
+        this.isDemoActive = typeof options.isDemoActive === 'function' ? options.isDemoActive : () => false;
         this.isVisualFullscreen = typeof options.isVisualFullscreen === 'function' ? options.isVisualFullscreen : () => false;
         this.onOpenChange = typeof options.onOpenChange === 'function' ? options.onOpenChange : null;
 
@@ -174,12 +192,8 @@ export class DisplaySetupDialog {
         this.returnFocusEl = null;
 
         this.crtPresetButtons = [];
-        this.crtEnumButtons = [];
-        this.crtSliderEntries = [];
-        this.oscEnumButtons = [];
-        this.oscSliderEntries = [];
-        this.emuEnumButtons = [];
-        this.emuSliderEntries = [];
+        this.switches = { crt: [], osc: [], emu: [] };
+        this.sliders = { crt: [], osc: [], emu: [] };
 
         if (!this.root) return;
 
@@ -215,7 +229,7 @@ export class DisplaySetupDialog {
         this.abBtn.append(this.abLed, this.abLabel);
         this.abBtn.addEventListener('click', () => this.toggleBypass());
 
-        this.resetBtn = createElement('button', 'setup-action-btn', '[ RESET ]');
+        this.resetBtn = createElement('button', 'setup-action-btn', '[ RESET ALL ]');
         this.resetBtn.type = 'button';
         this.resetBtn.id = 'setup-btn-reset';
         this.resetBtn.title = 'Alle CRT-, Oszi- und Emulationswerte auf Werkseinstellung zurücksetzen';
@@ -234,11 +248,18 @@ export class DisplaySetupDialog {
         tabBar.setAttribute('aria-label', 'Kalibrierungsbereich wählen');
 
         this.tabButtons = {
-            crt: this.createTabButton('crt', '[ CRT MASK ]', 'setup-section-crt'),
+            crt: this.createTabButton('crt', '[ CRT ]', 'setup-section-crt'),
             osc: this.createTabButton('osc', '[ SCOPE ]', 'setup-section-osc'),
-            emu: this.createTabButton('emu', '[ EMULATION ]', 'setup-section-emu')
+            emu: this.createTabButton('emu', '[ EMU ]', 'setup-section-emu')
         };
         tabBar.append(this.tabButtons.crt, this.tabButtons.osc, this.tabButtons.emu);
+        tabBar.addEventListener('keydown', event => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            this.setActiveTab(TABS[(TABS.indexOf(this.activeTab) + step + TABS.length) % TABS.length]);
+            this.tabButtons[this.activeTab].focus();
+        });
 
         // --- A/B Bypass Statusleiste ---
         this.bypassBanner = createElement(
@@ -307,41 +328,9 @@ export class DisplaySetupDialog {
         }
         presetBlock.append(presetLabel, presetRow);
 
-        // Segmented Hardware Switches
-        const segmentedGrid = createElement('div', 'setup-segmented-grid');
-        for (const group of CRT_ENUM_GROUPS) {
-            const groupEl = createElement('div', 'setup-segment-group');
-            const lbl = createElement('span', 'setup-group-label', group.label);
-            const row = createElement('div', 'setup-segment-row');
-            for (const opt of group.options) {
-                const btn = createElement('button', 'setup-seg-btn', opt.label);
-                btn.type = 'button';
-                btn.dataset.crtKey = group.key;
-                btn.dataset.crtValue = opt.value;
-                btn.setAttribute('aria-pressed', 'false');
-                btn.addEventListener('click', () => {
-                    const value = group.numeric ? Number(opt.value) : opt.value;
-                    displaySettings.updateCrt({ [group.key]: value }, this.getSystem());
-                });
-                this.crtEnumButtons.push(btn);
-                row.appendChild(btn);
-            }
-            groupEl.append(lbl, row);
-            segmentedGrid.appendChild(groupEl);
-        }
-
-        // Sliders
-        const slidersGrid = createElement('div', 'setup-sliders-grid setup-sliders-crt');
-        for (const spec of CRT_SLIDER_SPECS) {
-            const entry = this.createSliderField(
-                'crt',
-                spec,
-                value => displaySettings.updateCrt({ [spec.key]: value }, this.getSystem()),
-                () => displaySettings.updateCrt({ [spec.key]: CRT_DEFAULTS[spec.key] }, this.getSystem())
-            );
-            this.crtSliderEntries.push(entry);
-            slidersGrid.appendChild(entry.field);
-        }
+        const update = patch => displaySettings.updateCrt(patch, this.getSystem());
+        const segmentedGrid = this.buildSwitches('crt', CRT_ENUM_GROUPS, update);
+        const slidersGrid = this.buildSliders('crt', CRT_SLIDER_SPECS, CRT_BOUNDS, CRT_DEFAULTS, update);
 
         section.append(headingRow, this.fallbackNote, presetBlock, segmentedGrid, slidersGrid);
         return section;
@@ -356,48 +345,15 @@ export class DisplaySetupDialog {
         const headingRow = createElement('div', 'setup-section-head');
         const heading = createElement('h3', 'setup-section-heading', '> PHOSPHOR OSCILLOSCOPE');
         heading.id = 'setup-heading-osc';
-        const scopeBadge = createElement('span', 'setup-preset-indicator', 'P31/P11');
-        headingRow.append(heading, scopeBadge);
+        this.oscResetBtn = this.createSectionReset('Oszilloskop', () => displaySettings.resetOsc());
+        headingRow.append(heading, this.oscResetBtn);
+        this.oscNote = createElement('p', 'setup-hint hidden', 'Die Demo läuft. Den Strahl siehst du erst wieder nach STOP DEMO.');
 
-        // Segmented Hardware Switches
-        const segmentedGrid = createElement('div', 'setup-segmented-grid');
-        for (const group of OSC_ENUM_GROUPS) {
-            const groupEl = createElement(
-                'div',
-                group.wide ? 'setup-segment-group setup-segment-group-wide' : 'setup-segment-group'
-            );
-            const lbl = createElement('span', 'setup-group-label', group.label);
-            const row = createElement('div', 'setup-segment-row');
-            for (const opt of group.options) {
-                const btn = createElement('button', 'setup-seg-btn', opt.label);
-                btn.type = 'button';
-                btn.dataset.oscKey = group.key;
-                btn.dataset.oscValue = opt.value;
-                btn.setAttribute('aria-pressed', 'false');
-                btn.addEventListener('click', () => {
-                    displaySettings.updateOsc({ [group.key]: opt.value });
-                });
-                this.oscEnumButtons.push(btn);
-                row.appendChild(btn);
-            }
-            groupEl.append(lbl, row);
-            segmentedGrid.appendChild(groupEl);
-        }
+        const update = patch => displaySettings.updateOsc(patch);
+        const segmentedGrid = this.buildSwitches('osc', OSC_ENUM_GROUPS, update);
+        const slidersGrid = this.buildSliders('osc', OSC_SLIDER_SPECS, OSC_BOUNDS, OSC_DEFAULTS, update);
 
-        // Sliders
-        const slidersGrid = createElement('div', 'setup-sliders-grid setup-sliders-osc');
-        for (const spec of OSC_SLIDER_SPECS) {
-            const entry = this.createSliderField(
-                'osc',
-                spec,
-                value => displaySettings.updateOsc({ [spec.key]: value }),
-                () => displaySettings.updateOsc({ [spec.key]: OSC_DEFAULTS[spec.key] })
-            );
-            this.oscSliderEntries.push(entry);
-            slidersGrid.appendChild(entry.field);
-        }
-
-        section.append(headingRow, segmentedGrid, slidersGrid);
+        section.append(headingRow, this.oscNote, segmentedGrid, slidersGrid);
         return section;
     }
 
@@ -410,82 +366,93 @@ export class DisplaySetupDialog {
         const headingRow = createElement('div', 'setup-section-head');
         const heading = createElement('h3', 'setup-section-heading', '> EMULATION & TIMING');
         heading.id = 'setup-heading-emu';
-        this.emuBadge = createElement('span', 'setup-preset-indicator', '50 HZ');
-        headingRow.append(heading, this.emuBadge);
+        this.emuResetBtn = this.createSectionReset('Emulation', () => displaySettings.resetEmu());
+        headingRow.append(heading, this.emuResetBtn);
 
-        const segmentedGrid = createElement('div', 'setup-segmented-grid');
-        for (const group of EMU_ENUM_GROUPS) {
-            const groupEl = createElement(
-                'div',
-                group.wide ? 'setup-segment-group setup-segment-group-wide' : 'setup-segment-group'
-            );
-            const lbl = createElement('span', 'setup-group-label', group.label);
-            const row = createElement('div', 'setup-segment-row');
-            for (const opt of group.options) {
-                const btn = createElement('button', 'setup-seg-btn', opt.label);
-                btn.type = 'button';
-                btn.dataset.emuKey = group.key;
-                btn.dataset.emuValue = opt.value;
-                btn.setAttribute('aria-pressed', 'false');
-                btn.addEventListener('click', () => {
-                    const value = group.boolean
-                        ? opt.value === 'true'
-                        : (group.numeric ? Number(opt.value) : opt.value);
-                    displaySettings.updateEmu({ [group.key]: value });
-                });
-                this.emuEnumButtons.push(btn);
-                row.appendChild(btn);
-            }
-            groupEl.append(lbl, row);
-            segmentedGrid.appendChild(groupEl);
-        }
+        const update = patch => displaySettings.updateEmu(patch);
+        const segmentedGrid = this.buildSwitches('emu', EMU_ENUM_GROUPS, update);
+        const slidersGrid = this.buildSliders('emu', EMU_SLIDER_SPECS, EMU_BOUNDS, EMU_DEFAULTS, update);
+        this.emuNote = createElement('p', 'setup-hint', 'Rate, Spannung und Limit Bar wirken, sobald die Demo läuft.');
 
-        const slidersGrid = createElement('div', 'setup-sliders-grid setup-sliders-emu');
-        for (const spec of EMU_SLIDER_SPECS) {
-            const entry = this.createSliderField(
-                'emu',
-                spec,
-                value => displaySettings.updateEmu({ [spec.key]: value }),
-                () => displaySettings.updateEmu({ [spec.key]: EMU_DEFAULTS[spec.key] })
-            );
-            this.emuSliderEntries.push(entry);
-            slidersGrid.appendChild(entry.field);
-        }
-
-        section.append(headingRow, segmentedGrid, slidersGrid);
+        section.append(headingRow, segmentedGrid, this.emuNote, slidersGrid);
         return section;
     }
 
-    createSliderField(prefix, spec, onInput, onReset) {
+    // Zeigt FACTORY, solange nichts verstellt ist, sonst setzt ein Klick nur diesen Bereich zurück.
+    createSectionReset(name, onReset) {
+        const btn = createElement('button', 'setup-preset-indicator setup-section-reset', 'FACTORY');
+        btn.type = 'button';
+        btn.title = `${name}: alle Werte auf Werkseinstellung`;
+        btn.addEventListener('click', () => {
+            onReset();
+            btn.closest('.setup-section').querySelector('input').focus({ preventScroll: true }); // der Knopf ist jetzt gesperrt
+        });
+        return btn;
+    }
+
+    buildSwitches(section, groups, update) {
+        const grid = createElement('div', 'setup-segmented-grid');
+        for (const group of groups) {
+            const groupEl = createElement('div', `setup-segment-group${group.wide ? ' setup-segment-group-wide' : ''}`);
+            groupEl.setAttribute('role', 'group');
+            groupEl.setAttribute('aria-label', group.label);
+            const row = createElement('div', 'setup-segment-row');
+            for (const { value, label } of group.options) {
+                const btn = createElement('button', 'setup-seg-btn', label);
+                btn.type = 'button';
+                btn.addEventListener('click', () => {
+                    update({ [group.key]: group.boolean ? value === 'true' : (group.numeric ? Number(value) : value) });
+                });
+                this.switches[section].push({ key: group.key, value, btn });
+                row.appendChild(btn);
+            }
+            groupEl.append(createElement('span', 'setup-group-label', group.label), row);
+            grid.appendChild(groupEl);
+        }
+        return grid;
+    }
+
+    buildSliders(section, specs, bounds, defaults, update) {
+        const grid = createElement('div', `setup-sliders-grid setup-sliders-${section}`);
+        for (const spec of specs) {
+            const entry = this.createSliderField(section, spec, bounds[spec.key], defaults[spec.key], value => update({ [spec.key]: value }));
+            this.sliders[section].push(entry);
+            grid.appendChild(entry.field);
+        }
+        return grid;
+    }
+
+    createSliderField(prefix, spec, { min, max, step }, factory, onInput) {
         const field = createElement('div', 'setup-slider-field');
-        const inputId = `setup-${prefix}-${spec.key}`;
-
-        const metaRow = createElement('div', 'setup-slider-meta');
-        const label = createElement('label', 'setup-slider-label', spec.label);
-        label.htmlFor = inputId;
-        const readout = createElement('span', 'setup-slider-value', '');
-        metaRow.append(label, readout);
-
-        const inputWrap = createElement('div', 'setup-slider-track-wrap');
         const input = createElement('input', 'setup-slider-input');
-        input.type = 'range';
-        input.id = inputId;
-        input.min = String(spec.min);
-        input.max = String(spec.max);
-        input.step = String(spec.step);
+        Object.assign(input, { type: 'range', id: `setup-${prefix}-${spec.key}`, min, max, step });
         input.title = 'Doppelklick setzt diesen Regler auf Werkseinstellung zurück';
         input.addEventListener('input', () => {
             const parsed = Number.parseFloat(input.value);
             if (Number.isFinite(parsed)) onInput(parsed);
         });
         input.addEventListener('dblclick', () => {
-            if (!input.disabled && onReset) onReset();
+            if (!input.disabled) onInput(factory);
         });
 
+        const metaRow = createElement('div', 'setup-slider-meta');
+        const label = createElement('label', 'setup-slider-label', spec.label);
+        label.htmlFor = input.id;
+        // Der Messwert ist zugleich der Knopf zurück zum Werkswert, auch für Finger und Tastatur.
+        const readout = createElement('button', 'setup-slider-value');
+        readout.type = 'button';
+        readout.title = `Zurück auf ${spec.format(factory)}`;
+        readout.setAttribute('aria-label', `${spec.label}: zurück auf ${spec.format(factory)}`);
+        readout.addEventListener('click', () => {
+            onInput(factory);
+            input.focus({ preventScroll: true }); // der Knopf ist jetzt gesperrt
+        });
+        metaRow.append(label, readout);
+
+        const inputWrap = createElement('div', 'setup-slider-track-wrap');
         inputWrap.appendChild(input);
         field.append(metaRow, inputWrap);
-
-        return { spec, field, input, readout };
+        return { spec, factory, field, input, readout };
     }
 
     bindEvents() {
@@ -508,16 +475,17 @@ export class DisplaySetupDialog {
     }
 
     setActiveTab(tabId) {
-        this.activeTab = (tabId === 'osc' || tabId === 'emu') ? tabId : 'crt';
+        this.activeTab = TABS.includes(tabId) ? tabId : 'crt';
         const sections = {
             crt: this.crtSection,
             osc: this.oscSection,
             emu: this.emuSection
         };
-        for (const id of ['crt', 'osc', 'emu']) {
+        for (const id of TABS) {
             const active = this.activeTab === id;
             this.tabButtons[id]?.classList.toggle('active', active);
             this.tabButtons[id]?.setAttribute('aria-selected', String(active));
+            this.tabButtons[id]?.setAttribute('tabindex', active ? '0' : '-1');
             sections[id]?.classList.toggle('is-active-tab', active);
         }
     }
@@ -683,66 +651,47 @@ export class DisplaySetupDialog {
             btn.disabled = !crtAvailable || crtOff;
         }
 
-        for (const btn of this.crtEnumButtons) {
-            const key = btn.dataset.crtKey;
-            const currentVal = String(shownCrt[key]);
-            const isActive = btn.dataset.crtValue === currentVal;
-            btn.classList.toggle('active', isActive);
-            btn.setAttribute('aria-pressed', String(isActive));
-            btn.disabled = !crtAvailable || (crtOff && key !== 'quality');
-        }
-
-        for (const entry of this.crtSliderEntries) {
-            const { spec, field, input, readout } = entry;
-            const val = shownCrt[spec.key];
-            if (Math.abs(Number.parseFloat(input.value) - val) > 1e-6) {
-                input.value = String(val);
-            }
-            const qualityBlocked = Boolean(spec.requiresHighQuality && shownCrt.quality !== 'high');
-            const disabled = !crtAvailable || crtOff || qualityBlocked;
-            input.disabled = disabled;
-            field.classList.toggle('is-disabled', disabled);
-            readout.textContent = (crtAvailable && !crtOff && qualityBlocked) ? 'HIGH ONLY' : spec.format(val);
-        }
-
-        for (const btn of this.oscEnumButtons) {
-            const key = btn.dataset.oscKey;
-            const isActive = btn.dataset.oscValue === String(shownOsc[key]);
-            btn.classList.toggle('active', isActive);
-            btn.setAttribute('aria-pressed', String(isActive));
-        }
-
-        for (const entry of this.oscSliderEntries) {
-            const { spec, input, readout } = entry;
-            const val = shownOsc[spec.key];
-            if (Math.abs(Number.parseFloat(input.value) - val) > 1e-6) {
-                input.value = String(val);
-            }
-            readout.textContent = spec.format(val);
-        }
-
         const shownEmu = state.emu || EMU_DEFAULTS;
-        if (this.emuBadge) {
-            this.emuBadge.textContent = EMU_RATE_LABELS[shownEmu.dseRefreshDivisor] || '50 HZ';
-        }
+        this.syncSwitches('crt', shownCrt, key => !crtAvailable || (crtOff && key !== 'quality'));
+        this.syncSwitches('osc', shownOsc);
+        this.syncSwitches('emu', shownEmu);
+        this.syncSliders('crt', shownCrt, system, !crtAvailable || crtOff, state.crtPreset === 'custom');
+        this.syncSliders('osc', shownOsc, system);
+        this.syncSliders('emu', shownEmu, system);
 
-        for (const btn of this.emuEnumButtons) {
-            const key = btn.dataset.emuKey;
-            const isActive = btn.dataset.emuValue === String(shownEmu[key]);
+        for (const [btn, values, defaults] of [[this.oscResetBtn, shownOsc, OSC_DEFAULTS], [this.emuResetBtn, shownEmu, EMU_DEFAULTS]]) {
+            const isCustom = differs(values, defaults);
+            btn.textContent = isCustom ? '[ RESET ]' : 'FACTORY';
+            btn.disabled = !isCustom;
+        }
+        const isDemo = this.isDemoActive();
+        this.oscNote.classList.toggle('hidden', !isDemo);
+        this.emuNote.classList.toggle('hidden', isDemo);
+    }
+
+    syncSwitches(section, values, isDisabled = () => false) {
+        for (const { key, value, btn } of this.switches[section]) {
+            const isActive = value === String(values[key]);
             btn.classList.toggle('active', isActive);
             btn.setAttribute('aria-pressed', String(isActive));
+            btn.disabled = isDisabled(key);
         }
+    }
 
-        for (const entry of this.emuSliderEntries) {
-            const { spec, field, input, readout } = entry;
-            const val = shownEmu[spec.key];
-            if (Math.abs(Number.parseFloat(input.value) - val) > 1e-6) {
-                input.value = String(val);
-            }
-            const disabled = Boolean(spec.requiresC64 && system !== 'c64');
-            input.disabled = disabled;
-            field.classList.toggle('is-disabled', disabled);
-            readout.textContent = disabled ? 'C64 ONLY' : spec.format(val);
+    // marksChanges: Bei einem fertigen Monitor-Profil weicht jeder Regler vom Werk ab, ohne verstellt zu sein.
+    syncSliders(section, values, system, isOff = false, marksChanges = true) {
+        for (const { spec, factory, field, input, readout } of this.sliders[section]) {
+            const value = values[spec.key];
+            if (Math.abs(Number.parseFloat(input.value) - value) > 1e-6) input.value = String(value);
+            const blocked = isOff ? '' : (spec.blockedBy?.(values, system) || '');
+            const isDisabled = isOff || blocked !== '';
+            const isChanged = marksChanges && !isDisabled && Math.abs(value - factory) > 1e-6;
+            input.disabled = isDisabled;
+            field.classList.toggle('is-disabled', isDisabled);
+            field.classList.toggle('is-changed', isChanged);
+            readout.textContent = blocked || spec.format(value);
+            readout.disabled = !isChanged;
+            input.setAttribute('aria-valuetext', readout.textContent);
         }
     }
 

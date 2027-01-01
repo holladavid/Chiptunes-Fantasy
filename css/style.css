@@ -5607,6 +5607,32 @@ body:has(#visual-zone:fullscreen) {
     white-space: nowrap;
 }
 
+.setup-section-reset {
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+/* Gesperrt heißt hier nur: steht schon auf dem Werkswert. */
+.setup-section-reset:disabled,
+.setup-slider-value:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+.setup-section-reset:not(:disabled) {
+    color: var(--highlight-color);
+    cursor: pointer;
+}
+
+.setup-hint {
+    margin: 0;
+    color: var(--panel-text);
+    font-family: var(--font-prose);
+    font-size: clamp(18px, 1.15vw, 21px);
+    line-height: 1.25;
+}
+
 .setup-fallback-note {
     padding: 8px 10px;
     background: rgba(255, 115, 115, 0.1);
@@ -5719,11 +5745,27 @@ body:has(#visual-zone:fullscreen) {
 }
 
 .setup-slider-value {
+    margin: -4px -4px -4px 0;
+    padding: 4px;
+    background: none;
+    border: 0;
     color: var(--highlight-color);
     font-family: var(--font-main);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* Verstellte Werte: ein Klick auf die Zahl holt den Werkswert zurück. */
+.setup-slider-field.is-changed .setup-slider-value {
+    color: var(--bus-active-color);
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.setup-slider-field.is-changed .setup-slider-value:hover {
+    color: var(--highlight-color);
 }
 
 .setup-slider-track-wrap {
@@ -5814,7 +5856,7 @@ body:has(#visual-zone:fullscreen) {
 
     .display-setup-dialog:not(.in-stage-fullscreen) .setup-deck-body {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(0, 0.85fr);
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.72fr);
         gap: 14px;
         align-items: stretch;
         overflow: hidden;
@@ -5828,23 +5870,6 @@ body:has(#visual-zone:fullscreen) {
         overscroll-behavior: contain;
     }
 
-    .display-setup-dialog:not(.in-stage-fullscreen) .setup-sliders-crt {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .display-setup-dialog:not(.in-stage-fullscreen) .setup-sliders-osc {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (min-width: 1680px) and (min-height: 680px) {
-    .display-setup-dialog:not(.in-stage-fullscreen) .setup-sliders-crt {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .display-setup-dialog:not(.in-stage-fullscreen) .setup-sliders-osc {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (min-width: 1360px) and (min-height: 581px) {
@@ -5852,8 +5877,12 @@ body:has(#visual-zone:fullscreen) {
         grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.72fr) minmax(0, 1.25fr);
     }
 
+    .display-setup-dialog:not(.in-stage-fullscreen) .setup-section-osc .setup-segmented-grid {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    }
+
     .display-setup-dialog:not(.in-stage-fullscreen) .setup-section-emu .setup-segmented-grid {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+        grid-template-columns: 1fr;
     }
 
     .display-setup-dialog:not(.in-stage-fullscreen) .setup-segment-group-wide {
@@ -5880,6 +5909,10 @@ body:has(#visual-zone:fullscreen) {
 
 .display-setup-dialog.in-stage-fullscreen .setup-segment-group-wide {
     grid-column: 1 / -1;
+}
+
+.display-setup-dialog.in-stage-fullscreen .setup-status-badge {
+    display: none;
 }
 
 /* Mobile Portrait: Stage oben anpinnen, Setup-Sheet darunter */
@@ -5945,6 +5978,16 @@ body:has(#visual-zone:fullscreen) {
         padding-inline: 10px;
     }
 
+    .setup-slider-value,
+    .setup-section-reset {
+        margin: -10px -9px -10px 0;
+        padding: 12px 9px;
+    }
+
+    .setup-status-badge {
+        display: none; /* steht im CRT-Bereich noch einmal */
+    }
+
     .setup-segmented-grid {
         grid-template-columns: 1fr;
     }
@@ -5994,6 +6037,10 @@ body:has(#visual-zone:fullscreen) {
     body.theme-c64 .setup-chip-btn,
     body.theme-c64 .setup-seg-btn {
         font-size: clamp(7px, 1.4vw, 8.5px);
+    }
+
+    .setup-status-badge {
+        display: none;
     }
 
     .setup-slider-input {

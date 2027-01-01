@@ -50,6 +50,8 @@ export function initVisuals(stateGetters, callbacks) {
 
     // Core UI (Vom DJ unabhängig)
     const fft = new FftAnalyzer();
+    let pixelRatio = 1; // Leinwandpixel je CSS-Pixel
+    document.fonts?.ready.then(() => { fft.layoutKey = osc.colorKey = ''; }); // Beschriftung neu setzen, sobald die Schrift da ist
     const osc = new Oscilloscope(canvas.width, canvas.height, displaySettings.getEffectiveOsc());
     const glitch = new CrtGlitch(); // NEU: Instanziiert den Glitcher
     const visualZone = document.getElementById('visual-zone');
@@ -186,6 +188,7 @@ export function initVisuals(stateGetters, callbacks) {
 
         const newWidth = Math.max(1, Math.floor(targetWidth * scale));
         const newHeight = Math.max(1, Math.floor(targetHeight * scale));
+        pixelRatio = newWidth / clientWidth;
 
         if (canvas.width !== newWidth || canvas.height !== newHeight) {
             canvas.width = newWidth;
@@ -286,8 +289,9 @@ export function initVisuals(stateGetters, callbacks) {
                 sessionId, trackMetadata, chip.regs, chip.snapshots
             );
         } else {
-            osc.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt);
-            fft.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt, currentSystem);
+            // Der Strahl leuchtet vor den Balken, sonst verschwände seine untere Hälfte dahinter.
+            fft.render(ctx, canvas.width, canvas.height, stateGetters, currentSystem, dt, pixelRatio);
+            osc.render(ctx, canvas.width, canvas.height, stateGetters, lineColor, dt, pixelRatio);
         }
 
         // =========================================================

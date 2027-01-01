@@ -432,6 +432,31 @@ test('Vollbild samt iOS-Ersatz, Setup und Pure Audio schließen mit Escape', () 
     assert.equal(await mode(), 'windowed');
 }));
 
+test('Setup: Partikelzahl des Strahls einstellen, einzeln und bereichsweise zurücksetzen', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando');
+    await releaseFocus(page);
+    await page.keyboard.press('c');
+    const slider = page.locator('#setup-osc-sparkCount');
+    const field = page.locator('.setup-slider-field', { has: slider });
+    const readout = field.locator('.setup-slider-value');
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('chiptunes-fantasy.display-settings.v1')).osc.sparkCount);
+
+    await slider.fill('256');
+    assert.equal(await readout.textContent(), '256');
+    assert.equal(await stored(), 256);
+    await page.locator('#setup-section-osc').getByRole('button', { name: 'SPOT' }).click();
+    assert.ok(await slider.isDisabled(), 'ohne Funken gibt es nichts zu zählen');
+    await page.locator('#setup-section-osc').getByRole('button', { name: 'SPARKS' }).first().click();
+
+    await readout.click();
+    assert.equal(await stored(), 128);
+    await slider.fill('512');
+    await page.locator('#setup-section-osc .setup-section-reset').click();
+    assert.equal(await stored(), 128);
+    assert.equal(await page.locator('#setup-section-osc .setup-section-reset').textContent(), 'FACTORY');
+}));
+
 test('Pure Audio hält den Bildschirm auch nach einem Tab-Wechsel an', () => withApp({}, async (page) => {
     await page.addInitScript(() => {
         window.screenLocks = [];

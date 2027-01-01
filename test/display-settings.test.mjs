@@ -4,10 +4,12 @@ import {
     CRT_DEFAULTS,
     CRT_PRESETS,
     DisplaySettingsStore,
+    OSC_BOUNDS,
     OSC_DEFAULTS,
     STORAGE_KEY,
     toCrtMaskOptions
 } from '../js/visuals/display-settings.js';
+import { Oscilloscope } from '../js/visuals/components/oscilloscope.js';
 
 function createMemoryStorage(initial = {}) {
     const map = new Map(Object.entries(initial));
@@ -61,7 +63,8 @@ test('DisplaySettingsStore clamps persisted values and restores across instances
         gain: 5,
         timeWindowMs: 2,
         beamMode: 'spot',
-        phosphorTint: 'p31'
+        phosphorTint: 'p31',
+        sparkCount: 9999
     });
 
     const storeB = new DisplaySettingsStore({ storage });
@@ -80,6 +83,7 @@ test('DisplaySettingsStore clamps persisted values and restores across instances
     assert.equal(osc.timeWindowMs, 8);
     assert.equal(osc.beamMode, 'spot');
     assert.equal(osc.phosphorTint, 'p31');
+    assert.equal(osc.sparkCount, 512);
 });
 
 test('DisplaySettingsStore resolves AUTO system presets and preserves GPU quality', () => {
@@ -161,4 +165,20 @@ test('DisplaySettingsStore supports A/B bypass, reset, availability status, and 
         'osc',
         'reset'
     ]);
+});
+
+test('DisplaySettingsStore fills settings that an older version did not know', () => {
+    const storage = createMemoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: 1, osc: { gain: 2, beamMode: 'spot' } }) });
+    const osc = new DisplaySettingsStore({ storage }).getEffectiveOsc();
+    assert.deepEqual(osc, { ...OSC_DEFAULTS, gain: 2, beamMode: 'spot' });
+});
+
+test('Oscilloscope and settings store agree on defaults and limits', () => {
+    assert.deepEqual({ ...Oscilloscope.DEFAULT_OPTIONS }, { ...OSC_DEFAULTS });
+    const createCanvas = () => ({ width: 0, height: 0, getContext: () => ({}) });
+    for (const [key, { min, max }] of Object.entries(OSC_BOUNDS)) {
+        for (const value of [min, max]) {
+            assert.equal(new Oscilloscope(0, 0, { createCanvas, [key]: value }).getOptions()[key], value, `${key} = ${value}`);
+        }
+    }
 });
