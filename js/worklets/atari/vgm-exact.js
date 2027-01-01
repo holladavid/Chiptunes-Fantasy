@@ -98,7 +98,7 @@ class VgmExactProcessor extends AudioWorkletProcessor {
         }
 
         this.visualizer.update(
-            this.isPlaying,
+            outL, outR, this.isPlaying,
             renderer?.currentFrame || 0,
             currentVisualValue,
             core?.regs || this.emptyRegs,

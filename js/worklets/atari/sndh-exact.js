@@ -121,7 +121,7 @@ class SndhExactProcessor extends AudioWorkletProcessor {
         }
 
         this.visualizer.update(
-            this.isPlaying,
+            outL, outR, this.isPlaying,
             machine?.currentFrame || 0,
             currentVisualValue,
             core?.regs || this.emptyRegs,

@@ -256,7 +256,7 @@ class YMProcessor extends AudioWorkletProcessor {
             if (i === 0) currentVisualValue = finalOutput;
         }
 
-        this.visualizer.update(this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC, this.noiseOutput, this.visualEnvelopeLevel || 0, this);
+        this.visualizer.update(channelLeft, channelRight, this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC, this.noiseOutput, this.visualEnvelopeLevel || 0, this);
         return true;
     }
 

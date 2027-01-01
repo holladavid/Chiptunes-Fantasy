@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { SceneDJ, VisualSnapshotQueue } from '../js/visuals/scene-dj.js';
 import { dseRegistry } from '../js/visuals/dse/registry.js';
+import { mixDetails } from './helpers/chip-snapshots.mjs';
 
 function withSeededRandom(seed, fn) {
     const origRandom = Math.random;
@@ -494,13 +495,14 @@ test('SceneDJ renders intermediate queued beats immediately at every DSE cache r
             triggerRegs[8] = 16;
             triggerRegs[13] = 10;
             const latestRegs = new Uint8Array(baseRegs);
+            const drum = mixDetails({ system: 'atari', low: 0.5, mid: 0.3, levels: [0.8] });
             const hostCtx = createFakeCanvas().getContext('2d');
             const queue = new VisualSnapshotQueue();
             const batch = [];
 
             dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
-            queue.push(triggerRegs, silentVols, 1, 512);
-            queue.push(latestRegs, silentVols, 1, 1024);
+            queue.push(triggerRegs, silentVols, 1, 512, 0, drum);
+            queue.push(latestRegs, silentVols, 1, 1024, 0, mixDetails({ system: 'atari' }));
 
             dj.render(
                 hostCtx, 1280, 720, 0.001, silentVols, true, 1, null, latestRegs,
@@ -556,7 +558,7 @@ test('SceneDJ ignores queued snapshots from an obsolete playback session', () =>
 
         dj.render(hostCtx, 1280, 720, 0, silentVols, true, 1, null, baseRegs);
         dj.render(hostCtx, 1280, 720, 0.02, silentVols, true, 2, null, baseRegs, [
-            { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols }
+            { sessionId: 1, chipRegs: triggerRegs, channelVolumes: silentVols, details: mixDetails({ system: 'atari', low: 0.5, levels: [0.8] }) }
         ]);
 
         assert.equal(dj.monitor.info.sessionId, 2);

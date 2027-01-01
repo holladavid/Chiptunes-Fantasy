@@ -1069,7 +1069,7 @@ class YMBladeRunnerProcessor extends AudioWorkletProcessor {
         }
 
         this.visualizer.update(
-            this.isPlaying,
+            outL, outR, this.isPlaying,
             this.currentFrame,
             currentVisualValue,
             this.regs,

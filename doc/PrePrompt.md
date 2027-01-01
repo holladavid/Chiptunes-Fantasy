@@ -36,7 +36,7 @@ Die Benutzeroberfläche ist als **taktiles Hardware-Labor** aufgebaut: Skeuomorp
   * 100% Nearest-Neighbor Upscaling auf dem Haupt-Canvas (`image-rendering: pixelated`).
   * Keine Canvas-Weichzeichnung, keine Alpha-Transparenzen auf der Retro-Ebene. Linien werden per Bresenham gezeichnet (`drawAliasedLine`), Kreise per Scanline-Algorithmus (`fillAliasedCircle`).
 * **SceneDJ Orchestrator:** 
-  * Unidirektionaler Datenfluss: `TrackMonitor` trennt Makro-Spannung (`TensionManager` & Novelty Register-Sniffing) von Mikro-Dynamik (exponentielle `beatEnvelope` Flanken).
+  * Unidirektionaler Datenfluss: `TrackMonitor` hört auf die Messwerte des Klangkerns (`OnsetDetector` für Anschläge, `BeatClock` für Tempo und Takt) und trennt Mikro-Dynamik (exponentielle `beatEnvelope` Flanken) von Makro-Spannung (`TensionManager` mit Novelty Register-Sniffing).
   * `SetlistManager` steuert das DSE-Ökosystem via Fluent `DseBuilder`-Pattern mit Fatigue-Gewichtung und Black-Screen-Schutz.
 
 ---

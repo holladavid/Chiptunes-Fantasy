@@ -6,7 +6,7 @@
 // and declarative layer suppression (suppressedLayers).
 // =========================================================
 
-const SWAP_BEATLESS_TIMEOUT = 2.0;
+const SWAP_BARLESS_TIMEOUT = 3.5; // länger als ein langsamer Viervierteltakt
 const MAX_DT = 0.1;
 const OPAQUE_LAYERS = new Set(['background', 'floor']);
 
@@ -364,7 +364,8 @@ export class SetlistManager {
         }
     }
 
-    manageSwaps(stageManager, info, macroState, dt, beatStarted = false) {
+    // barStarted: Bühnenwechsel beginnen auf dem Taktstrich.
+    manageSwaps(stageManager, info, macroState, dt, barStarted = false) {
         const safeDt = sanitizeDt(dt);
 
         // --- PRÜFUNG AUF EXKLUSIVES TEST-ELEMENT ---
@@ -438,7 +439,7 @@ export class SetlistManager {
 
         for (let [dse, pending] of this.pendingSwaps) {
             pending.wait += safeDt;
-            if (!beatStarted && pending.wait < SWAP_BEATLESS_TIMEOUT) continue;
+            if (!barStarted && pending.wait < SWAP_BARLESS_TIMEOUT) continue;
 
             const suppressed = this.collectSuppressedLayers(stageManager);
             const layerSuppressed = suppressed.has(dse.metadata.layer);

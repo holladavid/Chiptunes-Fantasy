@@ -22,11 +22,12 @@ export class YMVisualizer extends ChipView {
 
     // Einmal je Ausgabesample. Der Pegel einer Rechteckwelle ist in jedem zweiten Moment null;
     // für die Anzeige zählt deshalb der Spitzenwert zwischen zwei Bildern.
+    // YMT-Samples können ganz unter der Nulllinie liegen, deshalb zählt der Betrag.
     trace(volA, volB, volC, node) {
         const { peaks } = this;
-        if (volA > peaks[0]) peaks[0] = volA;
-        if (volB > peaks[1]) peaks[1] = volB;
-        if (volC > peaks[2]) peaks[2] = volC;
+        if (Math.abs(volA) > peaks[0]) peaks[0] = Math.abs(volA);
+        if (Math.abs(volB) > peaks[1]) peaks[1] = Math.abs(volB);
+        if (Math.abs(volC) > peaks[2]) peaks[2] = Math.abs(volC);
         if (node > this.nodePeak) this.nodePeak = node;
 
         if (++this.traceCounter < this.traceStep) return;
@@ -46,10 +47,11 @@ export class YMVisualizer extends ChipView {
         details[YM_DETAIL.EFFECT_VALUE + voice] = value;
     }
 
+    // left, right: der fertige Ton dieses Audioblocks.
     // effects: Quelle mit describeEffects(visualizer), die für jede Stimme setEffect() ruft.
     // hasPorts: true, wenn R14/R15 aus echten Portzugriffen stammen und nicht aus einer YM-Datei.
-    update(isPlaying, position, value, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0, effects = null, hasPorts = false) {
-        if (!this.isDue(128, isPlaying, value)) return;
+    update(left, right, isPlaying, position, value, regs, volA, volB, volC, noiseOutput = 0, envelopeLevel = 0, effects = null, hasPorts = false) {
+        if (!this.isDue(left, right, isPlaying, value)) return;
 
         const { view, details } = this;
         for (let r = 0; r < REGISTERS; r++) view[4 + r] = regs[r];

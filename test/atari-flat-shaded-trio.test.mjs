@@ -6,6 +6,7 @@ import { AtariFlatShadedTrio } from '../js/visuals/dse/atari/flat-shaded-trio.js
 import { COOL, INK, RAMPS } from '../js/visuals/dse/atari/atari-kit.js';
 import { dseRegistry } from '../js/visuals/dse/registry.js';
 import { BEAT_LEVEL, TrackMonitor } from '../js/visuals/dj/track-monitor.js';
+import { mixDetails } from './helpers/chip-snapshots.mjs';
 import { StageManager } from '../js/visuals/dj/stage-manager.js';
 
 function isValidAtari9BitHex(hex) {
@@ -507,23 +508,18 @@ test('11. TrackMonitor per-channel Atari beats & StageManager immediate refresh 
     monitor.info.system = 'atari';
     monitor.info.isPlaying = true;
 
-    const regs = new Uint8Array(32);
-    regs[7] = 0b00111000; // Tone A/B/C aktiv, Noise aus
-    monitor.update([0.1, 0.1, 0.1], 0.02, regs); // Erster Snapshot = Baseline
+    const hear = (low, levels, dt) => monitor.update(null, dt, null, mixDetails({ system: 'atari', low, levels }));
+    for (let i = 0; i < 20; i++) hear(0, [0, 0, 0], 0.02);
 
-    // Frame 1: Ch A schlaegt einen vollen Volume-Spike (0 -> 15 => HARD)
-    regs[8] = 15;
-    monitor.update([0.85, 0.1, 0.1], 0.02, regs);
+    // Frame 1: Ch A schlaegt hart an
+    hear(0.5, [0.85, 0, 0], 0.02);
     assert.equal(monitor.dynamics.channelBeatStarted[0], 1);
     assert.equal(monitor.dynamics.channelBeatLevel[0], BEAT_LEVEL.HARD);
     assert.equal(monitor.dynamics.channelBeatStarted[1], 0);
     assert.equal(monitor.dynamics.channelBeatStarted[2], 0);
 
-    // Frame 2 (40ms spaeter, innerhalb des globalen 0.15s Cooldowns!):
-    // Ch C triggert eine Noise-Snare (Mixer Noise C Active Low) -> Ch C feuert unabhaengig!
-    regs[7] = 0b00011000;
-    regs[10] = 10;
-    monitor.update([0.80, 0.1, 0.70], 0.04, regs);
+    // Frame 2 (40 ms spaeter, innerhalb der globalen Sperre): Ch C feuert unabhaengig!
+    hear(0.4, [0.80, 0, 0.70], 0.04);
     assert.equal(monitor.dynamics.beatStarted, false, 'global cooldown still blocks global beatStarted');
     assert.equal(monitor.dynamics.channelBeatStarted[0], 0);
     assert.equal(monitor.dynamics.channelBeatStarted[2], 1, 'Ch C triggers independently inside global cooldown');

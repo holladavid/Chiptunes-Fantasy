@@ -11,8 +11,16 @@
 // nicht nach: Eine zweite Formel würde früher oder später vom Klang abweichen.
 
 export const CHIP_DETAIL_OFFSET = 41;
-export const CHIP_DETAIL_COUNT = 236;
+export const CHIP_DETAIL_COUNT = 239;
 export const CHIP_VIEW_LENGTH = CHIP_DETAIL_OFFSET + CHIP_DETAIL_COUNT + 2;
+
+// Für alle Chips gleich: Spitzenwerte des fertigen Tons in drei Bändern. Daraus hört der Scene DJ
+// die Anschläge, siehe js/visuals/dj/onset-detector.js.
+export const MIX_DETAIL = Object.freeze({
+    LOW: 236,  // unter 140 Hz: Bassdrum, Bass
+    MID: 237,
+    HIGH: 238  // über 3,5 kHz: Snare, Becken
+});
 
 export const SID_DETAIL = Object.freeze({
     CUTOFF_HZ: 0, // Grenzfrequenz, mit der das Filter gerade rechnet
@@ -26,7 +34,8 @@ export const PAULA_DETAIL = Object.freeze({
     ADDRESS: 4,       // vier Kanäle: vollständiger Sample-Zeiger AUDxLC
     CHANNEL_COUNT: 8, // XM-Stücke benutzen mehr als Paulas vier Kanäle
     SCOPE_LEFT: 9,
-    SCOPE_RIGHT: 9 + PAULA_SCOPE_POINTS
+    SCOPE_RIGHT: 9 + PAULA_SCOPE_POINTS,
+    ROW: 9 + 2 * PAULA_SCOPE_POINTS // Zeile im Pattern bei MOD und XM, sonst -1
 });
 
 export const YM_SCOPE_POINTS = 74;

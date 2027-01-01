@@ -369,6 +369,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
 
         this.currentOrder = 0;
         this.currentRow = 0;
+        this.playedRow = -1; // Zeile, deren Noten gerade klingen
         this.currentTick = 0;
         this.samplesUntilNextTick = 0;
         this.sampleCounter = 0;
@@ -564,6 +565,7 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
 
         const pattern = patternObj.data;
         const numRows = patternObj.numRows;
+        this.playedRow = this.currentRow;
         const rowOffset = this.currentRow * this.numChannels * 6;
         const clockTicksPerSample = this.clock / sampleRate;
         const smpPrefix = this.seqType.toLowerCase();
@@ -983,20 +985,21 @@ class PaulaFantasyProcessor extends AudioWorkletProcessor {
             if (i === 0) oscValue = (finalL + finalR) * 0.5;
         }
 
-        if (this.chipView.isDue(outL.length, this.isPlaying, oscValue)) {
+        if (this.chipView.isDue(outL, outR, this.isPlaying, oscValue)) {
             for (let c = 0; c < 4; c++) {
                 const ch = this.channels[c];
                 const isActive = Boolean(ch.data || ch.dmaEnabled);
                 const words = ch.hw ? ch.audLen : Math.floor((ch.data?.length || 0) / 2);
                 this.chipView.setChannel(c, ch.audLc, ch.hw, words, ch.per, Math.round(ch.vol), isActive, isActive ? ch.vol / 64.0 : 0.0);
             }
+            const isCoso = this.seqType === 'HIPC' || this.seqType === 'COSO';
             let position = this.currentFrame;
             if (this.isSequenced) {
-                position = this.seqType === 'HIPC' || this.seqType === 'COSO'
+                position = isCoso
                     ? (this.cosoVM ? this.cosoVM.position : 0)
                     : Math.floor(this.elapsedFrames);
             }
-            this.chipView.send(position, this.numChannels, 2, 0); // 2: Dieser Kern bildet kein LED-Filter nach.
+            this.chipView.send(position, this.numChannels, 2, 0, isCoso ? -1 : this.playedRow); // 2: Dieser Kern bildet kein LED-Filter nach.
         }
         return true;
     }

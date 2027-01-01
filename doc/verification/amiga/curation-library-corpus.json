@@ -1,7 +1,7 @@
 {
   "format": "chiptunes-fantasy-amiga-curation-library-v1",
   "referenceStatus": "Self-generated curation regression anchors; no hardware/UADE truth or browser-dropout claim.",
-  "workletSha256": "6ef24d5f25e7769abc5e24c8c492270820234365320e298325e0095c85c21a33",
+  "workletSha256": "be01325a56974dbc02a7c4626b0501454403d0d713347e1afb77c9f8e80aea83",
   "playlistSha256": "2e68e27a7b763f35dbdedf10e0fde3576dd1b7f05c490de1bb7b2e06a17b3a6b",
   "museumSha256": "7e3cd6c8cce8c75fbe3dd53c3f1580e76098390e3a5dce80ee10ecbe22120baf",
   "sourceDocumentationSha256": "c73dc757e9e58e6c3d66ef6330058d9e9188a185a1ff6f1605464882be2bf771",
@@ -36,7 +36,7 @@
     "maximumA500Peak": 1.3612011671066284,
     "minimumA500Rms": 0.002947705462823933,
     "silentA500Tracks": [],
-    "maximumOfflineRealTimeRatio": 0.12893881349999992,
+    "maximumOfflineRealTimeRatio": 0.148687394,
     "tracks": [
       {
         "path": "games/giana-sisters/title-screen.mod",
@@ -48,7 +48,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.10930293249999999,
+        "offlineRealTimeRatio": 0.148687394,
         "taps": [
           {
             "id": "paula",
@@ -87,7 +87,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.09159582699999999,
+        "offlineRealTimeRatio": 0.07589531850000003,
         "taps": [
           {
             "id": "paula",
@@ -126,7 +126,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.09435103500000003,
+        "offlineRealTimeRatio": 0.07886751000000004,
         "taps": [
           {
             "id": "paula",
@@ -165,7 +165,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06835294350000004,
+        "offlineRealTimeRatio": 0.07307232500000009,
         "taps": [
           {
             "id": "paula",
@@ -204,7 +204,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.12893881349999992,
+        "offlineRealTimeRatio": 0.0688613385000001,
         "taps": [
           {
             "id": "paula",
@@ -243,7 +243,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07821886250000011,
+        "offlineRealTimeRatio": 0.07043587350000007,
         "taps": [
           {
             "id": "paula",
@@ -282,7 +282,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08277997249999998,
+        "offlineRealTimeRatio": 0.0869849925000001,
         "taps": [
           {
             "id": "paula",
@@ -321,7 +321,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06840350050000006,
+        "offlineRealTimeRatio": 0.055586605999999844,
         "taps": [
           {
             "id": "paula",
@@ -360,7 +360,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0692084719999998,
+        "offlineRealTimeRatio": 0.06540972049999982,
         "taps": [
           {
             "id": "paula",
@@ -399,7 +399,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.10189813400000003,
+        "offlineRealTimeRatio": 0.07313372750000008,
         "taps": [
           {
             "id": "paula",
@@ -438,7 +438,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06792723949999982,
+        "offlineRealTimeRatio": 0.07078647249999995,
         "taps": [
           {
             "id": "paula",
@@ -477,7 +477,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06935304100000031,
+        "offlineRealTimeRatio": 0.07102136800000017,
         "taps": [
           {
             "id": "paula",
@@ -516,7 +516,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0661897624999997,
+        "offlineRealTimeRatio": 0.0709949485000002,
         "taps": [
           {
             "id": "paula",
@@ -555,7 +555,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08784172900000022,
+        "offlineRealTimeRatio": 0.09126161550000006,
         "taps": [
           {
             "id": "paula",
@@ -594,7 +594,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07687924350000049,
+        "offlineRealTimeRatio": 0.07084164349999991,
         "taps": [
           {
             "id": "paula",
@@ -633,7 +633,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0706417975000004,
+        "offlineRealTimeRatio": 0.07270604749999984,
         "taps": [
           {
             "id": "paula",
@@ -672,7 +672,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06951106750000054,
+        "offlineRealTimeRatio": 0.06938537900000029,
         "taps": [
           {
             "id": "paula",
@@ -711,7 +711,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0792186469999997,
+        "offlineRealTimeRatio": 0.10110011049999958,
         "taps": [
           {
             "id": "paula",
@@ -750,7 +750,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05742289299999993,
+        "offlineRealTimeRatio": 0.08007125600000017,
         "taps": [
           {
             "id": "paula",
@@ -789,7 +789,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06849707800000032,
+        "offlineRealTimeRatio": 0.06963950249999926,
         "taps": [
           {
             "id": "paula",
@@ -828,7 +828,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06893269849999979,
+        "offlineRealTimeRatio": 0.07900123549999989,
         "taps": [
           {
             "id": "paula",
@@ -867,7 +867,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08042793950000032,
+        "offlineRealTimeRatio": 0.07358972149999954,
         "taps": [
           {
             "id": "paula",
@@ -906,7 +906,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08616991099999996,
+        "offlineRealTimeRatio": 0.06796204949999993,
         "taps": [
           {
             "id": "paula",
@@ -945,7 +945,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07046421399999962,
+        "offlineRealTimeRatio": 0.0696224615000001,
         "taps": [
           {
             "id": "paula",
@@ -984,7 +984,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07692680699999982,
+        "offlineRealTimeRatio": 0.07304993350000041,
         "taps": [
           {
             "id": "paula",
@@ -1023,7 +1023,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06658478999999988,
+        "offlineRealTimeRatio": 0.080275216,
         "taps": [
           {
             "id": "paula",
@@ -1062,7 +1062,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08193762150000021,
+        "offlineRealTimeRatio": 0.0843359760000003,
         "taps": [
           {
             "id": "paula",
@@ -1101,7 +1101,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06988252850000026,
+        "offlineRealTimeRatio": 0.07781696949999968,
         "taps": [
           {
             "id": "paula",
@@ -1140,7 +1140,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07051871449999998,
+        "offlineRealTimeRatio": 0.1001776675000001,
         "taps": [
           {
             "id": "paula",
@@ -1179,7 +1179,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07183369700000003,
+        "offlineRealTimeRatio": 0.07781534750000174,
         "taps": [
           {
             "id": "paula",
@@ -1218,7 +1218,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07017496350000146,
+        "offlineRealTimeRatio": 0.07934086600000045,
         "taps": [
           {
             "id": "paula",
@@ -1257,7 +1257,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06990481299999919,
+        "offlineRealTimeRatio": 0.07947998600000028,
         "taps": [
           {
             "id": "paula",
@@ -1296,7 +1296,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06889572950000002,
+        "offlineRealTimeRatio": 0.08530817550000029,
         "taps": [
           {
             "id": "paula",
@@ -1335,7 +1335,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06728876349999882,
+        "offlineRealTimeRatio": 0.10092604500000016,
         "taps": [
           {
             "id": "paula",
@@ -1374,7 +1374,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07271141850000094,
+        "offlineRealTimeRatio": 0.09921656450000046,
         "taps": [
           {
             "id": "paula",
@@ -1413,7 +1413,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07100436850000005,
+        "offlineRealTimeRatio": 0.07236773949999951,
         "taps": [
           {
             "id": "paula",
@@ -1452,7 +1452,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06818148050000127,
+        "offlineRealTimeRatio": 0.05337342849999913,
         "taps": [
           {
             "id": "paula",
@@ -1491,7 +1491,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07017155099999946,
+        "offlineRealTimeRatio": 0.07060970700000144,
         "taps": [
           {
             "id": "paula",
@@ -1530,7 +1530,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06848575800000072,
+        "offlineRealTimeRatio": 0.07153916149999895,
         "taps": [
           {
             "id": "paula",
@@ -1569,7 +1569,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07115478249999978,
+        "offlineRealTimeRatio": 0.0696749904999997,
         "taps": [
           {
             "id": "paula",
@@ -1608,7 +1608,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06984823099999994,
+        "offlineRealTimeRatio": 0.07506156750000081,
         "taps": [
           {
             "id": "paula",
@@ -1647,7 +1647,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07550762150000083,
+        "offlineRealTimeRatio": 0.06968066750000071,
         "taps": [
           {
             "id": "paula",
@@ -1686,7 +1686,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07020639399999891,
+        "offlineRealTimeRatio": 0.07246461249999993,
         "taps": [
           {
             "id": "paula",
@@ -1725,7 +1725,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07083814100000017,
+        "offlineRealTimeRatio": 0.07274875949999841,
         "taps": [
           {
             "id": "paula",
@@ -1764,7 +1764,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06701866349999909,
+        "offlineRealTimeRatio": 0.07441070200000104,
         "taps": [
           {
             "id": "paula",
@@ -1803,7 +1803,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06935362400000122,
+        "offlineRealTimeRatio": 0.06995932249999896,
         "taps": [
           {
             "id": "paula",
@@ -1842,7 +1842,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07428351699999984,
+        "offlineRealTimeRatio": 0.0691109284999984,
         "taps": [
           {
             "id": "paula",
@@ -1881,7 +1881,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06955985949999922,
+        "offlineRealTimeRatio": 0.07643788649999987,
         "taps": [
           {
             "id": "paula",
@@ -1920,7 +1920,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06761574650000148,
+        "offlineRealTimeRatio": 0.06834476949999953,
         "taps": [
           {
             "id": "paula",
@@ -1959,7 +1959,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07239502149999862,
+        "offlineRealTimeRatio": 0.07412589350000053,
         "taps": [
           {
             "id": "paula",
@@ -1998,7 +1998,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06850405599999976,
+        "offlineRealTimeRatio": 0.07359897199999978,
         "taps": [
           {
             "id": "paula",
@@ -2037,7 +2037,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06323765900000035,
+        "offlineRealTimeRatio": 0.06708998350000002,
         "taps": [
           {
             "id": "paula",
@@ -2076,7 +2076,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05215754050000032,
+        "offlineRealTimeRatio": 0.06842283900000075,
         "taps": [
           {
             "id": "paula",
@@ -2115,7 +2115,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05339823400000023,
+        "offlineRealTimeRatio": 0.06849648299999898,
         "taps": [
           {
             "id": "paula",
@@ -2154,7 +2154,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05294674200000009,
+        "offlineRealTimeRatio": 0.07398784800000066,
         "taps": [
           {
             "id": "paula",
@@ -2193,7 +2193,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05347989149999921,
+        "offlineRealTimeRatio": 0.06843426199999886,
         "taps": [
           {
             "id": "paula",
@@ -2232,7 +2232,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05337082050000026,
+        "offlineRealTimeRatio": 0.06978515849999894,
         "taps": [
           {
             "id": "paula",
@@ -2271,7 +2271,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07094552900000053,
+        "offlineRealTimeRatio": 0.09088937649999934,
         "taps": [
           {
             "id": "paula",
@@ -2310,7 +2310,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07641067699999984,
+        "offlineRealTimeRatio": 0.07475019050000264,
         "taps": [
           {
             "id": "paula",
@@ -2349,7 +2349,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06855662550000124,
+        "offlineRealTimeRatio": 0.06694543899999916,
         "taps": [
           {
             "id": "paula",
@@ -2388,7 +2388,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07028636299999926,
+        "offlineRealTimeRatio": 0.0702399355000016,
         "taps": [
           {
             "id": "paula",
@@ -2427,7 +2427,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06859408149999945,
+        "offlineRealTimeRatio": 0.0688110764999983,
         "taps": [
           {
             "id": "paula",
@@ -2466,7 +2466,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05523169749999943,
+        "offlineRealTimeRatio": 0.07113064149999991,
         "taps": [
           {
             "id": "paula",
@@ -2505,7 +2505,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06767071649999706,
+        "offlineRealTimeRatio": 0.0681854999999996,
         "taps": [
           {
             "id": "paula",
@@ -2544,7 +2544,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0926720845000018,
+        "offlineRealTimeRatio": 0.06896496150000167,
         "taps": [
           {
             "id": "paula",
@@ -2583,7 +2583,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07120699999999852,
+        "offlineRealTimeRatio": 0.12096443100000033,
         "taps": [
           {
             "id": "paula",
@@ -2622,7 +2622,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07013094150000325,
+        "offlineRealTimeRatio": 0.08959472749999986,
         "taps": [
           {
             "id": "paula",
@@ -2661,7 +2661,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06807283199999802,
+        "offlineRealTimeRatio": 0.06818801000000167,
         "taps": [
           {
             "id": "paula",
@@ -2700,7 +2700,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06903864700000122,
+        "offlineRealTimeRatio": 0.06986433349999788,
         "taps": [
           {
             "id": "paula",
@@ -2739,7 +2739,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06881185199999891,
+        "offlineRealTimeRatio": 0.06990201100000194,
         "taps": [
           {
             "id": "paula",
@@ -2778,7 +2778,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.05475890349999827,
+        "offlineRealTimeRatio": 0.07219946699999855,
         "taps": [
           {
             "id": "paula",
@@ -2817,7 +2817,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.08184547900000325,
+        "offlineRealTimeRatio": 0.08556071150000207,
         "taps": [
           {
             "id": "paula",
@@ -2856,7 +2856,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06518987600000037,
+        "offlineRealTimeRatio": 0.06863015100000121,
         "taps": [
           {
             "id": "paula",
@@ -2895,7 +2895,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.069581981000003,
+        "offlineRealTimeRatio": 0.08139645749999909,
         "taps": [
           {
             "id": "paula",
@@ -2934,7 +2934,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0672806144999995,
+        "offlineRealTimeRatio": 0.067201299999997,
         "taps": [
           {
             "id": "paula",
@@ -2973,7 +2973,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.06684005099999922,
+        "offlineRealTimeRatio": 0.06807862349999777,
         "taps": [
           {
             "id": "paula",
@@ -3012,7 +3012,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0674729275000027,
+        "offlineRealTimeRatio": 0.06708390000000145,
         "taps": [
           {
             "id": "paula",
@@ -3051,7 +3051,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0656194859999996,
+        "offlineRealTimeRatio": 0.06701997349999875,
         "taps": [
           {
             "id": "paula",
@@ -3090,7 +3090,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0682724589999998,
+        "offlineRealTimeRatio": 0.07159744050000154,
         "taps": [
           {
             "id": "paula",
@@ -3129,7 +3129,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.07081644650000089,
+        "offlineRealTimeRatio": 0.07014959900000031,
         "taps": [
           {
             "id": "paula",
@@ -3168,7 +3168,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.11164562149999983,
+        "offlineRealTimeRatio": 0.12028349299999899,
         "taps": [
           {
             "id": "paula",
@@ -3207,7 +3207,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.0785723384999983,
+        "offlineRealTimeRatio": 0.08036402499999895,
         "taps": [
           {
             "id": "paula",
@@ -3246,7 +3246,7 @@
         "restartIdentical": true,
         "finite": true,
         "audible": true,
-        "offlineRealTimeRatio": 0.09872742799999833,
+        "offlineRealTimeRatio": 0.09697922850000032,
         "taps": [
           {
             "id": "paula",

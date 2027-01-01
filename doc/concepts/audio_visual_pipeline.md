@@ -21,7 +21,7 @@ graph TD
     subgraph Audio Engine [1. Audio & Emulation Layer]
         A[Binary Parsers: YM, SID, MOD] -->|Frames| B(AudioWorklet Core)
         B ==>|48kHz PCM Audio| Speaker((Speaker))
-        B -.->|Raw Channel Volumes & dt| C[visualizer.js]
+        B -.->|Measured levels, bands, pattern row| C[visualizer.js]
         A -.->|playbackSessionId| C
     end
 
@@ -54,7 +54,10 @@ graph TD
 
 ## 2. Track Instrumentation (`TrackMonitor`)
 
-The `TrackMonitor` serves as the bridge between the raw audio output and the visual orchestrator. Its sole responsibility is to translate raw `channelVolumes` and app state into two highly structured, **zero-allocation data classes**.
+The `TrackMonitor` is the ear of the Scene DJ. It translates what the running core has measured (`js/audio/chip-details.js`) and the app state into two **zero-allocation data classes**. Two helpers do the listening:
+
+*   `OnsetDetector`: finds attacks in the bass, mid and treble levels of the finished sound and in the level of each voice. An attack is a clear rise above the decay of the previous tone, always compared with the tune itself. It never reports more than seven per second.
+*   `BeatClock`: knows beat and bar. MOD and XM report the row being played. For all other formats the clock finds the tempo by autocorrelation of the attacks and weighs the 16 rows of a bar.
 
 ### 2.1. `TrackInfo` (Static Context)
 Contains metadata about the currently playing song. 
@@ -64,13 +67,14 @@ Contains metadata about the currently playing song.
 
 ### 2.2. `TrackDynamics` (Real-Time Metrics)
 Updated every frame (60Hz). Contains the heavily filtered DSP metrics utilized by the DSEs.
-*   `masterEnergy` (Float): The RMS moving average of all active channels.
-*   `transientPulse` (Float): True rising-edge delta measuring instantaneous drum hits (`max(0, raw - smooth)`).
-*   `beatEnvelope` (Float): An exponential decay curve (`0.0 -> 1.0`). It starts at full amplitude for every accepted beat and retains the existing binary timing semantics.
-*   `beatStrength` (Float): Continuous strength (`0.0 -> 1.0`) of the last accepted beat. Hardware and analog candidates are combined by maximum rather than summed.
+*   `masterEnergy` (Float): Smoothed mean of the channel levels, relative to the loudest channel of the tune.
+*   `transientPulse` (Float): Rise of the finished sound at this moment.
+*   `beatEnvelope` (Float): An exponential decay curve (`0.0 -> 1.0`). It starts at full amplitude for every beat.
+*   `beatStrength` (Float): Continuous strength (`0.0 -> 1.0`) of the last beat, relative to the strongest attack of the last seconds.
 *   `beatLevel` (Integer): Shared classification of that strength: `0` = none, `1` = soft, `2` = medium, `3` = hard.
 *   `beatImpulse` (Float): Strength-weighted microdynamic response, calculated as `beatEnvelope[0] × beatStrength` and decaying without changing the retained strength or level.
-*   `beatStarted` / `beatCount`: Exact one-frame beat event and monotonic beat number for discrete pattern, palette, formation, direction, or layout changes.
+*   `beatStarted` / `beatCount`: Exact one-frame beat event and beat number for discrete pattern, palette, formation, direction, or layout changes. The number is divisible by four exactly once per bar.
+*   `barStarted`: One-frame event at each bar line. Scene changes and the climax wait for it.
 *   `rawEnergyState` (String): The instantaneous, debounced threshold evaluation (`'playing'`, `'buildup'`, `'climax'`).
 
 ---
@@ -81,8 +85,8 @@ The `SceneDJ` delegates all logic to specialized "Skills" (Sub-Modules).
 
 ### Skill 1: `TensionManager` (Macro-Dynamics)
 Reads the crowd and builds suspense using a mathematical accumulator (`tension`).
-*   **Logic:** Integrates `masterEnergy` and `transientPulse` over time. If the track hits an overdrive threshold, accumulation is multiplied by `4x` or `6x`. 
-*   **The Climax Lock:** Once `tension >= 20.0`, the state locks into `climax`. The hold timer only drains when the track's real-time energy falls below overdrive thresholds, ensuring visually rewarding drops.
+*   **Logic:** Integrates energy, momentum and register novelty over time. All three machines use the same speed; it nearly triples while every channel is loud.
+*   **The Climax Lock:** Once `tension >= 20.0`, the state locks into `climax` at the next bar line. One half of the hold time belongs to the climax, the other half to the afterglow.
 *   **Debouncing:** Implements a `0.5s` `MIN_BUILDUP_TIME` to prevent chaotic visual flickering between `playing` and `buildup` states.
 
 ### Skill 2: `SetlistManager` (Crate Digger / Swapping)

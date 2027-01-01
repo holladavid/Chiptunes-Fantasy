@@ -193,7 +193,7 @@ class YMExactProcessor extends AudioWorkletProcessor {
         }
 
         this.visualizer.update(
-            this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC,
+            outL, outR, this.isPlaying, this.currentFrame, currentVisualValue, this.regs, this.volA, this.volB, this.volC,
             this.core.noiseOut, this.core.envVol5Bit / 31, this.trackerPlayer || this.effects
         );
         return true;

@@ -3,7 +3,7 @@
   "referenceStatus": "Real headless Chromium production playback; no hardware/UADE, physical-device or underrun-proof claim.",
   "browser": "159.0.8154.112",
   "chromiumPath": "/usr/bin/google-chrome",
-  "workletSha256": "6ef24d5f25e7769abc5e24c8c492270820234365320e298325e0095c85c21a33",
+  "workletSha256": "be01325a56974dbc02a7c4626b0501454403d0d713347e1afb77c9f8e80aea83",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
   "registrySha256": "91f9cb18caa7a5a048f738e2389e25862fca9fee1ad45f8aeb9b79692bc8210f",
   "playMilliseconds": 600,
@@ -24,7 +24,7 @@
           },
           "output": {
             "peak": 0.31590592861175537,
-            "rms": 0.12909737157946405,
+            "rms": 0.1325673685090514,
             "nonFinite": 0
           },
           "cycles": [
@@ -279,7 +279,7 @@
             {
               "led": 1,
               "mode": 1,
-              "dmaMask": 13
+              "dmaMask": 15
             },
             {
               "led": 0,
@@ -360,7 +360,7 @@
           },
           "output": {
             "peak": 0.31590592861175537,
-            "rms": 0.13420980797124338,
+            "rms": 0.12909737157946405,
             "nonFinite": 0
           },
           "cycles": [
@@ -436,11 +436,11 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 14
+            "dmaMask": 15
           },
           "output": {
             "peak": 0.2608194947242737,
-            "rms": 0.06462980022105608,
+            "rms": 0.05751480965584683,
             "nonFinite": 0
           },
           "cycles": [
@@ -480,7 +480,7 @@
           },
           "output": {
             "peak": 0.003622040618211031,
-            "rms": 0.0011483377007955188,
+            "rms": 0.001164297657168213,
             "nonFinite": 0
           },
           "cycles": [
@@ -568,7 +568,7 @@
           },
           "output": {
             "peak": 0.10354460030794144,
-            "rms": 0.034794520462069295,
+            "rms": 0.03225666507750067,
             "nonFinite": 0
           },
           "cycles": [
@@ -689,8 +689,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.311198890209198,
-        "rms": 0.08750808084738568,
+        "peak": 0.31478947401046753,
+        "rms": 0.10021252964608514,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -713,8 +713,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.31600242853164673,
-        "rms": 0.10991977572336495,
+        "peak": 0.31598562002182007,
+        "rms": 0.10989427208938193,
         "nonFinite": 0
       },
       "ledExists": true,

@@ -23,7 +23,7 @@ function createVisualizer() {
 
 function sendView(visualizer, { isPlaying = true, position = 0, value = 0, regs = new Uint8Array(16), levels = [0, 0, 0], rest = [] } = {}) {
     for (let block = 0; block < BLOCKS_PER_VIEW; block++) {
-        visualizer.update(isPlaying, position, value, regs, ...levels, ...rest);
+        visualizer.update(new Float32Array(128), null, isPlaying, position, value, regs, ...levels, ...rest);
     }
 }
 

@@ -1614,7 +1614,7 @@ class SIDBladeRunnerProcessor extends AudioWorkletProcessor {
         }
 
         // 8. Telemetrie & Living-Silicon-Ausgabe (100% kompatibel zu sid-exact/sid-fantasy)
-        if (this.chipView.isDue(outL.length, this.isPlaying, visualValue)) {
+        if (this.chipView.isDue(outL, outR, this.isPlaying, visualValue)) {
             this.chipView.send(this.sid, this.cpu, SID_CLOCK, this.temperature, this.currentFrame);
         }
         return true;

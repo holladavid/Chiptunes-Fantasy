@@ -41,6 +41,10 @@ function runTensionScenario({ energy, channels, beat, freshness, maxSeconds = 12
     };
 }
 
+// Glättung (Attack 20/s) und Lautheitsmaß des TrackMonitors für einen Schritt von 50 ms.
+const smoothed = (levels, loudest) =>
+    levels.reduce((sum, level) => sum + (level / loudest) ** 0.6, 0) / levels.length * (1 - Math.exp(-20 * 0.05));
+
 test('C64 tension ignores the SID write rate in the unused fourth channel slot', () => {
     const monitor = new TrackMonitor();
     monitor.info.system = 'c64';
@@ -48,9 +52,7 @@ test('C64 tension ignores the SID write rate in the unused fourth channel slot',
 
     monitor.update(Float32Array.from([0.6, 0.8, 1.0, 1500]), 0.05, null);
 
-    // TrackMonitor glättet den Anstieg zeitbasiert (Attack 20/s).
-    const attack = 1 - Math.exp(-20 * 0.05);
-    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.8 * attack) < 1e-6);
+    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - smoothed([0.6, 0.8, 1.0], 1.0)) < 1e-6);
     assert.equal(monitor.dynamics.channelSmooth[3], 0);
 });
 
@@ -61,9 +63,8 @@ test('Amiga tension continues to include all four physical channels', () => {
 
     monitor.update(Float32Array.from([0.25, 0.5, 0.75, 1.0]), 0.05, null);
 
-    const attack = 1 - Math.exp(-20 * 0.05);
-    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - 0.625 * attack) < 1e-6);
-    assert.ok(Math.abs(monitor.dynamics.channelSmooth[3] - attack) < 1e-6);
+    assert.ok(Math.abs(monitor.dynamics.masterEnergy[0] - smoothed([0.25, 0.5, 0.75, 1.0], 1.0)) < 1e-6);
+    assert.ok(Math.abs(monitor.dynamics.channelSmooth[3] - smoothed([1.0], 1.0)) < 1e-6);
 });
 
 test('Moderate songs expose playing and buildup before reaching overdrive', () => {
@@ -102,6 +103,39 @@ test('Full-board energy and drums reach overdrive faster without skipping buildu
     assert.ok(fullBoard.climaxAt < 10, 'Full board should reach overdrive quickly');
     assert.ok(fullBoard.climaxAt - fullBoard.buildupAt >= 1.4,
         'Even the fastest buildup must remain visible for at least 1.4 seconds');
+});
+
+test('the climax starts on a bar line, or after a while without one', () => {
+    const run = (barAt) => {
+        const manager = new TensionManager();
+        const stage = { clearNonPermanentDSEs() {}, getMaxClimaxHoldTime: () => 10 };
+        const dynamics = { masterEnergy: [0.95], channelSmooth: [1, 1, 1, 0], beatEnvelope: [1], barStarted: false };
+        let fullAt = null;
+        for (let time = 0; time < 60; time += DT) {
+            if (fullAt === null && manager.tension >= 20 && manager.energyStateTimer > 2) fullAt = time;
+            dynamics.barStarted = fullAt !== null && barAt !== null && Math.abs(time - fullAt - barAt) < DT / 2;
+            manager.freshness = 1;
+            manager.update(dynamics, { system: 'c64', isPlaying: true }, stage, DT, null);
+            if (manager.macroState === 'climax') return { wait: time - fullAt, wasBar: dynamics.barStarted };
+        }
+        return null;
+    };
+    const onBar = run(1);
+    assert.ok(onBar.wasBar && Math.abs(onBar.wait - 1) < 0.05, JSON.stringify(onBar));
+    const withoutBar = run(null);
+    assert.ok(!withoutBar.wasBar && withoutBar.wait < 3.6, JSON.stringify(withoutBar));
+});
+
+test('energy and pulse reach the effects as numbers', () => {
+    const stage = new StageManager({ createCanvas: () => ({ getContext: () => ({ clearRect() {} }) }) });
+    let received = null;
+    stage.activeDSEs.push({ state: 'playing', stateTime: 0, metadata: {}, render: (...args) => { received = { ...args[6] }; } });
+    const monitor = new TrackMonitor();
+    monitor.dynamics.masterEnergy[0] = 0.5;
+    monitor.dynamics.transientPulse[0] = 0.25;
+    stage.renderAll({ drawImage() {} }, 8, 8, 0, monitor.dynamics, { system: 'c64' }, {});
+    assert.equal(received.energy, 0.5);
+    assert.equal(received.pulse, 0.25);
 });
 
 test('Stage manager routes exact beat events alongside the decaying envelope', () => {

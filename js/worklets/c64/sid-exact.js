@@ -369,7 +369,7 @@ class SIDProcessor extends AudioWorkletProcessor {
             }
         }
 
-        if (this.chipView.isDue(outL.length, this.isPlaying, visualValue)) {
+        if (this.chipView.isDue(outL, outR, this.isPlaying, visualValue)) {
             this.chipView.send(this.sid, this.cpu, this.clock, this.temperature, this.currentFrame);
         }
 

@@ -10,10 +10,12 @@ const MIN_BUILDUP_TIME = 0.5;
 const BUILDUP_THRESHOLD = 0.55;
 const BUILDUP_HOLD_TIME = 3.5;
 const FULL_BOARD_BUILDUP_HOLD_TIME = 1.5;
-const FULL_BOARD_SPEED_BOOST = 1.3;
+const FULL_BOARD_SPEED_BOOST = 1.9;
 const MAX_DT = 0.1;
 const MIN_RATE_DT = 1.0 / 240.0;
 const MOMENTUM_MAX = 2.0;
+const ACCUMULATION_SPEED = 0.32;
+const BAR_PATIENCE = 3.5; // so lange wartet der Climax auf einen Taktstrich
 export const TENSION_MAX = 20.0;
 
 const TENSION_SPEED_PROFILES = Object.freeze({
@@ -45,6 +47,7 @@ export class TensionManager {
         this.hasRegisterSnapshot = false;
         this.freshness = 0.0;
         this.lastEnergy = 0.0;
+        this.climaxWait = 0.0;
         this.afterglowTimer = 0.0;
     }
 
@@ -61,9 +64,18 @@ export class TensionManager {
 
         this.freshness = 0.0;
         this.lastEnergy = 0.0;
+        this.climaxWait = 0.0;
         this.afterglowTimer = 0.0;
         this.lastRegs.fill(0);
         this.hasRegisterSnapshot = false;
+    }
+
+    // Der Climax beginnt auf einem Taktstrich.
+    isClimaxMoment(dynamics, dt) {
+        this.climaxWait += dt;
+        if (dynamics.barStarted === false && this.climaxWait < BAR_PATIENCE) return false;
+        this.climaxWait = 0.0;
+        return true;
     }
 
     update(dynamics, info, stageManager, dt, chipRegs) {
@@ -210,10 +222,8 @@ export class TensionManager {
                 const fullBoardDrive = channelDrive * loudnessDrive * (0.35 + beatDrive * 0.65);
 
                 const speedProfile = TENSION_SPEED_PROFILES[this.speedMode] || TENSION_SPEED_PROFILES.normal;
-                let accumulationSpeed = 0.65;
-                if (info.system === 'c64') accumulationSpeed = 0.40;
-                else if (info.system === 'amiga') accumulationSpeed = 0.30;
-                accumulationSpeed *= (1.0 + fullBoardDrive * FULL_BOARD_SPEED_BOOST) * speedProfile.rateScale;
+                const accumulationSpeed = ACCUMULATION_SPEED
+                    * (1.0 + fullBoardDrive * FULL_BOARD_SPEED_BOOST) * speedProfile.rateScale;
 
                 if (energy > 0.25) {
                     this.tension = Math.min(TENSION_MAX,
@@ -224,7 +234,7 @@ export class TensionManager {
                     const buildupComplete = this.macroState === 'buildup' &&
                         this.energyStateTimer >= buildupHoldTime;
 
-                    if (this.tension >= TENSION_MAX && buildupComplete) {
+                    if (this.tension >= TENSION_MAX && buildupComplete && this.isClimaxMoment(dynamics, safeDt)) {
                         this.tension = TENSION_MAX;
                         this.isClimaxLocked = true;
                         this.climaxTimer = 0.0;

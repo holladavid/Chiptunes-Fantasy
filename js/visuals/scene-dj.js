@@ -216,6 +216,7 @@ export class SceneDJ {
         if (snapshotCount > 0) {
             const snapshotDt = dt / snapshotCount;
             let batchBeatStarted = false;
+            let batchBarStarted = false;
             let batchBeatEnvelope = 0.0;
             let batchBeatImpulse = 0.0;
             let batchPulse = 0.0;
@@ -235,10 +236,11 @@ export class SceneDJ {
                 latestChipRegs = snapshot.hasRegs === false
                     ? null
                     : (snapshot.chipRegs || snapshot.regs || null);
-                this.monitor.update(latestChannelVolumes, snapshotDt, latestChipRegs);
+                this.monitor.update(latestChannelVolumes, snapshotDt, latestChipRegs, snapshot.details || null);
                 const dynamics = this.monitor.dynamics;
 
                 batchBeatStarted = batchBeatStarted || dynamics.beatStarted;
+                batchBarStarted = batchBarStarted || dynamics.barStarted;
                 batchBeatEnvelope = Math.max(batchBeatEnvelope, dynamics.beatEnvelope[0]);
                 batchBeatImpulse = Math.max(batchBeatImpulse, dynamics.beatImpulse[0]);
                 batchPulse = Math.max(batchPulse, dynamics.transientPulse[0]);
@@ -267,6 +269,7 @@ export class SceneDJ {
 
             const dynamics = this.monitor.dynamics;
             dynamics.beatStarted = batchBeatStarted;
+            dynamics.barStarted = batchBarStarted;
             dynamics.beatEnvelope[0] = batchBeatEnvelope;
             dynamics.beatImpulse[0] = batchBeatImpulse;
             dynamics.transientPulse[0] = batchPulse;
@@ -305,7 +308,7 @@ export class SceneDJ {
                 this.monitor.info,
                 this.tension.macroState,
                 dt,
-                this.monitor.dynamics.beatStarted
+                this.monitor.dynamics.barStarted
             );
         }
 

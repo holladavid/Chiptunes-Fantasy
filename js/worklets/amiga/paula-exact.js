@@ -478,6 +478,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
 
         this.currentOrder = 0;
         this.currentRow = 0;
+        this.playedRow = -1; // Zeile, deren Noten gerade klingen; currentRow ist auf dem letzten Tick schon eine weiter
         this.currentTick = 0;
         this.samplesUntilNextTick = 0;
         this.sampleCounter = 0;
@@ -696,6 +697,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
 
         const pattern = patternObj.data;
         const numRows = patternObj.numRows;
+        this.playedRow = this.currentRow;
         const rowOffset = this.currentRow * this.numChannels * 6;
         const linearXM = this.seqType === 'XM' && this.linearFreq;
         const smpPrefix = this.seqType.toLowerCase();
@@ -1078,7 +1080,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
             if (i === 0) oscValue = (decL + decR) / 2.0;
         }
 
-        if (this.chipView.isDue(outL.length, this.isPlaying, oscValue)) {
+        if (this.chipView.isDue(outL, outR, this.isPlaying, oscValue)) {
             const isCoso = this.seqType === 'HIPC' || this.seqType === 'COSO';
             for (let c = 0; c < 4; c++) {
                 const ch = this.channels[c];
@@ -1093,7 +1095,7 @@ class PaulaProcessor extends AudioWorkletProcessor {
                     ? (this.cosoVM ? this.cosoVM.position : 0) // Ticks im aktuellen Durchlauf (springt beim Loop auf 1)
                     : Math.floor(this.elapsedFrames);
             }
-            this.chipView.send(position, this.numChannels, this.ledFilterOn ? 1 : 0, this.filterModeState);
+            this.chipView.send(position, this.numChannels, this.ledFilterOn ? 1 : 0, this.filterModeState, isCoso ? -1 : this.playedRow);
 
             const teleBpm = isCoso ? 0 : this.bpm;
             const teleSpeed = isCoso ? 0 : this.speed;

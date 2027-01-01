@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = 'cfd9841820b2';
+self.PRECACHE_REVISION = 'd33151abc2bd';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -74,6 +74,8 @@ self.PRECACHE_FILES = [
     'js/visuals/components/fft-analyzer.js',
     'js/visuals/components/oscilloscope.js',
     'js/visuals/display-settings.js',
+    'js/visuals/dj/beat-clock.js',
+    'js/visuals/dj/onset-detector.js',
     'js/visuals/dj/setlist-manager.js',
     'js/visuals/dj/stage-manager.js',
     'js/visuals/dj/tension-manager.js',

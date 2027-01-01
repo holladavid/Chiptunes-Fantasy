@@ -31,7 +31,7 @@ Ein DSE MUSS ohne Audioeingabe, mit fehlenden Metriken und bei sehr kleinen oder
 ### 2.1 Zuständigkeiten
 
 - `SceneDJ` koordiniert TrackMonitor, TensionManager, SetlistManager und StageManager.
-- `TrackMonitor` liefert Energie, Transienten, Beat-Hüllkurven, graduelle Beat-Stärken und exakte Beat-Events.
+- `TrackMonitor` hört auf die Messwerte des laufenden Klangkerns und liefert Energie, Transienten, Beat-Hüllkurven, graduelle Beat-Stärken, exakte Beat-Events und Taktstriche. Anschläge erkennt der `OnsetDetector`, Tempo und Takt die `BeatClock`.
 - `TensionManager` bestimmt den musikalischen Makrozustand.
 - `SetlistManager` wählt DSEs anhand ihrer Registry-Metadaten aus.
 - `StageManager` verwaltet Instanzen, Zustandsübergänge, das PAL-Tick-Caching und das kompatible Routing der graduellen Beat-Metriken.
@@ -100,15 +100,15 @@ Ebenso DARF sich kein DSE für Grundbewegung oder sichtbare Variation ausschlie�
 
 | Metrik | Bedeutung und vorgesehene Verwendung |
 | --- | --- |
-| `metrics.energy` | Geglättete Gesamtenergie (`masterEnergy`), geeignet für allgemeine Intensität. Nicht als Beat-Event verwenden. |
-| `metrics.pulse` | Transientenimpuls (`transientPulse`), geeignet für kurze lokale Akzente. |
+| `metrics.energy` | Zahl von 0 bis 1: geglättete Gesamtenergie (`masterEnergy`), geeignet für allgemeine Intensität. Nicht als Beat-Event verwenden. |
+| `metrics.pulse` | Zahl von 0 bis 1: Transientenimpuls (`transientPulse`), geeignet für kurze lokale Akzente. |
 | `metrics.beat[c]` | Abklingende Beat-Hüllkurve pro logischem Band/Kanal, geeignet für kurze Amplituden, Nudges oder Helligkeitsstufen. |
 | `metrics.beatStrength` | Stärke des letzten akzeptierten Beats von 0 bis 1. Bleibt während dessen Abklingens erhalten und wird erst beim nächsten akzeptierten Beat ersetzt. |
 | `metrics.beatLevel` | Diskrete Einordnung der letzten Beat-Stärke: `0` = kein Beat, `1` = soft, `2` = medium, `3` = hard. |
 | `metrics.beatImpulse[0]` | Stärkegewichteter Beat-Ausschlag: `beat[0] × beatStrength`. Bevorzugte Metrik für kontinuierliche sichtbare Reaktionen. |
 | `metrics.beatStarted` | Exaktes Einmalereignis für einen erkannten Beat. Einzige zentrale Basis für diskrete Pattern-, Paletten- oder Richtungswechsel. |
-| `metrics.beatCount` | Fortlaufende Beatnummer, beispielsweise für jeden zweiten oder vierten Beat. |
-| `metrics.smooth[c]` | Geglättete Kanalenergie, geeignet für einzelne Balken, Sterne, Flächen oder Parameter einer Ebene. |
+| `metrics.beatCount` | Beatnummer im Taktraster: genau einmal je Takt durch vier teilbar, bei jedem zweiten Takt durch acht. Dazwischen kann sich eine Nummer wiederholen, zwei Beats hintereinander haben aber nie dieselbe. |
+| `metrics.smooth[c]` | Geglättete Kanalenergie im Verhältnis zum lautesten Kanal des Stücks, geeignet für einzelne Balken, Sterne, Flächen oder Parameter einer Ebene. |
 | `metrics.rawEnergyState` | Grober energetischer Zustand; nur verwenden, wenn diese Unterscheidung wirklich benötigt wird. |
 | `metrics.tensionPct` | Kontinuierliche Tension von 0 bis 1. Für Zielwerte und Verläufe, nicht als alleiniger Beat-Ersatz. |
 | `metrics.isClimaxLocked` | Kennzeichnet einen gehaltenen Climax. Nicht jeder DSE muss darauf separat reagieren. |
@@ -118,7 +118,11 @@ Ebenso DARF sich kein DSE für Grundbewegung oder sichtbare Variation ausschlie�
 
 Werte MÜSSEN defensiv gelesen werden. Optionale Arrays und Felder können fehlen; verwende endliche Fallbacks und begrenze Steuerwerte auf einen sinnvollen Bereich.
 
-Der TrackMonitor bündelt Hardware- und analoge Beat-Kandidaten desselben Schlags per `Math.max(...)`, nicht durch Addition. Beide Quellen durchlaufen denselben Cooldown und erzeugen gemeinsam höchstens ein Beat-Event. Ein akzeptierter Beat erhält mindestens die Stärke `0.15`; die zentrale Levelzuordnung erfolgt ausschließlich über `getBeatLevel(...)`:
+Beats erkennt der TrackMonitor am fertigen Ton, nicht an Registern: Der Klangkern misst etwa alle 11 ms Bass, Mitten und Höhen, und ein Anschlag ist ein deutlicher Anstieg über den eigenen Nachklang. Verglichen wird immer mit dem Stück selbst, ein leises Stück liefert also ebenso starke Beats wie ein lautes. `metrics.channelBeat…` entsteht genauso aus dem gemessenen Pegel jeder Stimme.
+
+Den Takt kennt die `BeatClock` bei MOD und XM exakt, weil der Player die Zeile meldet. Bei allen anderen Formaten findet sie das Tempo nach rund drei Sekunden aus den Anschlägen; welcher Schlag die Eins ist, bleibt dort eine Schätzung.
+
+Ein Beat hat mindestens die Stärke `0.2`; die zentrale Levelzuordnung erfolgt ausschließlich über `getBeatLevel(...)`:
 
 | Level | Stärke |
 | --- | --- |
@@ -162,13 +166,13 @@ Regeln:
 
 - Pattern- und Palettenwechsel nur über `beatStarted`.
 - Beat-Zähler speichern, statt ein Ereignis in mehreren Frames erneut auszuführen.
-- Vier- oder Acht-Beat-Raster für größere Wechsel bevorzugen; nicht jeder Effekt braucht denselben Rhythmus.
+- Größere Wechsel auf `count % 4 === 0` (einmal je Takt) oder `count % 8 === 0` (jeder zweite Takt) legen; nicht jeder Effekt braucht denselben Rhythmus.
 - Die Hüllkurve weiterhin für einen weichen oder gestuften Ausschlag verwenden.
 - Kontinuierliche stärkeabhängige Ausschläge über `beatImpulse[0]` berechnen, nicht über erneute lokale Schwellen an `beat[0]`.
 - `beatLevel` darf zusammen mit `beatStarted` eine soft-, medium- oder hard-Variante auswählen. Der während des Abklingens erhaltene Levelwert allein ist kein neues Ereignis.
 - `beatStrength` beschreibt die Impulsgröße, nicht die Dauerlautstärke und nicht die Tension.
 - Ein Beat-Test MUSS auch mehrere Frames mit aktiver Hüllkurve, aber ohne neues `beatStarted`, enthalten.
-- **Strobe-Schutz:** Wegen des Beat-Cooldowns von `0.15 s` sind bis zu ~6,7 Beats/s möglich. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
+- **Strobe-Schutz:** Der `OnsetDetector` meldet höchstens sieben Beats in einer Sekunde. Diese Grenze darf nicht steigen. Vollflächige Hochkontrast-Blitze (z. B. Weiß/Schwarz-Wipes im Beat-Takt) sind im Webkontext nicht zulässig; Beat-Akzente SOLLEN lokal begrenzt oder über abgestufte Paletten-/Formwechsel umgesetzt werden.
 
 ### 3.4 Kanalzuordnung
 
@@ -545,6 +549,8 @@ Die fokussierte Engine- und Universal-Suite für das graduelle Beat-System und d
 
 ```sh
 node --test \
+  test/onset-detector.test.mjs \
+  test/beat-clock.test.mjs \
   test/graded-beat-detection.test.mjs \
   test/graded-beat-routing.test.mjs \
   test/dj-engine-lifecycle.test.mjs \

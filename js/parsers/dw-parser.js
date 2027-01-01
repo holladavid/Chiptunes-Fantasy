@@ -120,7 +120,9 @@ export async function loadDwFile(url) {
 
     // 4. Instrument & Sample Table
     let samples = {};
-    
+    let totalSampleBytes = 0;
+    let loopedSampleCount = 0;
+
     // Heuristik: Instrument-Struct ist in vielen Whittaker-Playern 32-48 Bytes groß.
     // Wir iterieren bis zum Sample-Pointer.
     let instStructSize = Math.floor((smpPtr - instPtr) / 31);

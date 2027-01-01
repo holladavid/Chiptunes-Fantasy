@@ -192,7 +192,7 @@ test('StageManager renders beatStarted between PAL ticks without double firing',
                 beatLevel: metrics.beatLevel,
                 beatImpulse: metrics.beatImpulse[0],
                 beat: metrics.beat[0],
-                pulse: metrics.pulse[0]
+                pulse: metrics.pulse
             });
         }
     };

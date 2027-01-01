@@ -26,7 +26,6 @@ export class StageManager {
         // (z.B. 60/120/144 Hz oder DSE-Divisor > 1) und am naechsten PAL-Tick nachgeliefert werden.
         this.latchedBeatEnvelope = new Float32Array(1);
         this.latchedBeatImpulse = new Float32Array(1);
-        this.latchedPulse = new Float32Array(1);
         // Einmalige Per-Channel-Latching-Puffer (Zero-GC)
         this.latchedChannelEnvelope = new Float32Array(4);
         this.latchedChannelImpulse = new Float32Array(4);
@@ -185,8 +184,7 @@ export class StageManager {
         const liveBeatStarted = Boolean(dynamics.beatStarted);
         const liveBeatCount = dynamics.beatCount;
 
-        metricsWrapper.energy = dynamics.masterEnergy;
-        metricsWrapper.pulse = dynamics.transientPulse;
+        metricsWrapper.energy = dynamics.masterEnergy[0];
         metricsWrapper.beat = dynamics.beatEnvelope;
         metricsWrapper.beatStarted = liveBeatStarted;
         metricsWrapper.beatCount = liveBeatCount;
@@ -220,6 +218,7 @@ export class StageManager {
         const livePulseValue = dynamics.transientPulse && Number.isFinite(dynamics.transientPulse[0])
             ? Math.max(0.0, Math.min(1.0, dynamics.transientPulse[0]))
             : 0.0;
+        metricsWrapper.pulse = livePulseValue;
 
         // Per-Channel-Beats nur weiterreichen, wenn dynamics diese explizit liefert
         // (bei Legacy-Mocks bleiben die Felder null, sodass DSE-Fallbacks greifen).
@@ -302,7 +301,6 @@ export class StageManager {
                 if (useLatchedBeat) {
                     this.latchedBeatEnvelope[0] = Math.max(envelope, cache.pendingBeatEnvelope);
                     this.latchedBeatImpulse[0] = Math.max(liveImpulseValue, cache.pendingBeatImpulse);
-                    this.latchedPulse[0] = Math.max(livePulseValue, cache.pendingPulse);
 
                     metricsWrapper.beatStarted = true;
                     metricsWrapper.beatCount = cache.pendingBeatCount;
@@ -310,7 +308,7 @@ export class StageManager {
                     metricsWrapper.beatLevel = cache.pendingBeatLevel;
                     metricsWrapper.beat = this.latchedBeatEnvelope;
                     metricsWrapper.beatImpulse = this.latchedBeatImpulse;
-                    metricsWrapper.pulse = this.latchedPulse;
+                    metricsWrapper.pulse = Math.max(livePulseValue, cache.pendingPulse);
                 }
 
                 const useLatchedChannelBeat = hasChannelBeatArrays && Boolean(cache.hasPendingChannelBeat);
@@ -372,7 +370,7 @@ export class StageManager {
                     metricsWrapper.beatLevel = beatLevel;
                     metricsWrapper.beat = dynamics.beatEnvelope;
                     metricsWrapper.beatImpulse = liveBeatImpulse;
-                    metricsWrapper.pulse = dynamics.transientPulse;
+                    metricsWrapper.pulse = livePulseValue;
                 }
                 if (useLatchedChannelBeat) {
                     metricsWrapper.channelBeat = liveChEnv;

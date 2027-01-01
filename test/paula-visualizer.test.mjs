@@ -64,7 +64,7 @@ test('Paula packets carry the loudest value per channel and the newest scope poi
     view.traceChannel(5, 1);
     view.setChannel(1, 0x021234, false, 16, 428, 64, false, 0);
     view.setChannel(2, 0x0A1B2C, true, 0x1234, 428, 64, true, 1);
-    for (let block = 0; block < 4; block++) if (view.isDue(128, true, 0)) view.send(12, 6, 1, 0);
+    for (let block = 0; block < 4; block++) if (view.isDue(new Float32Array(128), null, true, 0)) view.send(12, 6, 1, 0);
 
     assert.equal(sent.length, 1);
     const details = sent[0].subarray(41);
