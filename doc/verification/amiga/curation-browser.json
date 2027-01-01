@@ -2,15 +2,145 @@
   "format": "chiptunes-fantasy-amiga-curation-browser-v1",
   "referenceStatus": "Real headless Chromium production playback and master DSP; no physical-device or underrun-proof claim.",
   "browser": "159.0.8154.112",
-  "chromiumPath": "/usr/bin/google-chrome",
+  "chromiumPath": "Playwright default",
   "playMilliseconds": 1600,
   "workletSha256": "9f4653c3b7cbfd29cb86e6cc38fa9caef2172c80f0ed87acb5ea8e6f288a740f",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
-  "playlistSha256": "f93d5c54a824130bcd54f5dfbd9dd96dab6cb7c2b930c1a829fb201c83594cc2",
-  "museumSha256": "73b5d8903469431ff27fd45c68f9fa7dce6f02182a1df610427e4af52859ae4f",
+  "playlistSha256": "c37333fea74efbbd8685fc3c730ecaa2f4de45149065320fce0c3f8bccc03928",
+  "museumSha256": "e6a371aa9fc9e2b1e0f61823c4a3a9c77c39e0803f86705d75836e9eb17129e9",
   "engineRuns": [
     {
       "device": "desktop",
+      "sampleRate": 44100,
+      "tracks": [
+        {
+          "path": "demoscene/condom-corruption.mod",
+          "type": "MOD",
+          "channels": 4,
+          "contextRate": 44100,
+          "contextState": "running",
+          "output": {
+            "peak": 0.45345813035964966,
+            "rms": 0.14847083814494538,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/space-debris.mod",
+          "type": "MOD",
+          "channels": 4,
+          "contextRate": 44100,
+          "contextState": "running",
+          "output": {
+            "peak": 0.24365994334220886,
+            "rms": 0.07871153278668908,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "channels": 32,
+          "contextRate": 44100,
+          "contextState": "running",
+          "output": {
+            "peak": 0.021542858332395554,
+            "rms": 0.006779213828874268,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "desktop",
+      "sampleRate": 48000,
+      "tracks": [
+        {
+          "path": "demoscene/condom-corruption.mod",
+          "type": "MOD",
+          "channels": 4,
+          "contextRate": 48000,
+          "contextState": "running",
+          "output": {
+            "peak": 0.4450262784957886,
+            "rms": 0.13476590545811853,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        },
+        {
+          "path": "demoscene/space-debris.mod",
+          "type": "MOD",
+          "channels": 4,
+          "contextRate": 48000,
+          "contextState": "running",
+          "output": {
+            "peak": 0.24355937540531158,
+            "rms": 0.0791377121644112,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        },
+        {
+          "path": "tracker-xm/space-debris.xm",
+          "type": "XM",
+          "channels": 32,
+          "contextRate": 48000,
+          "contextState": "running",
+          "output": {
+            "peak": 0.02153853140771389,
+            "rms": 0.006880062022517292,
+            "nonFinite": 0
+          },
+          "finiteOutput": true,
+          "audible": true,
+          "masterPeakWithinCeiling": true,
+          "rateMatches": true,
+          "contextRunning": true,
+          "channelCountMatches": true,
+          "passed": true
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "device": "mobile",
       "sampleRate": 44100,
       "tracks": [
         {
@@ -75,7 +205,7 @@
       "passed": true
     },
     {
-      "device": "desktop",
+      "device": "mobile",
       "sampleRate": 48000,
       "tracks": [
         {
@@ -104,8 +234,8 @@
           "contextRate": 48000,
           "contextState": "running",
           "output": {
-            "peak": 0.24398846924304962,
-            "rms": 0.0808138138419311,
+            "peak": 0.24355937540531158,
+            "rms": 0.0791377121644112,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -138,136 +268,6 @@
       ],
       "errors": [],
       "passed": true
-    },
-    {
-      "device": "mobile",
-      "sampleRate": 44100,
-      "tracks": [
-        {
-          "path": "demoscene/condom-corruption.mod",
-          "type": "MOD",
-          "channels": 4,
-          "contextRate": 44100,
-          "contextState": "running",
-          "output": {
-            "peak": 0.49502846598625183,
-            "rms": 0.14829968346124564,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        },
-        {
-          "path": "demoscene/space-debris.mod",
-          "type": "MOD",
-          "channels": 4,
-          "contextRate": 44100,
-          "contextState": "running",
-          "output": {
-            "peak": 0.24365994334220886,
-            "rms": 0.07871153278668908,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        },
-        {
-          "path": "tracker-xm/space-debris.xm",
-          "type": "XM",
-          "channels": 32,
-          "contextRate": 44100,
-          "contextState": "running",
-          "output": {
-            "peak": 0.01801804080605507,
-            "rms": 0.006779213828874268,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        }
-      ],
-      "errors": [],
-      "passed": true
-    },
-    {
-      "device": "mobile",
-      "sampleRate": 48000,
-      "tracks": [
-        {
-          "path": "demoscene/condom-corruption.mod",
-          "type": "MOD",
-          "channels": 4,
-          "contextRate": 48000,
-          "contextState": "running",
-          "output": {
-            "peak": 0.45305266976356506,
-            "rms": 0.1477726305792667,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        },
-        {
-          "path": "demoscene/space-debris.mod",
-          "type": "MOD",
-          "channels": 4,
-          "contextRate": 48000,
-          "contextState": "running",
-          "output": {
-            "peak": 0.24398846924304962,
-            "rms": 0.0808138138419311,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        },
-        {
-          "path": "tracker-xm/space-debris.xm",
-          "type": "XM",
-          "channels": 32,
-          "contextRate": 48000,
-          "contextState": "running",
-          "output": {
-            "peak": 0.02153853140771389,
-            "rms": 0.006410516046611221,
-            "nonFinite": 0
-          },
-          "finiteOutput": true,
-          "audible": true,
-          "masterPeakWithinCeiling": true,
-          "rateMatches": true,
-          "contextRunning": true,
-          "channelCountMatches": true,
-          "passed": true
-        }
-      ],
-      "errors": [],
-      "passed": true
     }
   ],
   "uiRuns": [
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.46717149019241333,
-        "rms": 0.13896757951394534,
+        "peak": 0.49079978466033936,
+        "rms": 0.061759034583217076,
         "nonFinite": 0
       },
       "viewportWidth": 1280,
@@ -295,8 +295,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.14525380730628967,
-        "rms": 0.03128621096233743,
+        "peak": 0.4923499822616577,
+        "rms": 0.06136124479582274,
         "nonFinite": 0
       },
       "viewportWidth": 390,

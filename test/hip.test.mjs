@@ -67,13 +67,13 @@ test('Song-Auswahl: ungültiger Song wirft RangeError', { skip }, () => {
 });
 
 test('CosoVirtualMachine liefert für HIP-Module die 68k-VM (Worklets bleiben unverändert)', { skip }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     assert.equal(vm instanceof HipVirtualMachine, true);
 });
 
 // ----------------------------------------------------------------- Übersetzung Register -> Kanal-API
 test('Register-Übersetzung: LC (Lang/Wort-Paar), LEN, PER+VOL (Lang), Lautstärke-Klemme, DMACON mit DMAEN', { skip }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     const ch = fakes(); vm.channels = ch; vm.muted = false;
     vm.lc[0] = 0;                                                         // Schattenwert aus dem init (zeigt zunächst auf $DFF0A0) zurücksetzen
     vm.customWrite(0xDFF0A0, 2, 0x00031234);                              // AUD0LCH + AUD0LCL als Langwort
@@ -100,7 +100,7 @@ test('Register-Übersetzung: LC (Lang/Wort-Paar), LEN, PER+VOL (Lang), Lautstär
 
 test('Gegenprobe gegen die unabhängige Register-Dekodierung des Orakels: 600 Ticks Periode, Lautstärke, LC/LEN, DMA je Kanal', { skip }, () => {
     const track = parseHip(bytes(), { name: 'x' });
-    const vm = new HipVirtualMachine(track, {});
+    const vm = new HipVirtualMachine(track);
     const ch = fakes();
     const oracle = createRunner(bytes()); oracle.init(1);
     let checkedDma = 0;
@@ -122,7 +122,7 @@ test('Gegenprobe gegen die unabhängige Register-Dekodierung des Orakels: 600 Ti
 
 // ----------------------------------------------------------------- Loop, Position, Spulen
 test('Position: 1..N im Durchlauf, springt bei 16896 und 33792 Ticks auf 1; tickCounter bleibt monoton', { skip }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     const ch = fakes(), wraps = []; let prev = 0;
     for (let t = 0; t < 16896 * 2 + 5; t++) { vm.processTick(ch); if (vm.position < prev) wraps.push([t, prev, vm.position]); prev = vm.position; }
     assert.deepEqual(wraps, [[16896, 16896, 1], [33792, 16896, 1]]);
@@ -132,7 +132,7 @@ test('Position: 1..N im Durchlauf, springt bei 16896 und 33792 Ticks auf 1; tick
 test('Spulen: Zustand nach seekToTick ist bitgleich zu einem durchgehenden Lauf (Speicher, Register, Position)', { skip }, () => {
     const track = parseHip(bytes(), { name: 'x' });
     for (const target of [0, 1, 137, 5000, 16895]) {
-        const a = new HipVirtualMachine(track, {}), b = new HipVirtualMachine(track, {});
+        const a = new HipVirtualMachine(track), b = new HipVirtualMachine(track);
         const ca = fakes(), cb = fakes();
         for (let i = 0; i < target; i++) a.processTick(ca);
         for (let i = 0; i < 1234; i++) b.processTick(cb);                // b spult MITTEN im laufenden Stück (nicht aus dem Startzustand)
@@ -148,7 +148,7 @@ test('Spulen: Zustand nach seekToTick ist bitgleich zu einem durchgehenden Lauf 
 });
 
 test('Spulen: Klemmung auf [0, Länge-1]; tickCounter = 0 (alter SEEK-Aufruf) startet neu', { skip }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     const ch = fakes();
     vm.seekToTick(10_000_000); assert.equal(vm.position, 16895);
     vm.seekToTick(-5); assert.equal(vm.position, 0);
@@ -157,7 +157,7 @@ test('Spulen: Klemmung auf [0, Länge-1]; tickCounter = 0 (alter SEEK-Aufruf) st
 });
 
 test('Nach dem Spulen werden die Kanäle aus den Schattenregistern neu aufgebaut (Stopp, LC/LEN/PER/VOL, dann Start)', { skip }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     const ch = fakes();
     for (let i = 0; i < 100; i++) vm.processTick(ch);
     for (const c of ch) c.calls.length = 0;
@@ -170,7 +170,7 @@ test('Nach dem Spulen werden die Kanäle aus den Schattenregistern neu aufgebaut
 const levelOf = (vm, rig, ticks) => rig.render(ticks, channels => vm.processTick(channels));
 
 test('30 s auf echten Kanälen: hörbar, der Player läuft durch', { skip }, () => {
-    const vm = new HipVirtualMachine(structuredClone(parseHip(bytes(), { name: 'x' })), {});
+    const vm = new HipVirtualMachine(structuredClone(parseHip(bytes(), { name: 'x' })));
     const level = levelOf(vm, new PaulaRig(), 1500);
     assert.ok(level > 0.2 && level < 1.5, `RMS ${level}`);
     assert.equal(vm.failed, false);
@@ -178,10 +178,10 @@ test('30 s auf echten Kanälen: hörbar, der Player läuft durch', { skip }, () 
 
 test('Spulen mitten ins Stück: Ton ist sofort da, Pegel wie im durchgehenden Lauf', { skip }, () => {
     const track = structuredClone(parseHip(bytes(), { name: 'x' }));
-    const through = new HipVirtualMachine(track, {}), rig = new PaulaRig();
+    const through = new HipVirtualMachine(track), rig = new PaulaRig();
     for (let i = 0; i < 5000; i++) through.processTick(rig.channels);
     const expected = levelOf(through, rig, 6);
-    const seeked = new HipVirtualMachine(track, {});
+    const seeked = new HipVirtualMachine(track);
     seeked.seekToTick(5000);
     const early = levelOf(seeked, new PaulaRig(), 6);
     assert.ok(early > 0.05, `nach dem Spulen fast stumm (${early})`);
@@ -193,7 +193,7 @@ test('Endlosschleife im Player: Instruktionslimit meldet den Fehler, die VM wird
     const track = structuredClone(parseHip(bytes(), { name: 'x' }));
     track.memory[track.playOffset] = 0x60; track.memory[track.playOffset + 1] = 0xFE;      // BRA.S *  (springt auf sich selbst)
     const msgs = [];
-    const vm = new HipVirtualMachine(track, {}, (m) => msgs.push(m));
+    const vm = new HipVirtualMachine(track, (m) => msgs.push(m));
     const ch = fakes();
     vm.processTick(ch);
     assert.equal(vm.failed, true);
@@ -204,7 +204,7 @@ test('Endlosschleife im Player: Instruktionslimit meldet den Fehler, die VM wird
 });
 
 test('ZERO-ALLOCATION: processTick() allokiert im Dauerbetrieb nichts (braucht --expose-gc)', { skip: skip || typeof globalThis.gc !== 'function' }, () => {
-    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }), {});
+    const vm = new HipVirtualMachine(parseHip(bytes(), { name: 'x' }));
     const ch = fakes();
     const noop = () => {};
     for (const c of ch) { c.calls = { push: noop, length: 0 }; }                                  // Aufrufprotokoll der Attrappen ausschalten

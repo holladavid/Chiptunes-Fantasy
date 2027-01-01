@@ -12,8 +12,7 @@ const amberstar = (file, listTitle) => ({
     path: `games/amberstar/${file}`,
     category: 'games',
     listTitle,
-    sampleBank: AMBERSTAR_BANK,
-    envSpec: true
+    sampleBank: AMBERSTAR_BANK
 });
 
 const amigaTracks = [
@@ -142,14 +141,7 @@ export const amigaPlaylist = amigaTracks.map((track, index) => {
         loadAsync: async function(options = {}) {
             if (isHip) {
                 const songOptions = Number.isInteger(options.song) ? { song: options.song } : {};
-                if (track.sampleBank) {
-                    return await loadHipcFile(`tracks/amiga/${track.path}`, {
-                        ...songOptions,
-                        sampleBankUrl: track.sampleBank,
-                        ...(track.envSpec ? { replayerOptions: { envSpec: true } } : {})
-                    });
-                }
-                return await loadHipcFile(`tracks/amiga/${track.path}`, songOptions);
+                return await loadHipcFile(`tracks/amiga/${track.path}`, { ...songOptions, sampleBankUrl: track.sampleBank });
             } else if (isXm) {
                 return await loadXmFile(`tracks/amiga/${track.path}`);
             } else {

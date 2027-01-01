@@ -9,7 +9,7 @@
 // Begründung: Dieser Player ist eine andere Version als der COSO-Player (Portamento und Vibrato sind additiv in rohen
 // Periodeneinheiten, nicht proportional), eine Nachbildung wäre also nicht klanggleich.
 //
-// Schnittstelle identisch zu CosoVirtualMachine: processTick(channels), tickCounter, position, seekToTick(frame).
+// Schnittstelle wie bei CosoVirtualMachine: processTick(channels), advance(clocks), clocksToNextWrite(), position, seekToTick(frame).
 // =========================================================
 
 import { M68000 } from './m68k.js';
@@ -60,7 +60,7 @@ export class HipVirtualMachine {
     /**
      * @param {object} track  Ergebnis von parseHip()
      */
-    constructor(track, samplesDict, traceCallback = null, options = {}) {
+    constructor(track, traceCallback = null, options = {}) {
         if (!track || !(track.memory instanceof Uint8Array) || !track.layout) throw new Error('HipVirtualMachine: Track ist kein HIP-Modul (parseHip() erwartet).');
         this.track = track;
         this.base = track.base || HIP_BASE;
@@ -338,7 +338,7 @@ export class HipVirtualMachine {
  * @returns {{ticks:number, complete:boolean}}
  */
 export function hipSongTicks(track, songIndex, maxTicks = 90000) {
-    const vm = new HipVirtualMachine({ ...track, selectedSong: songIndex, song: null, length: 0 }, null, null, {});
+    const vm = new HipVirtualMachine({ ...track, selectedSong: songIndex, song: null, length: 0 });
     if (vm.voiceBase < 0) return { ticks: 0, complete: false };
     vm.muted = true;
     try {

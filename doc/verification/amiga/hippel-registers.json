@@ -1,0 +1,493 @@
+{
+  "format": "chiptunes-fantasy-hippel-registers-v1",
+  "reference": "UADE 3.00 running the original replay code",
+  "passed": true,
+  "tunes": [
+    {
+      "path": "games/dragonflight/titletune.hipc",
+      "tuneSha256": "ff75098224ee7016147021f283ea7e82cfd5b0c9869bebd9bd4945b28ca2784e",
+      "song": 0,
+      "ticks": 28600,
+      "restarts": 4341,
+      "differences": 0,
+      "registersSha256": "07b1e6255865b22ab12eb0609949f74f88667e48c3a584a273801a79787d7102"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 0,
+      "ticks": 3840,
+      "restarts": 32,
+      "differences": 0,
+      "registersSha256": "adf36d3dd78c22bd6b52bfd89fea4a11b4a7c0ba72ca38b8c9f754779d261484"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 1,
+      "ticks": 10080,
+      "restarts": 473,
+      "differences": 0,
+      "registersSha256": "ee102c2d6329aa5ffa7d7c4e8bf9bbd02441a4d097c73d3eafc80946be04ca9b"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 2,
+      "ticks": 5760,
+      "restarts": 397,
+      "differences": 0,
+      "registersSha256": "9a51162352e1b0704a12fa0b5a66bff1a016025336bb5c0c7a75121f61a02188"
+    },
+    {
+      "path": "games/dragonflight/surface.hipc",
+      "tuneSha256": "27712763cdcfa026ed4aebd1a88574ec38ac211ee72e0e579fcad635caa836d8",
+      "song": 3,
+      "ticks": 6720,
+      "restarts": 140,
+      "differences": 0,
+      "registersSha256": "bf797263509ed27be2421c2284db30922f90730f23d85758e17891f2152b05d0"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 0,
+      "ticks": 8960,
+      "restarts": 377,
+      "differences": 0,
+      "registersSha256": "960c5ee173276b52af0448c8ca148f847c43ab1d78453226d690d5aac9dfc843"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 1,
+      "ticks": 12480,
+      "restarts": 947,
+      "differences": 0,
+      "registersSha256": "348e419bccca94bea3264e5370b28cc3af7fec9710e37624afaba229b9e2b1f9"
+    },
+    {
+      "path": "games/dragonflight/town.hipc",
+      "tuneSha256": "ee5f1e99dd09ffc5e768bcbe29604c04c923d5349d8e928d0ee8f9ed01c7f643",
+      "song": 2,
+      "ticks": 10240,
+      "restarts": 166,
+      "differences": 0,
+      "registersSha256": "59238ec118a516a8e3b11f660a073d6d140936a97fb1e4002cc99f44d7fe8123"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 0,
+      "ticks": 12960,
+      "restarts": 583,
+      "differences": 0,
+      "registersSha256": "89853cf33424529d4173a4a690a97f4a4c3df5b6158d42d72c81394e3849c97b"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 1,
+      "ticks": 8960,
+      "restarts": 1015,
+      "differences": 0,
+      "registersSha256": "e0866107b956a2265aadf15ac76b5e7a41eb24b4c36f09e8aefb96e906fb74e0"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 2,
+      "ticks": 5040,
+      "restarts": 104,
+      "differences": 0,
+      "registersSha256": "21d28438d41f91a5fc4d9f7c3600f16f03073d7588a6067b1c938bdbfd799d11"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 3,
+      "ticks": 5760,
+      "restarts": 244,
+      "differences": 0,
+      "registersSha256": "4140a9a009c22623d1ce0868d5f6eef4a57790ae46c5de549c89d18bddf7eb42"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 4,
+      "ticks": 5600,
+      "restarts": 878,
+      "differences": 0,
+      "registersSha256": "d3256c168b2edfeca9011bc178a6020e40a9d5f2ebef9196aa1d1d5ecedc0689"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 5,
+      "ticks": 4800,
+      "restarts": 558,
+      "differences": 0,
+      "registersSha256": "fcee934770aa491a80f81759df1f05ea23f5c893badc83319e6b3bb2f3b169c4"
+    },
+    {
+      "path": "games/dragonflight/dungeon.hipc",
+      "tuneSha256": "5992454f34a129f6b18ed30fe69abc3383e5d4402cc430d49e519972b2c4bc5a",
+      "song": 6,
+      "ticks": 5590,
+      "restarts": 299,
+      "differences": 0,
+      "registersSha256": "9d422d067b2c06460993b84afbc80ee2658d71d371cd105995e889864bf41749"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 0,
+      "ticks": 5400,
+      "restarts": 44,
+      "differences": 0,
+      "registersSha256": "1a531a46293b1b277e715430e6d95935928ebc648491379afa60fd85dbbe651e"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 1,
+      "ticks": 25200,
+      "restarts": 3575,
+      "differences": 0,
+      "registersSha256": "48ebdf3181f13eae48c340ea7e06cd878fbb38ad3e72b2b407d672f2d9bf75ef"
+    },
+    {
+      "path": "games/dragonflight/endsequence.hipc",
+      "tuneSha256": "b4b1744729c5d3b03e95c32277fa7c2917e381187d1e84817526742c233f7d99",
+      "song": 2,
+      "ticks": 5400,
+      "restarts": 671,
+      "differences": 0,
+      "registersSha256": "fff52b407a9dce83f140312a1fcd600d775d0b51e35826fd7fea81418719eda0"
+    },
+    {
+      "path": "games/dragonflight/ani.hipc",
+      "tuneSha256": "8903051f54bfb73c65d94681d3e2ddc01c5a3332bcd2758e53d7cd31959b9a82",
+      "song": 0,
+      "ticks": 3840,
+      "restarts": 587,
+      "differences": 0,
+      "registersSha256": "e002320716aacc6b71662631d8c0061a8565680cdd3d65477b3dcdac20c42651"
+    },
+    {
+      "path": "games/dragonflight/ani.hipc",
+      "tuneSha256": "8903051f54bfb73c65d94681d3e2ddc01c5a3332bcd2758e53d7cd31959b9a82",
+      "song": 1,
+      "ticks": 4230,
+      "restarts": 271,
+      "differences": 0,
+      "registersSha256": "7dd3f32c8382c979ea51a3df45c3f25af691bf1103c168981a4baca811f0f711"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 0,
+      "ticks": 5280,
+      "restarts": 306,
+      "differences": 0,
+      "registersSha256": "9b54e4ebff57b2def88c83dd78bb242d02cb761156a43f5fbf14dff2d73226cc"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 1,
+      "ticks": 5760,
+      "restarts": 1255,
+      "differences": 0,
+      "registersSha256": "80f84751f1f2eb950e538a96278674b53f1ee22577009fbe67a6d2b4652f0b82"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 2,
+      "ticks": 2880,
+      "restarts": 264,
+      "differences": 0,
+      "registersSha256": "d69f2e229e0501846e91123f9567439ee24c9d6012a4c9b70fcfb84ed991282d"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 3,
+      "ticks": 4800,
+      "restarts": 664,
+      "differences": 0,
+      "registersSha256": "720d8ab8ce5968119709de50351c4ba01f09f266bbc9eee19417a2549533e86a"
+    },
+    {
+      "path": "games/dragonflight/always.hipc",
+      "tuneSha256": "890290bac42a287273877b820d513cd9dc5a62e307ab69c3acbc753cac069940",
+      "song": 4,
+      "ticks": 3920,
+      "restarts": 545,
+      "differences": 0,
+      "registersSha256": "ff1a96abe83ca7db56ff9035a997bfdb5d1e1a374c7813c29fa6a8c5cb70cb88"
+    },
+    {
+      "path": "games/wings-of-death/title.hip",
+      "tuneSha256": "7fa081abf82c336960f8cd5359558437baa228e9d9f9ba5b70036b5eedbfac98",
+      "song": 0,
+      "ticks": 21120,
+      "restarts": 7208,
+      "differences": 0,
+      "registersSha256": "80afc82a6f63bba370b65d868f219da14cd2a521ce0e441d17971f1892f0e465"
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "tuneSha256": "c178d60880eed948d6b2dbc79881294a805f7bab29578cba39f58d8c1d77bddb",
+      "song": 0,
+      "ticks": 13440,
+      "restarts": 4309,
+      "differences": 0,
+      "registersSha256": "dc931fa8f135bad720096f6cda065346a76287230126e7fd960851bdaf3c8ac9"
+    },
+    {
+      "path": "games/wings-of-death/level-1.hipc",
+      "tuneSha256": "c178d60880eed948d6b2dbc79881294a805f7bab29578cba39f58d8c1d77bddb",
+      "song": 1,
+      "ticks": 480,
+      "restarts": 121,
+      "differences": 0,
+      "registersSha256": "94b69ccab21ef3c41bfdf7bf2e4493946710893b3769f53acc17634eeb0fb817"
+    },
+    {
+      "path": "games/wings-of-death/level-2.hipc",
+      "tuneSha256": "51151bd5b1b73767cfe8ae4538fb0d040b8608c8b85a6ad7d78869d873d0ea71",
+      "song": 0,
+      "ticks": 10000,
+      "restarts": 3856,
+      "differences": 0,
+      "registersSha256": "6c47cb7a7fff27559fef045dfa0399a198c00b1ebf384544f92b31f4d8d77f66"
+    },
+    {
+      "path": "games/wings-of-death/level-3.hipc",
+      "tuneSha256": "4c8d97a910b098e5ab0728a91870b2c6d9ebc7d67eb8094be45d0fbff49ac026",
+      "song": 0,
+      "ticks": 11200,
+      "restarts": 5248,
+      "differences": 0,
+      "registersSha256": "3462cba4deaefab4f066d44035995466c48fc53e837971ee487b039b93a089de"
+    },
+    {
+      "path": "games/wings-of-death/level-4.hipc",
+      "tuneSha256": "dc5e550f0ce11cc4db3accfce855491b50e017e29a0141afecc0d55949644c57",
+      "song": 0,
+      "ticks": 15520,
+      "restarts": 5673,
+      "differences": 0,
+      "registersSha256": "adfb3677a0d24dc3c0e08a5a8c6de4f04adfb02455d2950527f85d9ae0d16164"
+    },
+    {
+      "path": "games/wings-of-death/level-5.hipc",
+      "tuneSha256": "ad007e6f78d155d9a47c82a13f1f771bc0654829f069d468dbeef96a9ab1facd",
+      "song": 0,
+      "ticks": 12960,
+      "restarts": 6768,
+      "differences": 0,
+      "registersSha256": "0adcc897204f63bde7de6c033f551f64fc4ff6768fc2866d704efdd5614165e5"
+    },
+    {
+      "path": "games/wings-of-death/level-6.hipc",
+      "tuneSha256": "ef45fc531ab8507a9e5ae08b262e5445d761107068ac7e52fc0ba8c518cd0179",
+      "song": 0,
+      "ticks": 13120,
+      "restarts": 7049,
+      "differences": 0,
+      "registersSha256": "112e907dac661a90e876c324ab7e8e672b692c20f2b385a8590d9f3897946f4b"
+    },
+    {
+      "path": "games/wings-of-death/level-7.hipc",
+      "tuneSha256": "49ed4feeff7b1beec887db922a33258ec6390eefabda7924f8335df143c5bd39",
+      "song": 0,
+      "ticks": 10960,
+      "restarts": 5769,
+      "differences": 0,
+      "registersSha256": "e292779aed62cfb3072ffe5776c0e2d0c583d725c60fb9c502945f3d3d8bdf66"
+    },
+    {
+      "path": "games/wings-of-death/end.hipc",
+      "tuneSha256": "49fe34cb7e57205fc54f56859ae1e21c205c709a5e37722e46a1003f688939d9",
+      "song": 0,
+      "ticks": 6080,
+      "restarts": 2329,
+      "differences": 0,
+      "registersSha256": "864af86b2db9ce727c71e8f37eb664d24cc5e3406d77f7903c1b6618f607c253"
+    },
+    {
+      "path": "games/amberstar/city-walk.hipc",
+      "tuneSha256": "def6906440df2e03f372bc14956f6007823edf471361a769116f53140d6ba211",
+      "song": 0,
+      "ticks": 6080,
+      "restarts": 1844,
+      "differences": 0,
+      "registersSha256": "61122fed1999cc4066e3eacd582cf5001c80f20e9ff378b416ef8f9307178e24"
+    },
+    {
+      "path": "games/amberstar/dreamcave.hipc",
+      "tuneSha256": "5f40ffce3d01eb10edc7c3bd4f649c5e086b78599a0d45106608ffe9365caf16",
+      "song": 0,
+      "ticks": 9000,
+      "restarts": 85,
+      "differences": 0,
+      "registersSha256": "bf139c4d7c2a2142fe0b41e22e29255ebcbbde47addea7d3acf6b750a18e5b72"
+    },
+    {
+      "path": "games/amberstar/eriks-revenge.hipc",
+      "tuneSha256": "5a67963a30633aa027afc89a6729891403c72c6165ff22d3358bb4900e4bb070",
+      "song": 0,
+      "ticks": 8000,
+      "restarts": 1367,
+      "differences": 0,
+      "registersSha256": "7d4d2f361fa052469b103d8084fc69743168b687aa493084044ca0648115708b"
+    },
+    {
+      "path": "games/amberstar/fanfares.hipc",
+      "tuneSha256": "3829d58f5c6747a95ab4988f067ba61f49258736385accedab442c0a36b1e1e5",
+      "song": 0,
+      "ticks": 10080,
+      "restarts": 1287,
+      "differences": 0,
+      "registersSha256": "72b7dbffc55814adbda0f0889bf39bbef036205d5d0095b5d10f892c095d214f"
+    },
+    {
+      "path": "games/amberstar/flying-high.hipc",
+      "tuneSha256": "55069959ef2631175432070d6689cccca361c1f5a34d466c8be2f666b2f61901",
+      "song": 0,
+      "ticks": 7680,
+      "restarts": 1697,
+      "differences": 0,
+      "registersSha256": "1b1913101a26ba95e6edbfc5665a0de3fe908a71bb2200f160013852f9a37e6d"
+    },
+    {
+      "path": "games/amberstar/funkey-dungeon.hipc",
+      "tuneSha256": "6682e4255b6287408d4d2aba376a82d6559b36014f6b7c0a38d2b384b07b2de4",
+      "song": 0,
+      "ticks": 7680,
+      "restarts": 1185,
+      "differences": 0,
+      "registersSha256": "398a125d76a73873b47fedf6975251bb331176086df57cf920afbf282d3d8a82"
+    },
+    {
+      "path": "games/amberstar/gwens-lament.hipc",
+      "tuneSha256": "1bb0529cb73338af2d2c9bfcee02a67c620c495de5c61c3439949e97ed613b41",
+      "song": 0,
+      "ticks": 6120,
+      "restarts": 765,
+      "differences": 0,
+      "registersSha256": "fe39b98eb665e8a15b535883160f4fa8cbf23e7aba095a991a86894982aec478"
+    },
+    {
+      "path": "games/amberstar/hasta-la-vista.hipc",
+      "tuneSha256": "80ff05e63830ce028b1ed4c43cc3c95cfff1f1cbff041794c7ab050b4bc65c7b",
+      "song": 0,
+      "ticks": 14160,
+      "restarts": 1687,
+      "differences": 0,
+      "registersSha256": "ccd8d3e08c99ed89d365086a90e00f8d844bbaea6c010e74cd9be20aa3fb7b64"
+    },
+    {
+      "path": "games/amberstar/high-seas.hipc",
+      "tuneSha256": "abc5ecb6c3da8f2ca9f2d0301e88de155b14ee27c729d61afa4e429453aabc73",
+      "song": 0,
+      "ticks": 7200,
+      "restarts": 1540,
+      "differences": 0,
+      "registersSha256": "1ba1d8e7f3b4ff07bc5a4ad2a522d365d3d289bb06af2bf30762953715f44cb5"
+    },
+    {
+      "path": "games/amberstar/horse-song.hipc",
+      "tuneSha256": "75c3a8d17f7d7df92e193a28d80c23c1b1a1356317a1993b03d2fd4227a31f15",
+      "song": 0,
+      "ticks": 7920,
+      "restarts": 3326,
+      "differences": 0,
+      "registersSha256": "c08d1407b8b9ebf09670ea4a1708c3e2a40b9a748fb607f9ac8b34bd1440999e"
+    },
+    {
+      "path": "games/amberstar/irish-spring.hipc",
+      "tuneSha256": "ca9cd91e4819a23b210d0758b3604bcf1a7e17f8e86bd95ebcfadd876b1decd4",
+      "song": 0,
+      "ticks": 8160,
+      "restarts": 1133,
+      "differences": 0,
+      "registersSha256": "2ef016c4f543f70f32ffdf059aed37709004b39925d010d0dbae1495a247227f"
+    },
+    {
+      "path": "games/amberstar/lullaby.hipc",
+      "tuneSha256": "a3aced36a54497cf0f8e727211852d5b82d330594438b9d4a7d1279b933d2331",
+      "song": 0,
+      "ticks": 4800,
+      "restarts": 132,
+      "differences": 0,
+      "registersSha256": "aeb05908378d1d5f62456b34e33917478d5dbd4a1c1edcfedbaae7a5a8c21d0e"
+    },
+    {
+      "path": "games/amberstar/lurking-horror.hipc",
+      "tuneSha256": "c1af916b44056cd1a0a0227ce0ec6c913df438b1964dbc13cbd09bc6640f0fef",
+      "song": 0,
+      "ticks": 12480,
+      "restarts": 1618,
+      "differences": 0,
+      "registersSha256": "e21590518f8ebe8c30a323467c5949c1b365f8a9392fc8dd11bf3aafad4e6314"
+    },
+    {
+      "path": "games/amberstar/minor-quarrels.hipc",
+      "tuneSha256": "d010ffff37c10da62d577728877c3bb0bc8dda91907bd4a3a3351705689fa989",
+      "song": 0,
+      "ticks": 19250,
+      "restarts": 3319,
+      "differences": 0,
+      "registersSha256": "8c726317e2f54470f80b7e59baffaf8b2fe4786a583ce4327065950605a36d0f"
+    },
+    {
+      "path": "games/amberstar/misty-orc-hop.hipc",
+      "tuneSha256": "fe4917b7386eedd8b15d87d1459ab26de7bf91bce5e3840471fd85e667e9ebe6",
+      "song": 0,
+      "ticks": 7680,
+      "restarts": 1331,
+      "differences": 0,
+      "registersSha256": "1ee613659bfbbb48c67cf24dca532194929f670a35dff4ed22b56a0f786e53ec"
+    },
+    {
+      "path": "games/amberstar/mystic-moments.hipc",
+      "tuneSha256": "f5a5c907aaca070934f5c2d7cbbf0294622a0379d5832b4a3819507043045eb8",
+      "song": 0,
+      "ticks": 11218,
+      "restarts": 329,
+      "differences": 0,
+      "registersSha256": "5d4536fad1b6229205d4433753a32617e227f3b5914bb092d7c0d5b4c1bc7075"
+    },
+    {
+      "path": "games/amberstar/ode-to-schnism.hipc",
+      "tuneSha256": "76bfdcef4b268c137b385c2da54168ce79399ee18a875c86701488346e939fa3",
+      "song": 0,
+      "ticks": 5400,
+      "restarts": 971,
+      "differences": 0,
+      "registersSha256": "5bbd0b4d22a12aea4cf350353fe7882819a674fcbda20a1f01920f9f3d8829af"
+    },
+    {
+      "path": "games/amberstar/travellers-tune.hipc",
+      "tuneSha256": "f7cefcda468c56c40f00788aab35e0f45d709a9360ebf7e3bbee043aab1e35e4",
+      "song": 0,
+      "ticks": 7040,
+      "restarts": 2718,
+      "differences": 0,
+      "registersSha256": "241b2d080eefffcd078d44c06ed68301b74115cab181eb737562caea8f322e09"
+    },
+    {
+      "path": "games/amberstar/ingame.hipc",
+      "tuneSha256": "46315de9958926b1deb93fbdb33fff18154edcc1199005d2e9cb3592f7a0c37e",
+      "song": 0,
+      "ticks": 8000,
+      "restarts": 1443,
+      "differences": 0,
+      "registersSha256": "cd49555359099136ca210f902b550d715512196ddaa49dca2152d9e31a99bf77"
+    }
+  ]
+}

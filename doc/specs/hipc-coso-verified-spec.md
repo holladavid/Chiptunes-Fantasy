@@ -1,17 +1,14 @@
-# Hippel-COSO (.hipc) — Verifizierte Layout-Spezifikation
+# Hippel-COSO (`.hipc`) und HIP: Format und Player
 
-**Status:** Phasen 2 (Forensik), 4 (Replay-Kern), 5 (Paula-Hardwareanbindung), 7 (zweite Referenz, Dragonflight), 8 (UADE als Referenz), 9 (Laufzeit, Spulen) und 10 (unkomprimierte HIP-Dateien) abgeschlossen · **Stand:** v1.5.0-dev
-**Verifiziert an:** `Wings_Of_Death-Level_1.hipc` (18282 B), `Wings_Of_Death-Level_2.hipc` (17112 B)
-**Externe Referenz (nur Gegenprüfung):** Pyrdacor/Amberstar `FileSpecs/Hippel-CoSo.md`
+COSO ist das gepackte Musikformat von Jochen Hippel auf dem Amiga. Die Datei enthält nur Daten; den Player haben wir nachgebaut (`js/worklets/lib/coso-replayer.js`, `coso-vm.js`). Unkomprimierte Dateien bringen ihren Player mit; dort läuft dessen 68000-Code (Abschnitt 12).
 
-Legende: ✅ an beiden Dateien bewiesen · ⚠️ plausibel, aber nicht bewiesen · ❓ offen
+**Stand v1.8.12:** In allen 54 Songs der Bibliothek schreibt unsere Wiedergabe Tick für Tick dieselben Werte in die Paula-Register wie der Original-Code in UADE, über die ganze Länge und ein Viertel der Wiederholung, zusammen 484 928 Ticks (Abschnitt 10). Alles, was hier ohne Zusatz steht, ist so geprüft. Was in keinem Stück vorkommt, ist als *ungeprüft* markiert.
 
-> Dieses Dokument ersetzt `doc/specs/hipc-specification.md` und `doc/v1.5.0/hipc-parser-howto.md`.
-> Beide enthielten ein geratenes Layout (siehe Abschnitt 8).
+Die Byte-Angaben unten stammen aus Level 1 (L1) und Level 2 (L2) von *Wings of Death*. Ausgangspunkt war die Beschreibung von Pyrdacor (`FileSpecs/Hippel-CoSo.md` im Projekt Pyrdacor/Amberstar); wo der Player etwas anderes tut, steht es dabei.
 
 ---
 
-## 1. Header (`$0000`–`$0033`), alles Big-Endian ✅
+## 1. Header (`$0000`–`$0033`), alles Big-Endian
 
 | Offset | Feld | L1 | L2 |
 |---|---|---|---|
@@ -28,8 +25,8 @@ Legende: ✅ an beiden Dateien bewiesen · ⚠️ plausibel, aber nicht bewiesen
 | `$26` | `num_timbres - 1` | 11 → 12 | 15 → 16 |
 | `$28` | `num_monopatterns - 1` | 88 → 89 | 56 → 57 |
 | `$2A` | `num_divisions - 1` | 171 → 172 | 124 → 125 |
-| `$2C` | `$0040` (Bedeutung ❓, vermutlich max. Bytes pro Instrument-Slot) | | |
-| `$2E` | `$0002` (❓ unbekannt) | | |
+| `$2C` | `$0040` (unbekannt, vermutlich Bytes je Instrument im unkomprimierten Format) | | |
+| `$2E` | `$0002` (in Wings of Death und Dragonflight gleich dem Tempo des ersten Songs) | | |
 | `$30` | `num_songs` (**direkt**, nicht −1) | 2 | 1 |
 | `$32` | `num_samples` (**direkt**, nicht −1) | 34 | 34 |
 
@@ -40,7 +37,7 @@ Konsistenzbeweise (beide Dateien exakt):
 * Songs belegen `(num_songs + 1) · 6` Byte, Samples `(num_samples + 1) · 10` Byte. Der jeweils letzte Slot ist **Terminator/Müll** (Songs: 6 Null-Bytes; Samples: 10 Byte, in L1 beginnend mit `"SPC\0"`). Parser muss ihn ignorieren.
 * Alle `pos_*` sind relativ zum Header-Beginn (hier Dateianfang).
 
-## 2. Dateilayout ✅
+## 2. Dateilayout
 
 ```text
 $0000  Header (52 B + Padding bis $0040)
@@ -53,14 +50,15 @@ pos_samples       (num_samples+1) × 10 B (letzter = Müll)
 total_length      PCM-Bank (13308 B = $33FC), danach EOF
 ```
 
-Indextabellen enthalten u16-Offsets relativ zum Header. Elementende = nächster Indexeintrag bzw. Abschnittsende.
+Indextabellen enthalten u16-Offsets relativ zum Header. Ein Element endet beim nächsten **größeren** Eintrag oder am Ende des Abschnitts. Zwei gleiche Einträge teilen sich ein Element: Das Original legt gleiche Elemente nur einmal ab.
 
-## 3. PCM-Bank & Sample-Header ✅
+## 3. PCM-Bank & Sample-Header
 
 * PCM-Bank beginnt bei `total_length`. **L1 und L2 enthalten eine byte-identische Bank** (13308 B).
 * Sample-Header (10 B): `u32 pos` (**relativ zur PCM-Bank**), `u16 len>>1`, `u16 pos_loop` (Bytes), `u16 repeat>>1`.
   Beweis: Ende des letzten Samples == Bankgröße (`$33FC`) in beiden Dateien.
-* Loop-Konvention: `repeat == 2 Byte` (1 Word) bedeutet **kein Loop** (Amiga-Standard).
+* `repeat` = 1 Wort heißt: keine Schleife. Paula wiederholt danach das erste Wort der Welle, der Ton bleibt also auf dessen Wert stehen.
+* Die Stücke aus Amberstar haben keine eigene Bank; sie teilen sich `hipc.samp` (57576 Byte).
 
 | Sample | Länge | Loop | Bedeutung |
 |---|---|---|---|
@@ -72,326 +70,153 @@ Indextabellen enthalten u16-Offsets relativ zum Header. Elementende = nächster 
 | 21–28 | 16 B | ganz | Mini-Wellen |
 | 29–33 | 720 / 2100 / 472 / 498 / 624 B | – | One-Shots |
 
-## 4. Songs & Divisions ✅
+## 4. Songs und Divisions
 
-**Song** (6 B): `u16 start`, `u16 end`, `u16 speed`. `start`/`end` sind **Division-Indizes, `end` inklusive** (nicht Byte-Offsets).
-Beweis: Songs partitionieren die Divisions lückenlos.
+**Song** (6 B): `u16 start`, `u16 end`, `u16 speed`. `start` und `end` sind Nummern von Divisions, `end` gehört dazu.
 
 | Datei | Song 0 | Song 1 |
 |---|---|---|
-| L1 | Div 0–167, speed 2 | Div 168–171, speed 3 |
-| L2 | Div 0–124, speed 2 | – |
+| L1 | Division 0–167, Tempo 2 | Division 168–171, Tempo 3 |
+| L2 | Division 0–124, Tempo 2 | – |
 
-**Division** (12 B) = 4 Stimmen × 3 B: `u8 monopattern`, `i8 transpose`, `u8 effect`.
-Alle Pattern-Indizes liegen im gültigen Bereich (max 88 bzw. 56). `effect` ist in beiden Dateien nur `0x00..0x05`, also `timbre_adjust` (`effect & 0x80 == 0`). Weitere Effekt-Codes (`0x8y` FULL-STOP, `0xEy` channel_speed, `0xFy` channel_volume) ⚠️ nur aus der Amberstar-Spec.
+**Division** (12 B): je Stimme `u8 pattern`, `i8 transpose`, `u8 effect`.
 
-## 5. Monopatterns — Grammatik ✅ (89/89 und 57/57 terminieren exakt) · Flag-Semantik ⚠️
+| Effekt | Wirkung |
+|---|---|
+| `$00`–`$7F` | wird zu jeder Timbre-Nummer addiert |
+| `$8x` | Ende des Songs (*ungeprüft*) |
+| `$Ex` | **keine.** Steht in *Fanfares* und *Minor Quarrels*. Die Beschreibung von Pyrdacor nennt es das Tempo der Stimme; damit liefe das Schlagzeug in *Minor Quarrels* nach 2:21 aus dem Takt. |
+| `$Fx` | Lautstärke der Stimme: `$F0` = 100 %, sonst (16 − x) · 6 % |
+
+Nach `end` beginnt der Song von vorn. Hüllkurven, Instrumente und Wellen laufen dabei weiter.
+
+## 5. Patterns
+
+Eine Zeile dauert `Patterntempo · Songtempo` Ticks. Jede Stimme zählt für sich.
 
 | Byte | Folge | Bedeutung |
 |---|---|---|
-| `$FF` | – | Pattern-Ende |
-| `$FE` | `ticks` | Speed setzen (`ticks + 1`) |
-| `$FD` | `ticks` | Speed setzen + Pause (Delay) |
-| `note` | `info`, [`extra` wenn `info & $E0`] | Note-Event |
+| `$FF` | – | Ende, weiter mit der nächsten Division |
+| `$FE` | `n` | Patterntempo = n + 1 |
+| `$FD` | `n` | dasselbe, danach eine Zeile Pause |
+| Note | `info`, `extra` nur wenn `info & $E0` | Note |
 
-* ⚠️ `note > 0`: `info` = Timbre-Index (untere 5 Bit) + Flags. `$20` → Portamento (`extra` = Slope), `$40` → Instrument-Override aus `extra` (Semantik nur aus der Amberstar-Spec; die Byte-*Längen* sind bewiesen).
-* Beobachtet ✅: Noten mit gesetztem Bit 7 (L1: `$8C`–`$A2`, L2: 5 Vorkommen) stehen immer mit `info = 0`, in L1 jeweils nach Portamento-Noten. Die Amberstar-Spec nennt hier nur `note = 0`; das stimmt für Wings of Death nicht.
-* Implementiert ⚠️ (nicht isoliert gemessen): Tonhöhe = `note & $7F`, **kein Retrigger**, Timbre bleibt, ein laufendes Portamento endet.
-* Genutzte Flag-Kombinationen in L1/L2: `0`, `$20`, `$40`.
+* `info` Bit 0–4: Timbre. Bit 5 (`$20`): Gleiten mit der Steigung `extra` (mit Vorzeichen). Bit 6 (`$40`): `extra` ist das Instrument statt dem des Timbres.
+* Note 0 oder mit Bit 7: nur die Tonhöhe ändert sich, Instrument und Hüllkurve laufen weiter. Auch eine solche Note kann gleiten.
 
-## 6. Instrumente (Pitch-/Wave-Programm) — Opcode-Längen ✅ (nur genutzte Ops) · Semantik ⚠️
+## 6. Instrumente
 
-| Op | Parameter | Bedeutung | in L1/L2 genutzt |
-|---|---|---|---|
-| `$E0` | `pos` | Loop auf Byte `pos` im Instrument | ✓ |
-| `$E1` | – | Ende / Hold | ✓ |
-| `$E2` | `sample` | Wave setzen + Position zurücksetzen | ✓ |
-| `$E3` | `slope, depth` | Vibrato | – |
-| `$E4` | `sample` | Wave setzen; Amberstar-Spec: wie `$E2` (Reset-Unterschied ❓ unbestätigt) | ✓ (Wave-Animation) |
-| `$E5` | 8 B (`sample`, `loop`16, `len>>1`16, `delta>>1`16, `speed`) | SAMPLE + SLIDE (Loop-Fenster wandert) | – (Länge nur aus Amberstar-Spec, ungeprüft) |
-| `$E6` | 5 B | SLIDE | – |
-| `$E7` | `sample` | Sample ohne Reset + RESET-VOL | – |
-| `$E8` | `ticks` | Instrument-Delay | – |
-| `$E9` | 2 B | Sample mit Offset | – |
-| `<$E0` | – | Pitch (1 Tick); Bit 7 = absolut, sonst relativ | ✓ |
+Ein Instrument ist ein kleines Programm. Je Tick läuft es bis zur nächsten Tonhöhe.
 
-❓ Offen: 7 von 37 Instrumenten (L1: 9, 11, 12, 13, 15 · L2: 9, 11; alle exakt 64 B groß, Wave-Animationen) enden **ohne `$E0`/`$E1`**. Vermutung: Hold am Elementende. Muss gegen Referenz-Rendering geprüft werden. Timbres sind in beiden Dateien durchgehend terminiert.
-❓ Manche Elemente enden mit einem einzelnen Rest-Byte nach `$E1` (L2 Instrument 14: `e1 0e`; L1 Timbre 11: `e1 4d`), vermutlich Padding.
-
-## 7. Timbres — Header-Plausibilität ✅ · Envelope-Semantik ⚠️
-
-Header (5 B): `speed`, `instrument` (`$80` = nicht überschreiben), `vib_slope`, `vib_depth`, `vib_delay`.
-Envelope: `$E8 ticks` **SUSTAIN** (belegt an Dragonflight, Abschnitt 14), `$E0 pos` LOOP (element-relativ, ⚠️ nur aus Symmetrie zur Instrument-Tabelle), `$E1..$E7` HOLD, sonst Volume (0..64), je `speed` Ticks. **Achtung:** Die Amberstar-Spec nennt `$E0` SUSTAIN und `$E8` LOOP; das widerspricht den Dragonflight-Daten.
-In L1/L2 kommen nur Volume-Bytes und `$E1` vor, Dragonflight nutzt zusätzlich `$E8`. Alle Instrument-Indizes liegen im gültigen Bereich.
-
-## 8. Widerlegt durch die Forensik (alter Parser/VM)
-
-| Annahme im alten Code | Befund |
-|---|---|
-| Header: 4 Pointer + „Flags" bei `$04/$06` | 7 Pointer ab `$04`, Counts ab `$24` |
-| „Subsong-Tabelle" bei `$20` mit 4×u16 | `$40`ff. ist die **Instrument-Indextabelle** |
-| Wavetable-Bank bei `$1C3E` / `$17AC` | Treffer liegt **mitten in Sample 18** (PCM-relativ `$08D0`). Echte Wellen: PCM `$0000`–`$01FF`. |
-| IRA-„BRA.S"-Artefakt als Präambel | PCM-Daten, als Code fehlinterpretiert |
-| Sample-Deskriptor 16 B | 10 B |
-| Track-Orderliste mit E0/E2/E4/E8 | Divisions (12 B) + Songs (6 B) |
-| Pattern-Header `08 delay macro` | existiert nicht |
-| 1 „Sound-Macro" pro Stimme | Timbre (Volume-Env.) **plus** Instrument (Pitch/Wave) |
-| „Subsong 1 = Hauptthema" (L1) | Song 0 = 168 Divisions (Hauptmusik), Song 1 = 4 Divisions |
-| Portamento ÷ 2^N | stammt aus ST-Rip-Konvertierung, hier unbelegt |
-
-## 9. Stand der Annahmen
-
-Referenz seit Phase 8: UADE-Renderings (Abschnitt 15). Die YouTube-Aufnahmen (Abschnitte 10, 12, 14) haben nur eine grobe Spektralmessung erlaubt und sind in mehreren Punkten **überholt**.
-
-| # | Punkt | Stand |
+| Byte | Folge | Bedeutung |
 |---|---|---|
-| 1 | Tick-Arithmetik `song.speed` × `$FE/$FD`-Ticks × `channel_speed` | ✅ gegen UADE (Songlängen auf 0,02 % genau) |
-| 2 | Periodentabelle, Notensumme (Instrument-Pitch + Note + Transpose) | ✅ Wellenformen stimmen Wert für Wert (Korrelation 0,997) |
-| 3 | Tickrate des Players | ✅ 50 Hz (CIA-Timer 14188 = 49,9985 Hz); die 49,707 Hz der YouTube-Aufnahmen sind ein Aufnahmeartefakt |
-| 4 | Portamento | ✅ **Formel der Amberstar-Spec** `period·t·slope>>10`, `t = 1` im ersten Tick (R² 0,77 gegen ≈ 0,3 bei jeder Alternative). Der frühere additive Fit ist **verworfen** |
-| 5 | Vibrato | ✅ Startwert `+depth/2`, Skala `>>10`, keine Wirkung während der Verzögerung, erst anwenden dann weiterschalten, Rundung Richtung Null. ⚠️ Schrittweite/Randverhalten nur teilweise bestimmt |
-| 6 | Notenstart | ✅ startet die DMA **nicht** neu; nur `$E2` (SAMPLE mit Reset) tut das |
-| 7 | Wellenwechsel mitten in der Note | ✅ `$E4`/`$E7` latchen nur AUDxLC/LEN, `$E2` startet neu (`split`); `restart` und `latch` brechen je ein Instrument-Paar ein |
-| 8 | Envelope-Opcode `$E8` | ✅ **SUSTAIN(ticks)** (Audio: +5 Punkte erklärte Energie gegen die Spec-Lesart), `$E0` = LOOP ❓ ungeprüft |
-| 9 | Instrumente ohne Terminator | ⚠️ der Zeiger läuft in die Bytes des Folge-Instruments weiter (`continue`), leicht besser als Hold; Stille und Restart schlechter |
-| 10 | Loop-Konvention Sample 18 | ✅ für Level 1 irrelevant (Loop-Region wird nie erreicht) |
-| 11 | Timbre-Aliase (zwei Indexeinträge, ein Offset) | ✅ Elementende = nächster größerer Offset; Dragonflight Timbre 3 ist stumm |
-| 12 | Envelope × `channel_volume`, `E5`, `E6`, `E9`, `E0`-LOOP, `FULL-STOP` | ❓ in keiner der drei Dateien genutzt |
-| 13 | `word2E` im Header | Beobachtung: entspricht in allen drei Dateien dem Speed von Song 0 (2, 2, 5) |
-| 14 | Unkomprimierte HIP-Dateien (`Title.hip`) | ✅ spielen über den Original-68k-Code (Abschnitt 17); ⚠️ noch nicht gegen UADE-Audio geprüft |
+| `< $E0` | – | Tonhöhe für diesen Tick, Halbtöne über der Note; mit Bit 7 unabhängig von Note und Transpose |
+| `$E0` | `pos` | weiter bei Byte `pos` |
+| `$E1` | – | Ende, die letzte Tonhöhe bleibt |
+| `$E2` | `sample` | Welle von vorn, **Hüllkurve von vorn** |
+| `$E3` | `step`, `depth` | Vibrato ändern; es läuft von seinem Stand aus weiter |
+| `$E4` | `sample` | Welle wechseln, ohne den Ton zu unterbrechen: nur Adresse und Länge, sie gelten nach dem laufenden Durchgang |
+| `$E5` | `sample`, `start`, `length`, `step` (16 Bit, in Wörtern), `speed` | ein Fenster der Welle spielen, das wandert; Hüllkurve von vorn |
+| `$E6` | `length`, `step` (16 Bit), `speed` | das Fenster der laufenden Welle wandern lassen (*ungeprüft*) |
+| `$E7` | `sample` | Hüllkurve von vorn; die Welle nur, wenn sie eine andere ist als beim letzten `$E7` |
+| `$E8` | `n` | n Ticks warten |
+| `$E9` | `sample`, `?` | Welle von vorn, zweiter Wert unbekannt (*ungeprüft*) |
 
-## 10. Referenzmessung (Phase 4)
+* `$E7` hat ein eigenes Gedächtnis. `$E2` löscht es, `$E4` und `$E5` lassen es unberührt. Nach `$E2` beginnt `$E7` deshalb auch dieselbe Welle neu.
+* Das Fenster von `$E5` rückt alle `speed + 1` Ticks um `step` weiter, zum ersten Mal nach ebenso vielen Ticks. Läge es danach nicht mehr ganz in der Welle, bleibt es stehen. `$E2`, `$E4` und `$E7` halten es an, eine neue Note allein nicht.
+* Ein Programm ohne `$E0` oder `$E1` am Ende läuft in die Bytes des nächsten weiter.
+* Die Welle beginnt nur durch diese Befehle von vorn, nie durch die Note selbst.
 
-**Referenz:** `level-1.wav`, Aufnahme von Level 1 (44,1 kHz, 16 Bit, 232,29 s, beide Kanäle identisch). Der WAV-Header trägt einen Platzhalter (1073741823 Frames), die Länge muss aus der Dateigröße berechnet werden. Die Aufnahme enthält Ladesound und Schussgeräusche, die Musik beginnt bei 10,75 s.
+## 7. Timbres
 
-**Methode:** 48-Band-Log-Spektrogramm (60 Hz–6 kHz, 50-ms-Raster, pro Band mittelwertfrei), normierte Kreuzkorrelation (ncc) zwischen Modell-Rendering und Referenz. Schussgeräusche und fehlende Analogfilter drücken die absoluten Werte; belastbar sind die relativen Vergleiche.
+Kopf (5 B): `speed`, `instrument`, `vibrato step`, `vibrato depth`, `vibrato delay`. Danach die Hüllkurve:
 
-| Messung | Ergebnis |
-|---|---|
-| Songlänge Modell, L1 Song 0 | 10752 Ticks = 168 Divisions × 64 Ticks; alle 4 Stimmen je Division gleich lang |
-| Wiederholungsperiode in der WAV | 5,15 s (= 4 Divisions) |
-| Modell bei 50,000 Hz | ncc 0,25 (z = 5,5), linearer Drift +0,59 % (0,85 s nach 150 s) |
-| Modell bei 49,707 Hz | ncc 0,48, 30-s-Fenster 0,46–0,63, Restdrift 0 über 200 s |
-| 4-s-Segmente (49,707 Hz) | Median 0,53, p10 0,43, p90 0,68 |
-| Tonhöhe 80–250 Hz | im Mittel +1 Cent (einzelne Blöcke streuen bis ±15 Cent) |
-| Tonhöhe 250–700 / 700–1600 / 1600–3500 Hz | +1 / +3 / +5 Cent |
-| Laufzeitpfad (Adapter + `PaulaChannel`) | ncc 0,483 gegenüber 0,479 im Analyse-Renderer |
-
-Die Messmethode für die Tonhöhe wurde mit einer künstlich um 0,4 % verschobenen Kopie validiert (erwartet +6,9, gemessen +6,7 Cent).
-
-**Schlüsse:**
-
-* Noten, Division-Raster und Tick-Arithmetik passen über 200 s ohne Restdrift. Eine falsche Speed-Semantik würde ungleichmäßig driften.
-* Das Tempo der Aufnahme liegt gleichmäßig 0,59 % unter 50 Hz (≈ 49,71 Hz, ±0,02). Eine globale Wiedergabe-Verlangsamung scheidet aus, weil die Tonhöhe im Bass nicht tiefer liegt. Ursache offen (Hypothesen: CIA-Timer des Spiels, Emulator-/Aufnahme-Timing). Der Adapter verwendet 50 Hz (`COSO_TICK_HZ`). **Geklärt in Abschnitt 15:** Die Abweichung ist ein Aufnahmeartefakt, der Player läuft mit 50 Hz.
-* Der Anstieg der Abweichung zu hohen Frequenzen (bis +5 Cent) ist nicht erklärt; er liegt in den Obertönen, nicht in den Grundtönen.
-
-**Implementiert, aber in L1/L2 nicht belegbar** (im Code mit `UNVERIFIED` markiert): `E3`, `E5`, `E6`, `E8`, `E9`, Envelope-`SUSTAIN` und -`LOOP`, `FULL-STOP`, `channel_speed`- und `channel_volume`-Effekte der Divisions.
-
-## 11. Hardware-Anbindung an Paula (Phase 5)
-
-**Chip-RAM-Layout** (`CosoVirtualMachine`): Adresse `$0000` = Stille-Wort (Ziel für "kein Loop"), ab `CHIP_BASE = $0100` die PCM-Bank (Kopie, wortweise gepolstert). Sample-Adressen sind `CHIP_BASE + start`.
-
-**Registerfolge je Stimme und Tick:**
-
-| Replayer-Ereignis | Schreibzugriffe |
-|---|---|
-| `RETRIGGER` (Note-Trigger, bzw. Wellenwechsel im Modus `restart`) | `LC/LEN` = erster Durchlauf → **DMA-Start** (lädt LC/LEN sofort) → `LC/LEN` = Loop-Fenster, bzw. Stille-Wort bei Sample ohne Loop |
-| `WAVE_CHANGED` mit Loop | `LC/LEN` = Loop-Fenster, greift am nächsten Reload |
-| `WAVE_CHANGED` ohne Loop (One-Shot) | `LC/LEN` = Sample, **im Folgetick** `LC/LEN` = Stille-Wort |
-| SLIDE (Loop-Fenster wandert) | `LC/LEN` pro Tick neu, kein Neustart |
-
-Hardware-Semantik der Kanäle (`hwAttach`, `hwWriteLC`, `hwWriteLEN`, `hwStartDMA`, `hwStopDMA`): Schreibzugriffe auf `LC/LEN` wirken erst beim nächsten Reload am Ende des laufenden Durchlaufs, `hwStartDMA()` lädt sie sofort, `LEN = 0` bedeutet 65536 Words. Die Fantasy-Klasse interpoliert entlang des Streams (Loop-Naht, nächster Durchlauf) und nicht in angrenzende Samples der Bank. Die Legacy-API (MOD/XM) bleibt unverändert: 1600 zufällige `enableDMA`/`trigger`-Läufe liefern in Original und Patch bitidentische Ausgabe.
-
-**Messung `waveChange` (Level-1-Referenz, 49,707 Hz, 4-s-Segmente 0–190 s, gepaart):**
-
-| Features | restart | latch | Differenz | Segmente besser |
-|---|---|---|---|---|
-| 48 Bänder | 0,549 | 0,560 | +0,012 ± 0,007 (t = 1,7) | 27 / 47 |
-| 160 feine Bänder | 0,527 | 0,543 | +0,016 ± 0,007 (t = 2,3) | 33 / 47 |
-
-`hybrid` ist in Level 1 identisch zu `latch`. **Überholt:** Die Level-2-Messung (Abschnitt 14) widerlegt reines `latch` als Standard; der Standard ist jetzt `split` (`$E4`/`$E7` latchen, `$E2`/`$E5`/`$E9` starten neu).
-
-**Nebenbefund `PaulaChannel` (nicht COSO-spezifisch):** Im unveränderten Kanal geht nach jedem `enableDMA()` das zweite Word der Sample-Daten verloren. Ein Loop-Puffer `[10,20,30,40,50,60,70,80]` erzeugt `10 20 50 60 70 80 10 20 30 40 …`. Ursache: `enableDMA()` lädt Word 1 per `fetchNextWordBuffer()` vor, die erste Ausgabe ruft es erneut auf und überschreibt es. Seit v1.8.10 spielen MOD, COSO und HIP auf demselben neuen Kanal (`js/worklets/lib/paula-channel.js`), der den Fehler nicht hat.
-
-## 12. Messreihe Phase 6 (Level-1-Referenz, 49,707 Hz, gepaart)
-
-> **Teilweise überholt (Abschnitt 15):** Der hier gefittete additive Portamento-Ansatz (`(t·slope)>>5`) ist gegen UADE **falsch**; die proportionale Spec-Formel war richtig und die grobe Spektralmessung hat sie verdeckt. Die Aussagen zu Stille am Instrumentende und zu Vibrato sind ebenfalls durch Abschnitt 15 ersetzt.
-
-Alle Werte sind Differenzen der normierten Korrelation zur jeweiligen Basis (positiv = näher an der Aufnahme). Die Referenz stammt aus einem YouTube-Video; die Aufnahmekette (Emulator, Capture, Neuenkodierung) ist unbekannt.
-
-| Frage | Beobachtung | Entscheidung |
+| Byte | Folge | Bedeutung |
 |---|---|---|
-| Unterminierte Instrumente, Stille am Ende | −0,013 (t = −2,9) | **verworfen** |
-| Unterminierte Instrumente, Restart statt Hold | −0,001 (t = −0,8) | nicht unterscheidbar, Hold bleibt |
-| Loop-Konvention (`toLoopEnd`) | exakt 0 | irrelevant für L1 (Loop-Region wird nie erreicht) |
-| Vibrato aus | −0,0015 (t = −2,8) | Vorhandensein gestützt; Skalen `>>6/8/10/12` ohne klare Ordnung, Standard bleibt `>>10` |
-| Portamento, Spec-Formel `period·t·slope>>10` | schlechter als "aus" (−0,021, t = −6,7) | **verworfen** |
-| Portamento additiv `(t·slope·K)>>7`, K = 2/3/4/5/6/8 | +0,004 / +0,006 / +0,009 / +0,009 / +0,007 / −0,002 gegenüber "aus" (85 Noten) | **K = 4 (`>>5`)** |
-| dasselbe nur auf den 6 langen Glissandi (12–56 Ticks) | K = 4: +0,082 (t = 3,6), 6 von 6 besser; proportional `>>14`: +0,045 | additiv bevorzugt |
+| `< $E0` | – | Lautstärke (0–64), gilt `speed` Ticks |
+| `$E0` | `pos` | weiter bei Byte `pos` des Timbres, der Kopf zählt mit |
+| `$E1`–`$E7` | – | Ende, der letzte Wert bleibt |
+| `$E8` | `n` | n Ticks halten. Danach gilt der letzte Wert noch `speed − 1` Ticks. |
 
-Zusammensetzung der 91 Portamento-Noten: 82 × (slope 127, 4 Ticks), 3 × (16, 24), 3 × (18, 56), 2 × (32, 8), 1 × (64, 32). Die Gesamtstärke ist durch die Zaps gut bestimmt, die **Zeitform** (linear in `t`, proportional zu `slope`) nur durch sechs lange Glissandi. Die Formel ist ein **empirischer Fit**, nicht die Originalformel.
+* Instrument `$80`: Das laufende Instrument bleibt, wie es ist, auch wenn die Note eines nennt. Nur Hüllkurve und Vibrato beginnen neu.
+* Eine Note setzt den Zähler der Hüllkurve auf `speed`, der erste Wert kommt also `speed − 1` Ticks später. Fast alle Instrumente beginnen mit `$E2` oder `$E7`; dann gilt er sofort.
+* Die Beschreibung von Pyrdacor vertauscht `$E0` und `$E8`.
 
-Gesamteffekt der neuen Standardwerte gegenüber Phase 5: 4-s-Segmente +0,008 (grobe Bänder, t = 5,9) und +0,011 (feine Bänder, t = 5,6), auf den Portamento-Fenstern +0,030 (t = 6,3).
+Ausgabe: `Lautstärke · Stimme / 100`, abgerundet, höchstens 64.
 
-**Tickrate:** Eine unabhängige Referenz aus einer anderen Aufnahmekette würde die Frage klären, z. B. ein WAV-Export derselben `.hipc`-Datei mit UADE. Liegt dieser bei exakt 50 Hz, ist die Abweichung ein Aufnahmeartefakt; liegt er ebenfalls bei ≈ 49,7 Hz, steckt sie im Timer des Originals.
+## 8. Tonhöhe
 
-## 13. `Wings_Of_Death-Title.hip` (unkomprimierter Hippel-Container)
+Index = Tonhöhe des Instruments + Note + Transpose, davon 7 Bit. Die Tabelle hat 72 Einträge; darüber kommt Periode 0 heraus, der Kanal steht dann still.
 
-> **Überholt durch Abschnitt 17.** Die hier beschriebene Deutung der Monopatterns als 4-Byte-Zeilenraster war falsch (richtig: 32 Einheiten zu 2 Byte). Das übrige Layout ist bestätigt.
+**Vibrato.** Eine Zahl `p` läuft als Dreieck zwischen 0 und `depth`. Sie beginnt bei `depth` und fällt. In jedem Tick, zuerst um `step` weiter: Käme `p` unter 0 oder über `depth`, bleibt es am Rand und dreht um. Dann
 
-Beleg: Die Datei ist der **unkomprimierte Vorläufer** des COSO-Formats, mit 68k-Replayer vorweg.
+```text
+periode += (periode · (p − depth / 2)) >> 10
+```
 
-| Bereich | Offset | Befund |
-|---|---|---|
-| 68k-Code | ab `$0000` | `BRA.W` Init `$08`, Play `$DC`; die Periodentabelle (113er-Clamp, danach Oktave 5 `$0D60…`) endet bei `$0A93`, Codeende nicht bestimmt |
-| Zählerblock | `$0A94` | `"TFMX"` + dieselben 8 Words wie COSO `$24..`: 39 Instrumente, 48 Timbres, 153 Monopatterns, 132 Divisions (jeweils Zähler + 1 wie im COSO-Header), `$40`, 4, 3 Songs, 21 Samples (jeweils direkt, Samples ungeprüft) |
-| Instrumente | `$0AB4` | 39 × **64-Byte-Slots**, 37 von 39 mit gültigem `E0`/`E1`-Programm (Rest ist Füllmaterial hinter dem Terminator) |
-| Timbres | `$1474` | 48 × 64 Byte, 47 von 48 plausibel; die Zeichenkette `"MAD MAX! * TEX * 1990"` liegt im Leerraum von Timbre 14 |
-| Monopatterns | `$2074` | 153 × 64 Byte als **4-Byte-Zeilenraster** (16 Zeilen), keine `FF`-Streams |
-| Divisions | `$46B4` | 132 × 12 Byte, maximaler Pattern-Index 152, Format wie in COSO |
-| Songs | `$4CE4` | Song 0 = Divisions 0–131, Speed 4; zwei Platzhalter |
-| danach | `$4CF6` | Dateinamen der Samples (`WOD_1:MVERZ3.DIG` …), dann PCM |
+`depth / 2` und der Schiebebefehl runden nach unten. Während `delay` passiert nichts.
 
-Offen: die Zeilensemantik des Rasters (Pausen, Dauern, Entsprechung zu `FE/FD/FF`) steht nur im Code des Replayers. Zwei Wege: (a) die Play-Routine disassemblieren und die Zeilenkodierung nachbauen, (b) einen schlanken M68000-Interpreter schreiben, der Init/Play des Originals ausführt und die Paula-Registerschreibzugriffe abgreift. (b) liefert zugleich Originaltiming und deckt weitere Dateien dieser Familie ab.
+**Gleiten**, danach. Mit t = 1 im ersten Tick:
 
-## 14. Phase 7: zweite Referenz (Level 2) und Dragonflight
+```text
+periode −= (periode · t · steigung) >> 10      (Betrag, abgerundet)
+```
 
-### 14.1 Level-2-Aufnahme
+Es gibt keine Grenze: In Level 2 läuft ein Gleiten bis 0 und darüber hinaus; das Register bekommt dann Werte um 65500, und der Ton verschwindet.
 
-`_Amiga__Wings_of_Death_-_Level_2.wav`: 44,1 kHz, 16 Bit, 264,13 s, beide Kanäle identisch, Header ist diesmal gültig. Musikbeginn bei 6,3 s. Die Aufnahme enthält Schussgeräusche.
+## 9. Ein Tick
 
-| Messung | Ergebnis |
-|---|---|
-| Modell bei 50,000 Hz | ncc 0,20, Drift +0,576 % |
-| Modell bei 49,707 Hz | ncc 0,62, 30-s-Fenster 0,47–0,64, Restdrift +0,04 % |
+Der CIA-Zeitgeber zählt 14188 Takte bei 709379 Hz, das sind 49,9985 Ticks je Sekunde. Für jede Stimme der Reihe nach: Pattern, Instrument, wanderndes Fenster, Hüllkurve, Tonhöhe.
 
-Level 1 lag bei 0,590 %. Beide Aufnahmen weichen also um denselben Betrag ab. Das schließt einen Einzelfall-Fehler aus, aber nicht die gemeinsame Aufnahmekette. Standard bleibt 50 Hz.
+Beginnt eine Welle von vorn, schaltet der Player ihre DMA sofort ab und schreibt Adresse und Länge der ganzen Welle und Periode 4, damit das letzte Wort schnell zu Ende geht. Sind alle vier Stimmen gerechnet, folgen: DMA ein, dann Periode und Lautstärke aller Stimmen, zuletzt Adresse und Länge der Schleifen. In UADE vergehen je Stimme rund 150 µs, bis zum Einschalten also 0,15 bis 0,6 ms. `CosoVirtualMachine` bildet das nach.
 
-### 14.2 Out-of-Sample-Prüfung der Level-1-Fits (Level 2, 49,707 Hz)
+## 10. Nachweis
 
-| Entscheidung | Level 2 | Urteil |
-|---|---|---|
-| Portamento additiv `>>5` (Standard) gegen "aus", 52 Noten (Slopes 63/64, in L1 nicht angepasst) | +0,037 (t = 10,0), 52 von 52 besser | **bestätigt** |
-| Portamento, Spec-Formel `>>10` | −0,012 (t = −2,8) | **verworfen** |
-| Portamento-Skala `(t·slope·K)>>8`, K = 5…11 | Gipfel bei K = 8–9 (+0,037), K = 5 und 11 nur +0,008 | Optimum 1,0–1,12 × Standard, deckt sich mit Level 1 (≈ 1,1 ×) |
-| Instrumente ohne Terminator: Stille | −0,004 (t = −4,6) | **verworfen** (wie L1) |
-| dasselbe: Restart statt Hold | −0,001 (t = −2,4) | Hold bleibt |
-| Vibrato aus | −0,0003 (t = −2,9) | praktisch ohne Wirkung |
-| Wellenwechsel `latch` gegen `restart` | **−0,006 (t = −5,6)** | widerspricht Level 1 |
-| Wellenwechsel `split` gegen `restart` | +0,003 (t = 4,3) auf L2, +0,020 (t = 2,7) auf L1 | **neuer Standard** |
+`tools/amiga-hippel-registers.mjs` spielt jeden Song in UADE und bei uns und vergleicht Periode, Lautstärke, Neustarts, Adresse und Länge aller vier Stimmen in jedem Tick. Der Bericht liegt in `doc/verification/amiga/hippel-registers.json`. `test/amiga-hippel-registers.test.mjs` rechnet unsere Seite bei jedem Testlauf nach und vergleicht die Prüfsummen; dafür ist UADE nicht nötig. Wie man UADE dafür baut, steht in [amiga-measurement-tools.md](emulation/amiga/amiga-measurement-tools.md).
 
-Die scharfe Portamento-Spitze ist plausibel: Eine Tonrampe muss auf wenige Prozent stimmen, damit die Spektralkämme zur Aufnahme passen.
+Die Wellenform vergleicht `tools/uade_fit.py`. Es rechnet, welcher Anteil der Energie von UADE sich aus unseren Stimmen ergibt, mit fester Zeitachse und mit ±40 Samples Spielraum je Tick (je 55 s, dieselben Aufnahmen):
 
-Gesamtbilanz gegenüber dem Stand von Phase 5 (Spec-Portamento, `latch`): Level 1 4-s-Segmente +0,013 / +0,015 (t = 9,2 / 7,1), Level 2 +0,009 / +0,012 (t = 6,6 / 8,7), Portamento-Fenster +0,040 bzw. +0,059 (t > 8).
+| Stück | v1.8.11 (fest / Spielraum) | v1.8.12 |
+|---|---:|---:|
+| Level 1 | 91,2 / 97,1 % | 96,4 / 98,5 % |
+| Level 2 | 92,1 / 98,3 % | 92,6 / 98,7 % |
+| Level 6 | 87,5 / 97,3 % | 91,1 / 97,7 % |
+| Dragonflight, Titel | 92,2 / 95,2 % | 97,1 / 98,7 % |
+| Wings of Death, Titel (HIP) | 92,9 / 98,5 % | 92,9 / 98,5 % |
 
-### 14.3 Dragonflight Title Tune (`dragonflight_titletune.HIPC`)
+Der Rest liegt an Dingen unterhalb eines Ticks: UADE startet die DMA erst mit der nächsten Rasterzeile und rechnet die Abtastrate anders um. Die Lautstärke passt das Werkzeug in jedem Tick neu an; falsche Werte sieht es deshalb kaum. Dafür ist der Vergleich der Register da.
 
-Gültiger COSO-Header, 13 Instrumente, 23 Timbres, 94 Monopatterns, 170 Divisions, 1 Song (Speed 5, 22880 Ticks = 457,6 s), 10 Samples (177402 Byte PCM). Keine Referenzaufnahme vorhanden, die folgenden Befunde sind strukturell.
+**Grenzen.** UADE ist selbst ein Emulator. Geprüft ist, dass der Nachbau dasselbe tut wie der Player, den UADE mitbringt. Ob das Spiel *Amberstar* eine leicht andere Fassung benutzt, wissen wir nicht.
 
-* **Alias-Einträge in Indextabellen:** Timbre 3 und 4 zeigen auf denselben Offset (`$12F`). Das Original dedupliziert identische Elemente, das Element des ersten Eintrags ist nicht leer. Elementende = nächster **streng größerer** Offset. Der Parser leitete es zuvor aus dem Folgeeintrag ab und machte Timbre 3 zu einem leeren Element, wodurch die Lautstärke der Vornote stehen blieb.
-* **Timbre 3 ist ein stummes Timbre:** Envelope `00 00 E1`, wird 95-mal getriggert und ist nie hörbar (Note-aus).
-* **Envelope-Opcode `$E8` = SUSTAIN(ticks):** In allen 6 Vorkommen steht hinter dem Operanden die Abklingrampe, die bei Loop-Lesart unerreichbar wäre. Zwei Operanden (`$20` bei Elementlängen 24 und 25) zeigen hinter das Elementende. Mit Sustain ergibt sich überall *anheben, halten, abklingen*. Ein Audiobeleg fehlt. `$E0` wurde als LOOP gesetzt (Symmetrie zur Instrument-Tabelle), ohne Beleg.
-* `timbre_adjust` wird intensiv genutzt (Werte bis 22, alle 680 Division-Effekte), die Wings-Dateien nutzen nur Werte bis 5.
-* `E3` kommt nur als `VIBRATO(0,0)` vor (schaltet Vibrato ab), `E7` in einem Instrument mit stummem 2-Byte-Sample.
-* Instrumente sind Ein-Sample-Programme mit langen Loop-Samples (bis 47720 Byte).
+**Warum frühere Fassungen danebenlagen.** Bis v1.8.11 beruhten die Regeln auf Vergleichen mit Aufnahmen. Die konnten weder falsche Lautstärken zeigen noch, ob ein Vibrato anders rundet. Falsch waren unter anderem: `$E2` ließ die Hüllkurve weiterlaufen (Level 6: falsche Lautstärke in 35 % der hörbaren Ticks), das Vibrato drehte zu früh um, `$E5` spielte zuerst die ganze Welle statt des Fensters, Instrument `$80` begann das Instrument neu, `$Ex` änderte das Tempo.
 
-## 15. Phase 8: UADE als Referenz
+## 11. Laufzeit und Spulen
 
-### 15.1 Material und Methode
-
-`level1.wav`, `level2.wav`, `dragonflight.wav`: mit `uade123 --filter=none --panning=0` gerendert, 44,1 kHz, 16 Bit, Stereo mit harter Amiga-Trennung (links = Stimmen 0+3, rechts = 1+2, L/R-Korrelation ≈ 0). Dauer 222,824 s (L1), 160,030 s (L2), 457,652 s (Dragonflight). Modell bei 50 Hz: 160,000 s und 457,600 s. Erster Ton nach 41 ms (UADE-Anlauf). Die mitgelieferten `.txt`-Dateien sind IRA-Disassemblies der Daten (als Code gelesen) und enthalten keine Registerspuren.
-
-Jede Stimme wird einzeln durch den echten Laufzeitpfad (Adapter + `PaulaChannel`) gerendert. Pro Tick (882 Samples) wird die UADE-Seite als Summe der zwei Stimmen der Seite per Kleinste-Quadrate angepasst. Maße:
-
-* **feste Phase** (nur blockweise Ausrichtung): empfindlich für **Tonhöhe**, schon 0,1 % Fehler summieren sich zu Phasenfehlern.
-* **lokale Phase** (±40 Samples pro Fenster freigegeben): prüft **Wellenform, Lautstärke, Hüllkurve und Wellenwechsel** unabhängig von kleiner Phasendrift.
-* Isolierte Stimmen: Fenster, in denen die Partnerstimme im Modell < 3 % der Energie hat. Bei Bedarf Tiefpass 2,5 kHz (Resampling-Unterschiede).
-
-UADE-Pegel = 1,645 × unsere 0,3-skalierte Ausgabe, konstant. Eine stabile Sample-10-Note stimmt **Wert für Wert** überein (Korrelation 0,997, Zahlen auf ±0,01).
-
-### 15.2 Tempo
-
-Die blockweise Ausrichtung driftet in allen drei Stücken um **27–28 ppm** (+178 Samples in 150 s, +148 in 120 s, +248 in 200 s). Das entspricht einem Tick von 49,9985 Hz = CIA-Timer 14188 (709379/14188). Der Player läuft damit praktisch mit 50 Hz; die um 0,59 % langsameren Aufnahmen vom YouTube-Video sind ein Artefakt ihrer Kette.
-
-### 15.3 Entscheidungen, die UADE bestätigt oder umgestoßen hat
-
-| Frage | Messung gegen UADE | Urteil |
-|---|---|---|
-| Notenstart startet DMA neu | `triggerRestart=0`: L2 I10 R² 0,08 → 0,80, I12 0,18 → 0,57, nichts verschlechtert | **nur `$E2` startet neu** |
-| Wellenwechsel | `split`: I9 0,93, I0 0,99. `restart`: I9 0,22. `latch`: I0 0,23 | **`$E2` Neustart, `$E4`/`$E7` Latch** |
-| Vibrato, Startwert/Skala | Dragonflight I5 (Slope 0, Tiefe 48, n = 1009): R² 0,98. `start=zero/bottom`, `>>9`, `>>11`: 0,12–0,19 | **Start `+depth/2`, `>>10`** |
-| Vibrato, Verzögerung | Offset schon während der Verzögerung: Dragonflight 78,7 → 74,8 % | **kein Offset** |
-| Vibrato, Reihenfolge/Rundung | erst anwenden: L2 I10 0,80 → 0,91; Rundung Richtung Null: I9 0,95 → 0,99 | **anwenden, dann weiterschalten, Rundung Richtung Null** |
-| Portamento | Spec `>>10`: R² 0,77 (L2) und 0,76 (L1, Median 0,92); `add5`, `>>9`, `>>11`, `add4`: ≈ 0,3 | **Spec-Formel**, `t = 1` im ersten Tick (`t = 0`: 0,42) |
-| Envelope `$E8` | Dragonflight ganzes Stück, Sustain gegen Spec-Lesart: +4,7 (lokal) bzw. +5,1 Punkte (fest) | **SUSTAIN(ticks)** |
-| Instrumente ohne Terminator | `continue`: L2 89,1 %, L1 86,9 % gegen `hold` 88,9 / 86,3 %, `silence` 88,4 / 85,2 % | **Zeiger läuft weiter** |
-| Timbre-Alias 3 (Dragonflight) | UADE-RMS nach Trigger 0,019 gegenüber 0,063 im Stück (10 Fälle) | stumm, konsistent |
-
-**Korrekturen früherer Aussagen:** Der additive Portamento-Fit (Abschnitt 12, `(t·slope)>>5`, "an Level 2 bestätigt" in Abschnitt 14) war ein Artefakt der groben Spektralmessung der YouTube-Aufnahmen. Die Spec-Formel ist richtig. Auch die Aussage, Vibrato sei "nicht messbar", galt nur für jene Methode.
-
-### 15.4 Stand der Übereinstimmung
-
-Erklärte Energie der UADE-Seiten durch das Modell:
-
-| Stück | Stand der letzten Runde (fest / lokal) | heute (fest / lokal) |
-|---|---|---|
-| Level 1 | 84,2 / 90,7 % | **86,9 / 95,2 %** |
-| Level 2 | 87,5 / 97,4 % | **89,1 / 98,0 %** |
-| Dragonflight | 81,8 / 92,0 % | **83,3 / 92,5 %** |
-
-Mit lokaler Phase erreichen praktisch alle Instrumente R² 0,96–1,00. Der Rest bei fester Phase ist **Phasendrift**: Der relative Frequenzfehler je Instrument liegt im Median bei −1147 bis +1273 ppm (höchstens 0,13 %, 2 Cent), die größeren Werte bei Instrumenten mit Tonhöhensprüngen innerhalb weniger Ticks, wo ein halber Tick Versatz zwischen Registerschreibzeitpunkt und Tickgrenze wie ein Frequenzfehler wirkt. Statische Instrumente liegen bei −48 bis −62 ppm.
-
-### 15.5 Offen
-
-* `$E0` als Envelope-LOOP, `E5`, `E6`, `E9`, `channel_volume`, `FULL-STOP`: in keiner Datei genutzt.
-* Schrittweite und Randverhalten des Vibratos bei Slope > 0: widersprüchliche Signale zwischen Instrumenten, nicht entschieden.
-* UADE spielt Level 1 7,78 s über den ersten Durchlauf (215,04 s) hinaus; Ursache nicht geprüft (vermutlich Loop-Erkennung oder Timeout von UADE).
-* Registerebene: `uade123 --write-audio` ist noch nicht ausgewertet.
-
-## 16. Phase 9: Original-Laufzeit und Spulen in der UI
-
-### 16.1 Befund
-
-| Symptom | Ursache |
-|---|---|
-| Anzeige immer 3:00 | Der Parser setzte `length: 50 * 180` als Platzhalter. `app.js` übernimmt für Amiga-Formate `trackData = parsedFile` und rechnet Zeit, Fortschritt und Slider aus diesem Wert. |
-| Spulen springt immer an den Anfang | Der `SEEK_TRACK`-Zweig der Worklets setzte nur `cosoVM.tickCounter = 0`; das Ziel `msg.frame` wurde ignoriert. |
-| Anzeige läuft über 100 % hinaus, kein automatischer Titelwechsel | Der gemeldete Frame war `tickCounter`, der monoton weiterzählt. Die UI wechselt den Titel nur, wenn der Frame nahe `length` liegt und dann auf einen kleinen Wert zurückspringt (`app.js`: `previousFrame > length - 20 && frame < 10`). Das trat bei HIPC nie ein. |
-
-### 16.2 Umsetzung
-
-* **Laufzeit:** `cosoSongTicks(mod, song)` lässt den Replayer ohne Ausgabe bis zum Loop-Punkt bzw. `FULL-STOP` laufen (der Ende-Tick selbst zählt nicht mit). Der Parser setzt damit `length` (Frames @ 50 Hz, `lengthIsEstimate: false`) und legt `songs[i].ticks` für jeden Song ab. Ohne erkennbares Ende innerhalb von 30 Minuten bleibt es bei 3:00 als Schätzung. Kosten 32–48 ms kalt, 8–15 ms warm pro Datei.
-* **Position:** `replayer.passTick` zählt 1…N im Durchlauf und springt beim Loop-Wrap auf 1; `vm.position` liefert den Wert für die UI, `tickCounter` bleibt monoton.
-* **Spulen:** `replayer.seek(n)` startet neu und spult `n` Ticks ohne Ausgabe vor (20000 Ticks in 3,6 ms). Der Zustand ist danach **bitgleich** zu einem durchgehenden Lauf (getestet an Dragonflight und synthetisch). `vm.seekToTick(frame)` klemmt auf `[0, songTicks-1]` und primt beim nächsten Tick alle Kanäle neu (DMA läuft auf dem Stille-Wort), danach latcht das Loop-Fenster der klingenden Welle ein: haltende Wellen klingen sofort weiter. One-Shot-Samples, die zum Sprungzeitpunkt gerade abklingen, werden bewusst **nicht** neu angeschlagen, weil das nach dem Spulen einen hörbaren Fehltreffer ergäbe. Die Wellenphase ist neu.
-* **Worklets:** `hippel-player.js` ruft beim Spulen `seekToTick(frame)` und meldet `vm.position`.
-
-### 16.3 Gemessene Laufzeiten
+* `cosoSongTicks(mod, song)` spielt einen Song ohne Ton bis zum Ende. Der Parser setzt damit `length`. Findet sich in 30 Minuten kein Ende, bleibt es bei geschätzten 3:00.
+* `passTick` zählt im Durchlauf und beginnt bei jeder Wiederholung mit 1. Daran erkennt die Oberfläche das Ende des Stücks.
+* `seek(n)` beginnt von vorn und spielt n Ticks ohne Ton (20 000 Ticks dauern wenige Millisekunden). Der Zustand ist danach derselbe wie beim Durchspielen. Gehaltene Wellen klingen weiter, angeschlagen wird nichts.
 
 | Datei | Song | Ticks | Anzeige |
 |---|---|---|---|
-| `Wings_Of_Death-Level_1.hipc` | 0 | 10752 | 3:35 |
-| `Wings_Of_Death-Level_1.hipc` | 1 | 384 | 0:07 |
-| `Wings_Of_Death-Level_2.hipc` | 0 | 8000 | 2:40 |
-| `dragonflight_titletune.HIPC` | 0 | 22880 | 7:37 |
+| Wings of Death, Level 1 | 0 | 10752 | 3:35 |
+| Wings of Death, Level 1 | 1 | 384 | 0:07 |
+| Wings of Death, Level 2 | 0 | 8000 | 2:40 |
+| Dragonflight, Titel | 0 | 22880 | 7:37 |
 
-Die Werte stimmen mit den UADE-Dauern aus Abschnitt 15 überein (160,03 s und 457,65 s). UADE spielt Level 1 mit 222,8 s über den ersten Durchlauf (215,04 s) hinaus; die Anzeige folgt dem Loop-Punkt der Songdaten.
+## 12. HIP: unkomprimierte Dateien mit eigenem Player
 
-**Verhaltensänderung:** Weil der Frame jetzt am Songende zurückspringt, wechselt die UI bei HIPC wie bei den anderen Formaten zum nächsten Titel, statt endlos zu loopen.
+### 12.1 Warum kein Nachbau
 
-## 17. Phase 10: Unkomprimierte HIP-Dateien, der Original-68k-Code läuft
+Die Datei beginnt mit `BRA.W init` (Datei+0) und `BRA.W play` (Datei+4), danach folgt der **Original-Replay-Code** des Komponisten. Die Lektüre dieses Codes (68k-Disassembler `tools/m68k/disasm.mjs`) zeigt, dass es eine andere Fassung ist als der COSO-Player:
 
-### 17.1 Entscheidung
-
-Die Datei beginnt mit `BRA.W init` (Datei+0) und `BRA.W play` (Datei+4), danach folgt der **Original-Replay-Code** des Komponisten. Die Lektüre dieses Codes (68k-Disassembler `tools/m68k/disasm.mjs`) zeigt, dass es eine **andere Player-Version** ist als der COSO-Player, den UADE ausführt:
-
-| | COSO-Player (UADE-verifiziert, Abschnitte 15) | HIP-Player (Original-Code, Title.hip) |
+| | COSO-Player (Abschnitt 8) | HIP-Player (`title.hip`) |
 |---|---|---|
 | Portamento | proportional `period·t·slope>>10` | additiv `period -= (t·slope)>>5` (Akkumulator `+= slope<<11`, oberes Wort abgezogen) |
-| Vibrato | Start `+depth/2`, proportional `>>10` | Start `pos = depth` (Offset 0), additiv in rohen Einheiten, Offset `pos - depth` zwischen `-depth` und `+depth` |
+| Vibrato | Start `p = depth`, proportional `>>10`, Mitte `depth/2` | Start `pos = depth` (Offset 0), additiv in rohen Einheiten, Offset `pos - depth` zwischen `-depth` und `+depth` |
 
 Eine Konvertierung in das COSO-Modell wäre deshalb nicht klanggleich. Statt die Semantik nachzubauen, wird der echte Code in einem M68000-Interpreter ausgeführt, wie UADE es tut.
 
-### 17.2 Layout
+### 12.2 Layout
 
 Hinter der Signatur `TFMX` (hier `$0A94`) steht derselbe Zählerblock wie im COSO-Header (Zähler + 1 für Instrumente, Timbres, Patterns, Divisions; Songs und Samples direkt, dazu Bytes pro Pattern `$40`). Der Player berechnet die Abschnitte selbst:
 
@@ -407,16 +232,16 @@ Hinter der Signatur `TFMX` (hier `$0A94`) steht derselbe Zählerblock wie im COS
 
 Subsongs sind für `init` **1-basiert** (`D0 = 0` setzt ein Stopp-Flag und schaltet alle Kanäle stumm).
 
-### 17.3 Aus dem Original-Code gelesene Semantik
+### 12.3 Aus dem Original-Code gelesene Semantik
 
 * **Takt:** Pro Tick wird ein Zähler heruntergezählt; bei 0 (alle `speed` Ticks, hier 4) läuft der Pattern-Schritt für alle vier Stimmen.
 * **Pattern:** 32 Einheiten zu je 2 Byte (Note, Info), jede dauert `speed` Ticks. **Das Extra-Byte einer Note ist das Info-Byte der vorherigen Einheit** (`move.b -2(a3),76(a0)`), bei der ersten Einheit das letzte Byte des Patterns. Das Pattern endet bei Notenwert `1` oder Offset 64. Bit 7 der Note = Legato (kein Trigger). Division und Effekt wie in COSO (`$80` = Stopp).
 * **Instrument-Opcodes** (Tabelle bei `$42C`): `E0` Loop auf absolute Position; `E1` Ende; `E2` Sample, **stoppt die DMA und merkt den Neustart vor**; `E3` Vibrato (Slope, Tiefe); `E4` Sample **ohne** DMA-Stopp, schreibt nur `AUDxLC`/`AUDxLEN` (Latch); `E5` Sample + Slide (9 Byte); `E6` Slide (6 Byte); `E7` Neustart **nur wenn das Sample wechselt**, die Hüllkurve wird **immer** zurückgesetzt; `E8` Instrument-Verzögerung in Ticks; `E9` Sample mit Offset (erzwungener Neustart).
-* **Hüllkurve:** `E8` = **SUSTAIN(ticks)** (Zähler `71(a0)`), `E0` = **LOOP** auf `Operand - 5` (der Operand zählt den 5-Byte-Header mit), `E1`..`E7` halten, sonst Lautstärke. Das bestätigt am Quellcode, was für das COSO-Modell per Audio und strukturell ermittelt worden war (Abschnitt 14.3, 15.3).
+* **Hüllkurve:** `E8` = **SUSTAIN(ticks)** (Zähler `71(a0)`), `E0` = **LOOP** auf `Operand - 5` (der Operand zählt den 5-Byte-Header mit), `E1`..`E7` halten, sonst Lautstärke.
 * **DMA-Protokoll:** Neustart = `DMACON` löschen, `LC/LEN/PER/VOL` schreiben, drei Rasterzeilen warten, `DMACON` setzen, eine Zeile warten, danach `LC/LEN` der **Loop-Zeiger** schreiben. Die Wartezeiten sind Rasterzeilen-Schleifen auf `VHPOSR`.
-* **Periodentabelle:** 72 Einträge ab `$A04` (die ersten 72 unserer Tabelle); höhere Notenwerte lesen hinter die Tabelle.
+* **Periodentabelle:** 72 Einträge ab `$A04`, dieselben wie in COSO; höhere Notenwerte lesen hinter die Tabelle.
 
-### 17.4 Architektur
+### 12.4 Architektur
 
 * `js/worklets/lib/m68k.js`: M68000-Interpreter (Integer-Befehlssatz, ohne Zyklen/Exceptions, ca. 75 Mio. Instruktionen/s, allokationsfrei im Betrieb). Nicht implementiert (meldet einen Fehler mit PC): BCD, TRAP, RTE/STOP/RESET, Line-A/F, MOVEP.
 * `js/worklets/lib/hip-vm.js`: `HipVirtualMachine` ruft `init` und danach `play` pro Tick und übersetzt jeden Schreibzugriff auf `AUDx`/`DMACON` in die Hardware-API der Kanäle (`writeLC`, `writeLEN`, `writePER`, `writeVOL`, `startDMA`, `stopDMA`). Der Chip-RAM der Kanäle ist **derselbe Speicher**, in dem der Code läuft, absolute Sample-Adressen stimmen automatisch.
@@ -425,14 +250,13 @@ Subsongs sind für `init` **1-basiert** (`D0 = 0` setzt ein Stopp-Flag und schal
 * **Spulen:** Neustart des Players und Vorlauf ohne Ausgabe (der ganze Song in etwa 75 ms), danach werden die Kanäle aus den Schattenregistern neu aufgebaut.
 * **Fehler im Player** (Instruktionslimit, unbekannter Opcode): die VM wird stumm und blockiert nicht.
 
-### 17.5 Verifikation und Stand
+### 12.5 Verifikation und Stand
 
 * Interpreter: 19 Tests mit handassembliertem Code (Flags, Randfälle, Adressierungsarten, MOVEM, Schiebebefehle, MUL/DIV).
 * Register-Übersetzung: Gegenprobe gegen die unabhängige Dekodierung des Orakels (`tools/m68k/hip-oracle.mjs`) über 600 Ticks: Periode, Lautstärke, `LC`, `LEN` und DMA-Zustand aller vier Kanäle stimmen in jedem Tick.
 * Struktur: Die vom Interpreter gelaufene Songlänge (16896 Ticks) entspricht der aus den Daten berechneten (132 × 32 × 4).
 * Loop: zwischen erstem und zweitem Durchlauf unterscheiden sich von 135168 Registerwerten nur 3, alle in den ersten Ticks.
 * Spulen: bitgleich zu einem durchgehenden Lauf (Speicherabbild, Register, Position), auch aus dem laufenden Stück.
-* **Noch nicht geprüft:** gegen UADE-Audio. Dafür `uade123 -f title.wav -e wav --filter=none --panning=0 Wings_Of_Death-Title.hip` rendern und mit `tools/uade_fit.py` auswerten (am Level-2-Rendering reproduziert das Werkzeug 89,1 % fest / 98,0 % lokal).
+* Gegen UADE (Abschnitt 10): `title.hip` und `end.hipc` schreiben über die ganze Länge dieselben Register. Hinter dem ersten Song stehen Platzhalter aus einer einzigen Division. UADE zählt sie anders, sie sind nicht verglichen.
 * **Rasterwartezeiten:** Der Player fragt `VHPOSR` ab; die Schreibzugriffe dahinter kommen um so viele Rasterzeilen später (`rasterTiming`, 227 Paula-Takte je Zeile).
 * **Offen:** andere `.hip`-Dateien mit weiteren Befehlen (die VM meldet den ersten fehlenden Opcode mit PC).
-

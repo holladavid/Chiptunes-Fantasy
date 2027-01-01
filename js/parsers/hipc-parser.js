@@ -36,16 +36,14 @@ const SONG_BYTES = 6;
 const SAMPLE_HEADER_BYTES = 10;
 
 // ---------------------------------------------------------
-// Opcode-Tabellen (Längen = Grammatik; Semantik: siehe Spec)
-// Verifiziert (Tiling) nur für E0,E1,E2,E4 + Pitch. E3,E5..E9
-// stammen aus der Amberstar-Spec und sind in L1/L2 NICHT belegt.
+// Befehle der Instrumente mit ihrer Länge; was sie tun, steht in coso-replayer.js.
 // ---------------------------------------------------------
 export const COSO_INSTRUMENT_OPS = Object.freeze({
     0xE0: Object.freeze({ name: 'LOOP',          args: 1 }),
     0xE1: Object.freeze({ name: 'END',           args: 0 }),
-    0xE2: Object.freeze({ name: 'SAMPLE',        args: 1 }),
+    0xE2: Object.freeze({ name: 'SAMPLE',        args: 1 }),  // von vorn, Hüllkurve auch
     0xE3: Object.freeze({ name: 'VIBRATO',       args: 2 }),
-    0xE4: Object.freeze({ name: 'SAMPLE_E4',     args: 1 }),  // Reset-Semantik ggü. E2 unbestätigt
+    0xE4: Object.freeze({ name: 'SAMPLE_CHANGE', args: 1 }),  // ohne den Ton zu unterbrechen
     0xE5: Object.freeze({ name: 'SAMPLE_SLIDE',  args: 8 }),  // sample,loop16,len16,delta16,speed
     0xE6: Object.freeze({ name: 'SLIDE',         args: 5 }),  // len16,delta16,speed
     0xE7: Object.freeze({ name: 'SAMPLE_KEEP',   args: 1 }),
@@ -105,7 +103,6 @@ export function disassembleTimbre(data, start, end) {
         const c = data[o];
         const pc = o - start;
         if (c === 0xE0 || c === 0xE8) {
-            // E8 = SUSTAIN(ticks) (belegt an Dragonflight), E0 = LOOP(pos) (Symmetrie zur Instrument-Tabelle, UNVERIFIED)
             const nm = (c === 0xE8) ? 'SUSTAIN' : 'LOOP';
             if (o + 1 >= end) { ops.push({ pc, op: c, name: nm, args: [], truncated: true }); o = end; break; }
             ops.push({ pc, op: c, name: nm, args: [data[o + 1]] });
@@ -447,7 +444,7 @@ export function parseCoso(input, options = {}) {
 // BROWSER-LOADER (bisherige API bleibt erhalten)
 // =========================================================
 export async function loadHipcFile(url, options = {}) {
-    const { sampleBankUrl, replayerOptions, ...parseOptions } = options;
+    const { sampleBankUrl, ...parseOptions } = options;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Datei nicht gefunden: ${url}`);
     let data = new Uint8Array(await response.arrayBuffer());
@@ -467,7 +464,6 @@ export async function loadHipcFile(url, options = {}) {
     }
 
     const mod = parseCoso(data, { name: url.split('/').pop(), ...parseOptions });
-    if (replayerOptions !== undefined) mod.replayerOptions = replayerOptions;
 
     if (mod.format === 'HIP68K') {
         console.log(`[HIP] ${mod.metadata.name}: ${mod.layout.nI} instr / ${mod.layout.nT} timbres / ` +

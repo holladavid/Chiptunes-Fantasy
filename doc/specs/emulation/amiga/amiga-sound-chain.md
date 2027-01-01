@@ -67,7 +67,7 @@ XM never ran on an Amiga, so it does not pass Paula or the A500 filters. Envelop
 
 ### Jochen Hippel: COSO and HIP (`hippel-player.js`)
 
-Compressed COSO files run in a reimplementation of the replayer, HIP files with their own 68000 code. See [the format description](../../hipc-coso-verified-spec.md) (German). Both are driven by the CIA timer at 49.9985 Hz.
+Compressed COSO files run in a reimplementation of the replayer, HIP files with their own 68000 code. In every tick of all 54 songs both write the same values to Paula as the original code in UADE. See [the format description](../../hipc-coso-verified-spec.md) (German). Both are driven by the CIA timer at 49.9985 Hz. The COSO player calculates the voices one after the other and switches off the DMA of a restarting one at once; about 0.6 ms after the tick began all of them start together.
 
 ## Chiptunes Fantasy
 

@@ -1,11 +1,12 @@
 # Amiga Measurement Tools
 
-## Two kinds of evidence
+## Three kinds of evidence
 
 - **Reference fixture:** `test/fixtures/openmpt-reference.json` describes what libopenmpt 0.7.3 plays: playing time and song count for all MOD and XM files, and for seven tunes the level and pitch of single channels every tenth of a second. `test/module-reference.test.mjs` compares our replayers with it.
+- **Register reference:** `doc/verification/amiga/hippel-registers.json` holds what Jochen Hippel’s own replay code writes to Paula in all 54 COSO and HIP songs, recorded with UADE. `test/amiga-hippel-registers.test.mjs` compares our replayer with it.
 - **Regression anchors:** `doc/verification/amiga/library.json` holds a hash of every tune on both cores. It shows that something changed, not that it is right.
 
-Neither is a recording of a real Amiga.
+None of them is a recording of a real Amiga.
 
 ## Comparison with OpenMPT
 
@@ -26,7 +27,28 @@ Part of what remains is the wait of half a millisecond around each DMA start, wh
 
 The three XM files, with linear interpolation on both sides, reach 31.4 dB (*Turrican II*), 20.9 dB (*Deadlock*) and 33.1 dB (*Space Debris*). Without vibrato a channel usually agrees at 40 to 55 dB. *Deadlock* has long vibratos, and there the programs disagree about two details: libopenmpt moves the pitch already when a row begins and restarts the vibrato with a note that names no instrument; as far as we know FastTracker II does neither.
 
-COSO and HIP were not compared again in this round. They play the same registers as before; the last comparison with UADE is in the [format description](../../hipc-coso-verified-spec.md).
+## Comparison with UADE
+
+UADE runs the original 68000 replay code on an emulated Amiga. `tools/amiga-hippel-registers.mjs` plays every COSO and HIP song in UADE and here and compares period, volume, restarts, address and length of all four channels in every tick, over the whole song and a quarter of its repeat.
+
+| Songs | Ticks | Differences |
+| ---: | ---: | ---: |
+| 54 | 484,928 | 0 |
+
+Before v1.8.12 up to a third of the audible ticks of a tune had a wrong volume and up to 70 % a period that was off by a unit or two. What was wrong and how the player really works is in the [format description](../../hipc-coso-verified-spec.md) (German), together with a comparison of the waveforms.
+
+### Building UADE
+
+Version 3.00, from source. The option `--with-text-scope` adds `uade123 --scope`, a log of every write to the audio registers:
+
+```bash
+./configure --prefix=$HOME/uade --with-text-scope && make && make install
+node tools/amiga-hippel-registers.mjs --uade $HOME/uade/bin/uade123 --report doc/verification/amiga/hippel-registers.json
+```
+
+UADE needs the library bencodetools for its RMC containers. We built it without: the functions in `src/frontends/common/rmc.c` return “not an RMC file”, which none of our tunes is.
+
+UADE recognises a tune by the word before its name (`hipc.level-1`, `hip.title`); the tool makes such copies. In a WAV file from `uade123 -f out.wav -e wav --filter=none --panning=0` the left side holds channels 0 and 3, the right side 1 and 2.
 
 ## Rebuilding the reference fixture
 
@@ -47,7 +69,10 @@ node tools/amiga-worklet-render.mjs --engine exact --input games/lemmings.mod --
 # The whole library: repeatable, same after a restart, independent of the block size, audible, other sample rates
 node tools/amiga-library-acceptance.mjs --seconds 5 --report doc/verification/amiga/library.json
 
-# COSO or HIP against a UADE recording
+# Every register of the COSO and HIP tunes against UADE
+node tools/amiga-hippel-registers.mjs --uade /path/to/uade123
+
+# The waveform against a UADE recording
 python3 tools/uade_fit.py --uade level2.wav --module tracks/amiga/games/wings-of-death/level-2.hipc
 
 # Load of every core

@@ -1,3 +1,5 @@
+> **Veraltet.** Der hier beschriebene Aufbau war geraten und stimmt nicht. Es gilt [die geprüfte Beschreibung](hipc-coso-verified-spec.md).
+
 # Technische Spezifikation: Jochen Hippel (Mad Max) COSO / HIPC-Format
 
 Diese Spezifikation beschreibt das **HIPC-Format** (häufig als **COSO** für *Compressed Song* bezeichnet) [99], welches von **Jochen Hippel (Mad Max)** auf dem Atari ST und Amiga entwickelt wurde [3, 75]. Das Format stellt eine proprietäre, komprimierte Weiterentwicklung des klassischen TFMX-Musiksystems dar und zeichnet sich durch integrierte digitale Samples sowie optimierte M68k-Laufzeitstrukturen aus [3, 99].

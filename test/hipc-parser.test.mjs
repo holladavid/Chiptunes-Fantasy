@@ -13,7 +13,6 @@ import {
     parseCoso, loadHipcFile, CosoFormatError,
     disassembleInstrument, disassembleMonopattern
 } from '../js/parsers/hipc-parser.js';
-import { CosoVirtualMachine } from '../js/worklets/lib/coso-vm.js';
 
 const L1 = 'level-1.hipc';
 const L2 = 'level-2.hipc';
@@ -34,13 +33,8 @@ test('Amberstar: gemeinsame externe Samplebank wird beim Laden eingebunden', asy
     };
 
     try {
-        const mod = await loadHipcFile('amberstar/gwens-lament.hipc', {
-            sampleBankUrl: 'samplebank',
-            replayerOptions: { envSpec: true }
-        });
+        const mod = await loadHipcFile('amberstar/gwens-lament.hipc', { sampleBankUrl: 'samplebank' });
         assert.equal(mod.pcm.length, 57576);
-        assert.deepEqual(mod.replayerOptions, { envSpec: true });
-        assert.equal(new CosoVirtualMachine(mod, {}).replayer.envSpec, true);
         assert.equal(mod.warnings.some((warning) => warning.includes('PCM-Bank')), false);
     } finally {
         globalThis.fetch = originalFetch;

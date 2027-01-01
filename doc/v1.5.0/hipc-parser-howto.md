@@ -1,3 +1,5 @@
+> **Veraltet.** Der hier beschriebene Aufbau war geraten und stimmt nicht. Es gilt [die geprüfte Beschreibung](../specs/hipc-coso-verified-spec.md).
+
 # 💾 TECHNISCHE SPEZIFIKATION: JOCHEN HIPPEL (MAD MAX) COSO / HIPC ENGINE
 **Dokument-Version:** 2.1.0-PRODUCTION (Konsolidierte Master-Spezifikation)  
 **System-Fokus:** Commodore Amiga (MOS Technology Paula 8364 / 4-Kanal DMA)  

@@ -242,14 +242,14 @@ export const amigaMuseumMetadata = {
     "games/amberstar/city-walk.hipc": museum(
         'JOCHEN HIPPEL — AMBERSTAR / CITY WALK (1992)',
         `Mit dem Mammut-Rollenspiel <strong>Amberstar</strong> schuf Thalion 1992 den direkten Vorgänger zu <em>Ambermoon</em> und <em>Albion</em> – ein gewaltiges Fantasy-Epos, gebaut in nur zwölf Monaten von einem Kernteam rund um Karsten Köper, Jurie Horneman, Michael Bittner (3D-Dungeons/Intro) und Erik Simon. Für die geschäftigen Städte von Lyramion lieferte <strong>Jochen Hippel</strong> mit <strong>City Walk</strong> ein einladendes, beschwingtes Bummellied.`,
-        `<strong>HIPPEL-COSO (<code>envSpec</code>) · 8 Instrumente · 13 Timbres · 34 Monopatterns · 38 Divisions</strong>. Genialer Speicher-Trick des gesamten 19-teiligen <em>Amberstar</em>-Soundtracks: Alle Stücke greifen gemeinsam auf eine einzige <strong>57.576 Bytes große Samplebank (<code>hipc.samp</code>)</strong> zu, sodass Hippel fast zwanzig völlig eigenständige Kompositionen auf Diskette unterbringen konnte.`,
+        `<strong>HIPPEL-COSO · 8 Instrumente · 13 Timbres · 34 Monopatterns · 38 Divisions</strong>. Genialer Speicher-Trick des gesamten 19-teiligen <em>Amberstar</em>-Soundtracks: Alle Stücke greifen gemeinsam auf eine einzige <strong>57.576 Bytes große Samplebank (<code>hipc.samp</code>)</strong> zu, sodass Hippel fast zwanzig völlig eigenständige Kompositionen auf Diskette unterbringen konnte.`,
         exotica('Amberstar', 'Amberstar'),
         hol(3257, 'Amberstar')
     ),
     "games/amberstar/dreamcave.hipc": museum(
         'JOCHEN HIPPEL — AMBERSTAR / DREAMCAVE (1992)',
         `Während <em>Lurking Horror</em> in den Gewölben das Fürchten lehrt, klingt <strong>Dreamcave</strong> exakt nach seinem Namen: geheimnisvoll schwebend, entrückt und wie geschaffen für schimmernde Untergrundgrotten in <strong>Amberstar</strong>.`,
-        `<strong>HIPPEL-COSO · 6 Instrumente · 7 Timbres · 14 Monopatterns · 60 Divisions</strong>. Besonders sparsames Arrangement innerhalb der gemeinsamen <code>hipc.samp</code>-Bank: Nur 14 kurze Monopatterns werden durch geschickte Pattern-Wiederholungen und <code>envSpec</code>-Hüllkurven auf volle 60 Divisions gedehnt.`,
+        `<strong>HIPPEL-COSO · 6 Instrumente · 7 Timbres · 14 Monopatterns · 60 Divisions</strong>. Besonders sparsames Arrangement innerhalb der gemeinsamen <code>hipc.samp</code>-Bank: Nur 14 kurze Monopatterns werden durch geschickte Wiederholungen und lange Hüllkurven auf volle 60 Divisions gedehnt.`,
         exotica('Amberstar', 'Amberstar'),
         hol(3257, 'Amberstar')
     ),
@@ -263,7 +263,7 @@ export const amigaMuseumMetadata = {
     "games/amberstar/fanfares.hipc": museum(
         'JOCHEN HIPPEL — AMBERSTAR / FANFARES (1992)',
         `Anders als der schlichte Name vermuten lässt, versteckt sich hinter <strong>Fanfares</strong> kein schneller 3-Sekunden-Tusch, sondern eine vollwertige, heroisch aufgezogene Rollenspiel-Suite für große Triumphe und Festlichkeiten in <strong>Amberstar</strong>.`,
-        `<strong>HIPPEL-COSO · 11 Instrumente · 19 Timbres · 45 Monopatterns · 63 Divisions</strong>. Kräftige 12-Sample-Auswahl aus <code>hipc.samp</code> über Hippels COSO-Interpreter mit präzisem <code>envSpec</code>-Envelope-Verhalten.`,
+        `<strong>HIPPEL-COSO · 11 Instrumente · 19 Timbres · 45 Monopatterns · 63 Divisions</strong>. Kräftige 12-Sample-Auswahl aus <code>hipc.samp</code> für Hippels COSO-Player.`,
         exotica('Amberstar', 'Amberstar'),
         hol(3257, 'Amberstar')
     ),

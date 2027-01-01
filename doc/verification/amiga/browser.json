@@ -2,7 +2,7 @@
   "format": "chiptunes-fantasy-amiga-browser-v2",
   "referenceStatus": "Real headless Chromium production playback; no hardware comparison, no physical device, no claim about underruns.",
   "browser": "159.0.8154.112",
-  "chromiumPath": "/usr/bin/google-chrome",
+  "chromiumPath": "Playwright default",
   "exactSha256": "9f4653c3b7cbfd29cb86e6cc38fa9caef2172c80f0ed87acb5ea8e6f288a740f",
   "fantasySha256": "65cf87b16dbd55685b8d7cc87b89004d17135e9f2e443e5daa91912615cd13df",
   "audioControllerSha256": "ca0431dc0e87029496192b950a357ad364d64b07b5dd44354b559ca215a6d11d",
@@ -22,28 +22,28 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.17327657341957092,
-            "rms": 0.05621991285131818,
+            "peak": 0.16871395707130432,
+            "rms": 0.056911698240861605,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 1,
               "mode": 1,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 2,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -191,28 +191,28 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.16973543167114258,
-            "rms": 0.05611192188575733,
+            "peak": 0.16673211753368378,
+            "rms": 0.05734286344867009,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 1,
               "mode": 1,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 2,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -235,7 +235,7 @@
           },
           "output": {
             "peak": 0.07122661173343658,
-            "rms": 0.021499218534874638,
+            "rms": 0.024581361040890898,
             "nonFinite": 0
           },
           "cycles": [
@@ -275,7 +275,7 @@
           },
           "output": {
             "peak": 0.1735546588897705,
-            "rms": 0.03521456307965768,
+            "rms": 0.039136087048034784,
             "nonFinite": 0
           },
           "cycles": [
@@ -315,7 +315,7 @@
           },
           "output": {
             "peak": 0.004460430238395929,
-            "rms": 0.0015444606202624812,
+            "rms": 0.0016338705964370462,
             "nonFinite": 0
           },
           "cycles": [
@@ -360,28 +360,28 @@
           "initial": {
             "led": 2,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.2501526474952698,
-            "rms": 0.08502993733204049,
+            "peak": 0.24096879363059998,
+            "rms": 0.08720735598584549,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -443,8 +443,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.3119966387748718,
-            "rms": 0.06551681693981563,
+            "peak": 0.2927452623844147,
+            "rms": 0.056744412589523785,
             "nonFinite": 0
           },
           "cycles": [
@@ -529,28 +529,28 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.17327657341957092,
-            "rms": 0.05621991285131818,
+            "peak": 0.16871395707130432,
+            "rms": 0.056911698240861605,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 1,
               "mode": 1,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 2,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -573,7 +573,7 @@
           },
           "output": {
             "peak": 0.07122829556465149,
-            "rms": 0.02454722380955767,
+            "rms": 0.02408377819336826,
             "nonFinite": 0
           },
           "cycles": [
@@ -612,8 +612,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.1724064201116562,
-            "rms": 0.04048053808713126,
+            "peak": 0.17436984181404114,
+            "rms": 0.03533899915173929,
             "nonFinite": 0
           },
           "cycles": [
@@ -698,28 +698,28 @@
           "initial": {
             "led": 0,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.16973543167114258,
-            "rms": 0.05611192188575733,
+            "peak": 0.16673211753368378,
+            "rms": 0.05734286344867009,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 1,
               "mode": 1,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 2,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 0,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -781,8 +781,8 @@
             "dmaMask": 15
           },
           "output": {
-            "peak": 0.17389461398124695,
-            "rms": 0.0338115308539565,
+            "peak": 0.1735546588897705,
+            "rms": 0.039136087048034784,
             "nonFinite": 0
           },
           "cycles": [
@@ -822,7 +822,7 @@
           },
           "output": {
             "peak": 0.004460430238395929,
-            "rms": 0.0015444606202624812,
+            "rms": 0.0016338705964370462,
             "nonFinite": 0
           },
           "cycles": [
@@ -867,28 +867,28 @@
           "initial": {
             "led": 2,
             "mode": 0,
-            "dmaMask": 15
+            "dmaMask": 7
           },
           "output": {
-            "peak": 0.2501526474952698,
-            "rms": 0.08502993733204049,
+            "peak": 0.24096879363059998,
+            "rms": 0.08720735598584549,
             "nonFinite": 0
           },
           "cycles": [
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             },
             {
               "led": 2,
               "mode": 0,
-              "dmaMask": 15
+              "dmaMask": 7
             }
           ],
           "finiteOutput": true,
@@ -911,7 +911,7 @@
           },
           "output": {
             "peak": 0.1169898733496666,
-            "rms": 0.03869925808609098,
+            "rms": 0.04385573469694029,
             "nonFinite": 0
           },
           "cycles": [
@@ -1032,8 +1032,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.20395123958587646,
-        "rms": 0.05360182071894442,
+        "peak": 0.22697322070598602,
+        "rms": 0.06176004745855369,
         "nonFinite": 0
       },
       "ledExists": true,
@@ -1056,8 +1056,8 @@
       "core": "CPU:[#---] Paula 8364 (Exact / A500)",
       "activeTrack": "Elysiumdemoscene/elysium.mod",
       "output": {
-        "peak": 0.21333439648151398,
-        "rms": 0.06814349970658518,
+        "peak": 0.21272417902946472,
+        "rms": 0.06792004374930782,
         "nonFinite": 0
       },
       "ledExists": true,
