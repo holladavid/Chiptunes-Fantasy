@@ -1,67 +1,145 @@
-// =========================================================
-// ATARI ST SHIFTER KIT (Immutable 9-Bit Palettes & Ramps)
-// Gemeinsame unveraenderliche Farbtabellen & Ping-Pong-Indizes.
-// Kein DSE-Modul — wird nicht in registry.js eingetragen.
-// =========================================================
+// === js/visuals/dse/atari/atari-kit.js ===
+// Werkzeug der Atari-Effekte: der Shifter. Sein Bild besteht aus vier Bitplanes, jedes Pixel ist also
+// eine Nummer von 0 bis 15. Welche Farbe dahinter steckt, sagt ein Register der Form $RGB mit drei Bit
+// je Kanal, 0x000 bis 0x777. Der Timer B kann alle 16 Register in jeder Zeile neu laden.
+//
+// Ein Effekt malt deshalb Registernummern und lädt die Farben zeilenweise dazu. Mehr als 16 Farben in
+// einer Zeile sind damit gar nicht möglich, im ganzen Bild dagegen alle 512.
 
 import { quantizeAtari9Bit, rgbToHex } from '../../utils/hardware-constraints.js';
+import { BAYER, CellField, VoiceLevels, lineColor } from '../register-kit.js';
 
-export function st(r, g, b) {
-    const [R, G, B] = quantizeAtari9Bit(r * 36, g * 36, b * 36);
-    return rgbToHex(R, G, B);
+export * from '../register-kit.js';
+
+export const SHIFTER = Object.freeze(Array.from({ length: 0x778 }, (_, color) => (
+    rgbToHex(...quantizeAtari9Bit(((color >> 8) & 7) * 36, ((color >> 4) & 7) * 36, (color & 7) * 36))
+)));
+
+export class ShifterField extends CellField {
+    // isLayer: Register 0 ist durchsichtig, für alles, was vor einem anderen Bild steht
+    constructor(isLayer = false) {
+        super(SHIFTER, Uint8Array, 1);
+        if (isLayer) this.free = 0;
+        this.registers = new Uint16Array(0);
+    }
+
+    fit(width, height, top = 0) {
+        if (!super.fit(width, height, top)) return false;
+        this.registers = new Uint16Array(this.rows * 16);
+        return true;
+    }
+
+    // Rechteck und Ellipse in einem Register, am Rand abgeschnitten
+    block(left, top, right, bottom, register) {
+        const { cells, columns, rows } = this;
+        const from = Math.max(0, Math.round(left));
+        const to = Math.min(columns, Math.round(right));
+        if (to <= from) return;
+        const last = Math.min(rows, Math.round(bottom));
+        for (let row = Math.max(0, Math.round(top)); row < last; row++) cells.fill(register, row * columns + from, row * columns + to);
+    }
+
+    disc(x, y, wide, tall, register) {
+        for (let row = Math.ceil(y - tall); row <= y + tall; row++) {
+            const half = wide * Math.sqrt(Math.max(0, 1 - ((row - y) / (tall + 0.3)) ** 2));
+            this.block(x - half, row, x + half + 1, row + 1, register);
+        }
+    }
+
+    // Lädt Farben ab Register first in jede Zeile von from bis to.
+    load(colors, first = 0, from = 0, to = this.rows) {
+        for (let row = from; row < to; row++) this.registers.set(colors, row * 16 + first);
+    }
+
+    // Lädt je Zeile eine Mischung: Die erste Hälfte von colors gilt oben im Bild, die zweite unten.
+    blend(colors, first = 1) {
+        const { registers, rows } = this;
+        const count = colors.length / 2;
+        const ends = [0, 0];
+        for (let i = 0; i < count; i++) {
+            ends[0] = colors[i];
+            ends[1] = colors[count + i];
+            for (let row = 0; row < rows; row++) registers[row * 16 + first + i] = lineColor(ends, row / rows, row);
+        }
+    }
 }
 
-export const INK = st(0, 0, 0);     // '#000000'
-export const WHITE = st(7, 7, 7);   // '#fcfcfc' (Max 9-Bit-Wert 252!)
+// Pinsel für Bilder aus vielen Rechtecken: malt Registernummern so, wie ein Canvas-Kontext Farben malt.
+export class Brush {
+    constructor(field) {
+        this.field = field;
+        this.fillStyle = 0;
+    }
 
-export const RAMPS = Object.freeze({
-    RED5: Object.freeze([st(1, 0, 0), st(3, 0, 0), st(5, 1, 0), st(7, 3, 1), st(7, 6, 3)]),
-    GRN5: Object.freeze([st(0, 1, 0), st(0, 3, 1), st(1, 5, 1), st(3, 7, 2), st(6, 7, 4)]),
-    BLU5: Object.freeze([st(0, 0, 2), st(0, 1, 4), st(1, 3, 6), st(3, 5, 7), st(5, 6, 7)]),
-    AMB5: Object.freeze([st(1, 1, 0), st(3, 2, 0), st(5, 4, 0), st(7, 6, 1), st(7, 7, 4)]),
-    CYN5: Object.freeze([st(0, 1, 1), st(0, 3, 3), st(1, 5, 5), st(3, 7, 6), st(5, 7, 7)]),
-    VIO5: Object.freeze([st(1, 0, 2), st(2, 0, 4), st(4, 1, 6), st(6, 3, 7), st(7, 6, 7)])
-});
-
-export const FAM = Object.freeze([
-    RAMPS.CYN5,
-    RAMPS.VIO5,
-    RAMPS.AMB5,
-    RAMPS.GRN5
-]);
-
-export const WFAM = Object.freeze([
-    RAMPS.BLU5,
-    RAMPS.CYN5,
-    RAMPS.VIO5,
-    RAMPS.AMB5
-]);
-
-export const SETS = Object.freeze([
-    Object.freeze([RAMPS.RED5, RAMPS.GRN5, RAMPS.BLU5]),
-    Object.freeze([RAMPS.AMB5, RAMPS.CYN5, RAMPS.VIO5])
-]);
-
-export const COOL = Object.freeze([
-    RAMPS.BLU5,
-    RAMPS.CYN5,
-    RAMPS.VIO5
-]);
-
-export const RING_HUE = Object.freeze([
-    st(7, 2, 1), st(6, 4, 0), st(4, 5, 0), st(2, 6, 1),
-    st(1, 6, 3), st(0, 5, 5), st(0, 4, 6), st(1, 3, 7),
-    st(3, 2, 7), st(5, 2, 7), st(6, 2, 6), st(7, 2, 5),
-    st(7, 3, 4), st(7, 2, 2)
-]);
-
-export function pp(len) {
-    const n = Math.max(1, Math.floor(len));
-    if (n === 1) return Object.freeze([0]);
-    const out = [];
-    for (let i = 0; i < n; i++) out.push(i);
-    for (let i = n - 2; i >= 1; i--) out.push(i);
-    return Object.freeze(out);
+    fillRect(x, y, width, height) {
+        this.field.block(x, y, x + width, y + height, this.fillStyle);
+    }
 }
 
-export const PP5 = pp(5);
+// Der YM2149 hat drei Stimmen und einen Ausgang: A, B und C stehen von links nach rechts.
+export class Voices extends VoiceLevels {
+    constructor(seconds = 0.07) {
+        super([0, 1, 2], seconds);
+    }
+}
+
+// Linie mit einem Pixel je Schritt der längeren Richtung, am Feldrand abgeschnitten
+export function plotLine({ cells, columns, rows }, fromX, fromY, toX, toY, register) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))));
+    let [start, end] = [0, steps];
+    // Schritte, bei denen eine Koordinate zwischen 0 und limit liegt
+    const clip = (from, step, limit) => {
+        if (step === 0) {
+            if (from < 0 || from >= limit) end = -1;
+            return;
+        }
+        const [a, b] = [-from / step, (limit - 1e-3 - from) / step];
+        start = Math.max(start, Math.ceil(Math.min(a, b)));
+        end = Math.min(end, Math.floor(Math.max(a, b)));
+    };
+    const stepX = (toX - fromX) / steps;
+    const stepY = (toY - fromY) / steps;
+    clip(fromX + 0.5, stepX, columns);
+    clip(fromY + 0.5, stepY, rows);
+    for (let i = start; i <= end; i++) cells[((fromY + 0.5 + stepY * i) | 0) * columns + ((fromX + 0.5 + stepX * i) | 0)] = register;
+}
+
+// Konvexe Fläche: Pixelmitten zwischen den Kanten. tone ist krumm, der Dither mischt die beiden
+// Register daneben. Ecken als [x, y].
+export function fillFace({ cells, columns, rows }, corners, first, tone) {
+    let [top, bottom] = [Infinity, -Infinity];
+    for (const [, y] of corners) {
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+    }
+    for (let row = Math.max(0, Math.ceil(top - 0.5)); row < Math.min(rows, bottom - 0.5); row++) {
+        const y = row + 0.5;
+        let [left, right] = [Infinity, -Infinity];
+        for (let i = 0, last = corners.length - 1; i < corners.length; last = i++) {
+            const [a, b] = [corners[last], corners[i]];
+            if ((a[1] <= y) === (b[1] <= y)) continue;
+            const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+        }
+        const pattern = (row & 3) * 4;
+        const end = Math.min(columns, Math.ceil(right - 0.5));
+        for (let x = Math.max(0, Math.ceil(left - 0.5)); x < end; x++) cells[row * columns + x] = first + ((tone + BAYER[pattern + (x & 3)]) | 0);
+    }
+}
+
+// Dreht Punkte erst um die Querachse, dann um die Hochachse, dann in der Bildebene.
+export function turner([aroundX, aroundY, aroundZ]) {
+    const [sinX, cosX] = [Math.sin(aroundX), Math.cos(aroundX)];
+    const [sinY, cosY] = [Math.sin(aroundY), Math.cos(aroundY)];
+    const [sinZ, cosZ] = [Math.sin(aroundZ), Math.cos(aroundZ)];
+    return (x, y, z, out) => {
+        const y1 = y * cosX - z * sinX;
+        const z1 = y * sinX + z * cosX;
+        const x2 = x * cosY + z1 * sinY;
+        out[2] = z1 * cosY - x * sinY;
+        out[0] = x2 * cosZ - y1 * sinZ;
+        out[1] = x2 * sinZ + y1 * cosZ;
+        return out;
+    };
+}

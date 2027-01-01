@@ -1,453 +1,193 @@
-// =========================================================
-// DEMO-SCENE-ELEMENT: ATARI JULIA CYCLER (Background DSE)
-// Klassisches Atari-ST-Julia-Fraktal mit 50-Hz-Palettenzyklus.
-// Features:
-// - <= 6000 Chunky-Zellen mit horizontalem Run-Merging (Zero-GC)
-// - 4 klassische Julia-Konstanten (inkl. Douady-Hase & Siegel-Scheibe) mit 1,0-s-Morph
-// - 14-farbiger luminanzausgeglichener RING_HUE + 3 Rampenringe (max 16 Farben/Scanline)
-// - Flackerschutz: Palettenzyklus <= 6 Schritte/s; Kontur-Flash max 1x/0,25 s
-// - 3 Radialzonen fuer YM2149 A/B/C & Timer-B-Raster-Wipe am 8. Beat
-// =========================================================
+// === js/visuals/dse/atari/julia-cycler.js ===
+// Julia-Mengen auf einer Rundreise. Der Punkt c wandert dicht außen am Rand der Mandelbrotmenge
+// entlang, wo die schönsten Formen liegen: Spiralen, Blitze, Seepferdchen. Alles hängt nur vom Ort auf
+// dieser Reise ab, deshalb könnte ein ST ein Stück davon vorausrechnen und wie einen Film abspielen.
+// Jede Julia-Menge ist punktsymmetrisch, also reicht die Hälfte.
+//
+// Bewegt wird das Bild vor allem durch die Palette: Neun Register laufen als Farbkreis durch die
+// Bänder. Ruhige, dunkle Töne liegen außen, damit die großen Flächen nicht blitzen. Die Bänder
+// leuchten mit den drei Stimmen des YM2149, ein Beat schickt Licht von außen in die Tiefe.
 
-import { bayerFadeCells } from '../../utils/hardware-constraints.js';
-import { INK, RAMPS, RING_HUE, WHITE } from './atari-kit.js';
+import { BAYER, ColorFade, Pace, ShifterField, Voices, approach, lerp, lineColor, mix } from './atari-kit.js';
 
-const T_IN = 1.5;
-const T_OUT = 1.5;
-const WIPE_DURATION = 0.5;
-const MORPH_DURATION = 1.0;
+const OUTER = 4;                   // Register 0 bis 3: außen, dunkel
+const RING = 9;                    // Register 4 bis 12: Farbkreis der Bänder
+const INNER = 3;                   // Register 13 bis 15: im Inneren der Menge
+const FORM_SECONDS = 0.04;
+const DEEPEST = 44;                // so viele Schritte rechnet eine Zelle höchstens
+const ESCAPE = 36;
+const FIRST_BAND = 3.4;            // ab dieser Tiefe beginnt der Farbkreis
+const BANDS = 4.2;                 // Bänder, bis sich die Tiefe verdoppelt
 
-const C0_FAMILIES = Object.freeze([
-    Object.freeze({ r: -0.800, i: 0.156 }),   // F0: Klassische Spirale
-    Object.freeze({ r: -0.123, i: 0.745 }),   // F1: Douady-Hase
-    Object.freeze({ r: -0.391, i: -0.587 }),  // F2: Siegel-Scheibe
-    Object.freeze({ r: 0.285, i: 0.010 })     // F3: Korallendendrit
-]);
-
-function ringOf(ramp) {
-    return Object.freeze([ramp[1], ramp[2], ramp[3], ramp[4], ramp[3], ramp[2]]);
-}
-
-const RINGS = Object.freeze([
-    RING_HUE,
-    ringOf(RAMPS.AMB5),
-    ringOf(RAMPS.GRN5),
-    ringOf(RAMPS.BLU5)
-]);
-
-const FALLBACK_TENSION = {
-    playing: 0.30,
-    buildup: 0.65,
-    climax: 1.0,
-    afterglow: 0.20
-};
-
-function clamp01(v) {
-    return Number.isFinite(v) ? (v < 0 ? 0 : (v > 1 ? 1 : v)) : 0;
-}
-
-function lerp(a, b, k) {
-    return a + (b - a) * k;
-}
+// Farbwelt: außen von dunkel nach hell (4), Farbkreis (6), Inneres (3)
+const WORLDS = [
+    [0x001, 0x002, 0x103, 0x205, 0x306, 0x716, 0x743, 0x773, 0x475, 0x137, 0x000, 0x101, 0x203],
+    [0x001, 0x011, 0x022, 0x033, 0x044, 0x265, 0x673, 0x775, 0x740, 0x512, 0x000, 0x010, 0x021],
+    [0x100, 0x200, 0x301, 0x401, 0x603, 0x730, 0x762, 0x776, 0x656, 0x415, 0x000, 0x100, 0x201],
+    [0x001, 0x001, 0x002, 0x012, 0x013, 0x025, 0x147, 0x467, 0x336, 0x114, 0x000, 0x001, 0x002]
+].map((colors) => Uint16Array.from(colors));
+const NIGHT = 3;
 
 export class AtariJuliaCycler {
     constructor() {
-        this.name = 'Atari Julia Cycler';
+        this.name = 'Atari ST Julia Cycler';
+        this.pace = new Pace();
+        this.voices = new Voices(0.08);
+        this.colors = new ColorFade(WORLDS);
+        this.field = new ShifterField();
 
-        // Zeit- & Zustandsverwaltung
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-        this.simAcc = 0;
-        this.simT = 0;
-
-        // Geglaettete Tension & dynamische Fraktal-Parameter
-        this.ten = 0.30;
-        this.tenInit = false;
-        this.rho = 0.015;
-        this.zoomAmpMul = 1.0;
-
-        // Beat- & Zykluszustand
-        this.lastBeatCount = -1;
-        this.hardCooldown = 0;
-        this.medIterTimer = 0;
-        this.hardFlashTimer = 0;
-        this.contourBand = 1;
-        this.cycle = 0;
-        this.cycleRate = 2.5;
-        this.cycleJump = 0;
-
-        // Julia-Parameter c0 mit 1,0-s-Morph
-        this.fam = 0;
-        this.fromC0r = C0_FAMILIES[0].r;
-        this.fromC0i = C0_FAMILIES[0].i;
-        this.curC0r = C0_FAMILIES[0].r;
-        this.curC0i = C0_FAMILIES[0].i;
-        this.morphAge = MORPH_DURATION;
-
-        this.psi = 0;
-        this.psiSign = 1;
-
-        // Ringfamilie & Timer-B-Raster-Wipe
-        this.ringIdx = 0;
-        this.inAfterglow = false;
-        this.wipeFrom = RINGS[0];
-        this.wipeTo = RINGS[0];
-        this.wipeAge = WIPE_DURATION;
-
-        // Diagnose-Metrik (fuer Tests: aktuelles maxIter)
-        this.currentMaxIter = 16;
+        this.journey = 0.62;               // Ort auf der Reise, eine Runde ist 1
+        this.speed = 1;
+        this.phase = 0;                    // Drehung des Farbkreises
+        this.waveAge = Infinity;
+        this.waveStrength = 0;
+        this.ring = new Uint16Array(RING);
+        this.clock = 0;
+        // Je Zelle von 2 × 2 Pixeln zwei Register und ihr Mischungsverhältnis
+        this.lower = new Uint8Array(0);
+        this.upper = new Uint8Array(0);
+        this.shares = new Float32Array(0);
     }
 
-    resize() {
-        // Abbildung skaliert direkt ueber minDim; C-Orbit, Zyklus & Morph laufen weiter.
-    }
-
-    _startWipe(nextRing) {
-        if (this.wipeTo === nextRing) return;
-        this.wipeFrom = this.wipeAge < WIPE_DURATION ? this.wipeFrom : this.wipeTo;
-        this.wipeTo = nextRing;
-        this.wipeAge = 0;
-    }
-
-    _stepSimulation(stepDt, isAfterglow, state) {
-        this.simT += stepDt;
-
-        // Palettenzyklus (streng <= 6 Schritte/s)
-        this.cycleRate = isAfterglow ? 0.8 : Math.min(6.0, lerp(2.0, 6.0, this.ten));
-        this.cycle += this.cycleRate * stepDt;
-
-        // c-Orbit
-        const psiDot = (0.5 + 1.5 * this.ten) * (isAfterglow ? 0.30 : 1.0);
-        this.psi += psiDot * stepDt * this.psiSign;
-
-        const targetRho = isAfterglow ? 0.005 : lerp(0.01, 0.04, this.ten);
-        this.rho += (targetRho - this.rho) * (1 - Math.exp(-stepDt / 0.35));
-
-        const targetAmp = (!isAfterglow && (state === 'climax' || this.ten > 0.70)) ? 1.5 : 1.0;
-        this.zoomAmpMul += (targetAmp - this.zoomAmpMul) * (1 - Math.exp(-stepDt / 0.35));
-
-        // c0-Morph über 1,0 s
-        if (this.morphAge < MORPH_DURATION) {
-            this.morphAge = Math.min(MORPH_DURATION, this.morphAge + stepDt);
-            const k = this.morphAge / MORPH_DURATION;
-            const tgt = C0_FAMILIES[this.fam];
-            this.curC0r = lerp(this.fromC0r, tgt.r, k);
-            this.curC0i = lerp(this.fromC0i, tgt.i, k);
-        }
-    }
-
-    _fr(ctx, x, y, rw, rh, color, w, h) {
-        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(rw) || !Number.isFinite(rh)) return;
-        const x0 = Math.max(0, Math.round(x));
-        const y0 = Math.max(0, Math.round(y));
-        const x1 = Math.min(w, Math.round(x + rw));
-        const y1 = Math.min(h, Math.round(y + rh));
-        const cw = x1 - x0;
-        const ch = y1 - y0;
-        if (cw > 0 && ch > 0) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x0, y0, cw, ch);
-        }
-    }
-
-    _iterateJulia(zx0, zy0, cr, ci, maxIter) {
-        let zx = zx0;
-        let zy = zy0;
-        let n = 0;
-        while (n < maxIter) {
-            const zx2 = zx * zx;
-            const zy2 = zy * zy;
-            if (zx2 + zy2 > 16) break;
-            zy = 2 * zx * zy + ci;
-            zx = zx2 - zy2 + cr;
-            n++;
-        }
-        return n;
-    }
-
-    _colorForEscape(n, maxIter, cycleInt, zoneOff, ring, hardFlash, contourBand) {
-        if (n >= maxIter) return INK;
-        if (hardFlash && n === contourBand) return WHITE;
-        const len = ring.length;
-        const idx = (n + cycleInt + zoneOff) % len;
-        return ring[idx < 0 ? idx + len : idx];
-    }
-
-    render(ctx, width, height, t, state = 'playing', stateTime = 0, metrics = {}) {
-        if (width <= 0 || height <= 0 || !Number.isFinite(width / height)) {
-            this.lastT = t;
-            return;
-        }
-        if (!ctx || !Number.isFinite(t)) return;
-
+    render(ctx, width, height, t, state, stateTime, metrics) {
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = t;
-            return;
+        field.fit(w, h);
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics);
+        this.loadColors(h);
+        if (this.isDue(w, h)) {
+            this.calculate(w, h);
+            this.paint(w, h);
         }
+        field.draw(ctx, w);
+    }
 
-        if (state === 'idle') {
-            this.lastT = t;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
+    hit(state) {
+        const { pace } = this;
+        this.waveAge = 0;
+        this.waveStrength = pace.level / 3;
+        if (state === 'afterglow' || state === 'stopping' || pace.count <= 0) return;
+        if (pace.count % 16 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
+    }
+
+    move(state, metrics) {
+        const { pace } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.35 : 1;
+        this.voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT, pace.visibility);
+        this.speed += (lerp(0.5, 1.4, tension) * calm - this.speed) * approach(0.5, dt);
+        this.journey = (this.journey + dt * this.speed * (1 + 1.6 * pace.impulse) * 0.016) % 1;
+        this.phase = (this.phase + dt * this.speed * (0.16 + 0.24 * pace.impulse)) % 1;
+        this.waveAge += dt;
+    }
+
+    loadColors(h) {
+        const { field: { registers }, colors: { colors, light }, voices, ring, phase } = this;
+        const cycle = colors.subarray(OUTER, OUTER + 6);
+        for (let band = 0; band < RING; band++) {
+            // Weich zwischen den sechs Farben des Kreises
+            const place = ((band / RING - phase + 1) % 1) * 6;
+            const from = Math.floor(place) % 6;
+            const color = mix(cycle[from], cycle[(from + 1) % 6], place - Math.floor(place));
+            const wave = Math.max(0, 1 - Math.abs(band / RING - this.waveAge * 1.9 + 0.1) * 5) * this.waveStrength;
+            const level = voices.at(band / (RING - 1));
+            ring[band] = mix(mix(0x000, color, 0.6 + 0.4 * level), 0x777, wave * 0.55 * light);
         }
-
-        let dt = this.lastT === null ? 0.02 : (t - this.lastT);
-        this.lastT = t;
-        if (!Number.isFinite(dt) || dt < 0) dt = 0.02;
-        else if (dt > 0.1) dt = 0.1;
-
-        if (this.lastState !== state) {
-            if (state === 'starting') {
-                this.lastBeatCount = -1;
+        const ends = [0, 0];
+        for (let row = 0; row < h; row++) {
+            const line = row * 16;
+            const near = 1 - Math.abs(row / h * 2 - 1);
+            for (let i = 0; i < OUTER; i++) {
+                ends[0] = mix(colors[i], 0x000, 0.55);
+                ends[1] = colors[i];
+                registers[line + i] = lineColor(ends, 0.35 + 0.65 * near, row);
             }
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
+            registers.set(ring, line + OUTER);
+            registers.set(colors.subarray(OUTER + 6, OUTER + 6 + INNER), line + OUTER + RING);
         }
+    }
 
-        const safeStateTime = Number.isFinite(stateTime) && stateTime >= 0 ? stateTime : this.stateAge;
-        let vis = 1;
-        if (state === 'starting') vis = clamp01(safeStateTime / T_IN);
-        else if (state === 'stopping') vis = 1 - clamp01(safeStateTime / T_OUT);
-
-        this.hardCooldown = Math.max(0, this.hardCooldown - dt);
-        this.medIterTimer = Math.max(0, this.medIterTimer - dt);
-        this.hardFlashTimer = Math.max(0, this.hardFlashTimer - dt);
-        this.wipeAge = Math.min(WIPE_DURATION, this.wipeAge + dt);
-
-        // Tension (asymmetrisch geglaettet; erster Frame snappt fuer warmup:0-Stills)
-        const safeMetrics = metrics || {};
-        let targetTen = clamp01(safeMetrics.tensionPct ?? FALLBACK_TENSION[state] ?? 0.2);
-        if (state === 'afterglow') targetTen = Math.min(targetTen, 0.30);
-        if (state === 'starting' || state === 'stopping') targetTen = Math.min(targetTen, 0.25);
-
-        const isAfterglow = state === 'afterglow';
-        if (!this.tenInit) {
-            this.ten = targetTen;
-            this.rho = isAfterglow ? 0.005 : lerp(0.01, 0.04, this.ten);
-            this.zoomAmpMul = (!isAfterglow && (state === 'climax' || this.ten > 0.70)) ? 1.5 : 1.0;
-            this.cycleRate = isAfterglow ? 0.8 : Math.min(6.0, lerp(2.0, 6.0, this.ten));
-            this.tenInit = true;
-        } else {
-            const tau = targetTen > this.ten ? 0.30 : 0.90;
-            this.ten += (targetTen - this.ten) * (1 - Math.exp(-dt / tau));
+    // Die Form wechselt mit 25 Bildern je Sekunde. Dazwischen bewegt sich allein die Palette.
+    isDue(w, h) {
+        const cells = Math.ceil(w / 2) * Math.ceil(h / 2);
+        this.clock += this.pace.dt;
+        if (this.shares.length === cells && this.clock < FORM_SECONDS - 1e-6) return false;
+        this.clock = 0;
+        if (this.shares.length !== cells) {
+            this.lower = new Uint8Array(cells);
+            this.upper = new Uint8Array(cells);
+            this.shares = new Float32Array(cells);
         }
+        return true;
+    }
 
-        // Defensives Lesen der Musikmetriken & YM2149-Stimmen (A=0, B=1, C=2)
-        const impulse = clamp01(safeMetrics.beatImpulse?.[0] ?? safeMetrics.beat?.[0] ?? 0);
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const ch0 = smooth && Number.isFinite(smooth[0]) ? clamp01(smooth[0]) : 0;
-        const ch1 = smooth && Number.isFinite(smooth[1]) ? clamp01(smooth[1]) : 0;
-        const ch2 = smooth && Number.isFinite(smooth[2]) ? clamp01(smooth[2]) : 0;
-
-        // Diskretes Beat-Event
-        let onBeat = false;
-        if (safeMetrics.beatStarted === true) {
-            const nextCount = Number.isFinite(safeMetrics.beatCount)
-                ? safeMetrics.beatCount
-                : (this.lastBeatCount < 0 ? 1 : this.lastBeatCount + 1);
-            if (nextCount !== this.lastBeatCount) {
-                this.lastBeatCount = nextCount;
-                onBeat = true;
-            }
-        }
-        const count = Math.max(0, this.lastBeatCount);
-        const level = !onBeat ? 0 : (
-            [1, 2, 3].includes(safeMetrics.beatLevel)
-                ? safeMetrics.beatLevel
-                : (s => (s < 1 / 3 ? 1 : (s < 2 / 3 ? 2 : 3)))(
-                    Number.isFinite(safeMetrics.beatStrength) ? safeMetrics.beatStrength : 1
-                )
-        );
-        const dir = (count & 1) ? 1 : -1;
-
-        // Afterglow-Palettenwechsel per Raster-Wipe
-        if (isAfterglow && !this.inAfterglow) {
-            this.inAfterglow = true;
-            this._startWipe(RINGS[3]);
-        } else if (!isAfterglow && this.inAfterglow) {
-            this.inAfterglow = false;
-            this._startWipe(RINGS[this.ringIdx]);
-        }
-
-        if (onBeat) {
-            if (level === 1) {
-                this.cycleJump += 1;
-            } else if (level === 2) {
-                this.cycleJump += 2;
-                if (!isAfterglow) this.medIterTimer = 0.20;
-            } else if (level === 3) {
-                this.cycleJump += 3;
-                if (this.hardCooldown <= 0) {
-                    this.hardCooldown = 0.25;
-                    if (!isAfterglow) {
-                        this.contourBand = 1 + (count % 8);
-                        this.hardFlashTimer = 0.12;
-                    }
+    calculate(w, h) {
+        const { lower, upper, shares } = this;
+        const wide = Math.ceil(w / 2);
+        const tall = Math.ceil(h / 2);
+        const angle = this.journey * 2 * Math.PI;
+        // Rand der Hauptkardioide, ein wenig nach außen geschoben
+        const cx = 1.045 * (0.5 * Math.cos(angle) - 0.25 * Math.cos(2 * angle));
+        const cy = 1.045 * (0.5 * Math.sin(angle) - 0.25 * Math.sin(2 * angle));
+        const scale = (1.12 + 0.13 * Math.cos(angle)) * 2 / Math.min(wide * 0.8, tall);
+        const [sin, cos] = [Math.sin(angle) * scale, Math.cos(angle) * scale];
+        const last = wide * tall - 1;
+        for (let row = 0; row < Math.ceil(tall / 2); row++) {
+            const v = row - (tall - 1) / 2;
+            for (let column = 0; column < wide; column++) {
+                const u = column - (wide - 1) / 2;
+                let x = u * cos - v * sin;
+                let y = u * sin + v * cos;
+                let x2 = x * x;
+                let y2 = y * y;
+                let step = 0;
+                let closest = 9;
+                while (step < DEEPEST && x2 + y2 < ESCAPE) {
+                    y = 2 * x * y + cy;
+                    x = x2 - y2 + cx;
+                    x2 = x * x;
+                    y2 = y * y;
+                    if (x2 + y2 < closest) closest = x2 + y2;
+                    step++;
                 }
-            }
-
-            if (!isAfterglow && count > 0 && count % 4 === 0) {
-                this.fromC0r = this.curC0r;
-                this.fromC0i = this.curC0i;
-                this.fam = (this.fam + 1) & 3;
-                this.morphAge = 0;
-            }
-
-            if (count > 0 && count % 8 === 0) {
-                this.psiSign = -this.psiSign;
-                if (!isAfterglow) {
-                    this.ringIdx = (this.ringIdx + 1) & 3;
-                    this._startWipe(RINGS[this.ringIdx]);
+                let tone;
+                let [first, count] = [OUTER + RING, INNER];
+                if (step === DEEPEST) tone = Math.min(INNER - 1, Math.sqrt(closest) * 1.6 * (INNER - 1));
+                else {
+                    // Der gebrochene Anteil macht aus den Stufen einen Verlauf.
+                    const level = Math.max(0, step + 1.84 - Math.log2(Math.log2(x2 + y2)));
+                    if (level < FIRST_BAND) [tone, first, count] = [Math.min(OUTER - 1, level / FIRST_BAND * (OUTER - 0.6)), 0, OUTER];
+                    else [tone, first, count] = [Math.log2(level / FIRST_BAND) * BANDS % RING, OUTER, RING];
                 }
+                const below = tone | 0;
+                const cell = row * wide + column;
+                lower[cell] = lower[last - cell] = first + below;
+                upper[cell] = upper[last - cell] = first + (count === RING ? (below + 1) % RING : Math.min(count - 1, below + 1));
+                shares[cell] = shares[last - cell] = tone - below;
             }
         }
+    }
 
-        // Simulation im festen 50-Hz-Schritt
-        this.simAcc += dt;
-        let steps = 0;
-        while (this.simAcc >= 0.02 && steps++ < 4) {
-            this._stepSimulation(0.02, isAfterglow, state);
-            this.simAcc -= 0.02;
-        }
-
-        const baseIter = isAfterglow ? 14 : (this.ten < 0.35 ? 16 : 24);
-        const maxIter = baseIter + (!isAfterglow && this.medIterTimer > 0 ? 4 : 0);
-        this.currentMaxIter = maxIter;
-
-        // Bei vis <= 0 vollstaendig Schwarz ausblenden
-        if (vis <= 0) {
-            this._fr(ctx, 0, 0, w, h, INK, w, h);
-            return;
-        }
-
-        // =========================================================
-        // 1. ZELLRASTER & ABBILDUNG
-        // =========================================================
-        let cell = Math.max(3, Math.ceil(Math.sqrt((w * h) / 6000)));
-        while (Math.ceil(w / cell) * Math.ceil(h / cell) > 6000) {
-            cell++;
-        }
-
-        const minDim = Math.max(1, Math.min(w, h));
-        const cxMid = w * 0.5;
-        const cyMid = h * 0.5;
-        const zoom = (1 + 0.12 * this.zoomAmpMul * Math.sin(0.4 * this.simT))
-            * (1 + 0.18 * impulse)
-            * (1 + 2 * (1 - vis));
-        const kScale = 3.2 / (minDim * zoom);
-
-        const cr = this.curC0r + this.rho * Math.cos(this.psi) + 0.01 * impulse * Math.cos(0.7 * dir);
-        const ci = this.curC0i + this.rho * Math.sin(this.psi) + 0.01 * impulse * Math.sin(0.7 * dir);
-
-        const halfDiag = Math.max(1, 0.5 * Math.hypot(w, h));
-        const r0Sq = (0.33 * halfDiag) * (0.33 * halfDiag);
-        const r1Sq = (0.66 * halfDiag) * (0.66 * halfDiag);
-        const zOff0 = Math.round(ch0 * 3);
-        const zOff1 = Math.round(ch1 * 3);
-        const zOff2 = Math.round(ch2 * 3);
-
-        const cycleInt = Math.floor(this.cycle) + this.cycleJump;
-        const hardFlash = !isAfterglow && this.hardFlashTimer > 0;
-        const contourBand = this.contourBand;
-
-        const wipeY = this.wipeAge < WIPE_DURATION
-            ? Math.floor((this.wipeAge / WIPE_DURATION) * h)
-            : h;
-
-        // =========================================================
-        // 2. JULIA-ITERATION & HORIZONTALES RUN-MERGING
-        // =========================================================
-        for (let cy = 0; cy < h; cy += cell) {
-            const rowH = Math.min(cell, h - cy);
-            const py = cy + rowH * 0.5;
-            const dyC = py - cyMid;
-            const dyC2 = dyC * dyC;
-            const zy0 = dyC * kScale;
-            const crossesWipe = wipeY > cy && wipeY < cy + rowH;
-
-            if (!crossesWipe) {
-                const ring = cy < wipeY ? this.wipeTo : this.wipeFrom;
-                let runColor = null;
-                let runStartX = 0;
-
-                for (let cx = 0; cx < w; cx += cell) {
-                    const colW = Math.min(cell, w - cx);
-                    const px = cx + colW * 0.5;
-                    const dxC = px - cxMid;
-                    const dist2 = dxC * dxC + dyC2;
-                    const zoneOff = dist2 < r0Sq ? zOff0 : (dist2 < r1Sq ? zOff1 : zOff2);
-
-                    const n = this._iterateJulia(dxC * kScale, zy0, cr, ci, maxIter);
-                    const col = this._colorForEscape(n, maxIter, cycleInt, zoneOff, ring, hardFlash, contourBand);
-
-                    if (col !== runColor) {
-                        if (runColor !== null) {
-                            this._fr(ctx, runStartX, cy, cx - runStartX, rowH, runColor, w, h);
-                        }
-                        runColor = col;
-                        runStartX = cx;
-                    }
-                }
-                if (runColor !== null) {
-                    this._fr(ctx, runStartX, cy, w - runStartX, rowH, runColor, w, h);
-                }
-            } else {
-                const topH = wipeY - cy;
-                const botH = (cy + rowH) - wipeY;
-                let runTop = null;
-                let startTopX = 0;
-                let runBot = null;
-                let startBotX = 0;
-
-                for (let cx = 0; cx < w; cx += cell) {
-                    const colW = Math.min(cell, w - cx);
-                    const px = cx + colW * 0.5;
-                    const dxC = px - cxMid;
-                    const dist2 = dxC * dxC + dyC2;
-                    const zoneOff = dist2 < r0Sq ? zOff0 : (dist2 < r1Sq ? zOff1 : zOff2);
-
-                    const n = this._iterateJulia(dxC * kScale, zy0, cr, ci, maxIter);
-
-                    const colTop = this._colorForEscape(n, maxIter, cycleInt, zoneOff, this.wipeTo, hardFlash, contourBand);
-                    if (colTop !== runTop) {
-                        if (runTop !== null) {
-                            this._fr(ctx, startTopX, cy, cx - startTopX, topH, runTop, w, h);
-                        }
-                        runTop = colTop;
-                        startTopX = cx;
-                    }
-
-                    const colBot = this._colorForEscape(n, maxIter, cycleInt, zoneOff, this.wipeFrom, hardFlash, contourBand);
-                    if (colBot !== runBot) {
-                        if (runBot !== null) {
-                            this._fr(ctx, startBotX, wipeY, cx - startBotX, botH, runBot, w, h);
-                        }
-                        runBot = colBot;
-                        startBotX = cx;
-                    }
-                }
-                if (runTop !== null) {
-                    this._fr(ctx, startTopX, cy, w - startTopX, topH, runTop, w, h);
-                }
-                if (runBot !== null) {
-                    this._fr(ctx, startBotX, wipeY, w - startBotX, botH, runBot, w, h);
-                }
+    paint(w, h) {
+        const { field: { cells }, lower, upper, shares } = this;
+        const wide = Math.ceil(w / 2);
+        for (let row = 0; row < h; row++) {
+            const pattern = (row & 3) * 4;
+            const out = row * w;
+            for (let x = 0, cell = (row >> 1) * wide; x < w; cell++) {
+                const share = shares[cell];
+                const near = lower[cell];
+                const far = upper[cell];
+                // Der Dither arbeitet auf ganzen Pixeln, zwei je Zelle und Zeile.
+                cells[out + x] = share + BAYER[pattern + (x & 3)] >= 1 ? far : near;
+                x++;
+                if (x < w) cells[out + x] = share + BAYER[pattern + (x & 3)] >= 1 ? far : near;
+                x++;
             }
-        }
-
-        // =========================================================
-        // 3. BAYER-4x4 TRANSITION FADE (Background Vollflaeche)
-        // =========================================================
-        if (vis < 1) {
-            bayerFadeCells(ctx, 0, 0, w, h, vis, 2, INK);
         }
     }
 }

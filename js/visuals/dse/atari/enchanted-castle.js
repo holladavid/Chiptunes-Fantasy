@@ -1,2027 +1,611 @@
 // === js/visuals/dse/atari/enchanted-castle.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: ATARI ENCHANTED CASTLE (Background DSE)
-// Roman Polanski's "Tanz der Vampire" × Caspar David Friedrich
-// Dense Atari ST 16-Color 9-Bit Shifter Pixel-Art Masterpiece:
-// - Authentic 9-bit Winter Gothic Palette (16 quantized Shifter colors:
-//   Prussian night blues, glacial snow shadows, crisp moonlit snows, dark
-//   alpine spruce, weathered granite, warm candle gold, vampiric crimson,
-//   spectral frost cyan & occult amethyst).
-// - True Film Proportions & Pixel-Art Detail Density:
-//   * High-perched multi-volume Vampire Fortress on a sculpted 3D snow knoll
-//     (corbelled west bartizan, needle stair-turret, weathered ashlar gatehouse
-//     with corner quoins, postern door, gothic portcullis, icicles & dormer,
-//     Bayer-shaded cylindrical bastion tower with roof-dormer & lone candle,
-//     soaring keep with smoking chimney, and stepped east watchtower).
-//   * Asymmetric Dolomite rock needles with snow couloirs (left) & glaciated
-//     Carpathian massifs (right), valley mist & alpine pine groves.
-//   * Steep snow hill with rustic timber snow-fence, sunken ravine footbridge,
-//     two tiny vampire-hunter silhouettes with lantern & footprints in snow,
-//     and tufted snow-laden foreground spruces (strictly honoring y = 0.55*h).
-// - Full Musical DSE Choreography & Hardware Compliance:
-//   * Zero-GC, deterministic LUTs/PRNG, DOM-free native Bayer 4x4 fades,
-//     no globalAlpha, no strobe wipes, integer-clipped fillRect only.
-//   * Graded beats: 1=Frost Wisps, 2=Rocket Fireworks + Bat Surge,
-//     3=Double-Ring Supernova Firework + Forked Lightning Strike on Spires.
-// =========================================================
+// Winternacht über den Karpaten, frei nach den alten Vampirfilmen: eine Burg auf ihrem Hügel, davor im
+// Schnee zwei Wanderer mit einer Laterne. Die Fenster gehören den drei Stimmen des YM2149, Beats
+// schießen Raketen von den Türmen. Im Climax verfinstert sich der Mond blutrot.
+//
+// Burg, Berge, Hügel und Fichten stehen als fertiges Bild im Speicher, gemalt mit 16 Registern. Das
+// Licht darin kommt aus der Palette: Der Timer B färbt Himmel und Schnee Zeile für Zeile, deshalb
+// kann eine Rakete den ganzen Hang erleuchten, ohne dass sich ein Pixel ändert.
 
 import {
-    quantizeAtari9Bit,
-    rgbToHex
-} from '../../utils/hardware-constraints.js';
+    BAYER, ColorFade, LINE_ORDER, Pace, ShifterField, Voices, approach, clamp01, cloudBank, hash, lerp, lineColor, mix, noiseField, paintClouds, plotLine, smoothstep
+} from './atari-kit.js';
+import { BLACK, CREST, DEEP, DRIFT, NEEDLE, SHADE, SLATE, SNOW, buildCastle } from './castle-keep.js';
 
-// --- STRICT 16-COLOR ATARI ST 9-BIT WINTER GOTHIC SHIFTER PALETTE ---
-// Every channel uses exact 3-bit Shifter steps (0, 36, 72, 108, 144, 180, 216, 252),
-// bit-identically preserved under quantizeAtari9Bit(r, g, b).
-export const ATARI_ENCHANTED_CASTLE_PALETTE = Object.freeze([
-    rgbToHex(...quantizeAtari9Bit(0, 0, 0)),        // 0: Pitch Black (Void, Portcullis, Coats, Spruce Core)
-    rgbToHex(...quantizeAtari9Bit(0, 0, 36)),       // 1: Prussian Night Zenith (Upper Winter Sky / Trench)
-    rgbToHex(...quantizeAtari9Bit(0, 36, 72)),      // 2: Deep Carpathian Cobalt (Mid Sky / Dolomite Rock)
-    rgbToHex(...quantizeAtari9Bit(36, 72, 108)),    // 3: Twilight Horizon Slate (Low Sky / Deep Snow Shade)
-    rgbToHex(...quantizeAtari9Bit(72, 108, 144)),   // 4: Glacial Shadow Blue (Cast Shadows / Shaded Slopes)
-    rgbToHex(...quantizeAtari9Bit(108, 144, 180)),  // 5: Shaded Snow Drift (Valley Mist / Midtone Snow)
-    rgbToHex(...quantizeAtari9Bit(36, 36, 36)),     // 6: Charcoal Basalt (Dark Stonework / Timber Beams)
-    rgbToHex(...quantizeAtari9Bit(72, 72, 72)),     // 7: Weathered Ashlar Masonry (Granite Blocks & Plaster)
-    rgbToHex(...quantizeAtari9Bit(108, 108, 144)),  // 8: Moonlit Stone Quoin (Cold Rim / Castle Mortar)
-    rgbToHex(...quantizeAtari9Bit(0, 36, 36)),      // 9: Dark Alpine Spruce (Deep Cold Evergreen Needles)
-    rgbToHex(...quantizeAtari9Bit(180, 216, 252)),  // 10: Crisp Moonlit Snow (Snowfields, Moon Disc, Icicles)
-    rgbToHex(...quantizeAtari9Bit(252, 252, 252)),  // 11: Fresh Snowcrest White (Moon Limb, Lightning, Snow)
-    rgbToHex(...quantizeAtari9Bit(252, 180, 36)),   // 12: Warm Tallow Candle Gold (Windows, Lantern, Sparks)
-    rgbToHex(...quantizeAtari9Bit(216, 0, 36)),     // 13: Vampiric Blood Crimson (Blood Moon, Rose Glass, Red)
-    rgbToHex(...quantizeAtari9Bit(72, 216, 216)),   // 14: Spectral Frost Cyan (Aurora, Wisps, Lightning Glow)
-    rgbToHex(...quantizeAtari9Bit(144, 0, 108))     // 15: Dark Eldritch Amethyst (Occult Glow, Violet Bursts)
-]);
+const HORIZON = 0.55;
+const SUMMIT = 0.47;               // Zeile, auf der die Burg steht
+const VALLEY = 0.52;               // Fuß der Berge
+const FLAKES = 90;
+const BURSTS = 6;
+const STRIKE_PAUSE = 0.9;          // Sekunden zwischen zwei Blitzen
 
-// API-compatible PAL keys mapped to our 16 Atari ST Shifter indices
-export const PAL = Object.freeze({
-    black: 0,
-    midnightViolet: 1,
-    deepBlue: 2,
-    horizonBlue: 3,
-    farMountain: 4,
-    midMountain: 5,
-    castleShadow: 6,
-    castleStone: 7,
-    castleLight: 8,
-    foregroundDark: 9,
-    moonSilver: 10,
-    white: 11,
-    magicGold: 12,
-    emberOrange: 13,
-    mysticCyan: 14,
-    sorceryMagenta: 15
-});
+const AIR = 1;                     // der Himmel; darunter ein kaltes Schwarz
+const AURORA = NEEDLE;             // über den Bäumen malt dasselbe Register das Polarlicht
+const GOLD = 12;
+const CRIMSON = 13;
+const CYAN = 14;
+const AMETHYST = 15;
 
-export const MAX_MAGIC_BURSTS = 6;
-export const MAX_PARTICLES_PER_BURST = 32;
-const MAX_SNOWFLAKES = 80;
-
-// Floor-DSE Horizon Contract (0.55) & Castle Summit Proportion
-const FLOOR_HORIZON_RATIO = 0.55;
-const CASTLE_SUMMIT_RATIO = 0.47;
-const MOUNTAIN_BASE_RATIO = 0.52;
-
-// Native 4x4 Ordered Bayer Dither Matrix (DOM-free)
-const BAYER_4X4 = Object.freeze([
-     0,  8,  2, 10,
-    12,  4, 14,  6,
-     3, 11,  1,  9,
-    15,  7, 13,  5
-]);
-
-// High-resolution 512-entry Ridge & Masonry LUTs (Zero per-frame trig!)
-const RIDGE_LUT_SIZE = 512;
-const MASONRY_LUT_DIM = 64;
-
-// Left: Jagged South-Tyrolean Dolomite spires (Langkofel/Geisler); Right: Broad snow-mantled Carpathians
-const FAR_PEAKS = Object.freeze([
-    Object.freeze({ pos: 0.03, height: 0.76, leftSlope: 9.5, rightSlope: 7.5, dolomite: true }),
-    Object.freeze({ pos: 0.09, height: 0.96, leftSlope: 8.8, rightSlope: 7.2, dolomite: true }),
-    Object.freeze({ pos: 0.15, height: 1.00, leftSlope: 9.2, rightSlope: 6.4, dolomite: true }),
-    Object.freeze({ pos: 0.22, height: 0.84, leftSlope: 8.4, rightSlope: 6.8, dolomite: true }),
-    Object.freeze({ pos: 0.28, height: 0.54, leftSlope: 7.5, rightSlope: 6.8, dolomite: true }),
-    Object.freeze({ pos: 0.73, height: 0.56, leftSlope: 4.2, rightSlope: 3.8, dolomite: false }),
-    Object.freeze({ pos: 0.84, height: 0.74, leftSlope: 3.8, rightSlope: 3.6, dolomite: false }),
-    Object.freeze({ pos: 0.95, height: 0.68, leftSlope: 4.0, rightSlope: 4.6, dolomite: false })
-]);
-
-// Sweeping alpine snow aprons & foothills flanking the valley
-const MID_PEAKS = Object.freeze([
-    Object.freeze({ pos: 0.05, height: 0.74, leftSlope: 3.8, rightSlope: 3.1 }),
-    Object.freeze({ pos: 0.19, height: 0.88, leftSlope: 3.5, rightSlope: 3.0 }),
-    Object.freeze({ pos: 0.31, height: 0.54, leftSlope: 4.2, rightSlope: 4.4 }),
-    Object.freeze({ pos: 0.71, height: 0.62, leftSlope: 3.8, rightSlope: 3.2 }),
-    Object.freeze({ pos: 0.86, height: 0.84, leftSlope: 3.2, rightSlope: 3.0 }),
-    Object.freeze({ pos: 0.97, height: 0.70, leftSlope: 3.6, rightSlope: 4.0 })
-]);
-
-// Mid-valley pine grove placements (normalized xRatio, yOffset below mountain base, scale)
-const VALLEY_PINE_GROVES = Object.freeze([
-    // Left alpine meadow pine clusters (like left midground in the film!)
-    Object.freeze({ x: 0.03, yFrac: 0.20, scale: 0.85 }),
-    Object.freeze({ x: 0.06, yFrac: 0.25, scale: 1.05 }),
-    Object.freeze({ x: 0.09, yFrac: 0.22, scale: 0.78 }),
-    Object.freeze({ x: 0.13, yFrac: 0.14, scale: 0.70 }),
-    Object.freeze({ x: 0.16, yFrac: 0.17, scale: 0.82 }),
-    Object.freeze({ x: 0.18, yFrac: 0.28, scale: 0.95 }),
-    Object.freeze({ x: 0.22, yFrac: 0.24, scale: 0.75 }),
-    Object.freeze({ x: 0.04, yFrac: 0.42, scale: 1.30 }),
-    Object.freeze({ x: 0.08, yFrac: 0.46, scale: 1.45 }),
-    Object.freeze({ x: 0.12, yFrac: 0.40, scale: 1.15 }),
-    // Right valley distant spruce clusters
-    Object.freeze({ x: 0.75, yFrac: 0.16, scale: 0.72 }),
-    Object.freeze({ x: 0.79, yFrac: 0.21, scale: 0.88 }),
-    Object.freeze({ x: 0.85, yFrac: 0.18, scale: 0.76 }),
-    Object.freeze({ x: 0.89, yFrac: 0.26, scale: 1.00 }),
-    Object.freeze({ x: 0.93, yFrac: 0.23, scale: 0.90 }),
-    Object.freeze({ x: 0.96, yFrac: 0.32, scale: 1.15 })
-]);
-
-// Deterministic bat swarm flight seeds (Zero-GC)
-const BAT_SEEDS = Object.freeze([
-    Object.freeze({ phase: 0.0, speed: 0.11, yBase: 0.34, amp: 0.05 }),
-    Object.freeze({ phase: 1.3, speed: 0.14, yBase: 0.26, amp: 0.06 }),
-    Object.freeze({ phase: 2.7, speed: 0.09, yBase: 0.19, amp: 0.04 }),
-    Object.freeze({ phase: 4.1, speed: 0.13, yBase: 0.29, amp: 0.07 }),
-    Object.freeze({ phase: 5.2, speed: 0.16, yBase: 0.16, amp: 0.05 }),
-    Object.freeze({ phase: 3.4, speed: 0.12, yBase: 0.23, amp: 0.06 })
-]);
+// Farbwelt: Himmel (5), Fels (2), Schnee (4), Mauerwerk (3), Nadeln, Polarlicht oben und unten, Gold,
+// Blutrot, Eisblau, Amethyst
+const WORLDS = [
+    [0x001, 0x001, 0x012, 0x124, 0x246, 0x012, 0x123, 0x234, 0x345, 0x567, 0x777, 0x111, 0x222, 0x334, 0x021, 0x023, 0x175, 0x751, 0x601, 0x266, 0x403],
+    [0x001, 0x102, 0x203, 0x402, 0x620, 0x102, 0x213, 0x324, 0x435, 0x657, 0x776, 0x111, 0x222, 0x433, 0x011, 0x203, 0x704, 0x750, 0x700, 0x755, 0x504],
+    [0x000, 0x001, 0x001, 0x012, 0x134, 0x001, 0x012, 0x123, 0x234, 0x456, 0x667, 0x011, 0x112, 0x223, 0x011, 0x011, 0x034, 0x530, 0x301, 0x145, 0x202],
+    [0x001, 0x002, 0x103, 0x215, 0x436, 0x012, 0x123, 0x224, 0x345, 0x567, 0x777, 0x111, 0x222, 0x334, 0x021, 0x213, 0x437, 0x760, 0x601, 0x376, 0x505]
+].map((colors) => Uint16Array.from(colors));
+const [CLEAR, BLOOD, CALM, VIOLET] = [0, 1, 2, 3];
+const [SKY, ROCK, WHITES, STONE, NEEDLES, LIGHTS, FLAMES] = [0, 5, 7, 11, 14, 15, 17];
+const CLOUD_TONES = [DEEP, DEEP, DEEP, SLATE, SLATE, SHADE, SHADE, DRIFT];
 
 export class AtariEnchantedCastle {
     constructor() {
         this.name = 'Atari Enchanted Castle';
-        this.lastT = 0;
-        this.internalT = 0;
-        this.lastBeatCount = -1;
-        this.burstCursor = 0;
-        this.lastState = 'idle';
-        this.stateAge = 0;
+        this.pace = new Pace();
+        this.voices = new Voices(0.05);
+        this.colors = new ColorFade(WORLDS);
+        this.field = new ShifterField();
+        this.still = new ShifterField();   // das fertige Bild, wo es frei ist, bleibt der Himmel stehen
+        this.scenery = null;
 
-        // Smooth internal DSE envelopes
-        this.beatEnv = 0;
-        this.hardBeatEnv = 0;
-        this.lightningEnv = 0;
-        this.batSwarmEnv = 0;
-        this.lightningSlot = 0;
-
-        // Deterministic PRNG state (Xorshift32)
-        this.rngSeed = 0x5A17C93B;
-
-        // Pre-allocated bounded burst pool (Zero-GC)
-        this.bursts = Array.from({ length: MAX_MAGIC_BURSTS }, () => ({
-            active: false,
-            xRatio: 0.5,
-            yRatio: 0.20,
-            originSlot: 0,
-            startTime: -100,
-            duration: 0.9,
-            radiusFactor: 1.0,
-            strength: 0,
-            beatLevel: 1,
-            particleCount: 16,
-            pattern: 0,
-            color: PAL.mysticCyan,
-            secondaryColor: PAL.sorceryMagenta,
-            particles: Array.from({ length: MAX_PARTICLES_PER_BURST }, () => ({
-                dx: 0,
-                dy: 0,
-                ring: 1,
-                size: 1
-            }))
-        }));
-
-        // Pre-allocated normalized winter snowfall pool (Zero-GC, rotation-safe)
-        this.snowflakes = Array.from({ length: MAX_SNOWFLAKES }, () => ({
-            xRatio: 0,
-            yRatio: 0,
-            speed: 0.05,
-            driftFreq: 1.5,
-            phase: 0,
-            layer: 0
-        }));
-        this.initSnowflakes();
-
-        // Crisp cold winter stars
-        this.stars = [
-            { x: 0.04, y: 0.06, phase: 0.2, mag: 1 },
-            { x: 0.11, y: 0.13, phase: 1.7, mag: 1 },
-            { x: 0.23, y: 0.05, phase: 2.9, mag: 2 },
-            { x: 0.32, y: 0.11, phase: 4.1, mag: 1 },
-            { x: 0.40, y: 0.16, phase: 0.8, mag: 1 },
-            { x: 0.59, y: 0.07, phase: 3.3, mag: 2 },
-            { x: 0.66, y: 0.15, phase: 1.9, mag: 1 },
-            { x: 0.74, y: 0.08, phase: 5.2, mag: 1 },
-            { x: 0.83, y: 0.05, phase: 2.4, mag: 2 },
-            { x: 0.90, y: 0.19, phase: 0.5, mag: 1 },
-            { x: 0.96, y: 0.11, phase: 3.9, mag: 1 },
-            { x: 0.79, y: 0.25, phase: 2.6, mag: 1 },
-            { x: 0.36, y: 0.04, phase: 4.8, mag: 1 },
-            { x: 0.69, y: 0.24, phase: 1.1, mag: 1 }
-        ];
-
-        // Sculpted nocturnal winter clouds
-        this.clouds = [
-            { yRatio: 0.17, speed: 0.009, spanRatio: 0.26, initX: 0.08 },
-            { yRatio: 0.28, speed: -0.007, spanRatio: 0.30, initX: 0.66 },
-            { yRatio: 0.38, speed: 0.006, spanRatio: 0.22, initX: 0.28 }
-        ];
-
-        // Pre-baked 68000-style Ridge, Couloir, Masonry & Spruce Tuft LUTs
-        this.farElevLUT = new Float32Array(RIDGE_LUT_SIZE);
-        this.farRimLUT = new Float32Array(RIDGE_LUT_SIZE);
-        this.farFaceLUT = new Uint8Array(RIDGE_LUT_SIZE);
-        this.farDolomiteLUT = new Uint8Array(RIDGE_LUT_SIZE);
-
-        this.midElevLUT = new Float32Array(RIDGE_LUT_SIZE);
-        this.midRimLUT = new Float32Array(RIDGE_LUT_SIZE);
-        this.midFaceLUT = new Uint8Array(RIDGE_LUT_SIZE);
-
-        this.masonryLUT = new Uint8Array(MASONRY_LUT_DIM * MASONRY_LUT_DIM);
-        this.spruceTuftLUT = new Uint8Array(64);
-
-        this.bakeFarRidgeLUT();
-        this.bakeMidRidgeLUT();
-        this.bakeMasonryAndTuftLUTs();
+        this.time = 0;
+        this.fall = 0;                     // Weg des Schnees nach unten und zur Seite
+        this.gust = 0;
+        this.eclipse = 0;
+        this.aurora = 0;
+        this.souls = 0;
+        this.bats = 0.3;
+        this.bursts = Array.from({ length: BURSTS }, () => ({ age: Infinity, life: 1, level: 1, tower: 0, seed: 0, first: GOLD, second: CYAN }));
+        this.nextBurst = 0;
+        this.glare = new Float32Array(4);  // Licht der Raketen auf dem Schnee: Rot, Grün, Blau, Stärke
+        this.strikeAge = Infinity;
+        this.strikeSeed = 0;
+        this.shakeAge = Infinity;          // Schnee, der von den Fichten rutscht
     }
 
-    nextRandom() {
-        let x = this.rngSeed | 0;
-        x ^= x << 13;
-        x ^= x >>> 17;
-        x ^= x << 5;
-        this.rngSeed = x >>> 0;
-        return this.rngSeed / 4294967296;
+    render(ctx, width, height, t, state, stateTime, metrics) {
+        const { pace, field, still } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
+        const w = Math.floor(width);
+        const h = Math.floor(height);
+        field.fit(w, h);
+        if (still.fit(w, h)) this.scenery = buildScenery(still, w, h, this.scenery);
+        const place = this.scenery;
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics);
+        this.loadColors(place);
+
+        field.cells.fill(AIR);
+        this.paintStars(place);
+        this.paintAurora(place);
+        this.paintMoon(place);
+        for (const { bank, top, speed } of place.clouds) paintClouds(field, bank, top, place.valley, this.time * speed, CLOUD_TONES, 0);
+        this.paintBats(place);
+        this.paintSouls(place, false);
+        this.paintStrike(place);
+        for (const burst of this.bursts) this.paintBurst(place, burst);
+        // Das fertige Bild davor: unten ganz, oben nur, wo es den Himmel verdeckt
+        const ground = Math.ceil(place.valley) * w;
+        field.cells.set(still.cells.subarray(ground), ground);
+        for (let i = 0; i < ground; i++) if (still.cells[i] !== still.free) field.cells[i] = still.cells[i];
+        this.paintLights(place, state);
+        this.paintSouls(place, true);
+        this.paintSnow(place);
+        field.draw(ctx, w);
     }
 
-    initSnowflakes() {
-        this.rngSeed = 0x5A17C93B;
-        for (let i = 0; i < MAX_SNOWFLAKES; i++) {
-            const sf = this.snowflakes[i];
-            sf.xRatio = this.nextRandom();
-            sf.yRatio = this.nextRandom();
-            sf.layer = i % 3;
-            sf.speed = 0.032 + sf.layer * 0.024 + this.nextRandom() * 0.022;
-            sf.driftFreq = 1.1 + this.nextRandom() * 1.8;
-            sf.phase = this.nextRandom() * Math.PI * 2;
-        }
-    }
-
-    bakeFarRidgeLUT() {
-        for (let idx = 0; idx < RIDGE_LUT_SIZE; idx++) {
-            const nx = idx / (RIDGE_LUT_SIZE - 1);
-            let bestElevation = 0;
-            let isMoonlitFace = false;
-            let ridgeProximity = 1.0;
-            let isDolomite = false;
-
-            for (let i = 0; i < FAR_PEAKS.length; i++) {
-                const p = FAR_PEAKS[i];
-                const diff = nx - p.pos;
-                const slope = diff < 0 ? p.leftSlope : p.rightSlope;
-                const crag = p.dolomite
-                    ? (Math.sin(nx * 97.0 + i * 2.1) * 0.055
-                        + Math.cos(nx * 47.0 - i * 1.7) * 0.035
-                        + Math.sin(nx * 173.0 + i) * 0.022)
-                    : (Math.sin(nx * 37.0 + i * 1.5) * 0.028
-                        + Math.cos(nx * 19.0 - i * 1.1) * 0.020);
-                const elev = Math.max(0, p.height - Math.abs(diff) * slope + crag);
-
-                if (elev > bestElevation) {
-                    bestElevation = elev;
-                    isMoonlitFace = diff < 0;
-                    ridgeProximity = Math.abs(diff) * slope;
-                    isDolomite = p.dolomite;
-                }
-            }
-
-            this.farElevLUT[idx] = Math.min(1.0, bestElevation);
-            this.farRimLUT[idx] = isDolomite
-                ? Math.max(0.06, 0.22 - ridgeProximity * 0.14)
-                : Math.max(0.22, 0.58 - ridgeProximity * 0.22);
-            this.farFaceLUT[idx] = isMoonlitFace ? 2 : (ridgeProximity < 0.07 ? 1 : 0);
-            this.farDolomiteLUT[idx] = isDolomite ? 1 : 0;
-        }
-    }
-
-    bakeMidRidgeLUT() {
-        for (let idx = 0; idx < RIDGE_LUT_SIZE; idx++) {
-            const nx = idx / (RIDGE_LUT_SIZE - 1);
-            let bestElevation = 0;
-            let isMoonlitFace = false;
-            let ridgeProximity = 1.0;
-
-            for (let i = 0; i < MID_PEAKS.length; i++) {
-                const p = MID_PEAKS[i];
-                const diff = nx - p.pos;
-                const slope = diff < 0 ? p.leftSlope : p.rightSlope;
-                const crag = Math.sin(nx * 21.0 + i * 1.9) * 0.022
-                    + Math.cos(nx * 11.0 - i * 0.8) * 0.015;
-                const elev = Math.max(0, p.height - Math.abs(diff) * slope + crag);
-
-                if (elev > bestElevation) {
-                    bestElevation = elev;
-                    isMoonlitFace = diff < 0;
-                    ridgeProximity = Math.abs(diff) * slope;
-                }
-            }
-
-            this.midElevLUT[idx] = Math.min(1.0, bestElevation);
-            this.midRimLUT[idx] = Math.max(0.18, 0.52 - ridgeProximity * 0.18);
-            this.midFaceLUT[idx] = isMoonlitFace ? 2 : (ridgeProximity < 0.06 ? 1 : 0);
-        }
-    }
-
-    // Pre-bakes weathered medieval stone blocks, mortar joints & plaster damage (0..3)
-    bakeMasonryAndTuftLUTs() {
-        for (let y = 0; y < MASONRY_LUT_DIM; y++) {
-            const course = (y >> 2);
-            const isHorizMortar = (y & 3) === 0;
-            const stagger = (course & 1) * 4;
-
-            for (let x = 0; x < MASONRY_LUT_DIM; x++) {
-                const hash = (((x + 11) * 73856093) ^ ((y + 7) * 19349663) ^ (course * 83492791)) >>> 0;
-                const patchHash = ((((x >> 2) + 3) * 374761393) ^ (((y >> 2) + 5) * 668265263)) >>> 0;
-                const isVertMortar = ((x + stagger) & 7) === 0;
-
-                let val = 1; // 1 = base castleShadow
-                if (isHorizMortar || isVertMortar) {
-                    // Mortar crevices & occasional frost-rimmed upper stone lips
-                    val = (isHorizMortar && ((hash & 7) === 0)) ? 3 : 0;
-                } else if ((patchHash % 11) < 4) {
-                    // Weathered exposed lighter granite & crumbling plaster patches (like Gatehouse in photo!)
-                    val = ((hash & 3) === 0) ? 3 : 2;
-                } else if ((hash % 9) === 0) {
-                    val = 2;
-                } else if ((hash % 13) === 0) {
-                    val = 0;
-                }
-                this.masonryLUT[y * MASONRY_LUT_DIM + x] = val;
-            }
-        }
-
-        for (let i = 0; i < 64; i++) {
-            const h = ((i * 2654435761) >>> 0) % 5;
-            this.spruceTuftLUT[i] = h;
-        }
-    }
-
-    resize(width, height) {}
-
-    // Safe bounded integer rect drawer — guarantees all pixels stay strictly inside [0..width, 0..height]
-    rect(ctx, width, height, x, y, rectWidth, rectHeight, colorIndex) {
-        if (!Number.isFinite(x) || !Number.isFinite(y) ||
-            !Number.isFinite(rectWidth) || !Number.isFinite(rectHeight) ||
-            rectWidth <= 0 || rectHeight <= 0) return;
-
-        const left = Math.max(0, Math.floor(x));
-        const top = Math.max(0, Math.floor(y));
-        const right = Math.min(width, Math.floor(x + rectWidth));
-        const bottom = Math.min(height, Math.floor(y + rectHeight));
-        if (right <= left || bottom <= top) return;
-
-        ctx.fillStyle = ATARI_ENCHANTED_CASTLE_PALETTE[colorIndex];
-        ctx.fillRect(left, top, right - left, bottom - top);
-    }
-
-    // Integer-clipped Bresenham span helper routed through rect()
-    drawPixelLine(ctx, width, height, x0, y0, x1, y1, thickness, colorIndex) {
-        if (!Number.isFinite(x0 + y0 + x1 + y1)) return;
-        let ix0 = Math.floor(x0);
-        let iy0 = Math.floor(y0);
-        const ix1 = Math.floor(x1);
-        const iy1 = Math.floor(y1);
-        const t = Math.max(1, Math.floor(thickness));
-
-        const dx = Math.abs(ix1 - ix0);
-        const dy = Math.abs(iy1 - iy0);
-        const sx = ix0 < ix1 ? 1 : -1;
-        const sy = iy0 < iy1 ? 1 : -1;
-        let err = dx - dy;
-
-        for (let guard = 0; guard < 1024; guard++) {
-            this.rect(ctx, width, height, ix0, iy0, t, t, colorIndex);
-            if (ix0 === ix1 && iy0 === iy1) break;
-            const e2 = err * 2;
-            if (e2 > -dy) {
-                err -= dy;
-                ix0 += sx;
-            }
-            if (e2 < dx) {
-                err += dx;
-                iy0 += sy;
-            }
-        }
-    }
-
-    // Draws richly textured medieval stonework with span-merging, shadow side & stone corner quoins
-    drawTexturedStoneWall(ctx, width, height, wx, wy, ww, wh, leftQuoins, rightQuoins, shadowFrac, seedOffset, px) {
-        const x0 = Math.floor(wx);
-        const y0 = Math.floor(wy);
-        const w = Math.floor(ww);
-        const h = Math.floor(wh);
-        if (w <= 0 || h <= 0) return;
-
-        const step = Math.max(1, px);
-        const litW = Math.max(step, Math.floor(w * (1.0 - shadowFrac)));
-
-        // Base stone & right-hand deep shadow block
-        this.rect(ctx, width, height, x0, y0, w, h, PAL.black);
-        this.rect(ctx, width, height, x0, y0, litW, h, PAL.castleShadow);
-
-        // Pixel-art ashlar masonry & crumbling plaster texture (merged horizontal runs!)
-        if (w >= step * 5 && h >= step * 4) {
-            const paletteMap = [PAL.black, PAL.castleShadow, PAL.castleStone, PAL.castleLight];
-            for (let dy = 0, ty = seedOffset & 63; dy < h; dy += step, ty = (ty + 1) & 63) {
-                const rowY = y0 + dy;
-                const rowH = Math.min(step, h - dy);
-                const lutRow = ty * MASONRY_LUT_DIM;
-
-                let runColor = -1;
-                let runStart = 0;
-
-                for (let dx = 0, tx = (seedOffset * 3) & 63; dx < litW; dx += step, tx = (tx + 1) & 63) {
-                    let code = this.masonryLUT[lutRow + tx];
-                    // Fade lighter plaster patches near the right shadow terminator
-                    if (dx > litW * 0.78 && code >= 2) {
-                        code -= 1;
-                    }
-                    const colIdx = paletteMap[code];
-
-                    if (colIdx === PAL.castleShadow) {
-                        if (runColor !== -1) {
-                            this.rect(ctx, width, height, x0 + runStart, rowY, dx - runStart, rowH, runColor);
-                            runColor = -1;
-                        }
-                    } else if (colIdx !== runColor) {
-                        if (runColor !== -1) {
-                            this.rect(ctx, width, height, x0 + runStart, rowY, dx - runStart, rowH, runColor);
-                        }
-                        runColor = colIdx;
-                        runStart = dx;
-                    }
-                }
-                if (runColor !== -1) {
-                    this.rect(ctx, width, height, x0 + runStart, rowY, litW - runStart, rowH, runColor);
-                }
-            }
-        }
-
-        // Prominent alternating stone corner quoins (Eckquaderung — signature detail in photo!)
-        if (leftQuoins && h >= step * 4) {
-            for (let qy = 0, qi = 0; qy < h - step; qy += step * 3, qi++) {
-                const qw = (qi & 1) ? step * 3 : step * 2;
-                this.rect(ctx, width, height, x0, y0 + qy, Math.min(w, qw), step * 2, PAL.castleLight);
-                this.rect(ctx, width, height, x0, y0 + qy, step, step, (qi & 1) ? PAL.moonSilver : PAL.castleLight);
-            }
-        }
-        if (rightQuoins && w >= step * 8 && h >= step * 4) {
-            for (let qy = step, qi = 0; qy < h - step; qy += step * 3, qi++) {
-                const qw = (qi & 1) ? step * 2 : step * 3;
-                this.rect(ctx, width, height, x0 + w - qw, y0 + qy, qw, step * 2, PAL.castleStone);
-                this.rect(ctx, width, height, x0 + w - qw, y0 + qy, step, step * 2, PAL.castleShadow);
-            }
-        }
-    }
-
-    // Bayer-dithered cylindrical stone bastion tower with curved mortar joints (for the Round Tower!)
-    drawCylindricalTower(ctx, width, height, tx, ty, tw, th, px) {
-        const x0 = Math.floor(tx);
-        const y0 = Math.floor(ty);
-        const w = Math.floor(tw);
-        const h = Math.floor(th);
-        if (w <= 0 || h <= 0) return;
-
-        const step = Math.max(1, px);
-        this.rect(ctx, width, height, x0, y0, w, h, PAL.black);
-
-        const stoneRamp = [PAL.black, PAL.castleShadow, PAL.castleStone, PAL.castleLight, PAL.moonSilver];
-
-        for (let dy = 0, gy = 0; dy < h; dy += step, gy++) {
-            const rowY = y0 + dy;
-            const rowH = Math.min(step, h - dy);
-            const isMortarRow = (gy & 3) === 0;
-            const stagger = ((gy >> 2) & 1) * 3;
-            const bayerRow = (gy & 3) * 4;
-
-            let runCol = -1;
-            let runStart = 0;
-
-            for (let dx = 0, gx = 0; dx < w; dx += step, gx++) {
-                const u = dx / Math.max(1, w - 1);
-                // Specular moon-highlight near u=0.14, smooth cylindrical roll-off into deep black terminator on right
-                const angle = Math.min(Math.PI, Math.max(0, (u - 0.08) * 2.55));
-                let light = Math.max(0, Math.cos(angle * 0.55));
-                if (u < 0.08) light = 0.78 + u * 2.2;
-
-                let scaled = light * 3.15;
-                if (isMortarRow || ((gx + stagger) % 6 === 0 && u < 0.75)) {
-                    scaled -= 0.75;
-                }
-                scaled = Math.max(0, Math.min(3.6, scaled));
-
-                const baseIdx = Math.floor(scaled);
-                const frac = scaled - baseIdx;
-                const ditherBump = (BAYER_4X4[bayerRow + (gx & 3)] < Math.floor(frac * 16)) ? 1 : 0;
-                const colIdx = stoneRamp[Math.min(4, baseIdx + ditherBump)];
-
-                if (colIdx !== runCol) {
-                    if (runCol !== -1 && runCol !== PAL.black) {
-                        this.rect(ctx, width, height, x0 + runStart, rowY, dx - runStart, rowH, runCol);
-                    }
-                    runCol = colIdx;
-                    runStart = dx;
-                }
-            }
-            if (runCol !== -1 && runCol !== PAL.black) {
-                this.rect(ctx, width, height, x0 + runStart, rowY, w - runStart, rowH, runCol);
-            }
-        }
-    }
-
-    triggerMagic(beatCount, strength, level, tension, state, time) {
+    hit(state) {
+        const { pace, bursts } = this;
         if (state === 'afterglow' || state === 'stopping') return;
-
-        const effectiveLevel = level > 0 ? level : (strength >= 2 / 3 ? 3 : strength >= 1 / 3 ? 2 : 1);
-        const slot = (beatCount > 0 ? beatCount : this.burstCursor) % 3;
-
-        this.beatEnv = Math.max(this.beatEnv, strength);
-        if (effectiveLevel >= 2) {
-            this.batSwarmEnv = Math.min(1.0, Math.max(this.batSwarmEnv, 0.55 + strength * 0.45));
-        }
-        if (effectiveLevel === 3 || (state === 'climax' && effectiveLevel >= 2)) {
-            this.hardBeatEnv = 1.0;
-            this.lightningEnv = 1.0;
-            this.lightningSlot = slot;
-        }
-
-        if (state === 'playing' && strength < 0.15) {
-            return;
-        }
-
-        const burst = this.bursts[this.burstCursor];
-        this.burstCursor = (this.burstCursor + 1) % MAX_MAGIC_BURSTS;
-
-        burst.active = true;
-        burst.startTime = time;
-        burst.strength = strength;
-        burst.beatLevel = effectiveLevel;
-        burst.originSlot = slot;
-
-        if (effectiveLevel === 1) {
-            burst.radiusFactor = 0.46 + strength * 0.16;
-            burst.particleCount = 12;
-            burst.duration = 0.68;
-            burst.pattern = 0;
-            burst.color = PAL.mysticCyan;
-            burst.secondaryColor = PAL.moonSilver;
-        } else if (effectiveLevel === 2) {
-            burst.radiusFactor = 0.80 + strength * 0.22;
-            burst.particleCount = 22;
-            burst.duration = 0.92;
-            burst.pattern = (state === 'climax') ? 2 : 1;
-            const paletteCycle = beatCount % 3;
-            burst.color = paletteCycle === 0 ? PAL.magicGold : (paletteCycle === 1 ? PAL.emberOrange : PAL.mysticCyan);
-            burst.secondaryColor = paletteCycle === 1 ? PAL.sorceryMagenta : PAL.magicGold;
-        } else {
-            burst.radiusFactor = 1.18 + strength * 0.28;
-            burst.particleCount = 32;
-            burst.duration = 1.16;
-            burst.pattern = 2;
-            burst.color = (state === 'climax' || (beatCount & 1)) ? PAL.emberOrange : PAL.magicGold;
-            burst.secondaryColor = (beatCount & 1) ? PAL.sorceryMagenta : PAL.mysticCyan;
-        }
-
-        if (state === 'climax' || tension > 0.8) {
-            burst.radiusFactor += 0.16;
-        }
-
-        if (slot === 0) {
-            burst.xRatio = 0.50;
-            burst.yRatio = 0.12;
-        } else if (slot === 1) {
-            burst.xRatio = 0.33;
-            burst.yRatio = 0.18;
-        } else {
-            burst.xRatio = 0.69;
-            burst.yRatio = 0.16;
-        }
-
-        for (let i = 0; i < MAX_PARTICLES_PER_BURST; i++) {
-            const isInner = effectiveLevel === 3 && (i & 1) === 1;
-            const ringScale = isInner ? 0.56 : 1.0;
-            const angle = (i / burst.particleCount) * Math.PI * 2 + (beatCount * 0.42);
-            const speed = (0.76 + (((i * 7 + (beatCount > 0 ? beatCount : 1)) % 5) / 5) * 0.48) * ringScale;
-            burst.particles[i].dx = Math.cos(angle) * speed;
-            burst.particles[i].dy = Math.sin(angle) * speed;
-            burst.particles[i].ring = isInner ? 0 : 1;
-            burst.particles[i].size = (effectiveLevel === 3 && (i % 4 === 0)) ? 2 : 1;
+        const { level, count } = pace;
+        const colors = [[GOLD, CRIMSON], [CYAN, AMETHYST], [CRIMSON, GOLD], [AMETHYST, CYAN]][count & 3];
+        Object.assign(bursts[this.nextBurst], { age: 0, life: [0.7, 1, 1.35][level - 1], level, tower: count % 3, seed: count * 101, first: colors[0], second: colors[1] });
+        this.nextBurst = (this.nextBurst + 1) % BURSTS;
+        if (level > 1) this.bats = Math.min(1, this.bats + 0.35);
+        if (level < 3) return;
+        this.shakeAge = 0;
+        if (this.strikeAge > STRIKE_PAUSE && (pace.tension > 0.45 || state === 'climax')) {
+            this.strikeAge = 0;
+            this.strikeSeed = count * 37;
         }
     }
 
-    // Native DOM-Free Bayer 4x4 Ordered Dither Curtain (starting/stopping)
-    drawBayerFadeCurtain(ctx, width, height, alpha, px) {
-        if (alpha >= 1.0) return;
-        if (alpha <= 0.0) {
-            this.rect(ctx, width, height, 0, 0, width, height, PAL.black);
-            return;
+    move(state, metrics) {
+        const { pace, colors } = this;
+        const { dt, tension } = pace;
+        this.voices.follow(metrics, dt);
+        colors.follow(pace, CALM, pace.visibility);
+        if (state === 'climax') colors.go(BLOOD);
+        else if (state !== 'afterglow' && state !== 'stopping') colors.go(pace.count & 32 ? VIOLET : CLEAR);
+        const isCalm = state === 'afterglow' || state === 'stopping';
+        this.time += dt;
+        this.fall += dt * (isCalm ? 0.35 : lerp(0.7, 2, tension));
+        this.gust += dt * (isCalm ? 0.2 : 0.5 + 1.3 * tension + 0.5 * pace.impulse);
+        const share = approach(1.1, dt);
+        this.eclipse += ((state === 'climax' ? 1 : (state === 'buildup' ? 0.35 : 0)) - this.eclipse) * share;
+        this.aurora += (({ playing: 0.6, buildup: 0.85, climax: 1 }[state] ?? 0.4) - this.aurora) * share;
+        this.souls += ((state === 'buildup' || state === 'climax' ? 1 : 0) - this.souls) * share;
+        this.bats += (lerp(0.2, 0.7, tension) - this.bats) * approach(2, dt);
+        this.strikeAge += dt;
+        this.shakeAge += dt;
+        for (const burst of this.bursts) burst.age += dt / burst.life;
+        this.lightHill(dt);
+    }
+
+    // Das Licht der hellsten Rakete fällt auf den Schnee. Farbe und Stärke gleiten, damit der Hang
+    // leuchtet und nicht blitzt.
+    lightHill(dt) {
+        const { bursts, glare, colors: { colors } } = this;
+        let [glow, strength] = [0x000, 0];
+        for (const { age, level, first } of bursts) {
+            const shine = smoothstep(0.16, 0.4, age) * clamp01(1.25 - age) ** 2 * level / 3;
+            if (shine > strength) [glow, strength] = [colors[FLAMES + first - GOLD], shine];
         }
+        const share = approach(strength > glare[3] ? 0.15 : 0.7, dt);
+        [glow >> 8, (glow >> 4) & 15, glow & 15, strength].forEach((value, i) => { glare[i] += (value - glare[i]) * share; });
+    }
 
-        const threshold = Math.floor(alpha * 16);
-        const step = Math.max(1, px);
-        ctx.fillStyle = ATARI_ENCHANTED_CASTLE_PALETTE[PAL.black];
-
-        for (let y = 0, gy = 0; y < height; y += step, gy++) {
-            const rowH = Math.min(step, height - y);
-            const rowOffset = (gy & 3) * 4;
-            for (let x = 0, gx = 0; x < width; x += step, gx++) {
-                if (BAYER_4X4[rowOffset + (gx & 3)] >= threshold) {
-                    ctx.fillRect(x, y, Math.min(step, width - x), rowH);
-                }
+    // Himmel und Schnee je Zeile, dazu das Licht der Raketen und Blitze
+    loadColors({ h, valley, woods }) {
+        const { field: { registers }, colors: { colors, light }, voices, pace, strikeAge, time } = this;
+        const [red, green, blue, strength] = this.glare;
+        const glow = (Math.round(red) << 8) | (Math.round(green) << 4) | Math.round(blue);
+        const flash = smoothstep(0, 0.06, strikeAge) * clamp01(1 - strikeAge / 0.36) ** 2;
+        const sky = colors.subarray(SKY, SKY + 5);
+        const flicker = 0.82 + 0.1 * Math.sin(time * 16) + 0.08 * Math.sin(time * 7.3);
+        const line = new Uint16Array(16);
+        for (let i = 0; i < 3; i++) line[BASALT_FIRST + i] = colors[STONE + i];
+        line[GOLD] = mix(0x000, colors[FLAMES], flicker);
+        for (let i = 1; i < 4; i++) line[GOLD + i] = colors[FLAMES + i];
+        for (let row = 0; row < h; row++) {
+            const isAbove = row < valley;
+            const near = isAbove ? 0 : (row - valley) / (h - valley);
+            line[AIR] = isAbove ? mix(lineColor(sky, (row / valley) ** 1.25, row), 0x456, 0.22 * flash * light) : colors[SKY];
+            line[DEEP] = colors[ROCK];
+            line[SLATE] = colors[ROCK + 1];
+            // Vorn liegt der Schnee ein wenig dunkler, dazu das Licht einer Rakete oder eines Blitzes.
+            const dusk = clamp01((near - 0.55) * 0.7 + (LINE_ORDER[row & 3] - 0.5) * 0.16) * 0.6;
+            for (let i = 0; i < 4; i++) {
+                const snow = mix(colors[WHITES + i], colors[WHITES + Math.max(0, i - 1)], dusk);
+                line[[SHADE, DRIFT, SNOW, CREST][i]] = mix(mix(snow, glow, 0.18 * strength), 0x777, 0.14 * flash * light);
             }
+            line[NEEDLE] = row < woods
+                ? lineColor(colors.subarray(LIGHTS, LIGHTS + 2), clamp01(row / woods * 1.5 - 0.2), row, light < 1 ? 1 : 0.75 + 0.25 * voices.levels[1] * (1 - 0.3 * pace.impulse))
+                : colors[NEEDLES];
+            registers.set(line, row * 16);
         }
     }
 
-    // 4x4 Bayer Atari ST Shifter Sky Gradient Seam
-    drawShifterSkyDither(ctx, width, height, centerY, halfSpan, topCol, botCol, px) {
-        const step = Math.max(1, px);
-        const h = Math.max(step, Math.floor(halfSpan));
-        const span = h * 2;
-        const stepX4 = step * 4;
+    paintStars({ w, valley }) {
+        const { field: { cells }, voices, time } = this;
+        for (let i = 0; i < 40; i++) {
+            const twinkle = Math.sin(time * (1 + 2 * hash(i + 50)) + i * 1.9) + 0.4 * voices.levels[2];
+            if (twinkle < -0.1) continue;
+            const row = Math.floor(hash(i * 3 + 2) ** 1.3 * valley * 0.7);
+            cells[row * w + Math.floor(hash(i * 3) * w)] = twinkle > 0.85 ? CREST : (i & 1 ? DRIFT : SHADE);
+        }
+    }
 
-        for (let dy = -h; dy < h; dy += step) {
-            const y = centerY + dy;
-            if (y < 0 || y >= height) continue;
-
-            const frac = (dy + h) / span;
-            const threshold = Math.floor(frac * 16);
-            const gy = Math.floor(y / step) & 3;
-            const rowBase = gy * 4;
-
-            if (dy < 0) {
-                for (let c = 0; c < 4; c++) {
-                    if (BAYER_4X4[rowBase + c] < threshold) {
-                        for (let x = c * step; x < width; x += stepX4) {
-                            this.rect(ctx, width, height, x, y, step, step, botCol);
-                        }
-                    }
-                }
-            } else {
-                for (let c = 0; c < 4; c++) {
-                    if (BAYER_4X4[rowBase + c] >= threshold) {
-                        for (let x = c * step; x < width; x += stepX4) {
-                            this.rect(ctx, width, height, x, y, step, step, topCol);
-                        }
-                    }
-                }
+    // Polarlicht: Vorhänge, die nach oben ausfransen. Nur ein Register, den Verlauf macht die Palette.
+    paintAurora({ w, h, valley, woods }) {
+        const { field: { cells }, aurora, time, voices } = this;
+        for (let x = 0; x < w; x += 2) {
+            const place = x * 200 / h;
+            const foot = valley * (0.6 + 0.09 * Math.sin(place * 0.021 + time * 0.33) + 0.05 * Math.sin(place * 0.053 - time * 0.5));
+            const tall = valley * (0.34 + 0.12 * Math.sin(place * 0.034 - time * 0.27)) * (0.5 + 0.6 * aurora);
+            const rays = 0.5 + 0.3 * Math.sin(place * 0.19 + time * 1.1) + 0.2 * Math.sin(place * 0.43 - time * 1.7);
+            const curtain = clamp01(0.45 + 0.9 * Math.sin(place * 0.017 + time * 0.16));
+            const dense = aurora * rays * curtain * (0.6 + 0.5 * voices.at(x / w));
+            if (dense < 0.05) continue;
+            for (let y = Math.max(0, Math.floor(foot - tall)); y < Math.min(woods, foot); y++) {
+                const share = (y - foot + tall) / tall;
+                const level = dense * share * (1.75 - 0.4 * share) * Math.min(1, (foot - y) * 0.25);
+                if (level > BAYER[(y & 3) * 4 + (x & 3)]) cells[y * w + x] = AURORA;
+                if (level > BAYER[(y & 3) * 4 + (x + 1 & 3)] && x + 1 < w) cells[y * w + x + 1] = AURORA;
             }
         }
     }
 
-    // Boreal / Vampiric Winter Horizon Aurora Curtain
-    drawWinterAurora(ctx, width, height, horizonY, tension, pulse, bloodFactor, px) {
-        const step = Math.max(2, px * 2);
-        const baseColor = bloodFactor > 0.55 ? PAL.sorceryMagenta : PAL.horizonBlue;
-        const crestColor = bloodFactor > 0.55 ? PAL.emberOrange : PAL.mysticCyan;
-
-        for (let x = 0; x < width; x += step * 2) {
-            const wave = Math.sin(x * 0.045 + this.internalT * 0.9) * 0.5
-                + Math.cos(x * 0.022 - this.internalT * 0.55) * 0.5;
-            if (wave < -0.05) continue;
-
-            const curtainH = Math.max(px * 3, Math.floor(horizonY * (0.12 + tension * 0.16 + pulse * 0.06) * (0.5 + wave * 0.5)));
-            const topY = Math.max(px * 2, Math.floor(horizonY * 0.30 - curtainH * 0.4 + Math.sin(x * 0.03 + this.internalT) * px * 3));
-
-            this.rect(ctx, width, height, x, topY, px, curtainH, baseColor);
-            this.rect(ctx, width, height, x, topY + Math.floor(curtainH * 0.65), px, Math.max(px, Math.floor(curtainH * 0.30)), crestColor);
-        }
-    }
-
-    // Sculpted Nocturnal Storm Cloud with Terraced Tops & Moonlit Lining
-    drawStormWrackCloud(ctx, width, height, cX, cY, cWidth, cHeight, moonX, moonY, bloodFactor, lightningActive, px) {
-        const distToMoon = Math.hypot((cX + cWidth * 0.5) - moonX, cY - moonY);
-        const nearMoon = distToMoon < cWidth * 0.85;
-
-        const coreH = Math.max(px, Math.floor(cHeight * 0.65));
-        const bodyCol = lightningActive ? PAL.horizonBlue : PAL.midnightViolet;
-
-        // Terraced billowy cloud upper silhouette + flat nocturnal base
-        this.rect(ctx, width, height, cX, cY, cWidth, coreH, bodyCol);
-        this.rect(ctx, width, height, cX + Math.floor(cWidth * 0.15), cY - px, Math.floor(cWidth * 0.55), px, bodyCol);
-        this.rect(ctx, width, height, cX - px * 4, cY + px, px * 4, px, PAL.deepBlue);
-        this.rect(ctx, width, height, cX + cWidth, cY + px, px * 5, px, PAL.deepBlue);
-        this.rect(ctx, width, height, cX + Math.floor(cWidth * 0.12), cY + coreH, Math.floor(cWidth * 0.68), px, PAL.deepBlue);
-
-        const rimCol = bloodFactor > 0.55
-            ? PAL.emberOrange
-            : (nearMoon ? PAL.moonSilver : PAL.farMountain);
-        this.rect(ctx, width, height, cX + Math.floor(cWidth * 0.14), cY - px * 2, Math.floor(cWidth * 0.56), px, rimCol);
-        if (nearMoon) {
-            this.rect(ctx, width, height, cX + Math.floor(cWidth * 0.24), cY - px * 2, Math.floor(cWidth * 0.32), px, bloodFactor > 0.65 ? PAL.magicGold : PAL.white);
-        }
-    }
-
-    // Jagged Forked Winter Thunderstorm Lightning striking Castle Spires (Localized Glow, No Strobe!)
-    drawForkedLightning(ctx, width, height, targetX, targetY, intensity, isCrimson, px) {
-        const segments = 10;
-        const startX = targetX + (((Math.floor(this.internalT * 7)) & 1) ? -px * 10 : px * 10);
-        let prevX = startX;
-        let prevY = 0;
-
-        const glowCol = isCrimson ? PAL.emberOrange : PAL.mysticCyan;
-
-        if (intensity > 0.45) {
-            this.rect(ctx, width, height, startX - px * 11, 0, px * 22, px * 3, PAL.horizonBlue);
-            this.rect(ctx, width, height, startX - px * 6, 0, px * 12, px * 2, glowCol);
-        }
-
-        for (let s = 1; s <= segments; s++) {
-            const frac = s / segments;
-            const jag = (s < segments)
-                ? Math.round(Math.sin(s * 2.7 + this.internalT * 19.0) * px * 5)
-                : 0;
-            const curX = Math.floor(startX + (targetX - startX) * frac) + jag;
-            const curY = Math.floor(targetY * frac);
-            const segH = Math.max(px, curY - prevY + px);
-            const drawX = Math.floor((prevX + curX) * 0.5);
-
-            if (intensity > 0.42) {
-                this.rect(ctx, width, height, drawX - px, prevY, px * 3, segH, glowCol);
-            }
-            this.rect(ctx, width, height, drawX, prevY, px, segH, PAL.white);
-
-            if ((s === 3 || s === 6) && intensity > 0.35) {
-                const branchDir = (s === 3) ? -1 : 1;
-                for (let b = 1; b <= 4; b++) {
-                    this.rect(
-                        ctx, width, height,
-                        drawX + branchDir * b * px * 2,
-                        prevY + b * px * 2,
-                        px, px * 2,
-                        b < 3 ? PAL.white : glowCol
-                    );
-                }
-            }
-
-            prevX = curX;
-            prevY = curY;
-        }
-    }
-
-    // Flapping Vampire Bat Silhouettes spiraling out of the Belfry
-    drawBatSwarm(ctx, width, height, horizonY, moonX, moonY, tension, px) {
-        const activeBats = tension > 0.65 ? BAT_SEEDS.length : (this.batSwarmEnv > 0.2 ? 5 : 3);
-
-        for (let i = 0; i < activeBats; i++) {
-            const b = BAT_SEEDS[i];
-            const speedMult = 1.0 + tension * 0.8 + this.batSwarmEnv * 0.6;
-            const cycle = (this.internalT * b.speed * speedMult + b.phase) % 1.0;
-
-            const bx = Math.floor(width * (0.68 - cycle * 0.62));
-            const by = Math.floor(horizonY * (b.yBase + Math.sin(cycle * Math.PI * 4 + b.phase) * b.amp));
-
-            const wingUp = ((Math.floor(this.internalT * 13 + i * 3)) & 1) === 0;
-            const nearBrightMoon = Math.hypot(bx - moonX, by - moonY) < width * 0.14;
-
-            this.rect(ctx, width, height, bx, by, px, px, PAL.black);
-            const wingY = wingUp ? by - px : by + px;
-            this.rect(ctx, width, height, bx - px * 2, wingY, px * 2, px, PAL.black);
-            this.rect(ctx, width, height, bx + px, wingY, px * 2, px, PAL.black);
-
-            if (!nearBrightMoon && (tension > 0.7 || this.batSwarmEnv > 0.5)) {
-                this.rect(ctx, width, height, bx, by, px, px, PAL.emberOrange);
-            }
-        }
-    }
-
-    // Dolomite Spires with Diagonal Snow Couloirs (left) & Glaciated Carpathians (right)
-    drawFarDolomiteAndAlpineRange(ctx, width, height, baseLineY, maxPeakHeight, px) {
-        const step = Math.max(1, px);
-        const invWidth = (RIDGE_LUT_SIZE - 1) / Math.max(1, width - 1);
-
-        for (let x = 0; x < width; x += step) {
-            const idx = Math.min(RIDGE_LUT_SIZE - 1, (x * invWidth) | 0);
-            const mHeight = Math.floor(maxPeakHeight * this.farElevLUT[idx]);
-            if (mHeight <= 0) continue;
-
-            const topY = baseLineY - mHeight;
-            const face = this.farFaceLUT[idx];
-            const isDolomite = this.farDolomiteLUT[idx] === 1;
-
-            if (isDolomite) {
-                // Sheer jagged South-Tyrolean Dolomite rock faces with vertical fissures & diagonal snow chutes!
-                const rockCol = face === 2 ? PAL.horizonBlue : PAL.deepBlue;
-                this.rect(ctx, width, height, x, topY, step, mHeight, rockCol);
-
-                // Vertical dark granite rock clefts
-                if (((idx * 5) % 11) === 0 && mHeight > px * 8) {
-                    this.rect(ctx, width, height, x, topY + px * 3, step, Math.floor(mHeight * 0.65), PAL.midnightViolet);
-                }
-
-                // Moonlit snow crest + steep diagonal snow couloirs (Schneerinnen, iconic in photo!)
-                const rimH = Math.max(px, Math.floor(mHeight * this.farRimLUT[idx]));
-                if (face === 2) {
-                    this.rect(ctx, width, height, x, topY, step, rimH, PAL.moonSilver);
-                    this.rect(ctx, width, height, x, topY, step, px, PAL.white);
-                } else if (face === 1) {
-                    this.rect(ctx, width, height, x, topY, step, px * 2, PAL.midMountain);
-                }
-
-                // Diagonal snow gully streaking down the rock wall
-                const couloirBand = ((idx + Math.floor(mHeight * 0.25)) % 9);
-                if (couloirBand <= 1 && mHeight > px * 6) {
-                    const chuteY = topY + Math.floor(mHeight * 0.22);
-                    const chuteH = Math.floor(mHeight * 0.58);
-                    this.rect(ctx, width, height, x, chuteY, step, chuteH, face === 2 ? PAL.moonSilver : PAL.midMountain);
-                }
-            } else {
-                // Right side: Broad snow-mantled glaciated Carpathian massif
-                const bodyCol = face === 2 ? PAL.midMountain : PAL.farMountain;
-                this.rect(ctx, width, height, x, topY, step, mHeight, bodyCol);
-                if (face >= 1) {
-                    const snowH = Math.max(px * 2, Math.floor(mHeight * this.farRimLUT[idx]));
-                    this.rect(ctx, width, height, x, topY, step, snowH, PAL.moonSilver);
-                    this.rect(ctx, width, height, x, topY, step, px * 2, PAL.white);
-                }
-            }
-        }
-    }
-
-    // Sweeping Snow Aprons, Foothill Treelines & Valley Mist
-    drawMidSnowFoothills(ctx, width, height, baseLineY, maxPeakHeight, px) {
-        const step = Math.max(1, px);
-        const invWidth = (RIDGE_LUT_SIZE - 1) / Math.max(1, width - 1);
-        const mistDrift = Math.floor(this.internalT * 5);
-        const mistH = Math.max(px * 2, Math.floor(maxPeakHeight * 0.22));
-
-        for (let x = 0; x < width; x += step) {
-            const idx = Math.min(RIDGE_LUT_SIZE - 1, (x * invWidth) | 0);
-            const mHeight = Math.floor(maxPeakHeight * this.midElevLUT[idx]);
-            if (mHeight <= 0) continue;
-
-            const topY = baseLineY - mHeight;
-            const face = this.midFaceLUT[idx];
-
-            this.rect(ctx, width, height, x, topY, step, mHeight, face === 2 ? PAL.midMountain : PAL.farMountain);
-            if (face >= 1) {
-                const snowH = Math.max(px, Math.floor(mHeight * this.midRimLUT[idx]));
-                this.rect(ctx, width, height, x, topY, step, snowH, PAL.moonSilver);
-                if (face === 2) {
-                    this.rect(ctx, width, height, x, topY, step, px, PAL.white);
-                }
-            }
-
-            // Dark serrated distant forest treeline tucked into the lower foothill folds (like left & right in photo!)
-            if (mHeight > px * 4 && (idx < 145 || idx > 370)) {
-                const treeWave = ((idx * 17) % 5) + ((idx & 1) ? 2 : 0);
-                const treeH = Math.max(px, Math.min(mHeight - px, px * (2 + (treeWave % 3))));
-                const treeBaseY = baseLineY - Math.floor(mHeight * 0.16);
-                if (((idx + treeWave) % 3) !== 0 && treeBaseY - treeH > topY + px) {
-                    this.rect(ctx, width, height, x, treeBaseY - treeH, step, treeH, PAL.foregroundDark);
-                }
-            }
-
-            // Soft Bayer-stippled valley mist ribbon
-            if (((((x / step) | 0) + mistDrift) & 1) === 0) {
-                const mistStart = Math.max(topY + px, baseLineY - mistH);
-                if (baseLineY > mistStart) {
-                    this.rect(ctx, width, height, x, mistStart, step, baseLineY - mistStart, PAL.moonSilver);
-                }
-            }
-        }
-    }
-
-    // Pixel-Detailed Tufted Snow-Laden Alpine Spruce (Drooping Snow Pillows + Dark Needle Clusters)
-    drawDetailedSnowSpruce(ctx, width, height, baseX, baseY, treeH, leanDir, windSway, pulse, px) {
-        const h = Math.max(8, Math.floor(treeH));
-        const step = Math.max(1, px);
-        const trunkW = Math.max(step, Math.floor(h * 0.07));
-        const trunkH = Math.max(step * 2, Math.floor(h * 0.18));
-
-        // Cast shadow on snow to the right of the spruce base
-        this.rect(ctx, width, height, baseX, baseY - step * 2, Math.floor(h * 0.34), step * 2, PAL.farMountain);
-
-        // Dark spruce trunk
-        this.rect(ctx, width, height, baseX - Math.floor(trunkW / 2), baseY - trunkH, trunkW, trunkH, PAL.black);
-
-        const tiers = h >= 52 ? 10 : (h >= 30 ? 7 : 5);
-        for (let ti = 0; ti < tiers; ti++) {
-            const tFrac = ti / Math.max(1, tiers - 1);
-            const tierBotY = baseY - Math.floor(h * (0.10 + tFrac * 0.78));
-            const tierH = Math.max(step * 3, Math.floor(h * (0.24 - tFrac * 0.11)));
-            const halfSpan = Math.max(step * 2, Math.floor(h * (0.33 * (1.0 - tFrac * 0.80))));
-            const sway = Math.round(windSway * (0.25 + tFrac * 0.75) * step);
-            const cxTier = baseX + sway + leanDir * Math.round(tFrac * step);
-
-            // 1. Dark drooping evergreen needle skirt underneath each bough tier
-            for (let row = 0; row < tierH; row += step) {
-                const rFrac = row / Math.max(1, tierH - 1);
-                const fullW = Math.max(step, Math.floor(halfSpan * 2 * Math.pow(rFrac, 0.82)));
-                const jag = (this.spruceTuftLUT[(ti * 7 + ((row / step) | 0)) & 63] & 1) * step;
-                const rowX = cxTier - Math.floor(fullW / 2) - jag;
-                const rowY = tierBotY - tierH + row;
-                const rowH = Math.min(step, tierH - row);
-
-                this.rect(ctx, width, height, rowX, rowY, fullW + jag, rowH, PAL.black);
-                this.rect(ctx, width, height, rowX, rowY, Math.max(step, Math.floor(fullW * 0.56)), rowH, PAL.foregroundDark);
-            }
-
-            // 2. Tufted snow-clumped pillows resting across the drooping bough fingers!
-            const tufts = Math.max(2, Math.min(5, Math.floor(halfSpan / (step * 3)) + 2));
-            for (let tf = 0; tf < tufts; tf++) {
-                const tfNorm = tufts === 1 ? 0.5 : tf / (tufts - 1); // 0 = left moonlit tip, 1 = right shaded tip
-                const spreadW = Math.max(step * 2, Math.floor((halfSpan * 1.65) / tufts));
-                const tuftX = cxTier - Math.floor(halfSpan * 0.88) + Math.floor(tfNorm * halfSpan * 1.45);
-                const droopY = Math.round(Math.abs(tfNorm - 0.42) * tierH * 0.42)
-                    + (this.spruceTuftLUT[(ti * 5 + tf) & 63] % 2) * step;
-                const tuftY = tierBotY - Math.floor(tierH * 0.72) + droopY;
-                const tuftH = Math.max(step * 2, Math.floor(tierH * 0.42));
-
-                // Right-side tufts sit in cool blue snow shadow; left/center tufts gleam moon-white!
-                const underSnowCol = tfNorm > 0.62 ? PAL.farMountain : PAL.midMountain;
-                const mainSnowCol = tfNorm > 0.68 ? PAL.midMountain : PAL.moonSilver;
-
-                this.rect(ctx, width, height, tuftX, tuftY, spreadW, tuftH, underSnowCol);
-                this.rect(ctx, width, height, tuftX, tuftY, Math.max(step, Math.floor(spreadW * 0.82)), Math.max(step, tuftH - step), mainSnowCol);
-                if (tfNorm <= 0.58) {
-                    this.rect(ctx, width, height, tuftX, tuftY, Math.max(step, Math.floor(spreadW * 0.60)), step, PAL.white);
-                }
-                // Ragged dark pine needle tips poking through between snow clumps
-                this.rect(ctx, width, height, tuftX + spreadW - step, tuftY + tuftH - step, step, step * 2, PAL.black);
-            }
-
-            if (pulse > 0.72 && ti >= 1 && ti <= tiers - 2 && (ti & 1)) {
-                this.rect(ctx, width, height, cxTier - halfSpan, tierBotY + step, step, step, PAL.white);
-            }
-        }
-
-        // Frosted spruce leader tip
-        const apexY = baseY - h;
-        const apexX = baseX + Math.round(windSway * step) + leanDir * step;
-        this.rect(ctx, width, height, apexX, apexY, step, step * 3, PAL.moonSilver);
-        this.rect(ctx, width, height, apexX, apexY, step, step * 2, PAL.white);
-    }
-
-    // Small Snow-Frosted Alpine Spruce for Mid-Valley Pine Groves
-    drawDistantSpruce(ctx, width, height, baseX, baseY, treeH, px) {
-        const h = Math.max(4, Math.floor(treeH));
-        const step = Math.max(1, px);
-        // Tiny blue cast shadow on snow
-        this.rect(ctx, width, height, baseX, baseY - step, Math.max(step * 2, Math.floor(h * 0.45)), step, PAL.farMountain);
-
-        for (let r = 0; r < h; r += step) {
-            const frac = r / Math.max(1, h - 1);
-            const notch = (((r / step) | 0) & 1) ? step : 0;
-            const w = Math.max(step, Math.floor(h * 0.62 * frac) + notch);
-            const rx = baseX - Math.floor(w / 2);
-            const ry = baseY - h + r;
-            const rh = Math.min(step, h - r);
-
-            this.rect(ctx, width, height, rx, ry, w, rh, PAL.black);
-            this.rect(ctx, width, height, rx, ry, Math.max(step, Math.floor(w * 0.6)), rh, PAL.foregroundDark);
-            if (((r / step) | 0) % 2 === 0 && r < h - step) {
-                this.rect(ctx, width, height, rx, ry, Math.max(step, Math.floor(w * 0.48)), rh, r < h * 0.4 ? PAL.white : PAL.moonSilver);
-            }
-        }
-    }
-
-    // Deep-Set Gothic Window with Stone Surround, Iron Mullions & Snow Sill
-    drawGothicWindow(ctx, width, height, wx, wy, ww, wh, glowCol, px) {
-        const w = Math.max(2, Math.floor(ww));
-        const h = Math.max(3, Math.floor(wh));
-        const x = Math.floor(wx);
-        const y = Math.floor(wy);
-
-        this.rect(ctx, width, height, x - px, y - px, w + px * 2, h + px * 2, PAL.black);
-        this.rect(ctx, width, height, x - px, y, px, h, PAL.castleStone);
-        if (w >= 3) {
-            this.rect(ctx, width, height, x + 1, y - px, Math.max(1, w - 2), px, glowCol);
-        }
-        this.rect(ctx, width, height, x, y, w, h, glowCol);
-        // Wrought-iron gothic lead-light crossbar
-        if (w >= 3 && h >= 5) {
-            this.rect(ctx, width, height, x, y + Math.floor(h * 0.45), w, 1, PAL.black);
-            if (w >= 5) {
-                this.rect(ctx, width, height, x + Math.floor(w / 2), y, 1, h, PAL.black);
-            }
-        }
-        // Pillowy white snow sill
-        this.rect(ctx, width, height, x - px, y + h, w + px * 2, px, PAL.moonSilver);
-        this.rect(ctx, width, height, x - px, y + h, Math.max(px, Math.floor((w + px * 2) * 0.6)), px, PAL.white);
-    }
-
-    // Half-Pass of 3D Z-Occluded Orbiting Soul-Flames / Frost-Orbs around Central Spire
-    drawSpireSoulOrbit(ctx, width, height, centerX, centerY, rx, ry, tension, pulse, frontPass, px) {
-        const orbs = 6;
-        const baseAngle = this.internalT * (2.2 + tension * 2.5);
-        for (let i = 0; i < orbs; i++) {
-            const a = baseAngle + (i * Math.PI * 2) / orbs;
-            const z = Math.sin(a);
-            if ((frontPass && z < 0) || (!frontPass && z >= 0)) continue;
-
-            const dx = Math.round(Math.cos(a) * rx);
-            const dy = Math.round(z * ry);
-            const col = (i & 1)
-                ? (tension > 0.72 ? PAL.emberOrange : PAL.mysticCyan)
-                : (pulse > 0.5 ? PAL.white : PAL.magicGold);
-            this.rect(ctx, width, height, centerX + dx, centerY + dy, px, px * 2, col);
-            if (frontPass) {
-                this.rect(ctx, width, height, centerX + dx, centerY + dy - px, px, px, PAL.white);
-            }
-        }
-    }
-
-    // Snow-Capped Conical or Pyramidal Roof with Overhanging Eave & Glittering Icicles
-    drawSnowConicalRoof(ctx, width, height, towX, towY, towW, roofH, withIcicles, px) {
-        const overhang = px * 2;
-        const baseW = towW + overhang * 2;
-        for (let ry = 0; ry < roofH; ry++) {
-            const frac = ry / Math.max(1, roofH);
-            const rw = Math.max(1, Math.floor(baseW * Math.pow(1.0 - frac, 1.08)));
-            const rx = towX - overhang + Math.floor((baseW - rw) / 2);
-            const y = towY - ry;
-
-            if (ry === 0) {
-                this.rect(ctx, width, height, rx, y, rw, 1, PAL.black);
-            } else {
-                this.rect(ctx, width, height, rx, y, rw, 1, PAL.farMountain);
-                const midW = Math.max(1, Math.floor(rw * 0.74));
-                this.rect(ctx, width, height, rx, y, midW, 1, PAL.midMountain);
-                const silverW = Math.max(1, Math.floor(rw * 0.56));
-                this.rect(ctx, width, height, rx, y, silverW, 1, PAL.moonSilver);
-                const brightW = Math.max(1, Math.floor(rw * 0.30));
-                this.rect(ctx, width, height, rx, y, brightW, 1, PAL.white);
-            }
-        }
-
-        if (withIcicles && baseW >= px * 10) {
-            for (let ix = towX - px; ix < towX + towW; ix += px * 3) {
-                const icicleLen = (((ix * 7) % 3) + 1) * px;
-                this.rect(ctx, width, height, ix, towY + 1, px, icicleLen, ix < towX + towW * 0.5 ? PAL.moonSilver : PAL.midMountain);
-            }
-        }
-    }
-
-    // Snow-Blanketed Hipped Roof (Walmdach) for Keep & Gatehouse
-    drawSnowHippedRoof(ctx, width, height, wx, wy, ww, roofH, topRidgeFrac, withIcicles, px) {
-        const overhang = px * 2;
-        const baseW = ww + overhang * 2;
-        for (let ry = 0; ry < roofH; ry++) {
-            const frac = ry / Math.max(1, roofH);
-            const rw = Math.max(3, Math.floor(baseW * (1.0 - frac * (1.0 - topRidgeFrac))));
-            const rx = wx - overhang + Math.floor((baseW - rw) / 2);
-            const y = wy - ry;
-
-            if (ry === 0) {
-                this.rect(ctx, width, height, rx, y, rw, 1, PAL.black);
-            } else {
-                this.rect(ctx, width, height, rx, y, rw, 1, PAL.farMountain);
-                this.rect(ctx, width, height, rx, y, Math.max(2, Math.floor(rw * 0.80)), 1, PAL.midMountain);
-                this.rect(ctx, width, height, rx, y, Math.max(2, Math.floor(rw * 0.62)), 1, PAL.moonSilver);
-                this.rect(ctx, width, height, rx, y, Math.max(1, Math.floor(rw * 0.34)), 1, PAL.white);
-            }
-        }
-        const ridgeW = Math.max(3, Math.floor(baseW * topRidgeFrac));
-        const ridgeX = wx - overhang + Math.floor((baseW - ridgeW) / 2);
-        this.rect(ctx, width, height, ridgeX, wy - roofH, ridgeW, px, PAL.white);
-
-        if (withIcicles && baseW >= px * 12) {
-            for (let ix = wx - px; ix < wx + ww; ix += px * 3) {
-                const icicleLen = (((ix * 11) % 3) + 1) * px;
-                this.rect(ctx, width, height, ix, wy + 1, px, icicleLen, ix < wx + ww * 0.6 ? PAL.moonSilver : PAL.midMountain);
-            }
-        }
-    }
-
-    render(ctx, width, height, t, state = 'playing', stateTime = 0, metrics = {}) {
-        if (width <= 0 || height <= 0 || !Number.isFinite(width / height)) {
-            this.lastT = t;
-            return;
-        }
-
-        if (state === 'idle') {
-            this.lastT = t;
-            return;
-        }
-
-        let dt = this.lastT === 0 ? 0.02 : t - this.lastT;
-        if (dt < 0) {
-            this.lastBeatCount = -1;
-            this.beatEnv = 0;
-            this.hardBeatEnv = 0;
-            this.lightningEnv = 0;
-            this.batSwarmEnv = 0;
-            this.internalT = 0;
-            this.burstCursor = 0;
-            for (let i = 0; i < MAX_MAGIC_BURSTS; i++) {
-                this.bursts[i].active = false;
-            }
-            this.initSnowflakes();
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.02;
-        }
-        this.lastT = t;
-
-        if (this.lastState !== state) {
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
-
-        this.internalT += dt;
-
-        // Exponential decay of transient envelopes
-        this.beatEnv = Math.max(0, this.beatEnv - dt * 2.5);
-        this.hardBeatEnv = Math.max(0, this.hardBeatEnv - dt * 2.0);
-        this.lightningEnv = Math.max(0, this.lightningEnv - dt * 4.2);
-        this.batSwarmEnv = Math.max(0, this.batSwarmEnv - dt * 0.9);
-
-        // Defensive metrics reading
-        const safeMetrics = metrics || {};
-        const tension = Number.isFinite(safeMetrics.tensionPct)
-            ? Math.max(0, Math.min(1, safeMetrics.tensionPct))
-            : (state === 'climax' ? 0.92 : state === 'buildup' ? 0.68 : state === 'afterglow' ? 0.12 : 0.35);
-
-        const energy = Number.isFinite(safeMetrics.energy)
-            ? Math.max(0, Math.min(1, safeMetrics.energy))
-            : tension * 0.85;
-
-        const rawImpulse0 = (safeMetrics.beatImpulse && Number.isFinite(safeMetrics.beatImpulse[0]))
-            ? Math.max(0, Math.min(1, safeMetrics.beatImpulse[0]))
-            : (safeMetrics.beat && Number.isFinite(safeMetrics.beat[0]) ? Math.max(0, Math.min(1, safeMetrics.beat[0])) : 0);
-
-        const beatStrength = Number.isFinite(safeMetrics.beatStrength)
-            ? Math.max(0, Math.min(1, safeMetrics.beatStrength))
-            : (rawImpulse0 > 0 ? rawImpulse0 : (safeMetrics.beatStarted ? 0.5 : 0));
-
-        const beatLevel = Number.isInteger(safeMetrics.beatLevel) && safeMetrics.beatLevel >= 0 && safeMetrics.beatLevel <= 3
-            ? safeMetrics.beatLevel
-            : (beatStrength >= 2 / 3 ? 3 : beatStrength >= 1 / 3 ? 2 : (beatStrength > 0 ? 1 : 0));
-
-        // Exact Beat Onset Trigger (never retriggered by decaying envelope!)
-        if (safeMetrics.beatStarted) {
-            const beatCount = Number.isFinite(safeMetrics.beatCount)
-                ? safeMetrics.beatCount
-                : this.lastBeatCount + 1;
-
-            if (beatCount !== this.lastBeatCount) {
-                this.lastBeatCount = beatCount;
-                this.triggerMagic(beatCount, beatStrength, beatLevel, tension, state, t);
-            }
-        }
-
-        const activePulse = state === 'afterglow'
-            ? Math.min(0.20, rawImpulse0 * 0.35)
-            : Math.max(rawImpulse0, this.beatEnv);
-
-        const bassEnergy = Number.isFinite(safeMetrics.bass)
-            ? Math.max(activePulse, Math.max(0, Math.min(1, safeMetrics.bass)))
-            : activePulse;
-
-        // Atari YM2149 3-channel mapping (smooth[0..2]) with safe fallbacks
-        const smoothArr = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const ch0 = smoothArr && Number.isFinite(smoothArr[0]) ? Math.max(0, Math.min(1, smoothArr[0])) : bassEnergy;
-        const ch1 = smoothArr && Number.isFinite(smoothArr[1]) ? Math.max(0, Math.min(1, smoothArr[1])) : tension;
-        const ch2 = smoothArr && Number.isFinite(smoothArr[2]) ? Math.max(0, Math.min(1, smoothArr[2])) : energy;
-
-        // Blood-Moon Eclipse deepens toward climax & cools smoothly in afterglow
-        let bloodFactor;
-        if (state === 'climax') {
-            bloodFactor = 1.0;
-        } else if (state === 'afterglow') {
-            const afterglowCool = Math.max(0, 1.0 - this.stateAge / 2.5);
-            bloodFactor = Math.max(0, Math.min(1, afterglowCool * 0.85));
-        } else {
-            bloodFactor = Math.max(0, Math.min(1, (tension - 0.52) / 0.38));
-        }
-
-        // Advance continuous 3-layer winter snowfall (Zero-GC, normalized [0..1] domain)
-        const snowWindMult = state === 'afterglow'
-            ? 0.35
-            : (state === 'climax' ? 2.15 : (0.72 + tension * 1.1 + ch2 * 0.4));
-        const snowWindX = state === 'afterglow' ? 0.015 : (0.042 + tension * 0.09 + activePulse * 0.03);
-        for (let i = 0; i < MAX_SNOWFLAKES; i++) {
-            const sf = this.snowflakes[i];
-            sf.yRatio += sf.speed * snowWindMult * dt;
-            sf.xRatio += (snowWindX * (0.6 + sf.layer * 0.35) + Math.sin(this.internalT * sf.driftFreq + sf.phase) * 0.018) * dt;
-            if (sf.yRatio >= 1.0) sf.yRatio -= 1.0;
-            if (sf.xRatio >= 1.0) sf.xRatio -= 1.0;
-            if (sf.xRatio < 0) sf.xRatio += 1.0;
-        }
-
-        // =========================================================
-        // POLANSKI FILM PROPORTIONS & FLOOR-HORIZON CONTRACT (0.55*h)
-        // =========================================================
-        const minDim = Math.min(width, height);
-        const px = Math.max(1, Math.floor(minDim / 220));
-        const cx = Math.floor(width / 2);
-        const isPortrait = width < height * 0.85;
-        const isUltrawide = width > height * 1.75;
-
-        const floorHorizonY = Math.max(2, Math.floor(height * FLOOR_HORIZON_RATIO));
-        const mountainBaseY = Math.max(2, Math.min(floorHorizonY - px * 2, Math.floor(height * MOUNTAIN_BASE_RATIO)));
-        const castleBaseY = Math.max(4, Math.min(floorHorizonY - px * 5, Math.floor(height * CASTLE_SUMMIT_RATIO)));
-
-        // Monumental Castle Width & Multi-Tiered Vertical Proportions
-        const maxWidthRatio = isPortrait ? 0.84 : 0.56;
-        const castleW = Math.max(24, Math.min(Math.floor(width * maxWidthRatio), Math.floor(minDim * 0.95)));
-        const castleLeft = Math.floor(cx - castleW * 0.50);
-        const castleRight = castleLeft + castleW;
-        const maxCastleTopHeadroom = Math.max(12, castleBaseY - px * 6);
-
-        // 1. High Recessed Central Keep (Bergfried) + Slender Belfry Spire
-        const keepW = Math.max(8, Math.floor(castleW * 0.21));
-        const keepH = Math.min(Math.floor(castleW * 0.34), Math.floor(maxCastleTopHeadroom * 0.72));
-        const keepX = castleLeft + Math.floor(castleW * 0.38);
-        const keepY = castleBaseY - keepH;
-        const keepRoofH = Math.max(4, Math.floor(keepH * 0.24));
-        const belfryPinH = Math.max(px * 4, Math.floor(keepH * 0.14));
-        const spireTipY = Math.max(px * 2, keepY - keepRoofH - belfryPinH);
-
-        // 2. Tall Needle Stair-Turret (Treppenturm, tucked left of Keep)
-        const stairW = Math.max(4, Math.floor(castleW * 0.068));
-        const stairH = Math.floor(keepH * 0.76);
-        const stairX = keepX - Math.floor(stairW * 0.85);
-        const stairY = castleBaseY - stairH;
-        const stairRoofH = Math.max(5, Math.floor(stairW * 1.35));
-
-        // 3. West Square Watchtower, Corbelled Corner Bartizan (Erker) & West Curtain Wall
-        const lTowW = Math.max(6, Math.floor(castleW * 0.13));
-        const lTowH = Math.floor(keepH * 0.62);
-        const lTowX = castleLeft + Math.floor(castleW * 0.03);
-        const lTowY = castleBaseY - lTowH + px;
-        const lTowRoofH = Math.max(4, Math.floor(lTowW * 0.55));
-
-        const bartW = Math.max(3, Math.floor(castleW * 0.052));
-        const bartH = Math.max(5, Math.floor(lTowH * 0.50));
-        const bartX = castleLeft - px;
-        const bartY = lTowY - px * 2;
-        const bartRoofH = Math.max(4, Math.floor(bartW * 1.35));
-
-        // 4. Broad Hero Gatehouse Bastion (Torbau, front center-left)
-        const gateWallW = Math.max(12, Math.floor(castleW * 0.38));
-        const gateWallH = Math.max(8, Math.floor(keepH * 0.52));
-        const gateWallX = castleLeft + Math.floor(castleW * 0.20);
-        const gateWallY = castleBaseY - gateWallH;
-        const gateRoofH = Math.max(4, Math.floor(gateWallH * 0.42));
-
-        // 5. Projecting Cylindrical Bastion Tower (Großer Rundturm, center-right)
-        const rRoundW = Math.max(7, Math.floor(castleW * 0.195));
-        const rRoundBaseY = Math.min(floorHorizonY - px * 2, castleBaseY + px * 2);
-        const rRoundH = Math.floor(keepH * 0.68);
-        const rRoundX = gateWallX + gateWallW - Math.max(px * 2, Math.floor(rRoundW * 0.26));
-        const rRoundY = rRoundBaseY - rRoundH;
-        const rRoundRoofH = Math.max(6, Math.floor(rRoundW * 0.68));
-
-        // 6. Stepped East Curtain Wall & Square Outpost Watchtower
-        const rOutpostW = Math.max(6, Math.floor(castleW * 0.13));
-        const rOutpostBaseY = Math.min(floorHorizonY - px * 2, castleBaseY + px);
-        const rOutpostH = Math.floor(keepH * 0.46);
-        const rOutpostX = castleRight - rOutpostW;
-        const rOutpostY = rOutpostBaseY - rOutpostH;
-        const rOutpostRoofH = Math.max(3, Math.floor(rOutpostW * 0.52));
-
-        const rWallX = rRoundX + rRoundW - px;
-        const rWallW = Math.max(2, rOutpostX - rWallX + px);
-        const rWallH = Math.floor(keepH * 0.34);
-        const rWallY = rOutpostBaseY - rWallH;
-
-        // --- LAYER 1: PRUSSIAN WINTER NIGHT SKY & BLOOD-MOON ECLIPSE ---
-        const topSkyCol = PAL.midnightViolet;
-        const midSkyCol = PAL.deepBlue;
-        const lowSkyCol = PAL.horizonBlue;
-        const hazeCol = bloodFactor > 0.72 ? PAL.sorceryMagenta : PAL.farMountain;
-
-        this.rect(ctx, width, height, 0, 0, width, height, topSkyCol);
-
-        if (floorHorizonY > 4) {
-            const h1 = Math.floor(floorHorizonY * 0.34);
-            const h2 = Math.floor(floorHorizonY * 0.68);
-            const h3 = Math.max(h2 + 1, mountainBaseY - Math.max(px * 3, Math.floor(floorHorizonY * 0.14)));
-
-            this.rect(ctx, width, height, 0, 0, width, h1, topSkyCol);
-            if (h2 > h1) {
-                this.rect(ctx, width, height, 0, h1, width, h2 - h1, midSkyCol);
-            }
-            if (h3 > h2) {
-                this.rect(ctx, width, height, 0, h2, width, h3 - h2, lowSkyCol);
-            }
-            if (floorHorizonY > h3) {
-                this.rect(ctx, width, height, 0, h3, width, floorHorizonY - h3, hazeCol);
-            }
-
-            const ditherSpan = Math.max(px * 2, Math.min(px * 6, Math.floor(floorHorizonY * 0.07)));
-            this.drawShifterSkyDither(ctx, width, height, h1, ditherSpan, topSkyCol, midSkyCol, px);
-            this.drawShifterSkyDither(ctx, width, height, h2, ditherSpan, midSkyCol, lowSkyCol, px);
-            this.drawShifterSkyDither(ctx, width, height, h3, Math.max(px * 2, Math.floor(ditherSpan * 0.75)), lowSkyCol, hazeCol, px);
-        }
-
-        if (minDim >= 8) {
-            // 1a. Cold Winter Stars (modulated by YM channel 2)
-            for (let i = 0; i < this.stars.length; i++) {
-                const s = this.stars[i];
-                const sx = Math.floor(s.x * width);
-                const sy = Math.floor(s.y * floorHorizonY);
-                if (sx < 0 || sx >= width || sy < 0 || sy >= mountainBaseY) continue;
-
-                const twinkle = Math.sin(this.internalT * 2.6 + s.phase) + ch2 * 0.35;
-                if (twinkle > 0.76) {
-                    this.rect(ctx, width, height, sx, sy, px, px, PAL.moonSilver);
-                    if (s.mag === 2 && twinkle > 0.96 && minDim >= 48) {
-                        this.rect(ctx, width, height, sx, sy, px, px, PAL.white);
-                    }
-                } else if (twinkle > 0.18) {
-                    this.rect(ctx, width, height, sx, sy, px, px, PAL.farMountain);
-                }
-            }
-
-            // 1b. Winter Boreal / Vampiric Horizon Aurora (buildup & climax)
-            if (state !== 'afterglow' && (tension > 0.45 || state === 'buildup' || state === 'climax') && minDim >= 32) {
-                this.drawWinterAurora(ctx, width, height, mountainBaseY, tension, activePulse, bloodFactor, px);
-            }
-
-            // 1c. Cratered Winter Full Moon -> Creeping Crimson Blood-Moon Eclipse
-            const moonR = Math.max(4, Math.min(Math.floor(px * 16), Math.floor(minDim * 0.078)));
-            const moonX = Math.floor(width * (isPortrait ? 0.18 : 0.14));
-            const moonY = Math.max(moonR + px * 2, Math.floor(floorHorizonY * (isPortrait ? 0.17 : 0.23)));
-
-            if (minDim >= 32) {
-                const haloR = moonR + px * 3 + (activePulse > 0.45 ? px * 2 : 0);
-                const haloCol = bloodFactor > 0.48 ? PAL.sorceryMagenta : PAL.horizonBlue;
-                for (let hy = -haloR; hy <= haloR; hy += px * 2) {
-                    const hdx = Math.round(Math.sqrt(Math.max(0, haloR * haloR - hy * hy)));
-                    if (hdx > 0) {
-                        this.rect(ctx, width, height, moonX - hdx, moonY + hy, hdx * 2, px, haloCol);
-                    }
-                }
-            }
-
-            const eclipseThresholdY = moonR * (1.0 - bloodFactor * 1.82);
-            for (let my = -moonR; my <= moonR; my++) {
-                const dx = Math.round(Math.sqrt(Math.max(0, moonR * moonR - my * my)));
-                if (dx <= 0) continue;
-
-                const inBloodZone = bloodFactor > 0.05 && my >= eclipseThresholdY;
-                const baseDiscCol = inBloodZone ? PAL.emberOrange : PAL.moonSilver;
-                const limbDiscCol = inBloodZone ? PAL.sorceryMagenta : PAL.white;
-                const craterCol = inBloodZone ? PAL.black : PAL.midMountain;
-
-                this.rect(ctx, width, height, moonX - dx, moonY + my, dx * 2, 1, baseDiscCol);
-                if (dx > 2) {
-                    this.rect(ctx, width, height, moonX - dx + 1, moonY + my, Math.max(1, Math.floor(dx * 1.15)), 1, limbDiscCol);
-                }
-                // Organic Mare Imbrium & Tycho pixel crater clusters
-                if (dx > 4) {
-                    const ny = my / moonR;
-                    if (ny > -0.52 && ny < -0.08) {
-                        const cW = Math.max(1, Math.floor(dx * (0.48 - Math.abs(ny + 0.30))));
-                        this.rect(ctx, width, height, moonX + Math.floor(dx * 0.05), moonY + my, cW, 1, craterCol);
-                    } else if (ny > 0.14 && ny < 0.58) {
-                        const cW = Math.max(1, Math.floor(dx * (0.42 - Math.abs(ny - 0.36))));
-                        this.rect(ctx, width, height, moonX + Math.floor(dx * 0.22), moonY + my, cW, 1, craterCol);
-                    }
-                }
-            }
-
-            // 1d. Sculpted Nocturnal Storm-Wrack Clouds
-            for (let ci = 0; ci < this.clouds.length; ci++) {
-                const cloud = this.clouds[ci];
-                const cWidth = Math.max(14, Math.floor(width * cloud.spanRatio));
-                const cHeight = Math.max(3, Math.floor(minDim * 0.025));
-                const cY = Math.floor(floorHorizonY * cloud.yRatio);
-                const drift = Math.floor(this.internalT * width * cloud.speed);
-                const span = width + cWidth * 2;
-                let cX = ((Math.floor(width * cloud.initX) + drift + cWidth) % span);
-                if (cX < 0) cX += span;
-                cX -= cWidth;
-
-                this.drawStormWrackCloud(ctx, width, height, cX, cY, cWidth, cHeight, moonX, moonY, bloodFactor, this.lightningEnv > 0.45, px);
-            }
-
-            // 1e. Vampire Bat Swarm spiraling across Sky & Moon
-            if (minDim >= 32) {
-                this.drawBatSwarm(ctx, width, height, floorHorizonY, moonX, moonY, tension, px);
-            }
-
-            // --- LAYER 2: SPIRE BEACON, FORKED LIGHTNING & GRADED FIREWORKS ---
-            const keepCenterX = keepX + Math.floor(keepW / 2);
-
-            if (state !== 'afterglow' && (tension > 0.48 || state === 'climax' || state === 'buildup')) {
-                const rayW = Math.max(px * 2, Math.floor(minDim * (0.014 + activePulse * 0.012)));
-                const rayH = Math.floor(floorHorizonY * (0.34 + tension * 0.32 + activePulse * 0.14));
-                const rayX = Math.floor(keepCenterX - rayW / 2);
-                const rayTop = Math.max(0, spireTipY - rayH);
-                const outerCol = bloodFactor > 0.5 ? PAL.sorceryMagenta : PAL.horizonBlue;
-                const innerCol = bloodFactor > 0.5 ? PAL.emberOrange : PAL.mysticCyan;
-
-                if (spireTipY > rayTop) {
-                    this.rect(ctx, width, height, rayX - px, rayTop + px * 2, rayW + px * 2, Math.max(1, spireTipY - rayTop), outerCol);
-                    this.rect(ctx, width, height, rayX, rayTop, rayW, Math.max(1, spireTipY - rayTop), innerCol);
-                    if (activePulse > 0.35 || state === 'climax') {
-                        this.rect(ctx, width, height, keepCenterX, rayTop + px, px, Math.max(1, spireTipY - rayTop), PAL.white);
-                    }
-                }
-            }
-
-            if (this.lightningEnv > 0.15 && minDim >= 24) {
-                const strikeX = this.lightningSlot === 0
-                    ? keepCenterX
-                    : (this.lightningSlot === 1
-                        ? stairX + Math.floor(stairW / 2)
-                        : rRoundX + Math.floor(rRoundW / 2));
-                const strikeY = this.lightningSlot === 0
-                    ? spireTipY
-                    : (this.lightningSlot === 1
-                        ? stairY - stairRoofH
-                        : rRoundY - rRoundRoofH);
-
-                this.drawForkedLightning(ctx, width, height, strikeX, Math.max(px * 3, strikeY), this.lightningEnv, bloodFactor > 0.55, px);
-            }
-
-            for (let bi = 0; bi < this.bursts.length; bi++) {
-                const burst = this.bursts[bi];
-                if (!burst.active) continue;
-
-                const progress = (t - burst.startTime) / burst.duration;
-                if (progress < 0 || progress >= 1.0) {
-                    burst.active = false;
+    // Vollmond mit Meeren und Hof; der Erdschatten wandert von links hinein.
+    paintMoon({ w, moon: { x: middle, y: height, radius } }) {
+        const { field: { cells }, eclipse, pace } = this;
+        const reach = radius * (2.1 + 0.25 * pace.impulse);
+        const shadow = middle - radius * 2.3 * (1 - eclipse);
+        for (let y = Math.max(0, Math.floor(height - reach)); y < height + reach; y++) {
+            for (let x = Math.max(0, Math.floor(middle - reach)); x < Math.min(w, middle + reach); x++) {
+                const [dx, dy] = [(x + 0.5 - middle) / radius, (y + 0.5 - height) / radius];
+                const far = Math.hypot(dx, dy);
+                const threshold = BAYER[(y & 3) * 4 + (x & 3)];
+                if (far > 1) {
+                    const level = (1 - (far - 1) / (reach / radius - 1)) ** 2 * 2.2;
+                    if (level > threshold) cells[y * w + x] = level - 1 > threshold ? (eclipse > 0.6 ? AMETHYST : SLATE) : DEEP;
                     continue;
                 }
-
-                const burstCX = Math.floor(burst.xRatio * width);
-                const burstCY = Math.floor(burst.yRatio * height);
-                const srcX = burst.originSlot === 0
-                    ? keepCenterX
-                    : (burst.originSlot === 1 ? stairX + Math.floor(stairW / 2) : rRoundX + Math.floor(rRoundW / 2));
-                const srcY = burst.originSlot === 0
-                    ? spireTipY
-                    : (burst.originSlot === 1 ? stairY - stairRoofH : rRoundY - rRoundRoofH);
-
-                if (burst.beatLevel >= 2 && progress < 0.20 && minDim >= 24) {
-                    const trailT = progress / 0.20;
-                    const tipX = Math.floor(srcX + (burstCX - srcX) * trailT);
-                    const tipY = Math.floor(srcY + (burstCY - srcY) * trailT);
-                    this.drawPixelLine(ctx, width, height, srcX, srcY, tipX, tipY, px, burst.color);
-                    this.rect(ctx, width, height, tipX - px, tipY - px, px * 2, px * 2, PAL.white);
-                    continue;
-                }
-
-                const burstProg = burst.beatLevel >= 2 ? (progress - 0.16) / 0.84 : progress;
-                const safeProg = Math.max(0, Math.min(1, burstProg));
-                const curRadius = burst.radiusFactor * minDim * 0.22 * Math.sin(safeProg * Math.PI * 0.52);
-                const gravityDrop = safeProg * safeProg * (burst.beatLevel >= 2 ? 15 : 8) * px;
-
-                if (burst.pattern === 2 && safeProg < 0.34 && minDim >= 24) {
-                    const flareR = Math.max(px * 2, Math.floor(curRadius * 0.42 * (1.0 - safeProg / 0.34)));
-                    this.rect(ctx, width, height, burstCX - flareR, burstCY, flareR * 2 + px, px, PAL.white);
-                    this.rect(ctx, width, height, burstCX, burstCY - flareR, px, flareR * 2 + px, PAL.magicGold);
-                } else if (burst.pattern === 1 && safeProg < 0.28) {
-                    const coreR = Math.max(px, Math.floor(minDim * 0.025 * (1.0 - safeProg / 0.28)));
-                    this.rect(ctx, width, height, burstCX - coreR, burstCY, coreR * 2 + px, px, PAL.white);
-                    this.rect(ctx, width, height, burstCX, burstCY - coreR, px, coreR * 2 + px, burst.color);
-                }
-
-                for (let pi = 0; pi < burst.particleCount; pi++) {
-                    const p = burst.particles[pi];
-                    const pxPos = Math.floor(burstCX + p.dx * curRadius);
-                    const pyPos = Math.floor(burstCY + p.dy * curRadius + gravityDrop);
-                    const pSize = p.size * px;
-
-                    if (pxPos >= 0 && pxPos < width && pyPos >= 0 && pyPos < height) {
-                        const pColor = safeProg < 0.22
-                            ? PAL.white
-                            : (safeProg > 0.62 ? burst.secondaryColor : (p.ring === 0 ? PAL.magicGold : burst.color));
-                        this.rect(ctx, width, height, pxPos, pyPos, pSize, pSize, pColor);
-
-                        if (burst.beatLevel >= 2 && safeProg > 0.14 && safeProg < 0.85) {
-                            const tailX = Math.floor(burstCX + p.dx * curRadius * 0.82);
-                            const tailY = Math.floor(burstCY + p.dy * curRadius * 0.82 + gravityDrop * 0.72);
-                            this.rect(ctx, width, height, tailX, tailY, px, px, burst.secondaryColor);
-                        }
-                    }
-                }
-            }
-
-            // --- LAYER 3: SOUTH-TYROLEAN DOLOMITES, CARPATHIANS & SNOW VALLEYS ---
-            if (floorHorizonY > mountainBaseY) {
-                this.rect(ctx, width, height, 0, mountainBaseY, width, floorHorizonY - mountainBaseY, PAL.midMountain);
-                this.rect(ctx, width, height, 0, mountainBaseY, Math.floor(width * 0.45), floorHorizonY - mountainBaseY, PAL.moonSilver);
-            }
-
-            const farMaxH = Math.floor(mountainBaseY * 0.56);
-            this.drawFarDolomiteAndAlpineRange(ctx, width, height, mountainBaseY, farMaxH, px);
-
-            const midMaxH = Math.floor(mountainBaseY * 0.26);
-            this.drawMidSnowFoothills(ctx, width, height, mountainBaseY, midMaxH, px);
-
-            // --- LAYER 4: SCULPTED SUMMIT KNOLL & GRAF VON KROLOCK'S WINTER FORTRESS ---
-            // Helper closuresless continuous hill geometry (shared by Summit Crown < 0.55*h & Lower Hill >= 0.55*h!)
-            const hillTotalSpan = Math.max(1, height - castleBaseY);
-
-            // 4.0 Upper Summit Snow Crown (castleBaseY .. floorHorizonY - 1) so Castle sits on 3D snow knoll!
-            for (let y = castleBaseY - px * 2; y < floorHorizonY; y++) {
-                if (y < 0) continue;
-                const hProg = Math.max(0, (y - (castleBaseY - px * 2)) / hillTotalSpan);
-                const expand = Math.pow(hProg, 0.72) * width * 0.62;
-                const hLeft = Math.max(0, Math.floor(castleLeft - px * 4 - expand * 0.92));
-                const hRight = Math.min(width, Math.ceil(castleRight + px * 4 + expand * 0.88));
-                const hillW = hRight - hLeft;
-                if (hillW <= 0) continue;
-
-                const shadeSplit = hLeft + Math.floor(hillW * (0.58 - hProg * 0.06));
-                this.rect(ctx, width, height, hLeft, y, hillW, 1, PAL.moonSilver);
-                this.rect(ctx, width, height, hLeft, y, Math.max(px * 2, Math.floor((shadeSplit - hLeft) * 0.55)), 1, PAL.white);
-                if (hRight > shadeSplit) {
-                    this.rect(ctx, width, height, shadeSplit, y, hRight - shadeSplit, 1, PAL.midMountain);
-                    const deepSplit = shadeSplit + Math.floor((hRight - shadeSplit) * 0.52);
-                    if (hRight > deepSplit) {
-                        this.rect(ctx, width, height, deepSplit, y, hRight - deepSplit, 1, PAL.farMountain);
-                    }
-                }
-            }
-
-            const candleFlicker = Math.sin(this.internalT * 16.0) * 0.5 + Math.cos(this.internalT * 7.3) * 0.5;
-            const candleCol = (activePulse > 0.58 || bloodFactor > 0.75)
-                ? PAL.emberOrange
-                : (candleFlicker > -0.55 ? PAL.magicGold : PAL.emberOrange);
-
-            // 4a. Recessed High Central Keep (Bergfried) + Chimney + Spire Orbs
-            this.drawTexturedStoneWall(ctx, width, height, keepX, keepY, keepW, keepH, true, false, 0.34, 11, px);
-
-            if (minDim >= 36) {
-                const chimX = keepX + Math.floor(keepW * 0.76);
-                const chimH = Math.max(px * 3, Math.floor(keepRoofH * 0.65));
-                const chimY = keepY - chimH;
-                this.rect(ctx, width, height, chimX, chimY, px * 2, chimH, PAL.castleShadow);
-                this.rect(ctx, width, height, chimX - px, chimY, px * 3, px, PAL.moonSilver);
-                for (let sm = 0; sm < 5; sm++) {
-                    const smPhase = ((this.internalT * 0.42 + sm * 0.20) % 1.0);
-                    const smX = chimX + Math.floor(smPhase * px * 11 + Math.sin(smPhase * 6 + this.internalT) * px * 2);
-                    const smY = chimY - px * 2 - Math.floor(smPhase * px * 11);
-                    this.rect(ctx, width, height, smX, smY, px * (smPhase > 0.5 ? 2 : 1), px, smPhase > 0.55 ? PAL.farMountain : PAL.midMountain);
-                }
-            }
-
-            const showSoulOrbit = state !== 'afterglow' && (tension > 0.45 || state === 'buildup' || state === 'climax') && minDim >= 36;
-            const ringRX = Math.max(px * 5, Math.floor(keepW * 0.68));
-            const ringRY = Math.max(px * 2, Math.floor(ringRX * 0.28));
-            const ringCenterY = keepY - Math.floor(keepRoofH * 0.75);
-            if (showSoulOrbit) {
-                this.drawSpireSoulOrbit(ctx, width, height, keepCenterX, ringCenterY, ringRX, ringRY, tension, activePulse, false, px);
-            }
-
-            // Steep Hipped Keep Roof (Walmdach) + Wrought-Iron Lightning Rod Cross
-            this.drawSnowHippedRoof(ctx, width, height, keepX, keepY, keepW, keepRoofH, 0.38, false, px);
-            this.rect(ctx, width, height, keepCenterX, spireTipY, px, keepY - keepRoofH - spireTipY, this.lightningEnv > 0.3 ? PAL.white : PAL.moonSilver);
-            this.rect(ctx, width, height, keepCenterX - px * 2, spireTipY + px * 2, px * 5, px, PAL.castleLight);
-            if (activePulse > 0.4 || state === 'climax') {
-                this.rect(ctx, width, height, keepCenterX - px, spireTipY - px, px * 3, px * 2, bloodFactor > 0.5 ? PAL.emberOrange : PAL.mysticCyan);
-            }
-
-            if (showSoulOrbit) {
-                this.drawSpireSoulOrbit(ctx, width, height, keepCenterX, ringCenterY, ringRX, ringRY, tension, activePulse, true, px);
-            }
-
-            // Upper Keep Casement / Cursed Rose Windows (Ballroom lights flare in Climax!)
-            const kWinW = Math.max(2, Math.floor(keepW * 0.18));
-            const kWinH = Math.max(3, Math.floor(keepH * 0.15));
-            const kWinY = keepY + Math.floor(keepH * 0.12);
-            const keepWinCol = state === 'afterglow'
-                ? PAL.deepBlue
-                : ((ch1 > 0.55 || activePulse > 0.45 || state === 'climax') ? PAL.emberOrange : PAL.magicGold);
-            this.drawGothicWindow(ctx, width, height, keepX + Math.floor(keepW * 0.28), kWinY, kWinW, kWinH, keepWinCol, px);
-            if (keepW >= 18) {
-                const secondKeepCol = state === 'climax' ? PAL.magicGold : PAL.black;
-                this.drawGothicWindow(ctx, width, height, keepX + Math.floor(keepW * 0.60), kWinY, kWinW, kWinH, secondKeepCol, px);
-            }
-
-            // 4b. Tall Needle Stair-Turret (Treppenturm left of Keep)
-            this.drawCylindricalTower(ctx, width, height, stairX, stairY, stairW, stairH, px);
-            this.drawSnowConicalRoof(ctx, width, height, stairX, stairY, stairW, stairRoofH, false, px);
-            this.rect(ctx, width, height, stairX + Math.floor(stairW / 2), stairY - stairRoofH - px * 2, px, px * 2, PAL.moonSilver);
-
-            // 4c. West Curtain Wall, Square Watchtower & Corbelled Corner Bartizan (Erker)
-            const wCurtainX = lTowX + lTowW - px;
-            const wCurtainW = Math.max(2, gateWallX - wCurtainX + px * 2);
-            const wCurtainH = Math.floor(keepH * 0.44);
-            const wCurtainY = castleBaseY - wCurtainH;
-            this.drawTexturedStoneWall(ctx, width, height, wCurtainX, wCurtainY, wCurtainW, wCurtainH, false, false, 0.25, 27, px);
-            // Snow-capped crenellations on West Curtain Wall
-            for (let mx = wCurtainX; mx < wCurtainX + wCurtainW - px * 2; mx += px * 4) {
-                this.rect(ctx, width, height, mx, wCurtainY - px * 2, px * 2, px * 2, PAL.castleShadow);
-                this.rect(ctx, width, height, mx, wCurtainY - px * 3, px * 2, px, PAL.moonSilver);
-            }
-
-            // West Square Watchtower
-            this.drawTexturedStoneWall(ctx, width, height, lTowX, lTowY, lTowW, lTowH, true, false, 0.38, 5, px);
-            this.drawSnowConicalRoof(ctx, width, height, lTowX, lTowY, lTowW, lTowRoofH, true, px);
-            if (lTowW >= 8) {
-                const lWinCol = (state !== 'afterglow' && (activePulse > 0.45 || tension > 0.68)) ? PAL.mysticCyan : PAL.black;
-                this.drawGothicWindow(ctx, width, height, lTowX + Math.floor(lTowW * 0.38), lTowY + Math.floor(lTowH * 0.24), Math.max(2, px * 2), Math.max(3, px * 4), lWinCol, px);
-            }
-
-            // Overhanging Corbelled Corner Bartizan (Erkertürmchen — signature far-left detail in photo!)
-            if (minDim >= 32) {
-                this.drawCylindricalTower(ctx, width, height, bartX, bartY, bartW, bartH, px);
-                // Stepped stone corbels underneath bartizan
-                for (let ci = 0; ci < 3; ci++) {
-                    const cw = Math.max(px, bartW - ci * px * 2);
-                    this.rect(ctx, width, height, bartX + ci * px, bartY + bartH + ci * px, cw, px, ci === 0 ? PAL.castleStone : PAL.black);
-                }
-                this.drawSnowConicalRoof(ctx, width, height, bartX, bartY, bartW, bartRoofH, false, px);
-            }
-
-            // 4d. Broad Hero Gatehouse Bastion (Torbau with Ashlar, Quoins, Heraldic Relief & Portal)
-            this.drawTexturedStoneWall(ctx, width, height, gateWallX, gateWallY, gateWallW, gateWallH, true, true, 0.18, 42, px);
-
-            // Machicolation frieze / weathered stone cornice below Gatehouse eaves
-            if (gateWallH >= 14) {
-                this.rect(ctx, width, height, gateWallX, gateWallY + px, gateWallW, px, PAL.black);
-                for (let fx = gateWallX + px * 2; fx < gateWallX + gateWallW - px * 2; fx += px * 3) {
-                    this.rect(ctx, width, height, fx, gateWallY + px * 2, px, px * 2, PAL.black);
-                }
-            }
-
-            // Snow-Blanketed Hipped Gatehouse Roof + Icicles + Central Attic Dormer
-            this.drawSnowHippedRoof(ctx, width, height, gateWallX, gateWallY, gateWallW, gateRoofH, 0.58, true, px);
-            if (gateRoofH >= 6 && gateWallW >= 24) {
-                const dormW = Math.max(4, px * 5);
-                const dormH = Math.max(3, Math.floor(gateRoofH * 0.55));
-                const dormX = gateWallX + Math.floor(gateWallW * 0.43);
-                const dormY = gateWallY - dormH - px;
-                this.rect(ctx, width, height, dormX, dormY, dormW, dormH, PAL.black);
-                this.rect(ctx, width, height, dormX, dormY, px, dormH, PAL.castleStone);
-                this.drawSnowConicalRoof(ctx, width, height, dormX, dormY, dormW, Math.max(2, px * 3), false, px);
-                this.rect(ctx, width, height, dormX + px, dormY + px, Math.max(1, dormW - px * 2), Math.max(1, dormH - px * 2), state === 'afterglow' ? PAL.deepBlue : candleCol);
-            }
-
-            // Moulded Rectangular Stone Portal Frame + Pointed Gothic Archway + Postern Door
-            const gateW = Math.max(5, Math.floor(gateWallW * 0.24));
-            const gateH = Math.max(6, Math.floor(gateWallH * 0.56));
-            const gateX = gateWallX + Math.floor(gateWallW * 0.48) - Math.floor(gateW / 2);
-            const gateY = castleBaseY - gateH;
-            const archApexH = Math.max(2, Math.floor(gateH * 0.38));
-
-            // Recessed outer rectangular stone Torblende + carved coat-of-arms above arch
-            if (gateWallW >= 28) {
-                this.rect(ctx, width, height, gateX - px * 2, gateY - px * 3, gateW + px * 4, gateH + px * 3, PAL.castleShadow);
-                this.rect(ctx, width, height, gateX - px * 2, gateY - px * 3, gateW + px * 4, px, PAL.moonSilver);
-                // Tiny heraldic shield relief above portal
-                this.rect(ctx, width, height, gateX + Math.floor(gateW / 2) - px, gateY - px * 6, px * 3, px * 2, PAL.castleLight);
-            }
-
-            for (let gy = 0; gy < gateH; gy++) {
-                const archFrac = gy < archApexH ? Math.sqrt((gy + 1) / archApexH) : 1.0;
-                const curGW = Math.max(px * 2, Math.floor(gateW * archFrac));
-                const curGX = gateX + Math.floor((gateW - curGW) / 2);
-                const drawY = gateY + gy;
-
-                this.rect(ctx, width, height, curGX - px, drawY, curGW + px * 2, 1, PAL.castleStone);
-                this.rect(ctx, width, height, curGX, drawY, curGW, 1, PAL.black);
-                if (gy < archApexH) {
-                    this.rect(ctx, width, height, curGX - px, drawY, px, 1, PAL.castleLight);
-                }
-            }
-            // Iron portcullis teeth & studded timber door verticals
-            if (gateW >= 6) {
-                for (let gx = gateX + px; gx < gateX + gateW - px; gx += px * 2) {
-                    this.rect(ctx, width, height, gx, gateY + archApexH, px, Math.floor(gateH * 0.32), PAL.castleStone);
-                }
-            }
-            // Hanging wrought-iron gatehouse lantern & warm hearth spill (YM channel 0!)
-            const gateTorchCol = (ch0 > 0.55 || state === 'climax') ? PAL.emberOrange : PAL.magicGold;
-            this.rect(ctx, width, height, gateX - px * 2, gateY + Math.floor(gateH * 0.36), px, px * 2, gateTorchCol);
-            if (state !== 'afterglow' && (ch0 > 0.45 || state === 'climax')) {
-                this.rect(ctx, width, height, gateX + px, castleBaseY - px * 2, Math.max(px, gateW - px * 2), px * 2, PAL.emberOrange);
-            }
-
-            // Smaller Arched Pedestrian Postern Door (Schlupfpforte to left of main gate, from photo!)
-            if (gateWallW >= 24) {
-                const postW = Math.max(2, Math.floor(gateW * 0.42));
-                const postH = Math.max(4, Math.floor(gateH * 0.58));
-                const postX = gateX - postW - px * 4;
-                const postY = castleBaseY - postH;
-                this.rect(ctx, width, height, postX - px, postY - px, postW + px * 2, postH + px, PAL.castleStone);
-                this.rect(ctx, width, height, postX, postY, postW, postH, PAL.black);
-                // Small upper guard slit above postern door
-                this.rect(ctx, width, height, postX + Math.floor(postW / 2), gateWallY + Math.floor(gateWallH * 0.28), px, px * 3, PAL.black);
-            }
-
-            // 4e. Massive Projecting Cylindrical Bastion Tower (Großer Rundturm)
-            this.drawCylindricalTower(ctx, width, height, rRoundX, rRoundY, rRoundW, rRoundH, px);
-            // Corbelled stone cornice ring under conical roof
-            this.rect(ctx, width, height, rRoundX - px, rRoundY, rRoundW + px * 2, px * 2, PAL.black);
-            this.rect(ctx, width, height, rRoundX - px, rRoundY, Math.floor(rRoundW * 0.55), px, PAL.castleLight);
-
-            this.drawSnowConicalRoof(ctx, width, height, rRoundX, rRoundY, rRoundW, rRoundRoofH, true, px);
-
-            // Signature Protruding Right Roof-Dormer / Lookout Bartizan (Dacherkerchen on Round Tower cone!)
-            if (rRoundW >= 12 && rRoundRoofH >= 8) {
-                const rDormW = Math.max(3, Math.floor(rRoundW * 0.28));
-                const rDormH = Math.max(3, Math.floor(rRoundRoofH * 0.34));
-                const rDormX = rRoundX + Math.floor(rRoundW * 0.62);
-                const rDormY = rRoundY - Math.floor(rRoundRoofH * 0.28);
-                this.rect(ctx, width, height, rDormX, rDormY - rDormH, rDormW, rDormH, PAL.black);
-                this.rect(ctx, width, height, rDormX, rDormY - rDormH, px, rDormH, PAL.castleStone);
-                this.rect(ctx, width, height, rDormX - px, rDormY - rDormH - px, rDormW + px * 2, px, PAL.moonSilver);
-            }
-
-            // Lone Flickering Tallow Candle Chamber Window on the Round Tower
-            if (rRoundW >= 7) {
-                this.drawGothicWindow(
-                    ctx, width, height,
-                    rRoundX + Math.floor(rRoundW * 0.26), rRoundY + Math.floor(rRoundH * 0.28),
-                    Math.max(2, Math.floor(rRoundW * 0.20)), Math.max(3, Math.floor(rRoundH * 0.20)),
-                    candleCol, px
-                );
-            }
-
-            // 4f. Stepped East Curtain Wall & Square East Watchtower
-            if (rWallW >= 3) {
-                this.drawTexturedStoneWall(ctx, width, height, rWallX, rWallY, rWallW, rWallH, false, false, 0.45, 19, px);
-                this.rect(ctx, width, height, rWallX, rWallY - px, rWallW, px, PAL.moonSilver);
-                this.rect(ctx, width, height, rWallX, rWallY - px, Math.floor(rWallW * 0.5), px, PAL.white);
-            }
-            this.drawTexturedStoneWall(ctx, width, height, rOutpostX, rOutpostY, rOutpostW, rOutpostH, true, false, 0.52, 31, px);
-            this.drawSnowConicalRoof(ctx, width, height, rOutpostX, rOutpostY, rOutpostW, rOutpostRoofH, false, px);
-            if (rOutpostW >= 8) {
-                this.drawGothicWindow(
-                    ctx, width, height,
-                    rOutpostX + Math.floor(rOutpostW * 0.28), rOutpostY + Math.floor(rOutpostH * 0.25),
-                    Math.max(2, px * 2), Math.max(3, px * 3),
-                    state === 'climax' ? PAL.emberOrange : PAL.black, px
-                );
-            }
-
-            // 4g. Organic Curved Snowdrifts Embracing the Castle Foundations (softens wall bases!)
-            for (let sx = castleLeft - px * 2; sx <= castleRight + px * 2; sx += px * 2) {
-                const nX = (sx - castleLeft) / Math.max(1, castleW);
-                const baseRefY = nX > 0.56 ? rRoundBaseY : castleBaseY;
-                const driftH = Math.max(px, Math.round((Math.sin(nX * 14.0) * 0.5 + 0.8) * px * 2));
-                const driftCol = nX < 0.54 ? PAL.white : (nX < 0.76 ? PAL.moonSilver : PAL.midMountain);
-                this.rect(ctx, width, height, sx, baseRefY - driftH, px * 2, driftH + px, driftCol);
-            }
-
-            // --- LAYER 5: DENSE SNOW HILLSIDE, PINE GROVES, FENCE, BRIDGE & VAMPIRE HUNTERS ---
-            if (floorHorizonY < height) {
-                const fgHeight = height - floorHorizonY;
-
-                // 5a. Flanking Alpine Valley Snow Meadows (behind the central steep Castle Hill)
-                this.rect(ctx, width, height, 0, floorHorizonY, width, fgHeight, PAL.midMountain);
-                for (let vy = floorHorizonY; vy < height; vy += Math.max(1, px)) {
-                    const vNorm = (vy - floorHorizonY) / Math.max(1, fgHeight);
-                    // Left sunlit valley meadow
-                    const leftValleyW = Math.floor(width * (0.42 - vNorm * 0.10));
-                    this.rect(ctx, width, height, 0, vy, leftValleyW, Math.max(1, px), vNorm < 0.45 ? PAL.moonSilver : PAL.midMountain);
-                    // Subtle valley snow fold shadows on left & right
-                    const foldW = Math.floor(width * (0.16 + Math.sin(vNorm * 5.0) * 0.06));
-                    this.rect(ctx, width, height, 0, vy, foldW, Math.max(1, px), PAL.midMountain);
-                    this.rect(ctx, width, height, width - Math.floor(width * (0.28 - vNorm * 0.08)), vy, Math.floor(width * 0.28), Math.max(1, px), PAL.farMountain);
-                }
-
-                // 5b. Mid-Valley Clustered Spruce Groves (Tannengruppen left & right, like in photo!)
-                if (minDim >= 36 && fgHeight >= 18) {
-                    const baseGroveH = Math.max(4, Math.floor(fgHeight * 0.11));
-                    for (let gi = 0; gi < VALLEY_PINE_GROVES.length; gi++) {
-                        const g = VALLEY_PINE_GROVES[gi];
-                        const gx = Math.floor(g.x * width);
-                        const gy = floorHorizonY + Math.floor(g.yFrac * fgHeight);
-                        const gh = Math.max(4, Math.floor(baseGroveH * g.scale));
-                        if (gy - gh >= floorHorizonY) {
-                            this.drawDistantSpruce(ctx, width, height, gx, gy, gh, px);
-                        }
-                    }
-                }
-
-                // 5c. Central Steep 3D Sculpted Castle Snow Hill (seamless continuation from Layer 4.0!)
-                for (let y = floorHorizonY; y < height; y++) {
-                    const hProg = (y - (castleBaseY - px * 2)) / hillTotalSpan;
-                    const expand = Math.pow(hProg, 0.72) * width * 0.62;
-                    const hLeft = Math.max(0, Math.floor(castleLeft - px * 4 - expand * 0.92));
-                    const hRight = Math.min(width, Math.ceil(castleRight + px * 4 + expand * 0.88));
-                    const hillW = hRight - hLeft;
-                    if (hillW <= 0) continue;
-
-                    const shadeSplit = hLeft + Math.floor(hillW * (0.58 - hProg * 0.06 + Math.sin(hProg * 4.2) * 0.03));
-                    const brightEnd = hLeft + Math.max(px * 2, Math.floor((shadeSplit - hLeft) * 0.56));
-                    const deepSplit = shadeSplit + Math.floor((hRight - shadeSplit) * 0.52);
-
-                    // Crisp 4-tone snow hill shading
-                    this.rect(ctx, width, height, hLeft, y, hillW, 1, PAL.moonSilver);
-                    this.rect(ctx, width, height, hLeft, y, Math.min(hillW, brightEnd - hLeft), 1, PAL.white);
-                    if (hRight > shadeSplit) {
-                        this.rect(ctx, width, height, shadeSplit, y, hRight - shadeSplit, 1, PAL.midMountain);
-                    }
-                    if (hRight > deepSplit) {
-                        this.rect(ctx, width, height, deepSplit, y, hRight - deepSplit, 1, PAL.farMountain);
-                    }
-
-                    // Atari ST Bayer contour stippling along snow-hill light transitions + wind-drift ripples
-                    const gy = (y / Math.max(1, px)) | 0;
-                    if ((gy & 1) === 0) {
-                        this.rect(ctx, width, height, brightEnd, y, px * 3, 1, PAL.white);
-                        this.rect(ctx, width, height, shadeSplit - px * 3, y, px * 3, 1, PAL.midMountain);
-                        if (hRight > deepSplit) {
-                            this.rect(ctx, width, height, deepSplit - px * 2, y, px * 2, 1, PAL.farMountain);
-                        }
-                    }
-                    // Subtle wind-sculpted horizontal snow-wave shadows
-                    if ((gy % 7) === 0 && hillW > px * 16) {
-                        const waveX = hLeft + Math.floor(hillW * (0.22 + ((gy * 13) % 29) * 0.015));
-                        this.rect(ctx, width, height, waveX, y, px * 6, 1, y < floorHorizonY + fgHeight * 0.5 ? PAL.midMountain : PAL.moonSilver);
-                    }
-                }
-
-                // 5d. Frozen Moonlit Brook in Right Valley (reflecting moon & crimson rose window)
-                if (minDim >= 36 && fgHeight >= 18) {
-                    const creekTopY = floorHorizonY + Math.floor(fgHeight * 0.42);
-                    const creekBotY = floorHorizonY + Math.floor(fgHeight * 0.66);
-                    for (let cy = creekTopY; cy < creekBotY; cy += Math.max(1, px)) {
-                        const cProg = (cy - creekTopY) / Math.max(1, creekBotY - creekTopY);
-                        const creekX = Math.floor(width * (0.76 + Math.sin(cProg * 2.8) * 0.05));
-                        const creekW = Math.max(px * 3, Math.floor(width * (0.06 + cProg * 0.07)));
-                        this.rect(ctx, width, height, creekX, cy, creekW, Math.max(1, px), PAL.horizonBlue);
-
-                        const ripple = Math.round(Math.sin(cy * 0.6 + this.internalT * 2.2) * px);
-                        const glintCol = (bloodFactor > 0.55 || activePulse > 0.6) ? PAL.emberOrange : PAL.moonSilver;
-                        this.rect(ctx, width, height, creekX + Math.floor(creekW * 0.3) + ripple, cy, Math.max(px, Math.floor(creekW * 0.28)), Math.max(1, px), glintCol);
-                    }
-                }
-
-                // 5e. Rustic Two-Rail Wooden Snow-Fence, Deep Hollow-Way Trench & Sloped Timber Bridge
-                const bridgeStartX = Math.floor(width * (isPortrait ? 0.28 : 0.37));
-                const bridgeEndX = gateX + Math.floor(gateW * 0.35);
-                const bridgeStartY = floorHorizonY + Math.floor(fgHeight * 0.46);
-                const bridgeEndY = floorHorizonY + Math.floor(fgHeight * 0.08);
-
-                if (minDim >= 32 && fgHeight >= 16) {
-                    // Left Two-Rail Wooden Snow-Fence (Holzzaun running from left slope to bridge!)
-                    const fenceLeftX = Math.floor(width * (isPortrait ? 0.10 : 0.22));
-                    const fenceLeftY = bridgeStartY - Math.floor(fgHeight * 0.05);
-                    const fenceRightX = bridgeStartX + px;
-                    const fenceRightY = bridgeEndY + Math.floor((bridgeStartY - bridgeEndY) * 0.35);
-                    const fenceH = Math.max(px * 4, Math.floor(fgHeight * 0.08));
-
-                    // Cast shadow of fence rails on snow
-                    this.drawPixelLine(ctx, width, height, fenceLeftX + px * 2, fenceLeftY + px * 2, fenceRightX + px * 2, fenceRightY + px * 2, px, PAL.farMountain);
-
-                    const fencePosts = 4;
-                    for (let fp = 0; fp < fencePosts; fp++) {
-                        const fFrac = fp / (fencePosts - 1);
-                        const fpx = Math.floor(fenceLeftX + (fenceRightX - fenceLeftX) * fFrac);
-                        const fpy = Math.floor(fenceLeftY + (fenceRightY - fenceLeftY) * fFrac);
-                        this.rect(ctx, width, height, fpx, fpy - fenceH, px, fenceH + px, PAL.black);
-                        this.rect(ctx, width, height, fpx, fpy - fenceH - px, px, px, PAL.white);
-                    }
-                    // Upper & lower timber fence rails + snow crust on top rail
-                    this.drawPixelLine(ctx, width, height, fenceLeftX, fenceLeftY - fenceH, fenceRightX, fenceRightY - fenceH, px, PAL.black);
-                    this.drawPixelLine(ctx, width, height, fenceLeftX, fenceLeftY - fenceH - px, fenceRightX, fenceRightY - fenceH - px, px, PAL.moonSilver);
-                    this.drawPixelLine(ctx, width, height, fenceLeftX, fenceLeftY - Math.floor(fenceH * 0.5), fenceRightX, fenceRightY - Math.floor(fenceH * 0.5), px, PAL.black);
-
-                    // Sunken Dark Hollow-Way Snow Trench (Hohlweg / Graben under the bridge!)
-                    const trenchTopY = bridgeEndY + px * 2;
-                    const trenchBotY = Math.min(height - 1, bridgeStartY + Math.floor(fgHeight * 0.14));
-                    for (let ty = trenchTopY; ty < trenchBotY; ty++) {
-                        const tFrac = (ty - trenchTopY) / Math.max(1, trenchBotY - trenchTopY);
-                        const cutCenterX = Math.floor(bridgeEndX + (bridgeStartX - bridgeEndX) * tFrac);
-                        const cutLeftW = Math.max(px * 2, Math.floor(Math.sin(tFrac * Math.PI) * width * 0.045));
-                        const cutRightW = Math.max(px * 3, Math.floor(Math.sin(tFrac * Math.PI) * width * 0.075));
-
-                        // Dark chasm directly under bridge planks + cool blue shaded snow cut-bank on right!
-                        this.rect(ctx, width, height, cutCenterX - cutLeftW, ty, cutLeftW + Math.floor(cutRightW * 0.45), 1, tFrac > 0.35 ? PAL.black : PAL.midnightViolet);
-                        this.rect(ctx, width, height, cutCenterX + Math.floor(cutRightW * 0.45), ty, Math.ceil(cutRightW * 0.55), 1, PAL.farMountain);
-                        this.rect(ctx, width, height, cutCenterX + Math.floor(cutRightW * 0.45), ty, px * 2, 1, PAL.horizonBlue);
-                    }
-
-                    // Sloped Timber Bridge Deck + Double Handrails
-                    const deckW = Math.max(px * 3, Math.floor(minDim * 0.028));
-                    this.drawPixelLine(ctx, width, height, bridgeStartX, bridgeStartY, bridgeEndX, bridgeEndY, deckW, PAL.black);
-                    this.drawPixelLine(ctx, width, height, bridgeStartX + px, bridgeStartY, bridgeEndX + px, bridgeEndY, Math.max(1, deckW - px * 2), PAL.castleShadow);
-                    this.drawPixelLine(ctx, width, height, bridgeStartX + px, bridgeStartY - px, bridgeEndX + px, bridgeEndY - px, px, PAL.midMountain);
-
-                    const railH = Math.max(px * 3, Math.floor(fgHeight * 0.07));
-                    for (let p = 0; p < 5; p++) {
-                        const frac = p / 4;
-                        const postX = Math.floor(bridgeStartX + (bridgeEndX - bridgeStartX) * frac);
-                        const postY = Math.floor(bridgeStartY + (bridgeEndY - bridgeStartY) * frac);
-                        // Left handrail post & right handrail post
-                        this.rect(ctx, width, height, postX, postY - railH, px, railH + px, PAL.black);
-                        this.rect(ctx, width, height, postX, postY - railH - px, px, px, PAL.white);
-                        this.rect(ctx, width, height, postX + deckW, postY - railH + px, px, railH, PAL.black);
-                    }
-                    this.drawPixelLine(ctx, width, height, bridgeStartX, bridgeStartY - railH, bridgeEndX, bridgeEndY - railH, px, PAL.black);
-                    this.drawPixelLine(ctx, width, height, bridgeStartX, bridgeStartY - railH - px, bridgeEndX, bridgeEndY - railH - px, px, PAL.white);
-                    this.drawPixelLine(ctx, width, height, bridgeStartX + deckW, bridgeStartY - railH + px, bridgeEndX + deckW, bridgeEndY - railH + px, px, PAL.castleShadow);
-                }
-
-                // 5f. Professor Abronsius & Alfred + Sunken Footsteps in the Snow (Polanski Homage!)
-                if (minDim >= 48 && fgHeight >= 24) {
-                    // Figure 1: Professor Abronsius in top-hat & coat climbing beside the bridge rail
-                    const abX = Math.floor(bridgeStartX + (bridgeEndX - bridgeStartX) * 0.25) - px * 2;
-                    const abY = Math.floor(bridgeStartY + (bridgeEndY - bridgeStartY) * 0.25);
-                    const abH = Math.max(px * 5, Math.floor(fgHeight * 0.11));
-                    this.drawPixelLine(ctx, width, height, abX, abY, abX + abH, abY + px, px, PAL.farMountain);
-                    this.rect(ctx, width, height, abX, abY - abH, px * 2, abH, PAL.black);
-                    this.rect(ctx, width, height, abX - px, abY - abH, px * 3, px, PAL.black); // Top-hat brim
-
-                    // Figure 2: Alfred striding up the steep snow slope below in flared coat + lantern + footprints!
-                    const alfX = Math.floor(width * 0.51);
-                    const alfY = Math.min(height - px * 6, floorHorizonY + Math.floor(fgHeight * 0.64));
-                    const alfH = Math.max(px * 7, Math.min(px * 12, Math.floor(fgHeight * 0.17)));
-
-                    // Sunken blue-shadowed footprints trailing down-right in the snow behind Alfred
-                    for (let st = 1; st <= 6; st++) {
-                        const fpX = alfX + st * px * 2 + ((st & 1) ? px : 0);
-                        const fpY = alfY + st * px * 3;
-                        if (fpY < height - px) {
-                            this.rect(ctx, width, height, fpX, fpY, px * 2, px, PAL.farMountain);
-                        }
-                    }
-
-                    // Long cold moonlit shadow stretched diagonally onto the snow
-                    this.drawPixelLine(ctx, width, height, alfX, alfY, alfX + Math.floor(alfH * 1.4), alfY + px * 3, px * 2, PAL.farMountain);
-
-                    // Boots/trousers (`castleLight` slate-blue leggings like in the photo!), flared black coat & hat
-                    const legH = Math.max(px * 2, Math.floor(alfH * 0.34));
-                    this.rect(ctx, width, height, alfX, alfY - legH, px, legH, PAL.horizonBlue);
-                    this.rect(ctx, width, height, alfX + px, alfY - legH + px, px, legH, PAL.black);
-                    // Flared dark winter coat & outstretched arm
-                    const coatH = alfH - legH;
-                    this.rect(ctx, width, height, alfX - px, alfY - alfH + px * 2, px * 4, coatH - px, PAL.black);
-                    this.rect(ctx, width, height, alfX - px * 2, alfY - Math.floor(alfH * 0.55), px * 2, px * 2, PAL.black);
-                    this.rect(ctx, width, height, alfX - px, alfY - alfH + px * 2, px, Math.floor(coatH * 0.6), PAL.castleLight);
-                    // Hat & head
-                    this.rect(ctx, width, height, alfX, alfY - alfH, px * 2, px * 2, PAL.black);
-
-                    // Warm glowing hand-lantern & snow reflection
-                    const lanternCol = activePulse > 0.5 ? PAL.white : PAL.magicGold;
-                    this.rect(ctx, width, height, alfX - px * 3, alfY - Math.floor(alfH * 0.50), px, px, lanternCol);
-                    this.rect(ctx, width, height, alfX - px * 3, alfY, px, px, PAL.emberOrange);
-                }
-
-                // 5g. Tufted Snow-Laden Foreground Alpine Spruces (strictly >= floorHorizonY!)
-                const maxFgTreeH = Math.max(8, fgHeight - px * 2);
-                const windSway = Math.sin(this.internalT * 1.4) * (0.45 + tension * 0.65 + ch1 * 0.35);
-
-                const leftHeroH = Math.min(maxFgTreeH, Math.floor(fgHeight * 0.90));
-                const rightHeroH = Math.min(maxFgTreeH, Math.floor(fgHeight * 0.96));
-                const cornerPineH = Math.min(maxFgTreeH, Math.floor(fgHeight * 0.54));
-
-                // Far-left corner lower spruce + Left & Right Hero Framing Spruces (exact match to photo!)
-                if (!isPortrait && minDim >= 40) {
-                    this.drawDetailedSnowSpruce(
-                        ctx, width, height,
-                        Math.floor(width * 0.05),
-                        height - 1, cornerPineH, 1, windSway * 0.7, activePulse, px
-                    );
-                }
-
-                this.drawDetailedSnowSpruce(
-                    ctx, width, height,
-                    Math.floor(width * (isPortrait ? 0.11 : 0.22)),
-                    height - 1, leftHeroH, 1, windSway, activePulse, px
-                );
-                this.drawDetailedSnowSpruce(
-                    ctx, width, height,
-                    Math.floor(width * (isPortrait ? 0.89 : 0.80)),
-                    height - 1, rightHeroH, -1, -windSway, activePulse, px
-                );
-
-                if (isUltrawide && minDim >= 40) {
-                    this.drawDetailedSnowSpruce(
-                        ctx, width, height,
-                        Math.floor(width * 0.94),
-                        height - 1, Math.floor(rightHeroH * 0.64), -1, -windSway * 0.7, activePulse, px
-                    );
-                }
-            }
-
-            // --- LAYER 6: DRIFTING 3-LAYER WINTER SNOWFALL ---
-            const activeFlakes = state === 'afterglow'
-                ? Math.floor(MAX_SNOWFLAKES * 0.45)
-                : (state === 'climax' ? MAX_SNOWFLAKES : Math.floor(MAX_SNOWFLAKES * (0.62 + tension * 0.38)));
-            for (let i = 0; i < activeFlakes; i++) {
-                const sf = this.snowflakes[i];
-                const sx = Math.floor(sf.xRatio * width);
-                const sy = Math.floor(sf.yRatio * height);
-                const flakeCol = sf.layer === 2 ? PAL.white : (sf.layer === 1 ? PAL.moonSilver : PAL.midMountain);
-                const flakeW = (sf.layer === 2 && minDim >= 100 && (state === 'climax' || state === 'buildup')) ? px * 2 : px;
-                this.rect(ctx, width, height, sx, sy, flakeW, px, flakeCol);
+                const sea = Math.max(0, 1 - Math.hypot(dx + 0.15, dy + 0.3) * 2.4) + Math.max(0, 1 - Math.hypot(dx - 0.38, dy + 0.05) * 3) + Math.max(0, 1 - Math.hypot(dx + 0.25, dy - 0.4) * 2.8);
+                const light = 1.9 - far ** 4 * 1.1 - sea * 2.4 + threshold - 0.5;
+                const inShadow = Math.hypot(x + 0.5 - shadow, y + 0.5 - height) / radius < 1.12 + (threshold - 0.5) * 0.12;
+                if (inShadow) cells[y * w + x] = light > 0.6 ? CRIMSON : AMETHYST;
+                else cells[y * w + x] = light > 1 ? CREST : (light > 0 ? SNOW : DRIFT);
             }
         }
-
-        // State Machine Transition Fade (Native DOM-Free Bayer 4x4 Ordered Dither)
-        const safeStateTime = Number.isFinite(stateTime) && stateTime > 0 ? stateTime : 0;
-        let fadeAlpha = 1.0;
-        if (state === 'starting') {
-            fadeAlpha = Math.min(1.0, safeStateTime / 1.5);
-        } else if (state === 'stopping') {
-            fadeAlpha = Math.max(0.0, 1.0 - (safeStateTime / 1.5));
-        }
-
-        this.drawBayerFadeCurtain(ctx, width, height, fadeAlpha, px);
     }
+
+    paintBats({ w, h, valley }) {
+        const { field, time, bats } = this;
+        const count = 2 + Math.round(5 * bats);
+        for (let bat = 0; bat < count; bat++) {
+            const flight = (time * (0.05 + 0.03 * hash(bat + 9)) * (1 + bats) + hash(bat)) % 1;
+            const x = Math.round(w / 2 + (0.5 - flight) * Math.min(w, h * 2.4) + 9 * Math.sin(time * 2.1 + bat));
+            const y = Math.round(valley * (0.2 + 0.4 * hash(bat + 20) + 0.09 * Math.sin(time * 1.6 + bat * 2)));
+            const wing = [-1, 0, 1, 0][Math.floor(time * 13 + bat * 3) & 3];
+            field.block(x - 1, y, x + 2, y + 1, BLACK);
+            field.block(x - 1, y - 1, x, y, BLACK);
+            field.block(x + 1, y - 1, x + 2, y, BLACK);
+            for (const side of [-1, 1]) {
+                field.block(x + side * 2, y + Math.min(0, wing), x + side * 2 + 1, y + 1 + Math.max(0, wing), BLACK);
+                field.block(x + side * 3, y + wing, x + side * 3 + 1, y + wing + 1, BLACK);
+                field.block(x + side * 4, y + wing * 2, x + side * 4 + 1, y + wing * 2 + 1, BLACK);
+            }
+        }
+    }
+
+    // Irrlichter kreisen um den Bergfried, die hintere Hälfte hinter dem Dach.
+    paintSouls({ orbit }, isFront) {
+        if (this.souls < 0.1) return;
+        const { field, time, voices } = this;
+        for (let soul = 0; soul < 6; soul++) {
+            const angle = time * 2.6 + soul * Math.PI / 3;
+            if (Math.sin(angle) >= 0 !== isFront) continue;
+            const wide = orbit.wide * this.souls * (1 + 0.3 * voices.levels[soul % 3]);
+            for (let tail = 3; tail >= 0; tail--) {
+                const at = angle - tail * 0.16;
+                const x = Math.round(orbit.x + Math.cos(at) * wide);
+                const y = Math.round(orbit.y + Math.sin(at) * wide * 0.3);
+                field.block(x, y, x + 1, y + (tail < 2 ? 2 : 1), tail === 0 ? CREST : (soul & 1 ? CYAN : CRIMSON));
+            }
+        }
+    }
+
+    // Ein Blitz behält seine Bahn, solange er steht, und verlischt.
+    paintStrike({ tips }) {
+        const { field, strikeAge, strikeSeed } = this;
+        if (strikeAge > 0.3) return;
+        const [toX, toY] = tips[strikeSeed % 3];
+        const fromX = toX + (hash(strikeSeed) - 0.5) * field.rows * 0.5;
+        const steps = 9;
+        const point = (step, spread, seed) => [
+            lerp(fromX, toX, step / steps) + (step === steps ? 0 : (hash(seed + step) - 0.5) * spread), Math.max(0, toY * step / steps)
+        ];
+        for (let step = 0; step < steps; step++) {
+            const [a, b] = [point(step, 16, strikeSeed), point(step + 1, 16, strikeSeed)];
+            if (strikeAge < 0.16) for (const side of [-1, 1]) plotLine(field, a[0] + side, a[1], b[0] + side, b[1], CYAN);
+            plotLine(field, ...a, ...b, strikeAge < 0.2 ? CREST : CYAN);
+            if (step !== 3 && step !== 5) continue;
+            // Seitenast
+            let [x, y] = b;
+            for (let twig = 0; twig < 3; twig++) {
+                const next = [x + (step === 3 ? -1 : 1) * (4 + 5 * hash(strikeSeed + twig * 7)), y + 4 + 4 * hash(strikeSeed + twig * 5)];
+                plotLine(field, x, y, ...next, CYAN);
+                [x, y] = next;
+            }
+        }
+    }
+
+    // Leichte Schläge streuen Funken um eine Turmspitze, mittlere schicken eine Rakete, harte zwei Ringe.
+    paintBurst({ w, h, tips }, { age, level, tower, seed, first, second }) {
+        if (age >= 1) return;
+        const { field } = this;
+        const [fromX, fromY] = tips[tower];
+        const middle = level === 1 ? [fromX, fromY] : [w / 2 + [0, -0.42, 0.48][tower] * Math.min(w / 2, h) * (0.8 + 0.4 * hash(seed)), h * (0.08 + 0.12 * hash(seed + 1))];
+        if (level > 1 && age < 0.18) {
+            const share = age / 0.18;
+            for (let i = 0; i < 6; i++) {
+                const at = Math.max(0, share - i * 0.06);
+                const [x, y] = [lerp(fromX, middle[0], at), lerp(fromY, middle[1], 1 - (1 - at) ** 1.6)].map(Math.round);
+                field.block(x, y, x + 1, y + 2, i === 0 ? CREST : first);
+            }
+            return;
+        }
+        const share = level > 1 ? (age - 0.18) / 0.82 : age;
+        const open = 1 - Math.exp(-3.4 * share);
+        const sparks = [12, 34, 58][level - 1];
+        const reach = Math.min(w, h) * [0.07, 0.17, 0.25][level - 1];
+        for (let i = 0; i < sparks; i++) {
+            if (share > 0.45 && hash(seed + i * 5) < (share - 0.45) * 1.7) continue;
+            const isInner = level === 3 && i & 1;
+            const angle = (i + 0.9 * hash(seed + i * 11)) / sparks * 2 * Math.PI;
+            const far = reach * (isInner ? 0.35 + 0.25 * hash(seed + i) : 0.68 + 0.4 * hash(seed + i)) * open;
+            const drop = h * 0.09 * share * share * level / 2;
+            const x = Math.round(middle[0] + Math.cos(angle) * far);
+            const y = Math.round(middle[1] + Math.sin(angle) * far * 0.92 + drop);
+            const color = share < 0.16 ? CREST : (isInner ? second : (share > 0.6 && i % 3 === 0 ? second : first));
+            field.block(x, y, x + 1, y + 1, color);
+            if (level === 1 || share < 0.1) continue;
+            // Schweif zur Mitte hin
+            for (let tail = 1; tail < 4; tail++) {
+                const back = 1 - tail * 0.07;
+                const [tailX, tailY] = [Math.round(middle[0] + Math.cos(angle) * far * back), Math.round(middle[1] + Math.sin(angle) * far * 0.92 * back + drop * (1 - tail * 0.16))];
+                if (hash(seed + i * 3 + tail) > share * 0.9) field.block(tailX, tailY, tailX + 1, tailY + 1, isInner ? second : first);
+            }
+        }
+    }
+
+    // Fenster, Fackel, Rauch und die Laterne der Wanderer
+    paintLights({ castle, walker }, state) {
+        const { field, voices, pace, time } = this;
+        const isCalm = state === 'afterglow' || state === 'stopping';
+        const [low, middle, high] = voices.levels;
+        const shine = {
+            keep: low > 0.55 ? CRIMSON : GOLD,
+            hall: state === 'climax' || low > 0.7 ? GOLD : BLACK,
+            west: high > 0.4 ? CYAN : BLACK,
+            attic: middle > 0.25 ? GOLD : CRIMSON,
+            round: middle > 0.6 ? CRIMSON : GOLD,
+            east: high > 0.65 || state === 'climax' ? CRIMSON : BLACK
+        };
+        for (const { x, y, width, height, kind } of castle.windows) {
+            const register = isCalm && kind !== 'round' ? BLACK : shine[kind];
+            if (register === BLACK) continue;
+            field.block(x, y, x + width, y + height, register);
+            if (width >= 3) field.block(x, y, x + 1, y + 1, BLACK);
+            if (width >= 3) field.block(x + width - 1, y, x + width, y + 1, BLACK);
+            if (width >= 3 && height >= 5) field.block(x, y + Math.floor(height * 0.45), x + width, y + Math.floor(height * 0.45) + 1, BLACK);
+            if (width >= 5) field.block(x + (width >> 1), y, x + (width >> 1) + 1, y + height, BLACK);
+        }
+        const { gate, smoke } = castle;
+        field.block(gate.torch[0], gate.torch[1], gate.torch[0] + 1, gate.torch[1] + 2, GOLD);
+        this.glow(gate.torch[0], gate.torch[1] + 2, 4 + 3 * low, 3 + 2 * low, 0.35 + 0.3 * low);
+        if (!isCalm) this.glow(gate.x, gate.y, gate.width * 0.9 + 4 * low, 3 + 3 * low, 0.5 + 0.4 * low);
+        for (let puff = 0; puff < 9; puff++) {
+            const age = (time * 0.3 + puff / 9) % 1;
+            const x = Math.round(smoke[0] + age * 15 + Math.sin(age * 6 + time) * 2);
+            const y = Math.round(smoke[1] - age * 13);
+            if (age < 0.95 - 0.3 * hash(puff)) field.block(x, y, x + (age > 0.4 ? 2 : 1), y + 1, age > 0.55 ? SLATE : SHADE);
+        }
+        if (!walker) return;
+        const swing = Math.round(Math.sin(time * 2.2) * 0.8);
+        this.glow(walker.x + swing, walker.foot, 8 + 2 * pace.impulse, 3, 0.6);
+        field.block(walker.x + swing, walker.y, walker.x + swing + 1, walker.y + 2, pace.impulse > 0.5 ? CREST : GOLD);
+    }
+
+    // Warmer Schein auf Schnee und Stein, als Dither
+    glow(x, y, wide, tall, strength) {
+        const { cells, columns, rows } = this.field;
+        for (let row = Math.max(0, Math.ceil(y - tall)); row < Math.min(rows, y + tall); row++) {
+            for (let column = Math.max(0, Math.ceil(x - wide)); column < Math.min(columns, x + wide); column++) {
+                const near = 1 - Math.hypot((column - x) / wide, (row - y) / tall);
+                if (near * strength > BAYER[(row & 3) * 4 + (column & 3)] && cells[row * columns + column] !== BLACK) cells[row * columns + column] = GOLD;
+            }
+        }
+    }
+
+    paintSnow({ w, h, trees }) {
+        const { field, fall, gust, shakeAge, pace } = this;
+        const flakes = Math.round(FLAKES * (0.45 + 0.55 * pace.tension) * Math.min(3, Math.max(1, w / h / 1.8)));
+        for (let i = 0; i < flakes; i++) {
+            const layer = i % 3;
+            const drop = fall * (0.045 + 0.03 * layer + 0.02 * hash(i + 300));
+            const drift = gust * (0.05 + 0.03 * layer) * h / w + 0.01 * Math.sin(fall * (1 + hash(i + 200)) + i);
+            const x = Math.floor(((hash(i * 2 + 100) + drift) % 1 + 1) % 1 * w);
+            const y = Math.floor((hash(i * 2 + 101) + drop) % 1 * h);
+            field.block(x, y, x + (layer === 2 && i % 2 === 0 ? 2 : 1), y + 1, [DRIFT, SNOW, CREST][layer]);
+        }
+        // Harte Schläge schütteln den Schnee von den Fichten.
+        if (shakeAge > 0.9) return;
+        for (const { x, foot, tall } of trees) {
+            for (let i = 0; i < 14; i++) {
+                const from = foot - tall * (0.2 + 0.65 * hash(x + i * 3));
+                const half = (from - foot + tall) * 0.32;
+                const flakeX = Math.round(x + (hash(x + i * 7) * 2 - 1) * half + gust * 0.2);
+                const flakeY = Math.round(from + shakeAge * shakeAge * h * 0.55 + shakeAge * 8);
+                if (flakeY < foot && hash(x + i) > shakeAge) field.block(flakeX, flakeY, flakeX + 1, flakeY + 1, i & 1 ? CREST : SNOW);
+            }
+        }
+    }
+}
+
+const BASALT_FIRST = 6;
+
+// Malt alles, was stillsteht, und merkt sich die Stellen, an denen sich etwas bewegt. Die Wolken hängen
+// nur von der Höhe ab und überleben einen Wechsel der Breite.
+function buildScenery(still, w, h, before) {
+    const horizon = Math.max(2, Math.floor(h * HORIZON));
+    const valley = Math.max(2, Math.min(horizon - 2, Math.floor(h * VALLEY)));
+    const base = Math.max(4, Math.min(horizon - 5, Math.floor(h * SUMMIT)));
+    const minimum = Math.min(w, h);
+    const isNarrow = w < h * 0.85;
+    const { cells } = still;
+    const plot = (x, y, register) => {
+        if (x >= 0 && x < w && y >= 0 && y < h) cells[y * w + x] = register;
+    };
+    cells.fill(still.free);
+    paintMountains(plot, w, h, valley);
+
+    const castleWide = Math.max(24, Math.min(Math.floor(w * (isNarrow ? 0.84 : 0.56)), Math.floor(minimum * 0.95)));
+    const path = (y) => {
+        const share = (y - base) / (h - base);
+        return { x: w / 2 - castleWide * 0.09 + Math.sin(share * 5.2) * h * 0.14 * share ** 0.8 + share * h * 0.06, half: 1 + 8 * share };
+    };
+    paintSnowfields(plot, w, h, valley, base, castleWide, path);
+    paintWoods(plot, w, h, valley);
+    const castle = buildCastle(still, w, h, base);
+    const walker = minimum >= 100 ? paintPath(still, h, base, path) : null;
+
+    const trees = [];
+    const room = h - horizon - 2;
+    const tree = (x, share) => {
+        const spot = { x: Math.floor(x), foot: h - 1, tall: Math.max(8, Math.floor(room * share)) };
+        paintSpruce(plot, spot);
+        trees.push(spot);
+    };
+    // Auf breiten Bühnen stehen die Fichten am Rand des Hügels, nicht am Rand des Bildes.
+    const reach = Math.min(w / 2, h * 0.92);
+    if (!isNarrow) tree(w / 2 - reach * 0.93, 0.54);
+    tree(w / 2 - reach * (isNarrow ? 0.78 : 0.6), 0.9);
+    tree(w / 2 + reach * (isNarrow ? 0.78 : 0.62), 0.97);
+    if (!isNarrow) tree(w / 2 + reach * 0.92, 0.62);
+    for (let x = w / 2 + reach * 1.15, i = 0; x < w; x += h * (0.17 + 0.16 * hash(i)), i++) {
+        tree(x, 0.4 + 0.5 * hash(i + 60));
+        tree(w - x, 0.4 + 0.5 * hash(i + 90));
+    }
+
+    const radius = Math.max(4, minimum * 0.085);
+    return {
+        w, h, valley, castle, walker, trees, tips: castle.tips, orbit: castle.orbit,
+        woods: Math.floor(h * 0.37),
+        moon: { x: Math.round(w / 2 - Math.min(w * 0.36, h * 0.66)), y: Math.round(Math.max(radius + 2, valley * 0.24)), radius },
+        clouds: before?.valley === valley ? before.clouds : [
+            { bank: cloudBank(Math.max(4, Math.floor(valley * 0.26)), { cells: 9, flat: 0.2, light: -1, cover: 0.5, seed: 4 }), top: Math.floor(valley * 0.03), speed: 3.4 },
+            { bank: cloudBank(Math.max(4, Math.floor(valley * 0.2)), { cells: 8, flat: 0.18, light: -1, cover: 0.47, seed: 7 }), top: Math.floor(valley * 0.45), speed: 5.8 }
+        ]
+    };
+}
+
+// Zwei Ketten. Jede Flanke übernimmt die Neigung des Kamms schräg über ihr, so entstehen Grate.
+function paintMountains(plot, w, h, valley) {
+    const noise = noiseField(251, 1, 77);
+    const ranges = [
+        { tall: 0.62, rough: 3.1, seed: 0, tones: [SHADE, SLATE, DEEP], snow: 0.42 },
+        { tall: 0.36, rough: 4.7, seed: 90, tones: [SNOW, DRIFT, SHADE], snow: 0.7 }
+    ];
+    for (const { tall, rough, seed, tones, snow } of ranges) {
+        const crest = (x) => {
+            const place = x / h * rough + seed;
+            const peaks = (fine) => 1 - Math.abs(noise(place * fine, 0) * 2 - 1);
+            const side = smoothstep(0.1, 0.75, Math.abs(x - w / 2) / h);
+            return valley * tall * (0.3 + 0.7 * side) * (0.55 * peaks(1) + 0.28 * peaks(2.3) + 0.12 * peaks(5.1) + 0.05 * peaks(13));
+        };
+        const heights = Float32Array.from({ length: w + 64 }, (_, i) => crest(i - 32));
+        for (let x = 0; x < w; x++) {
+            const top = valley - heights[x + 32];
+            for (let y = Math.max(0, Math.round(top)); y < valley; y++) {
+                const deep = y - top;
+                const from = Math.max(1, Math.min(w + 62, Math.round(x + 32 - deep * 0.55)));
+                const slope = heights[from + 1] - heights[from - 1];
+                const threshold = BAYER[(y & 3) * 4 + (x & 3)];
+                const isLit = slope + (threshold - 0.5) * 0.5 > 0;
+                const isSnowy = deep < heights[x + 32] * snow + (threshold - 0.5) * 9;
+                plot(x, y, isLit ? tones[isSnowy ? 0 : 1] : tones[isSnowy && slope > -0.7 ? 1 : 2]);
+            }
+        }
+    }
+}
+
+// Talwiesen und der Burghügel, Schnee in fünf Tönen
+function paintSnowfields(plot, w, h, valley, base, castleWide, path) {
+    const drifts = noiseField(83, 61, 5);
+    const tones = [CREST, SNOW, DRIFT, SHADE, SLATE];
+    for (let y = Math.min(valley, base - 2); y < h; y++) {
+        const share = Math.max(0, (y - base + 2) / (h - base));
+        const spread = castleWide / 2 + 4 + share ** 0.72 * Math.min(w * 0.6, h * 1.05);
+        const { x: pathX, half } = path(y);
+        const near = Math.max(0, (y - valley) / (h - valley));
+        for (let x = 0; x < w; x++) {
+            const across = (x - w / 2) / spread;
+            const drift = drifts(x / 34, y / 9) - 0.5;
+            let level;
+            if (Math.abs(across) <= 1) {
+                level = 3.4 * smoothstep(-0.55, 1.05, across) + 0.9 * smoothstep(-0.7, -1, across) + drift * 0.9;
+                // Die Burg wirft ihren Schatten den Hang hinab.
+                const skew = (x - (y - base) * 1.9 - w / 2) / castleWide;
+                if (y > base && skew > -0.2 && skew < 0.5) level += 1.1 * clamp01(1 - (y - base) / (h * 0.16));
+            } else {
+                if (y < valley) continue;
+                level = (across < 0 ? 1.5 : 2.8) + drift * 1.4 - 0.7 * (1 - near) + 0.9 * clamp01(1 - (Math.abs(across) - 1) * 9);
+            }
+            // Getretener Schnee: rechts dunkler, links ein heller Rand
+            const off = (x - pathX) / half;
+            if (y > base && Math.abs(off) < 1.25) level += Math.abs(off) < 0.85 ? 0.9 + 0.5 * off : (off < 0 ? -0.9 : 0.5);
+            plot(x, y, tones[Math.max(0, Math.min(4, Math.floor(level + BAYER[(y & 3) * 4 + (x & 3)])))]);
+        }
+    }
+}
+
+// Waldstreifen am Fuß der Berge und einzelne Fichten im Tal
+function paintWoods(plot, w, h, valley) {
+    for (let x = 0, i = 0; x < w; x += 2 + Math.floor(hash(i) * 4), i++) {
+        const out = Math.abs(x - w / 2) / h;
+        if (out < 0.42) continue;
+        const deep = hash(i + 400) ** 2;
+        const foot = Math.floor(valley + 1 + deep * h * 0.13);
+        if (deep > 0.35 && out < 0.62) continue;
+        paintSpruce(plot, { x, foot, tall: Math.floor(h * (0.03 + 0.05 * deep + 0.02 * hash(i + 500))) });
+    }
+}
+
+// Fichte aus überlappenden Astkränzen: oben Schnee, darunter Nadeln, rechts im Schatten
+function paintSpruce(plot, { x, foot, tall }) {
+    if (tall < 20) {
+        // In der Ferne genügt eine dunkle Spitze mit Schnee auf der Mondseite.
+        for (let row = 0; row < tall; row++) {
+            const half = Math.floor((row / tall) * tall * 0.27 + (row & 1) * 0.8);
+            for (let i = -half; i <= half; i++) plot(x + i, foot - tall + row, i < 0 && (row & 3) === 1 ? SNOW : (i <= 0 ? NEEDLE : BLACK));
+        }
+        plot(x, foot - tall, SNOW);
+        return;
+    }
+    const tiers = Math.max(3, Math.min(9, Math.round(tall / 9)));
+    for (let row = 0; row < tall * 0.12; row++) for (let i = -1; i <= tall / 60; i++) plot(x + i, foot - row, BLACK);
+    for (let i = 0; i < tall * 0.45; i++) plot(x + i, foot, SHADE);
+    for (let row = 0; row < tall * 0.92; row++) {
+        const share = row / tall;
+        const place = share * tiers;
+        const tier = Math.floor(place);
+        const inside = place - tier;
+        const half = tall * 0.3 * (0.12 + share * 0.95) * (0.55 + 0.45 * inside) + 0.4;
+        const y = foot - tall + row;
+        const edge = Math.round(half + (hash(x + row * 3) - 0.5) * 1.6);
+        const other = Math.round(half + (hash(x + row * 3 + 1) - 0.5) * 1.6);
+        for (let i = -edge; i <= other; i++) {
+            const side = i / (half + 1);                     // -1 links im Mondlicht, 1 rechts
+            const threshold = BAYER[(y & 3) * 4 + (x + i & 3)];
+            // Schnee liegt oben auf jedem Kranz und hängt in Zungen über den Ast.
+            const cover = 0.56 + 0.22 * Math.sin(i * 1.7 + tier * 2.3) - Math.abs(side) * 0.16 + (threshold - 0.5) * 0.2;
+            if (inside < cover) plot(x + i, y, side < -0.15 ? CREST : (side < 0.3 + (threshold - 0.5) * 0.4 ? SNOW : (side < 0.7 ? DRIFT : SHADE)));
+            else plot(x + i, y, side < 0.15 + (threshold - 0.5) * 0.5 ? NEEDLE : BLACK);
+        }
+    }
+    for (let row = 0; row < 3; row++) plot(x, foot - tall - row, row === 0 ? SNOW : CREST);
+}
+
+// Zaun, Fußspuren und zwei Wanderer auf dem Weg zum Tor
+function paintPath(still, h, base, path) {
+    const posts = [0.26, 0.34, 0.43, 0.53, 0.64, 0.77, 0.92].map((share) => {
+        const y = Math.round(base + share * (h - base));
+        const { x, half } = path(y);
+        return { x: Math.round(x - half * 1.5 - 2), y, tall: Math.round(3 + 9 * share) };
+    });
+    posts.forEach(({ x, y, tall }, i) => {
+        const next = posts[i + 1];
+        for (const rail of next ? [0.35, 0.8] : []) {
+            plotLine(still, x, y - tall * rail, next.x, next.y - next.tall * rail, BLACK);
+            if (rail > 0.5) plotLine(still, x, y - tall * rail - 1, next.x, next.y - next.tall * rail - 1, SNOW);
+        }
+    });
+    for (const { x, y, tall } of posts) {
+        still.block(x, y - tall, x + 1 + (tall > 7), y + 1, BLACK);
+        still.block(x, y - tall - 1, x + 1 + (tall > 7), y - tall, CREST);
+        still.block(x + 1, y, x + 3 + tall / 3, y + 1, SHADE);
+    }
+    for (let i = 0; i < 26; i++) {
+        const y = Math.round(lerp(base + (h - base) * 0.56, h - 2, (i / 26) ** 0.9));
+        const { x, half } = path(y);
+        const step = Math.round(x + (i & 1 ? 0.28 : -0.28) * half);
+        still.block(step, y, step + 2, y + 1, SLATE);
+    }
+    const figure = (share, tall) => {
+        const y = Math.round(base + share * (h - base));
+        const x = Math.round(path(y).x);
+        for (let i = 0; i < tall * 1.3; i++) still.block(x + 1 + i, y + Math.round(i * 0.3), x + 3 + i, y + Math.round(i * 0.3) + 1, SLATE);
+        still.block(x - 1, y - tall * 0.35, x, y + 1, BLACK);
+        still.block(x + 1, y - tall * 0.35, x + 2, y, BLACK);
+        for (let row = 0; row < tall * 0.5; row++) still.block(x - 1 - row / tall * 1.6, y - tall * 0.8 + row, x + 2 + row / tall * 2.4, y - tall * 0.8 + row + 1, BLACK);
+        still.block(x - 1, y - tall * 0.62, x, y - tall * 0.35, SLATE);    // Mondlicht auf dem Mantel
+        still.block(x - 0.4, y - tall, x + 2, y - tall * 0.78, BLACK);
+        still.block(x - 1, y - tall * 0.86, x + 3, y - tall * 0.86 + 1, BLACK); // Hutkrempe
+        still.block(x - 4, y - tall * 0.6, x - 1, y - tall * 0.6 + 1, BLACK);
+        return { x: x - 4, y: Math.round(y - tall * 0.6) + 1, foot: y };
+    };
+    figure(0.34, 7);
+    return figure(0.54, 12);
 }

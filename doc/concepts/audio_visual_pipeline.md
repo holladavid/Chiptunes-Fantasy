@@ -132,10 +132,10 @@ Demo-Scene-Elements are designed to react to **Macro-Dynamics** (the overall `st
 *   **System Styling:** C64 chunky blocks & rasterbars; Amiga copper-sweeps; Atari ST quantized neon segments & aliased vector sparks. Entry and exit use a structural vertical slide without alpha blending.
 
 ### 5.2. `RetroSunset` (Background)
-*   **Function:** IK+ inspired landscape.
-*   **Macro-Reaction (`state`):** Controls the base target speed of the scrolling water waves and base distortion amplitude.
-*   **Micro-Reaction (`beat`):** In `buildup`/`climax` states, the size of the Sun and the X-axis distortion of the water lines expand instantaneously with the beat envelope.
-*   **System Styling:** C64 raster-line sky with dithered glow, coast and palms; Amiga copper sky with drifting cloud playfields and water that mirrors the lines above it; Atari ST strict 16-color raster bands and horizontal sine displacement.
+*   **Function:** A sunset over water, one scene per machine. The Atari ST version bows to the martial arts games of its time.
+*   **Macro-Reaction (`state`):** The tension raises the sun. In the afterglow it sinks, and night or blue hour follows.
+*   **Micro-Reaction (`beat`):** Every beat sends a streak of light across the water. On the Atari ST the fighter picks his move by the strength of the beat.
+*   **System Styling:** C64 raster-line sky with dithered glow, coast and palms; Amiga copper sky with drifting cloud playfields and water that mirrors the lines above it; Atari ST four Timer B zones that give four of the 16 registers a new job on the way down.
 
 ### 5.3. `Starfield` (Background)
 *   **Function:** Universal 3D warp starfield.
@@ -155,10 +155,10 @@ Demo-Scene-Elements are designed to react to **Macro-Dynamics** (the overall `st
 *   **Discrete Events:** Layout changes remain restricted to exact fourth-beat events. Afterglow adds no panel kick, and the one-shot lifecycle is unchanged.
 
 ### 5.6. `AmigaCube` / `AtariBobs` (Foreground)
-*   **Function:** Central 3D focal points (a glenz vector body with real transparency from six bitplanes / Pre-rendered Lissajous Sprites).
+*   **Function:** Central 3D focal points (a glenz vector body with real transparency from six bitplanes / three chains of pre-rendered bobs on knotted paths).
 *   **Macro-Reaction (`state`):** Increases target orbital or rotational speeds.
-*   **Micro-Reaction (`beat`):** Modulates the `scaleMultiplier` causing the 3D objects to physically inflate and bounce to the kick drum.
-*   **Special:** `AtariBobs` features strict aspect-ratio preservation, mapping its X/Y radii to `Math.min(width, height)` to prevent squishing on mobile screens.
+*   **Micro-Reaction (`beat`):** The voices stretch the spikes of the cube and thicken the chains; a beat runs through the chains as a swelling.
+*   **Special:** Both measure their size by the shorter side of the stage, so they stay round on phones and in the flat window strip.
 
 ### 5.7. `VoidElement` (Floor / Background / Foreground)
 *   **Function:** A structural placeholder returning empty render passes. It intentionally has no beat response, reads no visual metrics, and issues no drawing operations.

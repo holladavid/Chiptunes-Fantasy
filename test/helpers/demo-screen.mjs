@@ -39,15 +39,17 @@ export class DemoScreen {
     }
 
     // Wie PixelSurface.paintCells()
-    paint({ cells, columns, rows, cellWidth, palette, free, top }, { left, right, first, last }) {
+    paint({ cells, columns, rows, cellWidth, palette, registers, free, top }, { left, right, first, last }) {
         const { width, height, pixels } = this;
         assert.ok(top + rows <= height && Math.ceil(width / cellWidth) === columns, 'das Feld passt nicht zum Bild');
         assert.ok(left >= 0 && first >= 0 && right <= columns && last <= rows, 'der Ausschnitt ragt aus dem Feld');
         this.calls++;
         for (let row = first; row < last; row++) {
             for (let x = left * cellWidth; x < Math.min(width, right * cellWidth); x++) {
-                const color = cells[row * columns + Math.floor(x / cellWidth)];
-                if (color === free) continue;
+                const cell = cells[row * columns + Math.floor(x / cellWidth)];
+                if (cell === free) continue;
+                if (registers) assert.ok(cell < 16, `Register ${cell}`);
+                const color = registers ? registers[row * 16 + cell] : cell;
                 if (color >= palette.length) assert.fail(`Farbnummer ${color}`);
                 pixels[(top + row) * width + x] = color;
             }

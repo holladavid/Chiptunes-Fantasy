@@ -220,7 +220,7 @@ Der Übergang in `afterglow` SOLL die letzte Formation und Objektpositionen übe
 
 Alle sichtbaren universellen DSEs verwenden bei fehlendem `beatImpulse` weiterhin die begrenzte `beat[0]`-Hüllkurve als Fallback. Eine abklingende Hüllkurve oder ein erhaltener `beatLevel` darf bei ihnen keine Pattern-, Paletten-, Formations-, Richtungs- oder Layoutwechsel erneut auslösen.
 
-### 3.7 Systemspezifische DSEs: Umsetzungsstand (v1.6.0)
+### 3.7 Systemspezifische DSEs: Umsetzungsstand (v1.8.5)
 
 | System | DSE | Reaktion auf `beatImpulse[0]`, Makrozustand & Kanäle | Besonderheiten & Nachweise |
 | --- | --- | --- | --- |
@@ -247,20 +247,22 @@ Alle sichtbaren universellen DSEs verwenden bei fehlendem `beatImpulse` weiterhi
 | C64 | `C64DanceFloor` | Platten glimmen in ihrer Farbe nach; Ringe, Schachbrett, Pegel, Diagonalen; Spiegelkugel im Climax | Eigener 2-Hz-Takt ohne Beats (`test/c64-effects-details.test.mjs`) |
 | C64 | `C64SineScroller` | Welle je Drittel nach Stimme, Glanzlicht ab mittlerem Beat; nennt über `announceTrack()` das laufende Stück | Hires-Schrift mit Fase, Schatten auf dem Boden (`test/c64-effects-details.test.mjs`) |
 | C64 | `C64BorderRasters` | Balken und Kugeln reihum nach Stimme, harte Beats lassen die Kette springen | Rahmen höchstens ein Viertel der kurzen Seite, höchstens 8 Sprites (`test/c64-effects-details.test.mjs`) |
-| Atari | `AtariDotTorus` | Scale-Kick, 4 Shifter-Paletten, 4 Morph-Modi, 1×1/2×2-Tiefenpass (`smooth[0..2]`) | Symmetrische 3-Achsen-Float-Phasen für 50 Hz PAL (`test/atari-dot-torus.test.mjs`) |
-| Atari | `AtariBobs` | Radius-/Warp-Schub, Ketten-Highlight-Welle, 3D-Bob-Größe (`smooth[0..2]`) | DOM-freie Scanline-Kreis-LUT, symmetrische 4-Quadranten-Spiegelung (`test/atari-bobs.test.mjs`) |
-| Atari | `AtariRetroSunset` | Sonnenpuls, Wasserwelle, Torii-Kanji, Bonsai-Rascheln & fallende Blütenblätter | DOM-frei, geclippte Kurven-Bonsai-Äste, Zen-Afterglow (`test/atari-retro-sunset.test.mjs`) |
-| Atari | `WireframeMorph` | Morph-Schub, 4 Themes, 2-Pass-Z-Depth, Ghost-Trails & Dual-Shell-Kern (`smooth[0..2]`) | Kalibriertes FOV + geclippte Bresenham-Kanten (`test/atari-wireframe-morph.test.mjs`) |
-| Atari | `YmSiliconBg` | 3 Rechteck-Oszillatoren, Log-DAC-Schockwelle, LFSR-Regen & Timer-B-Scanline-Tears | Ohne `getImageData`/`putImageData` & ohne Weiß-Wipe, Dual-Layout (`test/ym-silicon-bg.test.mjs`) |
-| Atari | `AtariEnchantedCastle` | 9-Bit-Shifter-Sturmszene mit Burg & gradierten Blitz-/Magie-Effekten | Maximal 16 Farben, begrenzte Pools (`test/atari-enchanted-castle.test.mjs`) |
-| Atari | `AtariLaserGrid` | Perspektivisches Z-Gitter ab `horizon`, 3 YM-Lanes per Scanline-Dither, Climax-Sweeps, 4er-Pulse-Pool | ≤ 6 Farben/Scanline, Timer-B-Raster-Wipe am 4. Beat (`test/atari-laser-grid.test.mjs`) |
-| Atari | `AtariPondRipples` | 3 YM-Wellenquellen, Tiefendither, 12er-Ripple-/Sprüh-Pools, 24 Glitzer, Doppelringe auf Hard-Beats | Midpoint-Ellipsen-Run-Merging (`drawAliasedEllipseOutlineClipped`), `atari-kit.js` (`test/atari-pond-ripples.test.mjs`) |
-| Atari | `AtariMetaBlobs` | 3 YM-Stimmenbälle + 4 Satelliten mit Hysterese, 4 Bahnformen, `beatImpulse`-Atmung, Climax-`WHITE`-Kern | ≤ 5000 Chunky-Zellen mit Run-Merging, ≤ 14 Farben/Scanline (`test/atari-meta-blobs.test.mjs`) |
-| Atari | `AtariJuliaCycler` | 4 Julia-Familien (`c0`-Morph), 3 Radialzonen (A/B/C), `RING_HUE`-Zyklus ≤ 6 Schritte/s | ≤ 6000 Zellen, Run-Merging, Konturband-Highlight bei Hard-Beat (`test/atari-julia-cycler.test.mjs`) |
-| Atari | `AtariLineRibbons` | 3 Vektorbänder (Pool 6, 5 im Climax), 8er-History-Ringpuffer, 3 Link-Modi, Doppelkopf | Proportionales Resize inkl. History, `INK` (+1,+1)-Kontrast, geometrisches Fade (`test/atari-line-ribbons.test.mjs`) |
-| Atari | `AtariFlatShadedTrio` | 6 normierte Polyeder, Lambert-Flat-Shading pro Stimme, Explosion, 4.-Beat-Geometriewechsel | Perspektiv-Backface-Culling, Painter-Sort, deduplizierter `INK`-Kantenpass (`test/atari-flat-shaded-trio.test.mjs`) |
+| Atari | `AtariDotTorus` | Beats laufen als Wulst um den Ring, je ein Drittel gehört einer Stimme; neuer Körper alle vier Schläge | 1440 beleuchtete Punkte, vier Formen, Farbtöne wandern über Timer B (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariBobs` | Je Stimme eine Kette, die mit dem Pegel dicker wird; Beats laufen als Verdickung hindurch | Drei Ketten auf verknoteten Bahnen, Bobs in jeder Größe fertig gerastert (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariRetroSunset` | Spannung hebt die Sonne ins Torii, Beats schicken Licht über den See, der Kämpfer schlägt nach Beat-Stärke | Vier Farbzonen im Bild, vier Register mit wechselnder Aufgabe; Kämpfer in `ik-fighter.js` (`test/atari-effects-details.test.mjs`) |
+| Atari | `WireframeMorph` | Zwölf Spitzen strecken sich mit den Stimmen; innerer Körper ab `buildup`, neue Form je Takt | 42 Ecken, 120 Kanten, sechs Formen, Farbe nach Tiefe (`test/atari-effects-details.test.mjs`) |
+| Atari | `YmSiliconBg` | Oszilloskope, Notennamen, Rauschregister und Hüllkurve aus den 14 Registern; Impulse je Beat auf den Leiterbahnen | Kurven werden gerechnet, nicht geraten; Impulse nur über die Palette (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariEnchantedCastle` | Fenster je Stimme, Raketen nach Beat-Stärke, Mondfinsternis im Climax; Blitze höchstens alle 0,9 s | Fertiges Bild mit 16 Registern, das Licht macht die Palette; Architektur in `castle-keep.js` (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariLaserGrid` | Pegelteppich aus drei Stimmen läuft in die Tiefe, Beats schicken eine Lichtfront; Laser im Climax | Im Bildspeicher stehen nur Spalten, die Fahrt entsteht aus den Farben je Zeile (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariPondRipples` | Stimmen tupfen an drei Stellen, tiefe Töne mit langen Wellen; Beats lassen Tropfen fallen | Wellengleichung auf 128 × 56 Feldern, Seerosen treiben darauf (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariMetaBlobs` | Drei große Kugeln für drei Stimmen, Beats heben reihum eine an | Lavalampe aus sieben Kugeln, Licht aus der Steigung der Summe (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariJuliaCycler` | Bänder leuchten mit den Stimmen, Beats schicken Licht in die Tiefe | Rundreise am Rand der Mandelbrotmenge, Bewegung vor allem über die Palette (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariLineRibbons` | Je Stimme ein Band, lauter heißt schneller und breiter; Beats laufen vom Kopf zum Ende | Je Bild eine neue Linie, 28 bleiben stehen; frei, gespiegelt oder als Stern (`test/atari-effects-details.test.mjs`) |
+| Atari | `AtariFlatShadedTrio` | Je Stimme ein Körper, alle vier Schläge bekommt einer einen neuen Schliff | Neun konvexe Körper auf einer liegenden Acht, fünf Register je Körper (`test/atari-effects-details.test.mjs`) |
 
 ## 4. Historischer Stil und Hardwaregrenzen
+
+Ob ein Effekt für sich auf dem Originalrechner laufen könnte, bewertet [dse_hardware_feasibility.md](dse_hardware_feasibility.md). Farben, bewegte Fläche und Grafikmodi misst `node tools/dse-hardware-profile.mjs`. Für ein neues DSE gehört beides nachgetragen.
 
 ### 4.1 Interne Retro-Auflösung
 
@@ -311,11 +313,12 @@ Innerhalb von DSEs gilt:
 - Ausschließlich opakes Pixel-Rastering.
 - Rechtecke mit ganzzahligen Koordinaten und Größen über `fillRect()` zeichnen.
 - Füllfarben als `#rrggbb` angeben. Dann landen die Rechtecke seit `v1.7.9` direkt in einem Pixelspeicher (`js/visuals/utils/pixel-surface.js`) und kosten fast nichts. Muster, Bilder und Transparenz funktionieren weiter, zeichnen den Rest des Bildes aber langsamer auf der echten Leinwand.
-- Dichte Bilder (Plasma, Feuer, Tunnel) als Feld aus Farbnummern rechnen und in einem Schritt zeichnen. Jeder Rechner hat dafür einen Baukasten; was für alle gilt (Uhr `Pace`, Dither, `CellField`), steht in `js/visuals/dse/demo-kit.js`:
+- Dichte Bilder (Plasma, Feuer, Tunnel) als Feld aus Farbnummern rechnen und in einem Schritt zeichnen. Jeder Rechner hat dafür einen Baukasten; was für alle gilt (Uhr `Pace`, Dither, `CellField`), steht in `js/visuals/dse/demo-kit.js`. Was sich die beiden 16-Bit-Rechner teilen, weil ihre Farben in Registern stehen, liegt in `js/visuals/dse/register-kit.js` (Mischen, Verläufe je Zeile, `ColorFade`, Spiegel, Wolken, Bobs, Schatten):
   - `js/visuals/dse/c64/vic-kit.js`: `ColorField`, Farbleitern nach Helligkeit, Rasterverläufe, Sprites.
-  - `js/visuals/dse/amiga/amiga-kit.js`: `OcsField` mit 12-Bit-Registerwerten (`0xRGB`), Copper-Verläufe, Palettenblenden (`ColorFade`), Spiegelflächen, Wolken, Bobs, Schatten.
+  - `js/visuals/dse/amiga/amiga-kit.js`: `OcsField` mit 12-Bit-Registerwerten (`0xRGB`) und die vier Stimmen von Paula.
+  - `js/visuals/dse/atari/atari-kit.js`: `ShifterField`. Seine Zellen sind Registernummern von 0 bis 15, die Farben lädt `load()` oder `blend()` je Rasterzeile dazu. Mehr als 16 Farben in einer Zeile sind damit nicht möglich. Dazu Linien, gefüllte Flächen und die drei Stimmen des YM2149.
 - An breite Bühnen denken: Im normalen Fenster ist die Demo ein flacher Streifen, auf dem Amiga bis etwa 1750 × 256 Bildpunkte groß. Ausschläge deshalb an der kürzeren Seite bemessen, nicht an der Breite. Figuren auf leerem Feld melden mit `field.wipe()` und `field.use(...)` nur ihren Ausschnitt an.
-- Große Tabellen (Texturen, Landschaften, Logos) erst beim ersten Gebrauch anlegen, nicht beim Laden der Seite. Dafür gibt es `once()` in `amiga-kit.js`.
+- Große Tabellen (Texturen, Landschaften, Logos) erst beim ersten Gebrauch anlegen, nicht beim Laden der Seite. Dafür gibt es `once()` in `register-kit.js`.
 - Linien, Kreise und Polygone mit Bresenham-/Scanline-Verfahren oder den vorhandenen Aliasing-Helfern zeichnen.
 - Keine antialiasing-erzeugenden Canvas-Pfade wie `arc()`, beliebige `lineTo()`-Konturen oder weich gezeichnete Strokes.
 - Keine Canvas-Schatten, Weichzeichner, Gradienten mit unerlaubten Mischfarben oder Compositing-Tricks.
@@ -323,11 +326,7 @@ Innerhalb von DSEs gilt:
 
 Geeignete Helfer in `js/visuals/utils/hardware-constraints.js` sind unter anderem:
 
-- `fillAliasedCircle(ctx, xc, yc, r, color, clipRect?)` / `fillAliasedCircleClipped(...)` (symmetrische Midpoint-Spans passend zu `drawAliasedCircleOutline`)
-- `drawAliasedCircleOutline(ctx, xc, yc, r, color, clipRect?)` / `drawAliasedCircleOutlineClipped(...)`
 - `drawAliasedLine(...)` / `drawAliasedLineClipped(ctx, x0, y0, x1, y1, color, clipRect)`
-- `fillAliasedPolygon(...)` / `fillAliasedPolygonClipped(ctx, points, color, transparentDither, clipRect)`
-- `drawAliasedEllipseOutlineClipped(ctx, xc, yc, rx, ry, color, clipRect)` (Midpoint-Ellipse mit Span-Run-Merging)
 
 Historische Bewegung entsteht durch diskrete Raster-, Paletten- und Formwechsel, nicht durch moderne weiche Partikeleffekte.
 Die klassischen Basishelfer ohne `*Clipped`-Suffix clippen Koordinaten standardmäßig nicht auf den Retro-Buffer (sofern kein optionales `clipRect` übergeben wird). Jeder DSE MUSS entweder die `*Clipped`-Varianten bzw. ein explizites `clipRect` nutzen oder sicherstellen, dass Linien, Kreise und Sprites am Bildrand hart auf `[0..width, 0..height]` (bzw. auf layer-spezifische Grenzen wie `y >= horizon` bei `floor`-DSEs) beschnitten werden und keine negativen Koordinaten oder Überläufe an `fillRect()` übergeben.
@@ -341,14 +340,14 @@ Geeignete Alternativen:
 - Geometrie oder Objektanzahl stufenweise verändern.
 - Palettenindizes und Shading-Tabellen reduzieren.
 - **Bitplane-Index-Addition / Shade-Bobs:** Scheinbare Transparenz und Glenz-/Überlagerungseffekte durch Erhöhen des Farbindex innerhalb definierter Paletten-Ramps (oder Zeichnen in separate Bitplane-Ebenen) statt Alpha-Mischung realisieren.
-- Raster-/Scanline-Muster einsetzen (`transparentDither` in `fillAliasedPolygonClipped` auf großen Ultrawide-Polygonen wegen der vielen 1×1-`fillRect`-Aufrufe sparsam nutzen oder durch Shade-Bobs/abgestufte Ramps ersetzen).
-- `applyOrderedDitherFade(...)` bzw. `bayerFadeCells(...)` für deterministische Ordered-Dither-Übergänge verwenden.
+- Raster-/Scanline-Muster einsetzen. In einem Farbfeld geschieht das mit `BAYER` aus `demo-kit.js`; `isLaid()` aus `register-kit.js` baut ein Bild Zeile für Zeile auf.
+- `applyOrderedDitherFade(...)` für deterministische Ordered-Dither-Übergänge verwenden.
 - Trails durch begrenzte, opake Nachzeichnungen oder persistente Palettenstufen erzeugen.
 
 Für Ein- und Ausblendungen gilt zusätzlich die Layer-Trennung:
 - Vollflächige `#000000`-Ordered-Dither-Vorhänge sind **nur** für `background`-DSEs (und bei `floor`-DSEs ausschließlich unterhalb der Horizontlinie) zulässig. Auf `floor`-Layern SOLL das Ein-/Ausblenden auf den jeweils aktiven Bereich `[horizon .. horizon + Math.floor(vis * (height - horizon)))` begrenzt werden (bei `vis <= 0` null Zeichenoperationen), damit bei Übergängen zu `VoidFloor` kein schwarzes Rechteck über dem Hintergrund stehen bleibt.
 - `foreground`- und `overlay`-DSEs DÜRFEN in `starting`/`stopping` keinen schwarzen Vollbild-Dither über den Hintergrund legen, sondern müssen über eigene Geometrie, schrittweise Sichtbarkeit oder Objektanzahl ein- und ausblenden.
-- Hinweis zu `applyOrderedDitherFade(...)` vs. `bayerFadeCells(...)`: `applyOrderedDitherFade(...)` nutzt intern `document.createElement('canvas')` und `createPattern(...)`. Für DOM-freie DSEs und Node-Unit-Tests steht in `hardware-constraints.js` der native, run-gemergte Helfer `bayerFadeCells(ctx, x, y, w, h, visibility, cell, color)` bereit.
+- `applyOrderedDitherFade(...)` nutzt intern `document.createElement('canvas')`. DSEs mit Farbfeld blenden ohne DOM, über Palette oder Zeilen.
 
 ### 4.5 Text und Typografie
 
@@ -581,7 +580,7 @@ node --test \
   test/void-element.test.mjs
 ```
 
-Zusätzlich decken die systemspezifischen Suites das v1.6.0-Overhaul ab:
+Zusätzlich decken die systemspezifischen Suites die Effekte der drei Rechner ab:
 
 ```sh
 node --test \
@@ -593,22 +592,12 @@ node --test \
   test/c64-effects-details.test.mjs \
   test/vic-kit.test.mjs \
   test/c64-castle-fireworks.test.mjs \
-  test/atari-dot-torus.test.mjs \
-  test/atari-bobs.test.mjs \
-  test/atari-retro-sunset.test.mjs \
-  test/atari-wireframe-morph.test.mjs \
-  test/ym-silicon-bg.test.mjs \
-  test/atari-enchanted-castle.test.mjs \
-  test/atari-kit-helpers.test.mjs \
-  test/atari-laser-grid.test.mjs \
-  test/atari-pond-ripples.test.mjs \
-  test/atari-meta-blobs.test.mjs \
-  test/atari-julia-cycler.test.mjs \
-  test/atari-line-ribbons.test.mjs \
-  test/atari-flat-shaded-trio.test.mjs
+  test/atari-effects.test.mjs \
+  test/atari-effects-details.test.mjs \
+  test/atari-kit.test.mjs
 ```
 
-Was für jeden Effekt gilt (Ein- und Ausblenden, Ebenen, alle Größen, Beat-Reaktion, Strobe-Schutz), prüft `test/helpers/effect-contract.mjs` für jeden Rechner gleich. Auf dem Amiga kommt eine Grenze von 64 Farben je Rasterzeile dazu, wie im EHB-Modus.
+Was für jeden Effekt gilt (Ein- und Ausblenden, Ebenen, alle Größen, Beat-Reaktion, Strobe-Schutz), prüft `test/helpers/effect-contract.mjs` für jeden Rechner gleich. Auf dem Amiga kommt eine Grenze von 64 Farben je Rasterzeile dazu, wie im EHB-Modus, auf dem Atari ST eine von 16.
 
 Ein Fake-Canvas für Unit-Tests SOLL zusätzlich zu fehlendem `fillText()`/`measureText()` strikte Integer-, Bounds- (`0 <= x`, `x + w <= width`, `0 <= y`, `y + h <= height`) und Palettenprüfungen erzwingen sowie `globalAlpha`, `save()`/`clip()` und `getImageData()` verweigern bzw. markieren (`putImageData()` wird – sofern für Chunky-DSEs unterstützt – ebenfalls vollständig auf Systempalette und Buffer-Bounds geprüft). DSEs SOLLEN idealerweise ohne globales `document` in Node testbar sein; für Engine-Tests stehen dafür optional `new SceneDJ({ createCanvas })` und `new StageManager({ createCanvas })` bereit.
 

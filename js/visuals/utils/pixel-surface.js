@@ -36,6 +36,8 @@ function wordsOf(palette) {
     return words;
 }
 
+const lineWords = new Uint32Array(16); // Farben der Register in der Zeile, die gerade entsteht
+
 class PixelSurface {
     constructor(context) {
         this.context = context;
@@ -129,11 +131,13 @@ class PixelSurface {
     }
 
     // Zeichnet einen Ausschnitt eines Farbfelds (CellField), jede Zelle eine Zeile hoch und cellWidth
-    // Pixel breit. false: Das Bild entsteht gerade auf der echten Leinwand, dort geht das nicht.
-    paintCells({ cells, columns, cellWidth, palette, free, top }, { left, right, first, last }) {
+    // Pixel breit. Mit registers steht in den Zellen nur die Nummer eines Registers; 16 davon je Zeile
+    // halten die Farbe. false: Das Bild entsteht gerade auf der echten Leinwand, dort geht das nicht.
+    paintCells({ cells, columns, cellWidth, palette, registers, free, top }, { left, right, first, last }) {
         if (this.isDirect) return false;
         const { pixels, width } = this;
-        const words = wordsOf(palette);
+        const colors = wordsOf(palette);
+        const words = registers ? lineWords : colors;
         const lastRow = Math.min(last, this.height - top);
         const from = left * cellWidth;
         const to = Math.min(width, right * cellWidth);
@@ -141,6 +145,7 @@ class PixelSurface {
             let cell = row * columns + left;
             let pixel = (top + row) * width + from;
             const end = (top + row) * width + to;
+            if (registers) for (let i = 0; i < 16; i++) lineWords[i] = colors[registers[row * 16 + i]];
             if (cellWidth === 1) {
                 for (; pixel < end; pixel++, cell++) {
                     const color = cells[cell];

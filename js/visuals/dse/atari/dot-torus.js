@@ -1,518 +1,192 @@
 // === js/visuals/dse/atari/dot-torus.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: ATARI ST 3D DOT TORUS
-// 100% Sinus-LUT-driven 3D torus with 9-bit Shifter palette
-// cycling, depth-cued 1x1 / 2x2 ST pixel passes, beat-synced
-// Shifter knot morphing, opaque ghost dots & strict clipping.
-// =========================================================
+// Ein Körper aus 1440 einzelnen Punkten. Punkte sind die Königsdisziplin des ST: Der Prozessor setzt
+// jeden selbst, und wer die meisten schafft, gewinnt. Hier ist jeder Punkt auch noch beleuchtet, nach
+// der Neigung der Fläche, auf der er liegt. Der Timer B lässt die Farbtöne von oben nach unten wandern.
+//
+// Der Ring gehört den drei Stimmen des YM2149, je ein Drittel. Ihr Pegel bläht den Schlauch auf, ein
+// Beat läuft als Wulst um den Ring. Alle vier Schläge formt sich ein neuer Körper.
 
-import { quantizeAtari9Bit, rgbToHex } from '../../utils/hardware-constraints.js';
+import { ColorFade, Pace, ShifterField, Voices, approach, clamp01, lerp, smoothstep, turner } from './atari-kit.js';
 
-const TRANSITION_DURATION = 1.1;
-const U_STEPS = 32;
-const V_STEPS = 10;
-const NUM_DOTS = U_STEPS * V_STEPS;
+const RINGS = 90;
+const DOTS = 16;                   // Punkte je Ring
+const TONES = 7;                   // Helligkeiten der zugewandten Seite, die abgewandte hat vier
+const FAR_TONES = 4;
+const MORPH_SECONDS = 1.3;
+const WAVE_SECONDS = 1.1;
 
-// 256-entry fixed-point style sine/cosine LUT
-const SIN_LUT = new Float32Array(256);
-const COS_LUT = new Float32Array(256);
-for (let i = 0; i < 256; i++) {
-    const angle = (i / 256) * Math.PI * 2;
-    SIN_LUT[i] = Math.sin(angle);
-    COS_LUT[i] = Math.cos(angle);
-}
+// Farbwelt: abgewandte Seite, zugewandte Seite, Glanz; erst oben im Bild, dann unten
+const WORLDS = [
+    [0x001, 0x001, 0x012, 0x012, 0x013, 0x025, 0x036, 0x047, 0x157, 0x267, 0x577, 0x777,
+        0x001, 0x101, 0x101, 0x202, 0x202, 0x403, 0x504, 0x605, 0x715, 0x726, 0x757, 0x777],
+    [0x010, 0x010, 0x010, 0x020, 0x020, 0x130, 0x250, 0x360, 0x571, 0x672, 0x775, 0x777,
+        0x001, 0x011, 0x011, 0x012, 0x012, 0x024, 0x035, 0x046, 0x057, 0x167, 0x477, 0x777],
+    [0x100, 0x110, 0x110, 0x210, 0x310, 0x420, 0x530, 0x640, 0x751, 0x762, 0x774, 0x777,
+        0x100, 0x100, 0x100, 0x200, 0x300, 0x401, 0x501, 0x611, 0x721, 0x732, 0x755, 0x777],
+    [0x001, 0x001, 0x001, 0x001, 0x001, 0x012, 0x112, 0x123, 0x234, 0x345, 0x456, 0x567,
+        0x001, 0x001, 0x001, 0x001, 0x001, 0x101, 0x112, 0x213, 0x324, 0x435, 0x546, 0x667]
+].map((colors) => Uint16Array.from(colors));
+const NIGHT = 3;
 
-// Precompute all 512 Atari ST 9-bit RGB hex colors (8x8x8)
-const ATARI_HEX_LUT = (() => {
-    const lut = new Array(512);
-    for (let r3 = 0; r3 < 8; r3++) {
-        for (let g3 = 0; g3 < 8; g3++) {
-            for (let b3 = 0; b3 < 8; b3++) {
-                const [qr, qg, qb] = quantizeAtari9Bit(r3 * 36, g3 * 36, b3 * 36);
-                lut[(r3 << 6) | (g3 << 3) | b3] = rgbToHex(qr, qg, qb);
-            }
-        }
-    }
-    return Object.freeze(lut);
-})();
-
-function quantHex(r, g, b) {
-    const r3 = r <= 0 ? 0 : (r >= 252 ? 7 : Math.round(r / 36));
-    const g3 = g <= 0 ? 0 : (g >= 252 ? 7 : Math.round(g / 36));
-    const b3 = b <= 0 ? 0 : (b >= 252 ? 7 : Math.round(b / 36));
-    return ATARI_HEX_LUT[(r3 << 6) | (g3 << 3) | b3];
-}
-
-// 4 curated 16-color Atari ST Shifter cycling ramps + Midnight Steel afterglow
-const SHIFTER_PALETTES = Object.freeze([
-    // 0: Atari Union Fire & Magenta
-    Object.freeze([
-        [0, 0, 72], [0, 0, 144], [72, 0, 144], [144, 0, 144],
-        [216, 0, 144], [252, 0, 108], [252, 72, 0], [252, 144, 0],
-        [252, 216, 0], [252, 252, 108], [252, 252, 252], [252, 252, 108],
-        [252, 180, 0], [216, 36, 108], [108, 0, 108], [0, 0, 108]
-    ].map(([r, g, b]) => quantHex(r, g, b))),
-    // 1: ST Cyber Cyan & Emerald
-    Object.freeze([
-        [0, 36, 72], [0, 72, 144], [0, 144, 180], [0, 216, 216],
-        [108, 252, 252], [252, 252, 252], [144, 252, 180], [36, 216, 108],
-        [0, 144, 72], [0, 108, 108], [0, 180, 216], [108, 216, 252],
-        [252, 252, 252], [72, 180, 216], [0, 108, 180], [0, 36, 108]
-    ].map(([r, g, b]) => quantHex(r, g, b))),
-    // 2: TCB Chrome & Copper
-    Object.freeze([
-        [36, 36, 72], [72, 72, 108], [108, 108, 144], [180, 180, 216],
-        [252, 252, 252], [252, 216, 144], [252, 144, 72], [216, 72, 36],
-        [144, 36, 36], [180, 108, 72], [252, 180, 108], [252, 252, 216],
-        [180, 180, 180], [108, 108, 144], [72, 72, 108], [36, 36, 72]
-    ].map(([r, g, b]) => quantHex(r, g, b))),
-    // 3: Hyper Acid Plasma
-    Object.freeze([
-        [72, 0, 108], [144, 0, 180], [216, 36, 216], [252, 108, 180],
-        [252, 216, 72], [252, 252, 252], [180, 252, 108], [72, 252, 180],
-        [36, 180, 252], [72, 72, 252], [144, 36, 216], [216, 72, 252],
-        [252, 180, 252], [144, 108, 252], [72, 36, 180], [36, 0, 108]
-    ].map(([r, g, b]) => quantHex(r, g, b)))
-]);
-
-const AFTERGLOW_PALETTE = Object.freeze([
-    [0, 0, 36], [0, 36, 72], [36, 36, 108], [36, 72, 144],
-    [72, 108, 180], [108, 144, 216], [144, 180, 216], [108, 144, 180],
-    [72, 108, 144], [36, 72, 108], [36, 36, 108], [0, 36, 72],
-    [36, 72, 108], [72, 72, 144], [36, 36, 108], [0, 0, 72]
-].map(([r, g, b]) => quantHex(r, g, b)));
-
-const BACK_DIM_HEX = quantHex(36, 36, 108);
-const GHOST_DIM_HEX = quantHex(36, 36, 72);
-const HOTSPOT_HEX = quantHex(252, 252, 252);
-
-const BEAT_ZOOMS = Object.freeze([1.0, 1.18, 0.84, 1.04, 1.14, 0.90]);
-
-function clamp01(v) {
-    if (!Number.isFinite(v)) return 0;
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
-}
-
-function readChannel(arr, idx, fallback) {
-    if (!arr || idx >= arr.length) return fallback;
-    return clamp01(arr[idx]);
-}
-
-function fillClippedDot(ctx, px, py, size, bufW, bufH) {
-    let x0 = px | 0;
-    let y0 = py | 0;
-    let x1 = x0 + size;
-    let y1 = y0 + size;
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > bufW) x1 = bufW;
-    if (y1 > bufH) y1 = bufH;
-    const cw = x1 - x0;
-    const ch = y1 - y0;
-    if (cw > 0 && ch > 0) {
-        ctx.fillRect(x0, y0, cw, ch);
-    }
-}
+// Jede Form liefert zu einer Stelle u auf dem Ring die Mitte des Schlauchs und zwei Richtungen quer
+// dazu. thick: Halbmesser des Schlauchs.
+const FORMS = [
+    { thick: 0.36, curve: (a) => [Math.cos(a), 0, Math.sin(a)] },
+    { thick: 0.24, curve: (a) => [(2 + Math.cos(3 * a)) * Math.cos(2 * a) / 2.5, 0.55 * Math.sin(3 * a), (2 + Math.cos(3 * a)) * Math.sin(2 * a) / 2.5] },
+    { thick: 0.3, curve: (a) => [1.05 * Math.cos(a), 0.42 * Math.sin(2 * a), 0.85 * Math.sin(a)] },
+    { thick: 0.22, curve: (a) => [Math.cos(a) * (0.95 + 0.25 * Math.cos(4 * a)), 0.34 * Math.sin(4 * a), Math.sin(a) * (0.95 + 0.25 * Math.cos(4 * a))] }
+].map(buildForm);
 
 export class AtariDotTorus {
     constructor() {
-        this.name = 'Atari Dot Torus';
+        this.name = 'Atari ST Dot Torus';
+        this.pace = new Pace();
+        this.voices = new Voices();
+        this.colors = new ColorFade(WORLDS);
+        this.field = new ShifterField(true);
 
-        this.uSteps = U_STEPS;
-        this.vSteps = V_STEPS;
-        this.numDots = NUM_DOTS;
-        this.radiusMain = 1.0;
-        this.tubeRadius = 0.38;
-
-        // Time & state tracking
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-
-        // Continuous rotation & Shifter cycling (modulo-wrapped floats -> symmetric axes!)
-        this.rotPhaseX = 0;
-        this.rotPhaseY = 0;
-        this.rotPhaseZ = 0;
-        this.speedX = 1.0;
-        this.speedY = 1.4;
-        this.speedZ = 0.6;
-        this.smoothedSpeed = 1.0;
-
-        this.orbitPhase = 0.0;
-        this.twistPhase = 0.0;
-        this.colorCycleAccum = 0.0;
-        this.paletteOffset = 0;
-        this.afterglowMix = 0.0;
-
-        this.currentScale = 1.0;
-        this.targetScale = 1.0;
-
-        // Discrete beat-driven state
-        this.beatIndex = 0;
-        this.lastBeatCount = 0;
-        this.paletteIndex = 0;
-        this.morphMode = 0; // 0: Classic, 1: 3-Lobe Twist, 2: Spiral Tube, 3: Ghost Trail
-
-        // Preallocated dot geometry and projected buffers (zero per-frame allocations)
-        this.dots = new Array(NUM_DOTS);
-        this.projected = new Array(NUM_DOTS);
-        this.ghostX = new Int16Array(NUM_DOTS);
-        this.ghostY = new Int16Array(NUM_DOTS);
-        this.ghostValid = false;
-        this.ghostAccum = 0;
-        this.lastW = -1;
-        this.lastH = -1;
-
-        let idx = 0;
-        for (let i = 0; i < U_STEPS; i++) {
-            const uIdx = Math.floor((i / U_STEPS) * 256) & 255;
-            const ringColor = Math.floor((i / U_STEPS) * 16) & 15;
-            // Ordered prime-step rank for smooth non-clustered dot emergence
-            const revealOrder = ((i * 7 + (i >> 1)) * 13) & 15;
-            for (let j = 0; j < V_STEPS; j++) {
-                const vIdx = Math.floor((j / V_STEPS) * 256) & 255;
-                this.dots[idx] = {
-                    u: uIdx,
-                    v: vIdx,
-                    colorIdx: ringColor,
-                    revealRank: (revealOrder + j * 3) & 15
-                };
-                this.projected[idx] = { x: 0, y: 0, z: 0, colorIdx: ringColor };
-                idx++;
-            }
-        }
-    }
-
-    resize(width, height) {
-        if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-            return;
-        }
-        const w = Math.floor(width);
-        const h = Math.floor(height);
-        if (w !== this.lastW || h !== this.lastH) {
-            this.lastW = w;
-            this.lastH = h;
-            this.ghostValid = false; // Prevent stretched ghost dots on resize/rotation
-        }
+        this.angles = [1.1, 0, 0];
+        this.speed = 1;
+        this.direction = 1;
+        this.path = 0;
+        this.stream = 0;                  // die Punkte wandern um den Schlauch
+        this.form = 0;
+        this.from = 0;
+        this.morphAge = Infinity;
+        this.waves = Array.from({ length: 3 }, () => ({ age: Infinity, strength: 0 })); // Beats auf dem Ring
+        this.nextWave = 0;
+        this.space = [0, 0, 0];
+        this.facing = [0, 0, 0];
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        const safeT = Number.isFinite(t) ? t : (this.lastT !== null ? this.lastT : 0);
-
-        if (
-            !ctx ||
-            !Number.isFinite(width) ||
-            !Number.isFinite(height) ||
-            width <= 0 ||
-            height <= 0 ||
-            !Number.isFinite(width / height)
-        ) {
-            this.lastT = safeT;
-            return;
-        }
-
+        const { pace, field, colors } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = safeT;
-            return;
+        field.fit(w, h);
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics);
+        field.blend(colors.colors);
+        field.wipe();
+        this.paint(w, h);
+        field.draw(ctx, w);
+    }
+
+    hit(state) {
+        const { pace } = this;
+        const wave = this.waves[this.nextWave];
+        this.nextWave = (this.nextWave + 1) % this.waves.length;
+        wave.age = 0;
+        wave.strength = pace.level / 3;
+        this.direction = pace.count & 2 ? 1 : -1;
+        if (state === 'afterglow' || state === 'stopping' || pace.count <= 0) return;
+        if (pace.count % 4 === 0) {
+            this.from = this.form;
+            this.form = (this.form + 1) % FORMS.length;
+            this.morphAge = 0;
         }
+        if (pace.count % 8 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
+    }
 
-        if (w !== this.lastW || h !== this.lastH) {
-            this.lastW = w;
-            this.lastH = h;
-            this.ghostValid = false;
-        }
+    move(state, metrics) {
+        const { pace, angles } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.45 : 1;
+        this.voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT, pace.visibility);
+        this.speed += (lerp(0.6, 1.4, tension) * calm - this.speed) * approach(0.4, dt);
+        const turn = dt * this.speed * (1 + 0.9 * pace.impulse);
+        angles[0] += turn * 0.42;
+        angles[1] += turn * 0.8;
+        angles[2] += turn * 0.27 * this.direction;
+        this.path += dt * this.speed;
+        this.stream += dt * this.speed * 0.8;
+        for (const wave of this.waves) wave.age += dt;
+        this.morphAge += dt;
+    }
 
-        if (state === 'idle') {
-            this.lastT = safeT;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            this.ghostValid = false;
-            return;
-        }
-
-        // Safe PAL-friendly dt clamped against tab jumps
-        let dt = this.lastT === null ? 0.02 : (safeT - this.lastT);
-        this.lastT = safeT;
-        if (!Number.isFinite(dt) || dt < 0) {
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.1;
-        }
-
-        if (this.lastState !== state) {
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
-
-        // ---------------------------------------------------------
-        // Defensive metric parsing (Atari YM2149 channels)
-        // ---------------------------------------------------------
-        const safeMetrics = metrics || {};
-        const energy = clamp01(safeMetrics.energy ?? 0.35);
-        const pulse = clamp01(safeMetrics.pulse ?? 0);
-        const tension = clamp01(safeMetrics.tensionPct ?? 0.3);
-        const isClimaxLocked = Boolean(safeMetrics.isClimaxLocked);
-
-        const beatArr = safeMetrics.beat;
-        const beatEnv = beatArr && beatArr.length > 0 ? clamp01(beatArr[0]) : 0;
-
-        const impulseArr = safeMetrics.beatImpulse;
-        const beatImpulse = impulseArr && impulseArr.length > 0
-            ? clamp01(impulseArr[0])
-            : beatEnv;
-
-        const beatStarted = Boolean(safeMetrics.beatStarted);
-        const beatStrength = Number.isFinite(safeMetrics.beatStrength)
-            ? clamp01(safeMetrics.beatStrength)
-            : beatImpulse;
-        const beatLevel = Number.isFinite(safeMetrics.beatLevel) ? safeMetrics.beatLevel : 0;
-
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const ymBass = readChannel(smooth, 0, energy);
-        const ymMid = readChannel(smooth, 1, energy * 0.85);
-        const ymHigh = readChannel(smooth, 2, energy * 0.7);
-
-        // ---------------------------------------------------------
-        // Discrete Beat Choreography (strictly gated on beatStarted)
-        // ---------------------------------------------------------
-        const allowDiscrete = state !== 'afterglow' && state !== 'stopping';
-        if (beatStarted) {
-            const incomingCount = Number.isFinite(safeMetrics.beatCount)
-                ? Math.floor(safeMetrics.beatCount)
-                : (this.lastBeatCount + 1);
-
-            if (incomingCount !== this.lastBeatCount || !Number.isFinite(safeMetrics.beatCount)) {
-                this.lastBeatCount = incomingCount;
-                this.beatIndex++;
-
-                if (allowDiscrete) {
-                    const zoomIdx = this.beatIndex % BEAT_ZOOMS.length;
-                    this.targetScale = BEAT_ZOOMS[zoomIdx];
-
-                    if ((this.beatIndex & 1) === 0) {
-                        this.speedX = -this.speedX;
-                    } else {
-                        this.speedY = -this.speedY;
-                    }
-
-                    const shiftStep = beatLevel >= 3 ? 4 : (beatLevel === 2 ? 3 : 2);
-                    this.paletteOffset = (this.paletteOffset + shiftStep) & 15;
-
-                    if (incomingCount > 0) {
-                        if (incomingCount % 4 === 0) {
-                            this.paletteIndex = (this.paletteIndex + 1) % SHIFTER_PALETTES.length;
-                        }
-                        if (incomingCount % 8 === 0) {
-                            if (state === 'buildup' || state === 'climax') {
-                                this.morphMode = (this.morphMode + 1) % 4;
-                            } else if (state === 'playing') {
-                                this.morphMode = (this.morphMode + 1) % 2;
-                            }
-                        }
-                    }
-                }
+    paint(w, h) {
+        const { field: { cells, columns, rows }, pace, voices, space, facing } = this;
+        const minimum = Math.min(w, h);
+        const size = minimum * (0.315 + 0.02 * pace.tension) * (0.35 + 0.65 * pace.visibility);
+        const middleX = w / 2 + Math.sin(this.path * 0.5) * Math.max(0, w / 2 - minimum * 0.5) * 0.7;
+        const middleY = h * 0.48 + Math.sin(this.path * 0.7 + 1) * h * 0.04;
+        const rotate = turner(this.angles);
+        const share = smoothstep(0, MORPH_SECONDS, this.morphAge);
+        const [old, form] = [FORMS[this.from], FORMS[this.form]];
+        const thick = lerp(old.thick, form.thick, share);
+        let [left, right, first, last] = [Infinity, -Infinity, Infinity, -Infinity];
+        const seen = [];
+        for (let ring = 0; ring < RINGS; ring++) {
+            const u = ring / RINGS;
+            const at = ring * 9;
+            const frame = [];
+            for (let i = 0; i < 9; i++) frame.push(lerp(old.frames[at + i], form.frames[at + i], share));
+            const third = (u * 3) % 3;
+            const near = 1 - Math.abs(third - Math.floor(third) - 0.5) * 2;
+            let bulge = 0.84 + 0.32 * voices.levels[Math.floor(third)] * smoothstep(0, 0.8, near);
+            for (const { age, strength } of this.waves) {
+                if (age > WAVE_SECONDS) continue;
+                const place = age * 0.85;
+                const off = Math.min(Math.abs(u - place), 1 - Math.abs(u - (place % 1)));
+                bulge += 0.5 * strength * Math.max(0, 1 - off * 11) * (1 - age / WAVE_SECONDS);
+            }
+            for (let dot = 0; dot < DOTS; dot++) {
+                const around = (dot + (ring & 1) * 0.5) / DOTS * 2 * Math.PI + this.stream;
+                const [sin, cos] = [Math.sin(around), Math.cos(around)];
+                const outX = frame[3] * cos + frame[6] * sin;
+                const outY = frame[4] * cos + frame[7] * sin;
+                const outZ = frame[5] * cos + frame[8] * sin;
+                rotate(frame[0] + outX * thick * bulge, frame[1] + outY * thick * bulge, frame[2] + outZ * thick * bulge, space);
+                rotate(outX, outY, outZ, facing);
+                const scale = size * 3 / (3 + space[2]);
+                const x = Math.round(middleX + space[0] * scale);
+                const y = Math.round(middleY + space[1] * scale);
+                if (x < 0 || x >= columns || y < 0 || y >= rows) continue;
+                const light = -0.45 * facing[0] - 0.5 * facing[1] - 0.74 * facing[2];
+                const isFront = facing[2] < 0.12;
+                const tone = isFront
+                    ? 1 + FAR_TONES + Math.min(TONES, clamp01(light * 0.8 + 0.24) ** 1.15 * TONES + 0.2 | 0)
+                    : 1 + Math.min(FAR_TONES - 1, clamp01(0.95 - space[2] * 0.55) * FAR_TONES * 0.8 | 0);
+                seen.push(y * columns + x, tone);
+                left = Math.min(left, x);
+                right = Math.max(right, x + 2);
+                first = Math.min(first, y);
+                last = Math.max(last, y + 2);
             }
         }
-
-        // ---------------------------------------------------------
-        // Macro State Dynamics & Foreground-Safe Transitions
-        // ---------------------------------------------------------
-        let targetSpeed = 1.0 + tension * 0.45;
-        let cycleRate = 3.0 + tension * 2.5 + ymMid * 2.0;
-        let targetAfterglow = 0.0;
-        let geoReveal = 1.0;
-        let dotRankCutoff = 16;
-
-        if (state === 'starting') {
-            const prog = clamp01((this.stateAge + 0.08) / TRANSITION_DURATION);
-            targetSpeed = 0.8;
-            cycleRate = 2.0;
-            geoReveal = 0.25 + 0.75 * prog;
-            dotRankCutoff = Math.max(2, Math.ceil(prog * 16));
-        } else if (state === 'stopping') {
-            const prog = 1.0 - clamp01(this.stateAge / TRANSITION_DURATION);
-            if (prog <= 0.01) return;
-            targetSpeed = 0.5;
-            cycleRate = 1.0;
-            geoReveal = prog;
-            dotRankCutoff = Math.max(0, Math.ceil(prog * 16));
-            if (dotRankCutoff <= 0) return;
-        } else if (state === 'playing') {
-            targetSpeed = 0.95 + tension * 0.40;
-            cycleRate = 3.0 + tension * 2.0 + ymMid * 1.5;
-        } else if (state === 'buildup') {
-            targetSpeed = 1.45 + tension * 0.65;
-            cycleRate = 6.5 + tension * 3.5 + ymMid * 2.5;
-        } else if (state === 'climax') {
-            targetSpeed = 2.15 + tension * 0.75 + (isClimaxLocked ? 0.25 : 0);
-            cycleRate = 11.0 + tension * 4.0 + ymMid * 3.0;
-        } else if (state === 'afterglow') {
-            targetSpeed = 0.30;
-            cycleRate = 1.2;
-            targetAfterglow = 1.0;
-            this.targetScale = 0.90;
-        }
-
-        this.smoothedSpeed += (targetSpeed - this.smoothedSpeed) * Math.min(1.0, dt * 4.5);
-        this.afterglowMix += (targetAfterglow - this.afterglowMix) * Math.min(1.0, dt * 2.0);
-        this.currentScale += (this.targetScale - this.currentScale) * Math.min(1.0, dt * 6.0);
-        const ag = this.afterglowMix;
-
-        // Time-based Shifter cycling (independent of call frequency)
-        this.colorCycleAccum += dt * cycleRate;
-        if (this.colorCycleAccum >= 1.0) {
-            const steps = Math.floor(this.colorCycleAccum);
-            this.colorCycleAccum -= steps;
-            this.paletteOffset = (this.paletteOffset + steps) & 15;
-        }
-
-        // Smooth 3-axis phase accumulation (fixes dead Z-axis at 50Hz PAL!)
-        const rotRate = 48.0 * this.smoothedSpeed * (1.0 + beatImpulse * 0.25);
-        this.rotPhaseX = (((this.rotPhaseX + dt * rotRate * this.speedX) % 256) + 256) % 256;
-        this.rotPhaseY = (((this.rotPhaseY + dt * rotRate * this.speedY) % 256) + 256) % 256;
-        this.rotPhaseZ = (((this.rotPhaseZ + dt * rotRate * this.speedZ) % 256) + 256) % 256;
-
-        const rotX = Math.floor(this.rotPhaseX) & 255;
-        const rotY = Math.floor(this.rotPhaseY) & 255;
-        const rotZ = Math.floor(this.rotPhaseZ) & 255;
-
-        this.orbitPhase = (this.orbitPhase + dt * (0.65 + 0.35 * this.smoothedSpeed)) % (Math.PI * 2);
-        this.twistPhase = (this.twistPhase + dt * (1.8 + 1.2 * this.smoothedSpeed)) % 256;
-
-        const sinX = SIN_LUT[rotX];
-        const cosX = COS_LUT[rotX];
-        const sinY = SIN_LUT[rotY];
-        const cosY = COS_LUT[rotY];
-        const sinZ = SIN_LUT[rotZ];
-        const cosZ = COS_LUT[rotZ];
-
-        // ---------------------------------------------------------
-        // Responsive Projection & Beat Scale Kick
-        // ---------------------------------------------------------
-        const minDim = Math.min(w, h);
-        const beatScaleKick = beatImpulse * (state === 'afterglow' ? 0.04 : 0.16);
-        const activeScale = this.currentScale * geoReveal * (1.0 + beatScaleKick);
-        const fov = Math.max(10, minDim * 0.62);
-
-        const activeTubeR = (this.tubeRadius + 0.08 * ymBass + 0.05 * beatImpulse) * (state === 'starting' ? geoReveal : 1.0);
-        const maxExtent = (this.radiusMain + activeTubeR) * activeScale;
-        const estMaxRadius = (maxExtent * fov) / 2.15;
-
-        const roamAmpX = Math.max(0, w * 0.45 - estMaxRadius) * (0.35 + 0.65 * tension) * (1.0 - 0.6 * ag);
-        const roamAmpY = Math.max(0, h * 0.45 - estMaxRadius) * (0.25 + 0.45 * ymMid) * (1.0 - 0.6 * ag);
-        const cx = Math.floor(w * 0.5 + Math.sin(this.orbitPhase) * roamAmpX);
-        const cy = Math.floor(h * 0.5 + Math.cos(this.orbitPhase * 0.7) * roamAmpY);
-
-        const twistDepth = (this.morphMode === 1 || this.morphMode === 2 || state === 'climax')
-            ? (0.12 + 0.16 * ymHigh + 0.10 * tension) * (1.0 - 0.7 * ag)
-            : 0.0;
-        const twistShift = Math.floor(this.twistPhase) & 255;
-
-        for (let i = 0; i < this.numDots; i++) {
-            const dot = this.dots[i];
-            const cosV = COS_LUT[dot.v];
-            const sinV = SIN_LUT[dot.v];
-            const cosU = COS_LUT[dot.u];
-            const sinU = SIN_LUT[dot.u];
-
-            let localTube = activeTubeR;
-            let localMain = this.radiusMain;
-            if (twistDepth > 0.01) {
-                const waveIdx = (dot.u * 3 + twistShift) & 255;
-                if (this.morphMode === 2) {
-                    localTube *= 1.0 + SIN_LUT[(dot.u * 2 + dot.v + twistShift) & 255] * twistDepth * 1.4;
-                } else {
-                    localMain += SIN_LUT[waveIdx] * twistDepth;
-                }
-            }
-
-            const baseR = localMain + localTube * cosV;
-            const lx = baseR * cosU;
-            const ly = baseR * sinU;
-            const lz = localTube * sinV;
-
-            const y1 = ly * cosX - lz * sinX;
-            const z1 = ly * sinX + lz * cosX;
-
-            const x2 = lx * cosY + z1 * sinY;
-            const z2 = -lx * sinY + z1 * cosY;
-
-            const x3 = x2 * cosZ - y1 * sinZ;
-            const y3 = x2 * sinZ + y1 * cosZ;
-
-            const zOff = Math.max(1.4, z2 + 3.5);
-            const p = this.projected[i];
-            p.x = Math.floor(cx + (x3 * fov) / zOff * activeScale);
-            p.y = Math.floor(cy + (y3 * fov) / zOff * activeScale);
-            p.z = z2;
-            p.colorIdx = dot.colorIdx;
-        }
-
-        // ---------------------------------------------------------
-        // Ghost Trail Pass (Mode 3 or Climax, 100% opaque)
-        // ---------------------------------------------------------
-        const showGhost = (this.morphMode === 3 || state === 'climax') && ag < 0.5 && state !== 'starting' && state !== 'stopping';
-        if (showGhost && this.ghostValid) {
-            ctx.fillStyle = GHOST_DIM_HEX;
-            for (let i = 0; i < this.numDots; i++) {
-                if (this.dots[i].revealRank >= dotRankCutoff) continue;
-                fillClippedDot(ctx, this.ghostX[i], this.ghostY[i], 1, w, h);
-            }
-        }
-
-        // ---------------------------------------------------------
-        // 2-Pass Depth-Cued Atari ST Shifter Rendering (strictly clipped)
-        // ---------------------------------------------------------
-        const isCool = ag > 0.5;
-        const activePal = isCool ? AFTERGLOW_PALETTE : SHIFTER_PALETTES[this.paletteIndex];
-        const frontDotSize = minDim < 80 ? 1 : 2;
-        const hotspotZThresh = -0.65 + 0.30 * beatImpulse + 0.18 * ymHigh;
-
-        // Pass 1: Back hemisphere (z > 0) as sharp 1x1 ST background dots
-        for (let i = 0; i < this.numDots; i++) {
-            if (this.dots[i].revealRank >= dotRankCutoff) continue;
-            const p = this.projected[i];
-            if (p.z <= 0) continue;
-
-            if (isCool) {
-                ctx.fillStyle = GHOST_DIM_HEX;
-            } else {
-                const cIdx = (p.colorIdx + this.paletteOffset) & 15;
-                ctx.fillStyle = (cIdx & 1) === 0 ? BACK_DIM_HEX : activePal[cIdx];
-            }
-            fillClippedDot(ctx, p.x, p.y, 1, w, h);
-        }
-
-        // Pass 2: Front hemisphere (z <= 0) as crisp 2x2 Shifter blocks
-        for (let i = 0; i < this.numDots; i++) {
-            if (this.dots[i].revealRank >= dotRankCutoff) continue;
-            const p = this.projected[i];
-            if (p.z > 0) continue;
-
-            if (!isCool && (p.z < -0.95 + hotspotZThresh * 0.4) && (beatImpulse > 0.45 || pulse > 0.5 || ymHigh > 0.7)) {
-                ctx.fillStyle = HOTSPOT_HEX;
-            } else {
-                const cIdx = (p.colorIdx + this.paletteOffset) & 15;
-                ctx.fillStyle = activePal[cIdx];
-            }
-            fillClippedDot(ctx, p.x, p.y, frontDotSize, w, h);
-        }
-
-        // Snapshot ghost dots at ~25Hz cadence
-        this.ghostAccum += dt;
-        if (this.ghostAccum >= 0.04) {
-            this.ghostAccum = 0;
-            for (let i = 0; i < this.numDots; i++) {
-                this.ghostX[i] = this.projected[i].x;
-                this.ghostY[i] = this.projected[i].y;
-            }
-            this.ghostValid = true;
+        if (seen.length === 0) return;
+        this.field.use(left, first, right, last);
+        // Heller gewinnt: So liegt die Vorderseite vorn, ohne dass jemand sortiert. Die hellsten
+        // Punkte sind zwei Pixel groß.
+        const plot = (cell, tone) => {
+            if (cells[cell] < tone) cells[cell] = tone;
+        };
+        for (let i = 0; i < seen.length; i += 2) {
+            const [cell, tone] = [seen[i], seen[i + 1]];
+            plot(cell, tone);
+            if (tone <= FAR_TONES + 3 || (cell + 1) % columns === 0) continue;
+            plot(cell + 1, tone - 1);
+            if (tone <= FAR_TONES + 5 || cell + columns + 1 >= cells.length) continue;
+            plot(cell + columns, tone - 1);
+            plot(cell + columns + 1, tone - 2);
         }
     }
+}
+
+// Rechnet die Bahn einmal vor: je Ring Mitte und zwei Querrichtungen, die sich nicht verdrehen
+function buildForm({ thick, curve }) {
+    const frames = new Float32Array(RINGS * 9);
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = (a) => a.map((value) => value / Math.hypot(...a));
+    for (let ring = 0; ring < RINGS; ring++) {
+        const a = ring / RINGS * 2 * Math.PI;
+        const middle = curve(a);
+        const ahead = curve(a + 0.01);
+        const along = unit(ahead.map((value, axis) => value - middle[axis]));
+        const side = unit(cross(along, [0, 1, 0]));
+        frames.set([...middle, ...side, ...cross(side, along)], ring * 9);
+    }
+    return { thick, frames };
 }

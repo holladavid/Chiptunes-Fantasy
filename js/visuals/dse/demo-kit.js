@@ -56,6 +56,7 @@ export class CellField {
         this.top = 0;      // Bildzeile der ersten Feldzeile
         this.cells = new Cells(0);
         this.boxes = null; // belegte Ausschnitte; null: das ganze Feld
+        this.registers = null; // 16 Farbnummern je Zeile, wenn die Zellen nur Registernummern halten
     }
 
     // true, wenn sich die Größe geändert hat
@@ -99,7 +100,7 @@ export class CellField {
     }
 
     drawRegion(ctx, width, { left, right, first, last }) {
-        const { cells, columns, cellWidth, palette, free, top } = this;
+        const { cells, columns, cellWidth, palette, registers, free, top } = this;
         if (typeof ctx.paintCells === 'function' && ctx.paintCells(this, { left, right, first, last })) return;
 
         let style = -1;
@@ -110,7 +111,8 @@ export class CellField {
                 let to = from + 1;
                 while (to < right && cells[start + to] === color) to++;
                 if (color !== free) {
-                    if (color !== style) ctx.fillStyle = palette[style = color];
+                    const shown = registers ? registers[row * 16 + color] : color;
+                    if (shown !== style) ctx.fillStyle = palette[style = shown];
                     ctx.fillRect(from * cellWidth, top + row, Math.min(width, to * cellWidth) - from * cellWidth, 1);
                 }
                 from = to;

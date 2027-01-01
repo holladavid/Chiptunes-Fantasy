@@ -4,7 +4,7 @@ How to prepare and publish a release. Commands and background: [testing.md](test
 
 ## 1. Version
 
-Update both places in `index.html`: the boot header (`**** CHIPTUNES FANTASY V1.8.4 ****`) and `softwareVersion` in the structured data. `npm test` checks that they match and that the release text exists.
+Update both places in `index.html`: the boot header (`**** CHIPTUNES FANTASY V1.8.5 ****`) and `softwareVersion` in the structured data. `npm test` checks that they match and that the release text exists.
 
 ## 2. Texts
 

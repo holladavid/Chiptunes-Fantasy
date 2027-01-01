@@ -136,7 +136,7 @@ Next stop after the Museum is a **Demoscene Effects Encyclopedia**. How does a c
 ## For deep divers
 
 - [*Der SID singt zweimal*](doc/books/Der-SID-singt-zweimal.md) (“The SID sings twice”): a whole book on the three chips, their engineers and composers, registers, assembler and aging silicon. In German.
-- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Atari ST](doc/specs/emulation/atari/technical-deep-dive-atari.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German)
+- Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Atari ST](doc/specs/emulation/atari/technical-deep-dive-atari.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
 - What changed lately: [Releases](https://github.com/holladavid/Chiptunes-Fantasy/releases)
 
 ## Greetings

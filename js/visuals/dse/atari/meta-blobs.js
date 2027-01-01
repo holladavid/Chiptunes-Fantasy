@@ -1,497 +1,181 @@
-// =========================================================
-// DEMO-SCENE-ELEMENT: ATARI META BLOBS (Background DSE)
-// Atari-ST-Chunky-Metaballs in <= 5000 Zellen mit Run-Merging.
-// Features:
-// - 3 YM2149-Stimmenbälle (A/B/C) + bis zu 4 Orbit-Satelliten mit Index-Aktivierung
-// - Responsives Layout entlang der langen Achse (Portraet vertikal, Widescreen horizontal)
-// - 4 Satellitenbahnformen (Ellipse, Acht, quer, laengs) mit 0,5 s Uebergang
-// - 4 Iso-Schwellen + INK + Climax-WHITE-Kern (max 14 Farben je Scanline)
-// - Timer-B-Raster-Wipe am 8. Beat & nativer DOM-freier Bayer-4x4-Fade
-// =========================================================
+// === js/visuals/dse/atari/meta-blobs.js ===
+// Metabälle als Lavalampe. Sieben Kugeln aus heißem Wachs steigen auf, kühlen ab und sinken zurück;
+// wo sie sich nahe kommen, fließen sie ineinander und in den Vorrat am Boden und an der Decke.
+//
+// Gerechnet wird in Zellen von 2 × 2 Pixeln: Jede Kugel addiert ihren Beitrag aus einer Tabelle, die
+// Steigung der Summe ergibt das Licht. Elf Register gehören dem Wachs, fünf dem Glas dahinter, und der
+// Timer B kühlt beide von unten nach oben ab. Die drei großen Kugeln sind die Stimmen des YM2149.
 
-import { bayerFadeCells } from '../../utils/hardware-constraints.js';
-import { COOL, INK, SETS, WHITE } from './atari-kit.js';
+import { BAYER, ColorFade, Pace, ShifterField, Voices, approach, clamp01, lerp, lineColor } from './atari-kit.js';
 
-const T_IN = 1.5;
-const T_OUT = 1.5;
-const WIPE_DURATION = 0.5;
-const SHAPE_DURATION = 0.5;
-const MAX_BALLS = 7;
+const GLASS = 5;                   // Register 0 bis 4: Schein im Glas
+const WAX = 11;                    // Register 5 bis 15: Wachs vom Rand bis zum Glanzpunkt
+const EDGE = 1;                    // ab dieser Summe beginnt das Wachs
+const LIGHT = [-0.52, -0.6, 0.61];
 
-const SHAPE_PARAMS = Object.freeze([
-    Object.freeze({ ax: 0.36, ay1: 0.30, ay2: 0.00 }), // 0: Ellipse
-    Object.freeze({ ax: 0.36, ay1: 0.00, ay2: 0.24 }), // 1: Acht
-    Object.freeze({ ax: 0.22, ay1: 0.40, ay2: 0.00 }), // 2: Ellipse quer
-    Object.freeze({ ax: 0.42, ay1: 0.18, ay2: 0.00 })  // 3: Ellipse laengs
-]);
+const BLOBS = [                    // Stimme, Größe, Tempo, Phase und Platz quer im Bild
+    [0, 0.2, 0.31, 0.0, 0.3], [1, 0.185, 0.37, 2.1, 0.68], [2, 0.17, 0.43, 4.3, 0.49],
+    [0, 0.105, 0.61, 1.2, 0.18], [1, 0.1, 0.53, 3.4, 0.83], [2, 0.095, 0.67, 5.2, 0.4], [0, 0.085, 0.73, 0.4, 0.6]
+];
 
-const FALLBACK_TENSION = {
-    playing: 0.30,
-    buildup: 0.65,
-    climax: 1.0,
-    afterglow: 0.20
-};
-
-function clamp01(v) {
-    return Number.isFinite(v) ? (v < 0 ? 0 : (v > 1 ? 1 : v)) : 0;
-}
-
-function lerp(a, b, k) {
-    return a + (b - a) * k;
-}
+// Farbwelt: Glas und Wachs oben, dann beides unten; je drei Farben, aus denen die Rampen entstehen
+const WORLDS = [
+    [0x001, 0x102, 0x204, 0x100, 0x603, 0x757, 0x101, 0x302, 0x621, 0x200, 0x730, 0x775],
+    [0x001, 0x012, 0x034, 0x011, 0x055, 0x577, 0x010, 0x032, 0x253, 0x020, 0x360, 0x775],
+    [0x001, 0x013, 0x036, 0x102, 0x425, 0x767, 0x101, 0x204, 0x516, 0x201, 0x714, 0x776],
+    [0x001, 0x001, 0x012, 0x001, 0x124, 0x457, 0x001, 0x011, 0x123, 0x001, 0x134, 0x567]
+].map((colors) => Uint16Array.from(colors));
+const NIGHT = 3;
 
 export class AtariMetaBlobs {
     constructor() {
-        this.name = 'Atari Meta Blobs';
+        this.name = 'Atari ST Meta Blobs';
+        this.pace = new Pace();
+        this.voices = new Voices(0.09);
+        this.colors = new ColorFade(WORLDS);
+        this.field = new ShifterField();
 
-        // Zeit- & Zustandsverwaltung
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-        this.simAcc = 0;
-        this.voicePhase = 0;
-
-        // Geglaettete Tension & Ball-Aktivierung (mit Hysterese)
-        this.ten = 0.30;
-        this.tenInit = false;
-        this.nActive = 3;
-
-        // Beat- & Bahn-Zustand
-        this.lastBeatCount = -1;
-        this.hardCooldown = 0;
-        this.repel = 0;
-        this.medTimer = 0;
-        this.hardFlashTimer = 0;
-        this.pop = new Float32Array([1.0, 1.0, 1.0]);
-
-        this.orbit = 0;
-        this.orbitSign = 1;
-        this.orbitShape = 0;
-        this.shapeAge = SHAPE_DURATION;
-        this.fromAx = SHAPE_PARAMS[0].ax;
-        this.fromAy1 = SHAPE_PARAMS[0].ay1;
-        this.fromAy2 = SHAPE_PARAMS[0].ay2;
-        this.curAx = SHAPE_PARAMS[0].ax;
-        this.curAy1 = SHAPE_PARAMS[0].ay1;
-        this.curAy2 = SHAPE_PARAMS[0].ay2;
-
-        // Satelliten-Index-Aktivierung (tau 0.2 s)
-        this.satScale = new Float32Array(4);
-
-        // Familien- & Timer-B-Raster-Wipe Zustand
-        this.setIdx = 0;
-        this.inAfterglow = false;
-        this.wipeFrom = SETS[0];
-        this.wipeTo = SETS[0];
-        this.wipeAge = WIPE_DURATION;
-
-        // Fest allokierte Ball-Arbeitsarrays (7 Slots, Zero-GC)
-        this.ballX = new Float32Array(MAX_BALLS);
-        this.ballY = new Float32Array(MAX_BALLS);
-        this.ballR2 = new Float32Array(MAX_BALLS);
-        this.ballVoice = new Uint8Array(MAX_BALLS);
+        this.time = 0;
+        this.speed = 1;
+        this.punch = 0;
+        this.heat = 0.5;
+        this.kicks = new Float32Array(BLOBS.length);
+        this.blobs = BLOBS.map(([voice, size, tempo, phase, place]) => ({ voice, size, tempo, phase, place, x: 0, y: 0, radius: 0 }));
+        this.sum = new Float32Array(0);
     }
 
-    resize() {
-        // Normierte U/V-Bahnen und Radien passen sich im naechsten render()
-        // sofort an die neuen Buffer-Dimensionen an.
-    }
-
-    _startWipe(nextSet) {
-        if (this.wipeTo === nextSet) return;
-        this.wipeFrom = this.wipeAge < WIPE_DURATION ? this.wipeFrom : this.wipeTo;
-        this.wipeTo = nextSet;
-        this.wipeAge = 0;
-    }
-
-    _updateActiveCount(isAfterglow) {
-        if (isAfterglow) return;
-        if (!this.tenInit) {
-            this.nActive = this.ten < 0.35 ? 3 : (this.ten < 0.70 ? 5 : 7);
-            return;
-        }
-        // Hysterese +/-0.05 verhindert Flackern an Bandgrenzen
-        if (this.nActive === 3) {
-            if (this.ten >= 0.40) this.nActive = this.ten >= 0.75 ? 7 : 5;
-        } else if (this.nActive === 5) {
-            if (this.ten < 0.30) this.nActive = 3;
-            else if (this.ten >= 0.75) this.nActive = 7;
-        } else {
-            if (this.ten < 0.65) this.nActive = this.ten < 0.30 ? 3 : 5;
-        }
-    }
-
-    _stepSimulation(stepDt, isAfterglow) {
-        const speedMul = isAfterglow ? 0.30 : 1.0;
-        this.voicePhase += stepDt * speedMul;
-
-        const omegaS = lerp(0.25, 0.90, this.ten) * speedMul;
-        this.orbit += omegaS * stepDt * this.orbitSign;
-
-        // Satelliten-Bahnform weich über 0,5 s interpolieren
-        if (this.shapeAge < SHAPE_DURATION) {
-            this.shapeAge = Math.min(SHAPE_DURATION, this.shapeAge + stepDt);
-            const k = this.shapeAge / SHAPE_DURATION;
-            const tgt = SHAPE_PARAMS[this.orbitShape];
-            this.curAx = lerp(this.fromAx, tgt.ax, k);
-            this.curAy1 = lerp(this.fromAy1, tgt.ay1, k);
-            this.curAy2 = lerp(this.fromAy2, tgt.ay2, k);
-        }
-
-        // Satelliten-Radien per Index-Aktivierung mit tau 0.2 s fahren
-        const kSat = 1 - Math.exp(-stepDt / 0.20);
-        for (let s = 0; s < 4; s++) {
-            const target = (3 + s) < this.nActive ? 1.0 : 0.0;
-            this.satScale[s] += (target - this.satScale[s]) * kSat;
-        }
-    }
-
-    _fr(ctx, x, y, rw, rh, color, w, h) {
-        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(rw) || !Number.isFinite(rh)) return;
-        const x0 = Math.max(0, Math.round(x));
-        const y0 = Math.max(0, Math.round(y));
-        const x1 = Math.min(w, Math.round(x + rw));
-        const y1 = Math.min(h, Math.round(y + rh));
-        const cw = x1 - x0;
-        const ch = y1 - y0;
-        if (cw > 0 && ch > 0) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x0, y0, cw, ch);
-        }
-    }
-
-    _computeCellColor(px, py, activeBallCount, th0, th1, th2, th3, rampSet, showClimaxCore, hardFlash) {
-        let sum = 0;
-        let maxTerm = -1;
-        let domVoice = 0;
-
-        for (let i = 0; i < activeBallCount; i++) {
-            const dx = px - this.ballX[i];
-            const dy = py - this.ballY[i];
-            const term = this.ballR2[i] / (dx * dx + dy * dy + 1);
-            sum += term;
-            if (term > maxTerm) {
-                maxTerm = term;
-                domVoice = this.ballVoice[i];
-            }
-        }
-
-        if (sum <= th0) return INK;
-
-        let level = 1;
-        if (sum > th1) {
-            level = 2;
-            if (sum > th2) {
-                level = 3;
-                if (sum > th3) level = 4;
-            }
-        }
-
-        if (hardFlash && level === 3) return WHITE;
-        if (showClimaxCore && sum > 4.5) return WHITE;
-        return rampSet[domVoice][level];
-    }
-
-    render(ctx, width, height, t, state = 'playing', stateTime = 0, metrics = {}) {
-        if (width <= 0 || height <= 0 || !Number.isFinite(width / height)) {
-            this.lastT = t;
-            return;
-        }
-        if (!ctx || !Number.isFinite(t)) return;
-
+    render(ctx, width, height, t, state, stateTime, metrics) {
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = t;
-            return;
-        }
+        field.fit(w, h);
+        if (pace.level > 0) this.hit(state);
+        this.move(state, metrics, w, h);
+        this.loadColors(h);
+        this.addUp(w, h);
+        this.paint(w, h);
+        field.draw(ctx, w);
+    }
 
-        if (state === 'idle') {
-            this.lastT = t;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
-        }
+    hit(state) {
+        const { pace, kicks } = this;
+        this.punch = pace.level / 3;
+        kicks[pace.count % 3] = 1;                       // reihum hebt sich eine große Kugel
+        if (pace.level > 1) kicks[3 + pace.count % 4] = 1;
+        if (state === 'afterglow' || state === 'stopping' || pace.count <= 0) return;
+        if (pace.count % 16 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
+    }
 
-        let dt = this.lastT === null ? 0.02 : (t - this.lastT);
-        this.lastT = t;
-        if (!Number.isFinite(dt) || dt < 0) dt = 0.02;
-        else if (dt > 0.1) dt = 0.1;
+    move(state, metrics, w, h) {
+        const { pace, kicks, voices } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.45 : 1;
+        voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT, pace.visibility);
+        this.speed += (lerp(0.75, 1.9, tension) * calm - this.speed) * approach(0.6, dt);
+        this.time += dt * this.speed;
+        this.punch *= Math.exp(-dt / 0.2);
+        const heat = { playing: 0.5, buildup: 0.75, climax: 1 }[state] ?? 0.25;
+        this.heat += (heat - this.heat) * approach(0.8, dt);
+        const minimum = Math.min(w, h);
+        this.blobs.forEach((blob, i) => {
+            kicks[i] *= Math.exp(-dt / 0.35);
+            const at = this.time * blob.tempo + blob.phase;
+            const sway = 0.11 * Math.sin(at * 0.83 + blob.phase * 2) + 0.05 * Math.sin(at * 1.7);
+            blob.x = w * (0.5 + (blob.place - 0.5 + sway) * Math.min(1.15, 0.55 + minimum / w));
+            // Aufsteigen geht schneller als Absinken.
+            blob.y = h * (0.5 + 0.43 * Math.sin(at + 0.45 * Math.cos(at)) - 0.05 * kicks[i]);
+            blob.radius = minimum * blob.size * (0.78 + 0.18 * this.heat + 0.34 * voices.levels[blob.voice] + 0.14 * kicks[i]);
+        });
+    }
 
-        if (this.lastState !== state) {
-            if (state === 'starting') {
-                this.lastBeatCount = -1;
-            }
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
-
-        const safeStateTime = Number.isFinite(stateTime) && stateTime >= 0 ? stateTime : this.stateAge;
-        let vis = 1;
-        if (state === 'starting') vis = clamp01(safeStateTime / T_IN);
-        else if (state === 'stopping') vis = 1 - clamp01(safeStateTime / T_OUT);
-
-        // Kurzzeit-Timer & Beat-Abklingkurven fortschreiben
-        this.hardCooldown = Math.max(0, this.hardCooldown - dt);
-        this.medTimer = Math.max(0, this.medTimer - dt);
-        this.hardFlashTimer = Math.max(0, this.hardFlashTimer - dt);
-        this.wipeAge = Math.min(WIPE_DURATION, this.wipeAge + dt);
-
-        if (this.repel > 0) {
-            this.repel *= Math.exp(-dt / 0.20);
-            if (this.repel < 1e-4) this.repel = 0;
-        }
-        const kPop = Math.exp(-dt / 0.10);
-        for (let c = 0; c < 3; c++) {
-            this.pop[c] = 1.0 + (this.pop[c] - 1.0) * kPop;
-        }
-
-        // Tension (asymmetrisch geglaettet; erster Frame snappt fuer warmup:0-Stills)
-        const safeMetrics = metrics || {};
-        let targetTen = clamp01(safeMetrics.tensionPct ?? FALLBACK_TENSION[state] ?? 0.2);
-        if (state === 'afterglow') targetTen = Math.min(targetTen, 0.30);
-        if (state === 'starting' || state === 'stopping') targetTen = Math.min(targetTen, 0.25);
-
-        const isAfterglow = state === 'afterglow';
-        if (!this.tenInit) {
-            this.ten = targetTen;
-            this._updateActiveCount(false);
-            this.tenInit = true;
-            for (let s = 0; s < 4; s++) {
-                this.satScale[s] = (3 + s) < this.nActive ? 1.0 : 0.0;
-            }
-        } else {
-            const tau = targetTen > this.ten ? 0.30 : 0.90;
-            this.ten += (targetTen - this.ten) * (1 - Math.exp(-dt / tau));
-            this._updateActiveCount(isAfterglow);
-        }
-
-        // Defensives Lesen der Musikmetriken & YM2149-Stimmen (A=0, B=1, C=2)
-        const impulse = clamp01(safeMetrics.beatImpulse?.[0] ?? safeMetrics.beat?.[0] ?? 0);
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const ch0 = smooth && Number.isFinite(smooth[0]) ? clamp01(smooth[0]) : 0;
-        const ch1 = smooth && Number.isFinite(smooth[1]) ? clamp01(smooth[1]) : 0;
-        const ch2 = smooth && Number.isFinite(smooth[2]) ? clamp01(smooth[2]) : 0;
-        const chVals = [ch0, ch1, ch2];
-
-        // Diskretes Beat-Event
-        let onBeat = false;
-        if (safeMetrics.beatStarted === true) {
-            const nextCount = Number.isFinite(safeMetrics.beatCount)
-                ? safeMetrics.beatCount
-                : (this.lastBeatCount < 0 ? 1 : this.lastBeatCount + 1);
-            if (nextCount !== this.lastBeatCount) {
-                this.lastBeatCount = nextCount;
-                onBeat = true;
-            }
-        }
-        const count = Math.max(0, this.lastBeatCount);
-        const level = !onBeat ? 0 : (
-            [1, 2, 3].includes(safeMetrics.beatLevel)
-                ? safeMetrics.beatLevel
-                : (s => (s < 1 / 3 ? 1 : (s < 2 / 3 ? 2 : 3)))(
-                    Number.isFinite(safeMetrics.beatStrength) ? safeMetrics.beatStrength : 1
-                )
-        );
-
-        // Afterglow-Palettenwechsel per Raster-Wipe
-        if (isAfterglow && !this.inAfterglow) {
-            this.inAfterglow = true;
-            this._startWipe(COOL);
-        } else if (!isAfterglow && this.inAfterglow) {
-            this.inAfterglow = false;
-            this._startWipe(SETS[this.setIdx]);
-        }
-
-        if (onBeat) {
-            if (level === 1) {
-                this.repel = 1.0;
-            } else if (level === 2) {
-                this.medTimer = 0.15;
-            } else if (level === 3) {
-                if (this.hardCooldown <= 0) {
-                    this.hardCooldown = 0.25;
-                    let bestC = 0;
-                    if (ch1 > chVals[bestC]) bestC = 1;
-                    if (ch2 > chVals[bestC]) bestC = 2;
-                    this.pop[bestC] = 1.6;
-                    if (!isAfterglow) this.hardFlashTimer = 0.12;
-                }
-            }
-
-            if (!isAfterglow && count > 0 && count % 4 === 0) {
-                this.fromAx = this.curAx;
-                this.fromAy1 = this.curAy1;
-                this.fromAy2 = this.curAy2;
-                this.orbitShape = (this.orbitShape + 1) & 3;
-                this.shapeAge = 0;
-            }
-
-            if (count > 0 && count % 8 === 0) {
-                this.orbitSign = -this.orbitSign;
-                if (!isAfterglow) {
-                    this.setIdx = (this.setIdx + 1) & 1;
-                    this._startWipe(SETS[this.setIdx]);
+    loadColors(h) {
+        const { field: { registers }, colors: { colors }, punch } = this;
+        const stops = [0, 0, 0];
+        for (let row = 0; row < h; row++) {
+            // Zur Mitte hin mischen sich die beiden Enden der Lampe schneller.
+            const place = clamp01((row / h - 0.5) * 1.25 + 0.5);
+            for (let part = 0; part < 2; part++) {
+                for (let i = 0; i < 3; i++) stops[i] = lineColor([colors[part * 3 + i], colors[6 + part * 3 + i]], place, row);
+                const count = part === 0 ? GLASS : WAX;
+                for (let i = 0; i < count; i++) {
+                    const tone = part === 0 ? i / (GLASS - 1) : (i / (WAX - 1)) ** (1.05 - 0.2 * punch);
+                    registers[row * 16 + (part === 0 ? 0 : GLASS) + i] = lineColor(stops, tone, row + i);
                 }
             }
         }
+    }
 
-        // Simulation im festen 50-Hz-Schritt
-        this.simAcc += dt;
-        let steps = 0;
-        while (this.simAcc >= 0.02 && steps++ < 4) {
-            this._stepSimulation(0.02, isAfterglow);
-            this.simAcc -= 0.02;
+    // Summe aller Beiträge je Zelle. Jede Kugel wirkt nur bis zum Doppelten ihres Halbmessers.
+    addUp(w, h) {
+        const wide = Math.ceil(w / 2) + 2;             // ein Rand für die Steigung
+        const tall = Math.ceil(h / 2) + 2;
+        if (this.sum.length !== wide * tall) this.sum = new Float32Array(wide * tall);
+        const { sum, time, heat, punch } = this;
+        // Der Vorrat: zwei wogende Flächen, unten mehr als oben
+        sum.fill(0);
+        for (let column = 0; column < wide; column++) {
+            const x = column * 2 / Math.min(w, h);
+            const swell = 0.022 * Math.sin(x * 5.1 + time * 0.9) + 0.017 * Math.sin(x * 8.3 - time * 1.3);
+            const lower = tall * (0.955 - 0.035 * heat - 0.02 * punch + swell);
+            const upper = tall * (0.02 + 0.02 * heat - swell);
+            for (let row = Math.max(0, Math.floor(lower - tall * 0.1)); row < tall; row++) {
+                const deep = Math.max(0, 1 - (lower - row) / (tall * 0.1));
+                sum[row * wide + column] = Math.min(2.6, deep * deep * EDGE);
+            }
+            for (let row = 0; row < upper + tall * 0.08; row++) {
+                const deep = Math.max(0, 1 - (row - upper) / (tall * 0.08));
+                sum[row * wide + column] = Math.max(sum[row * wide + column], Math.min(2.6, deep * deep * EDGE));
+            }
         }
-
-        // Bei vis <= 0 vollstaendig Schwarz ausblenden
-        if (vis <= 0) {
-            this._fr(ctx, 0, 0, w, h, INK, w, h);
-            return;
-        }
-
-        // =========================================================
-        // 1. ZELLRASTER & BALL-POSITIONEN
-        // =========================================================
-        let cell = Math.max(3, Math.ceil(Math.sqrt((w * h) / 5000)));
-        while (Math.ceil(w / cell) * Math.ceil(h / cell) > 5000) {
-            cell++;
-        }
-
-        const minDim = Math.min(w, h);
-        const longDim = Math.max(w, h);
-        const isLandscape = w >= h;
-        const R0 = 0.11 * (minDim + longDim) * 0.5;
-        const visScale = (state === 'starting' || state === 'stopping') ? vis : 1.0;
-        const agScale = isAfterglow ? 0.80 : 1.0;
-        const vp = this.voicePhase;
-
-        let activeBalls = 0;
-
-        // Slots 0..2: Stimmenbälle A, B, C
-        for (let c = 0; c < 3; c++) {
-            const u = 0.2 + 0.3 * c + 0.07 * Math.sin(0.31 * vp * (1 + 0.3 * c) + 2.1 * c) + (c - 1) * 0.02 * this.repel;
-            const v = 0.5 + 0.22 * Math.sin(0.43 * vp + 1.7 * c);
-            const r = R0 * (0.55 + 0.9 * chVals[c]) * (1 + 0.3 * impulse) * this.pop[c] * visScale * agScale;
-            this.ballX[activeBalls] = isLandscape ? u * w : v * w;
-            this.ballY[activeBalls] = isLandscape ? v * h : u * h;
-            this.ballR2[activeBalls] = r * r;
-            this.ballVoice[activeBalls] = c;
-            activeBalls++;
-        }
-
-        // Slots 3..6: Satelliten (gehoeren Stimme (i - 3) % 3)
-        for (let s = 0; s < 4; s++) {
-            const scale = this.satScale[s];
-            if (scale <= 0.01) continue;
-            const voice = s % 3;
-            const ang = this.orbit + s * (Math.PI * 0.5);
-            const u = 0.5 + this.curAx * Math.cos(ang);
-            const v = 0.5 + this.curAy1 * Math.sin(ang) + this.curAy2 * Math.sin(2 * ang);
-            const r = 0.6 * R0 * (0.6 + 0.8 * chVals[voice]) * (1 + 0.3 * impulse) * scale * visScale * agScale;
-            this.ballX[activeBalls] = isLandscape ? u * w : v * w;
-            this.ballY[activeBalls] = isLandscape ? v * h : u * h;
-            this.ballR2[activeBalls] = r * r;
-            this.ballVoice[activeBalls] = voice;
-            activeBalls++;
-        }
-
-        // =========================================================
-        // 2. FELD AUSWERTEN & MIT RUN-MERGING ZEICHNEN
-        // =========================================================
-        const thMul = (1.25 - 0.5 * this.ten) * (this.medTimer > 0 ? 0.85 : 1.0);
-        const th0 = 0.55 * thMul;
-        const th1 = 0.90 * thMul;
-        const th2 = 1.40 * thMul;
-        const th3 = 2.20 * thMul;
-
-        const showClimaxCore = !isAfterglow && (state === 'climax' || this.ten > 0.70);
-        const hardFlash = !isAfterglow && this.hardFlashTimer > 0;
-        const wipeY = this.wipeAge < WIPE_DURATION
-            ? Math.floor((this.wipeAge / WIPE_DURATION) * h)
-            : h;
-
-        for (let cy = 0; cy < h; cy += cell) {
-            const rowH = Math.min(cell, h - cy);
-            const py = cy + rowH * 0.5;
-            const crossesWipe = wipeY > cy && wipeY < cy + rowH;
-
-            if (!crossesWipe) {
-                const rampSet = cy < wipeY ? this.wipeTo : this.wipeFrom;
-                let runColor = null;
-                let runStartX = 0;
-
-                for (let cx = 0; cx < w; cx += cell) {
-                    const colW = Math.min(cell, w - cx);
-                    const px = cx + colW * 0.5;
-                    const color = this._computeCellColor(
-                        px, py, activeBalls, th0, th1, th2, th3, rampSet, showClimaxCore, hardFlash
-                    );
-
-                    if (color !== runColor) {
-                        if (runColor !== null) {
-                            this._fr(ctx, runStartX, cy, cx - runStartX, rowH, runColor, w, h);
-                        }
-                        runColor = color;
-                        runStartX = cx;
-                    }
-                }
-                if (runColor !== null) {
-                    this._fr(ctx, runStartX, cy, w - runStartX, rowH, runColor, w, h);
-                }
-            } else {
-                // Zellzeile exakt an Timer-B-Split wipeY teilen (strict <= 14 Farben/Scanline)
-                const topH = wipeY - cy;
-                const botH = (cy + rowH) - wipeY;
-                let runTop = null;
-                let startTopX = 0;
-                let runBot = null;
-                let startBotX = 0;
-
-                for (let cx = 0; cx < w; cx += cell) {
-                    const colW = Math.min(cell, w - cx);
-                    const px = cx + colW * 0.5;
-
-                    const colTop = this._computeCellColor(
-                        px, py, activeBalls, th0, th1, th2, th3, this.wipeTo, showClimaxCore, hardFlash
-                    );
-                    if (colTop !== runTop) {
-                        if (runTop !== null) {
-                            this._fr(ctx, startTopX, cy, cx - startTopX, topH, runTop, w, h);
-                        }
-                        runTop = colTop;
-                        startTopX = cx;
-                    }
-
-                    const colBot = this._computeCellColor(
-                        px, py, activeBalls, th0, th1, th2, th3, this.wipeFrom, showClimaxCore, hardFlash
-                    );
-                    if (colBot !== runBot) {
-                        if (runBot !== null) {
-                            this._fr(ctx, startBotX, wipeY, cx - startBotX, botH, runBot, w, h);
-                        }
-                        runBot = colBot;
-                        startBotX = cx;
-                    }
-                }
-                if (runTop !== null) {
-                    this._fr(ctx, startTopX, cy, w - startTopX, topH, runTop, w, h);
-                }
-                if (runBot !== null) {
-                    this._fr(ctx, startBotX, wipeY, w - startBotX, botH, runBot, w, h);
+        for (const { x, y, radius } of this.blobs) {
+            const reach = radius;                       // halber Wirkradius in Zellen
+            const [middleX, middleY] = [x / 2 + 1, y / 2 + 1];
+            const area = reach * reach;
+            for (let row = Math.max(0, Math.ceil(middleY - reach)); row < Math.min(tall, middleY + reach); row++) {
+                const dy = (row - middleY) ** 2;
+                const span = Math.sqrt(area - dy);
+                for (let column = Math.max(0, Math.ceil(middleX - span)); column < Math.min(wide, middleX + span); column++) {
+                    const share = 1 - ((column - middleX) ** 2 + dy) / area;
+                    sum[row * wide + column] += share * share * 1.78 * EDGE;
                 }
             }
         }
+    }
 
-        // =========================================================
-        // 3. BAYER-4x4 TRANSITION FADE (Background Vollflaeche)
-        // =========================================================
-        if (vis < 1) {
-            bayerFadeCells(ctx, 0, 0, w, h, vis, 2, INK);
+    paint(w, h) {
+        const { field: { cells }, sum } = this;
+        const wide = Math.ceil(w / 2) + 2;
+        const steep = Math.min(w, h) * 0.105;           // so hoch wölbt sich eine Kugel
+        cells.fill(0);
+        for (let row = 0; row < h; row += 2) {
+            const at = ((row >> 1) + 1) * wide + 1;
+            for (let x = 0; x < w; x += 2) {
+                const cell = at + (x >> 1);
+                const value = sum[cell];
+                if (value < 0.1) continue;               // klares Glas
+                let level = value * value * (GLASS - 1) * 0.9;
+                let first = 0;
+                let top = GLASS - 1;
+                if (value >= EDGE) {
+                    const slopeX = (sum[cell - 1] - sum[cell + 1]) * steep * 0.5 / value;
+                    const slopeY = (sum[cell - wide] - sum[cell + wide]) * steep * 0.5 / value;
+                    const long = 1 / Math.sqrt(slopeX * slopeX + slopeY * slopeY + 1);
+                    const facing = (slopeX * LIGHT[0] + slopeY * LIGHT[1] + LIGHT[2]) * long;
+                    const deep = Math.min(1, (value - EDGE) * 3.2);
+                    first = GLASS;
+                    top = WAX - 1;
+                    level = facing > 0 ? facing * (0.35 + 0.5 * deep) * WAX : 0;
+                    if (facing > 0.93) level += (facing - 0.93) * 60 * deep;
+                }
+                // Der Dither arbeitet auf ganzen Pixeln, deshalb wirken die Zellen feiner, als sie sind.
+                for (let line = row; line < Math.min(h, row + 2); line++) {
+                    const pattern = (line & 3) * 4;
+                    cells[line * w + x] = first + Math.min(top, (level + BAYER[pattern + (x & 3)]) | 0);
+                    if (x + 1 < w) cells[line * w + x + 1] = first + Math.min(top, (level + BAYER[pattern + (x + 1 & 3)]) | 0);
+                }
+            }
         }
     }
 }

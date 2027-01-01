@@ -73,3 +73,17 @@ test('only the given box of a field is copied', () => {
     const white = word(PALETTE[1]);
     assert.deepEqual([...context.shown], [0, 0, 0, 0, 0, white, white, 0]);
 });
+
+test('cells can hold register numbers, and every line loads its own colours', () => {
+    const context = new FakeContext(2, 2);
+    const surface = createPixelSurface(context);
+    surface.begin();
+    const [cells, box] = field(Uint8Array.of(0, 1, 1, 255), 2, 2, 1);
+    const registers = new Uint16Array(32);
+    registers.set([2, 1], 0);
+    registers.set([0, 2], 16);
+    surface.paintCells({ ...cells, registers }, box);
+    surface.end();
+    const [, white, red] = PALETTE.map(word);
+    assert.deepEqual([...context.shown], [red, white, red, 0]);
+});

@@ -2,7 +2,8 @@
 // Glenz-Vektor: ein Körper aus 24 Dreiecken, durch den man hindurchsieht. Es wird nichts sortiert und
 // nichts verdeckt. Jede Flächensorte liegt auf einer eigenen Bitplane, die Vorderseiten auf zwei, die
 // Rückseiten auf zwei weiteren, der Kern im Inneren auf den letzten beiden. Wo sie sich überlagern,
-// ergibt die Kombination der Bits die Mischfarbe: sechs Planes, 64 Farben, wie im EHB-Modus.
+// ergibt die Kombination der Bits die Mischfarbe: sechs Planes, 64 Kombinationen. Ein echter Amiga hätte
+// mit EHB für die sechste Plane nur halbhelle Farben frei.
 //
 // Der Körper ist ein Würfel mit sechs Zacken. Paulas Stimmen strecken sie, jeder Takt formt ihn um.
 

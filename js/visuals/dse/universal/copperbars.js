@@ -7,7 +7,7 @@
 // Atari ST: Hard 9-Bit step-shading. Proportional 3/4 layout preserved.
 // =========================================================
 
-import { C64_PALETTE, getNearestC64Color, quantizeAmiga12Bit, quantizeAtari9Bit, rgbToHex } from '../../utils/hardware-constraints.js';
+import { C64_PALETTE, rgbToHex } from '../../utils/hardware-constraints.js';
 
 export class Copperbars {
     constructor() {

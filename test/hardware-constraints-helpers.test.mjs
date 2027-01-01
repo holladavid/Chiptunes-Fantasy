@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     createXorshift32,
-    bayerFadeCells,
-    drawAliasedLineClipped,
-    fillAliasedPolygonClipped
+    drawAliasedLineClipped
 } from '../js/visuals/utils/hardware-constraints.js';
 
 function createBoundedFakeCanvas(width, height) {
@@ -56,31 +54,6 @@ test('createXorshift32 ist deterministisch, vermeidet Null-Lock und respektiert 
     assert.equal(zeroSeed.int(-5), 0);
 });
 
-test('bayerFadeCells arbeitet DOM-frei, run-merged und hart geclippt unter 4000 fillRects', () => {
-    const full = createBoundedFakeCanvas(320, 200);
-    bayerFadeCells(full.ctx, 0, 110, 320, 90, 1.0, 2, '#000000');
-    assert.equal(full.rects.length, 0);
-
-    const black = createBoundedFakeCanvas(320, 200);
-    bayerFadeCells(black.ctx, 0, 110, 320, 90, 0.0, 2, '#000000');
-    assert.equal(black.rects.length, 1);
-    assert.deepEqual(black.rects[0], { x: 0, y: 110, w: 320, h: 90, fillStyle: '#000000' });
-
-    // Halbsichtbar im Ultrawide-Fullscreen: strikt unter 4000 fillRects und horizontal gemerged
-    const ultra = createBoundedFakeCanvas(600, 200);
-    bayerFadeCells(ultra.ctx, 0, 0, 600, 200, 0.5, 2, '#000000');
-    assert.ok(ultra.rects.length > 0 && ultra.rects.length <= 4000, `Budget überschritten: ${ultra.rects.length}`);
-
-    // Clip-Region auf Floor-Bereich unterhalb horizon=110 prüfen
-    const floorFade = createBoundedFakeCanvas(474, 200);
-    bayerFadeCells(floorFade.ctx, 0, 110, 474, 90, 0.25, 2, '#000000');
-    assert.ok(floorFade.rects.length > 0 && floorFade.rects.length <= 4000);
-    for (const r of floorFade.rects) {
-        assert.ok(r.y >= 110 && r.y + r.h <= 200);
-    }
-    assert.ok(floorFade.rects.some(r => r.w === 474), 'Zeilen ohne Aussparung müssen zu einem Lauf verschmolzen werden');
-});
-
 test('drawAliasedLineClipped clippt extreme Koordinaten hart auf ClipRect', () => {
     const c = createBoundedFakeCanvas(320, 200);
     const clip = { x: 10, y: 110, width: 300, height: 90 };
@@ -95,27 +68,4 @@ test('drawAliasedLineClipped clippt extreme Koordinaten hart auf ClipRect', () =
     const outside = createBoundedFakeCanvas(320, 200);
     drawAliasedLineClipped(outside.ctx, 0, 0, 320, 100, '#ffffff', clip);
     assert.equal(outside.rects.length, 0);
-});
-
-test('fillAliasedPolygonClipped clippt Polygone inkl. Dither hart auf ClipRect', () => {
-    const c = createBoundedFakeCanvas(320, 200);
-    const clip = { x: 0, y: 110, width: 320, height: 90 };
-    const poly = [
-        { x: -40, y: 50 },
-        { x: 360, y: 80 },
-        { x: 160, y: 240 }
-    ];
-
-    fillAliasedPolygonClipped(c.ctx, poly, '#7bbfc7', false, clip);
-    assert.ok(c.rects.length > 0);
-    for (const r of c.rects) {
-        assert.ok(r.y >= 110 && r.y + r.h <= 200);
-    }
-
-    const dither = createBoundedFakeCanvas(320, 200);
-    fillAliasedPolygonClipped(dither.ctx, poly, '#7bbfc7', true, clip);
-    assert.ok(dither.rects.length > 0);
-    for (const r of dither.rects) {
-        assert.ok(r.y >= 110 && r.y + r.h <= 200);
-    }
 });

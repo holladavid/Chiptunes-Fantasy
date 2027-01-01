@@ -1,12 +1,11 @@
 // =========================================================
 // ATARI ST IK+ SPRITE CATALOG & RLE SPAN BLITTER
-// 100% DOM-free 9-bit Shifter indexed pixel-art sprites.
+// 100% DOM-free indexed pixel-art sprites; ik-fighter.js maps the
+// tokens to palette registers.
 // Supports dual character archetypes (Karateka & Kaempferin)
 // from 29 semantic martial-arts keyframes compiled once to
 // horizontal RLE spans with zero render-loop allocations.
 // =========================================================
-
-import { quantizeAtari9Bit, rgbToHex } from '../../utils/hardware-constraints.js';
 
 // Semantic pixel tokens
 const TOKENS = Object.freeze({
@@ -30,62 +29,6 @@ const TOKENS = Object.freeze({
     'M': 17, // karateka-only exterior detail
     'm': 18  // karateka-only exterior outline
 });
-
-// Precompute 512 Atari ST 9-bit RGB hex values
-const ATARI_HEX_LUT = (() => {
-    const lut = new Array(512);
-    for (let r3 = 0; r3 < 8; r3++) {
-        for (let g3 = 0; g3 < 8; g3++) {
-            for (let b3 = 0; b3 < 8; b3++) {
-                const [qr, qg, qb] = quantizeAtari9Bit(r3 * 36, g3 * 36, b3 * 36);
-                lut[(r3 << 6) | (g3 << 3) | b3] = rgbToHex(qr, qg, qb);
-            }
-        }
-    }
-    return Object.freeze(lut);
-})();
-
-function toAtariHex(r, g, b) {
-    const r3 = r <= 0 ? 0 : (r >= 252 ? 7 : Math.round(r / 36));
-    const g3 = g <= 0 ? 0 : (g >= 252 ? 7 : Math.round(g / 36));
-    const b3 = b <= 0 ? 0 : (b >= 252 ? 7 : Math.round(b / 36));
-    return ATARI_HEX_LUT[(r3 << 6) | (g3 << 3) | b3];
-}
-
-function mixAtariHex(rgbDay, rgbNight, t) {
-    const r = rgbDay[0] + (rgbNight[0] - rgbDay[0]) * t;
-    const g = rgbDay[1] + (rgbNight[1] - rgbDay[1]) * t;
-    const b = rgbDay[2] + (rgbNight[2] - rgbDay[2]) * t;
-    return toAtariHex(r, g, b);
-}
-
-// =========================================================
-// SEMANTIC 9-BIT SPRITE PALETTES (DAY -> ZEN AFTERGLOW)
-// =========================================================
-const RGB_BLACK       = [0, 0, 0];
-const RGB_OUTLINE_AG  = [0, 0, 36];
-const RGB_SKIN_HI     = [252, 180, 144];
-const RGB_SKIN_HI_AG  = [180, 144, 144];
-const RGB_SKIN_LO     = [216, 108, 72];
-const RGB_SKIN_LO_AG  = [144, 72, 108];
-const RGB_HAIR_DEEP   = [36, 0, 0];
-const RGB_HAIR_AG     = [36, 0, 36];
-const RGB_HAIR_HI     = [108, 36, 0];
-const RGB_HAIR_HI_AG  = [72, 36, 72];
-const RGB_GI_HI       = [252, 252, 252];
-const RGB_GI_HI_AG    = [180, 180, 216];
-const RGB_GI_LO       = [144, 144, 180];
-const RGB_GI_LO_AG    = [72, 72, 108];
-const RGB_INDIGO_HI   = [72, 108, 144];
-const RGB_INDIGO_AG   = [36, 72, 108];
-const RGB_INDIGO_LO   = [36, 72, 108];
-const RGB_INDIGO_LOAG = [0, 36, 72];
-const RGB_CRIMSON_HI  = [216, 36, 36];
-const RGB_CRIMSON_AG  = [144, 36, 72];
-const RGB_CRIMSON_LO  = [144, 0, 36];
-const RGB_CRIMSON_LAG = [72, 0, 36];
-const RGB_GOLD_HI     = [252, 216, 0];
-const RGB_GOLD_AG     = [180, 144, 72];
 
 // =========================================================
 // 29 HAND-CRAFTED IK+ KEYFRAMES (44 COLS WIDE, FACING RIGHT)
@@ -1534,62 +1477,6 @@ export const IK_SPRITE_FRAMES = (() => {
     }
     return Object.freeze(compiled);
 })();
-
-// =========================================================
-// PALETTE RESOLVER (ZERO ALLOCATIONS USING CALLER ARRAY)
-// =========================================================
-export function resolveFighterPalette(outTable, style, afterglowMix) {
-    const ag = afterglowMix;
-    const cOutline = mixAtariHex(RGB_BLACK, RGB_OUTLINE_AG, ag);
-    const cSkinHi = mixAtariHex(RGB_SKIN_HI, RGB_SKIN_HI_AG, ag);
-    const cSkinLo = mixAtariHex(RGB_SKIN_LO, RGB_SKIN_LO_AG, ag);
-    const cHairDeep = mixAtariHex(RGB_HAIR_DEEP, RGB_HAIR_AG, ag);
-    const cHairHi = mixAtariHex(RGB_HAIR_HI, RGB_HAIR_HI_AG, ag);
-    const cGiHi = mixAtariHex(RGB_GI_HI, RGB_GI_HI_AG, ag);
-    const cGiLo = mixAtariHex(RGB_GI_LO, RGB_GI_LO_AG, ag);
-    const cCrimsonHi = mixAtariHex(RGB_CRIMSON_HI, RGB_CRIMSON_AG, ag);
-    const cCrimsonLo = mixAtariHex(RGB_CRIMSON_LO, RGB_CRIMSON_LAG, ag);
-    const cGold = mixAtariHex(RGB_GOLD_HI, RGB_GOLD_AG, ag);
-
-    outTable[0] = '';
-    outTable[1] = cOutline;
-    outTable[2] = cSkinHi;
-    outTable[3] = cSkinLo;
-    outTable[4] = cHairDeep;
-    outTable[5] = cHairHi;
-    outTable[6] = cGiHi;
-    outTable[7] = cGiLo;
-
-    if (style === 'kaempferin') {
-        const cIndigoHi = mixAtariHex(RGB_INDIGO_HI, RGB_INDIGO_AG, ag);
-        const cIndigoLo = mixAtariHex(RGB_INDIGO_LO, RGB_INDIGO_LOAG, ag);
-
-        outTable[8]  = cSkinHi;     // A: bare athletic shoulders/arms
-        outTable[9]  = cSkinLo;     // a: bare arm shadow
-        outTable[10] = cCrimsonHi;  // C: crimson wrist/shin wraps
-        outTable[11] = cCrimsonLo;  // c: crimson wrap shadow
-        outTable[12] = cIndigoHi;   // L: deep indigo trousers
-        outTable[13] = cIndigoLo;   // l: indigo trousers shadow
-        outTable[14] = cCrimsonHi;  // B: crimson obi sash
-        outTable[15] = cGold;       // b: gold obi knot trim
-        outTable[16] = cHairDeep;   // H: dark bangs (hairline)
-        outTable[17] = '';          // M: hidden for kaempferin
-        outTable[18] = '';          // m: hidden for kaempferin
-    } else {
-        // Karateka: classic sleeved white Gi, bare skin forearms/calves, black belt, red Hachimaki
-        outTable[8]  = cGiHi;       // A: white Gi sleeves
-        outTable[9]  = cGiLo;       // a: Gi sleeve shadow
-        outTable[10] = cSkinHi;     // C: bare forearms & shins
-        outTable[11] = cSkinLo;     // c: bare limb shadow
-        outTable[12] = cGiHi;       // L: white Gi trousers
-        outTable[13] = cGiLo;       // l: Gi trousers shadow
-        outTable[14] = cHairDeep;   // B: black martial arts belt
-        outTable[15] = cHairHi;     // b: belt fold/knot
-        outTable[16] = cCrimsonHi;  // H: red Hachimaki headband
-        outTable[17] = cHairDeep;   // M: karateka hair spikes
-        outTable[18] = cOutline;    // m: karateka-only outline
-    }
-}
 
 // =========================================================
 // ZERO-ALLOCATION CLIPPED SPAN BLITTER & EFFECTS

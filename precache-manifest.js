@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '34aa8ca68861';
+self.PRECACHE_REVISION = 'bc1c683677d4';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -94,10 +94,12 @@ self.PRECACHE_FILES = [
     'js/visuals/dse/amiga/vector-balls.js',
     'js/visuals/dse/amiga/voxel-hills.js',
     'js/visuals/dse/atari/atari-kit.js',
+    'js/visuals/dse/atari/castle-keep.js',
     'js/visuals/dse/atari/dot-torus.js',
     'js/visuals/dse/atari/enchanted-castle.js',
     'js/visuals/dse/atari/flat-shaded-trio.js',
     'js/visuals/dse/atari/ik-fighter-sprites.js',
+    'js/visuals/dse/atari/ik-fighter.js',
     'js/visuals/dse/atari/julia-cycler.js',
     'js/visuals/dse/atari/laser-grid.js',
     'js/visuals/dse/atari/line-ribbons.js',
@@ -120,6 +122,7 @@ self.PRECACHE_FILES = [
     'js/visuals/dse/c64/vector-star.js',
     'js/visuals/dse/c64/vic-kit.js',
     'js/visuals/dse/demo-kit.js',
+    'js/visuals/dse/register-kit.js',
     'js/visuals/dse/registry.js',
     'js/visuals/dse/universal/copperbars.js',
     'js/visuals/dse/universal/limit-bar.js',

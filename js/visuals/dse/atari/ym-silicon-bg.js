@@ -1,858 +1,386 @@
 // === js/visuals/dse/atari/ym-silicon-bg.js ===
-// =========================================================
-// DEMO-SCENE-ELEMENT: YM2149F MICROVERSE (BACKGROUND)
-// DOM-free 9-bit Atari ST rendering via pure fillRect:
-// - Strenger Horizont-Vertrag: YM2149F-IC-Die & 3 Oszillatoren oberhalb
-//   horizon = floor(0.55 * h); Log-DAC-Platine & Bus-Leiterbahnen darunter
-// - Duales adaptives Layout (Landscape 3er-Array / Portrait-DIP-Stapel)
-// - 3 echte YM2149F-Signale (4-Bit-Log-DAC-Stufen, Hardware-Envelope, PWM/Sync)
-//   inkl. 10-Segment-LED-Peak-Hold & optionaler metrics.regs-Auswertung
-// - Deterministischer 16-Bit-LFSR-Register-Monitor, Kupfer-Bus-Elektronen &
-//   Timer-B Sync-Buzzer Raster-Tears (strict <= 15 Farben / Scanline)
-// =========================================================
+// Der YM2149 von innen, gezeichnet aus seinen 14 Registern. Die drei Oszilloskope raten nicht, sie
+// rechnen: Teiler, Mixer, Rauschen und Hüllkurve ergeben dieselbe Welle, die der Chip gerade ausgibt.
+// Läuft die Hüllkurve schnell genug, sieht man deshalb auch den Buzzer. Oben schiebt das 17 Bit lange
+// Rauschregister, daneben steht die Form aus R13.
+//
+// Unten verlässt jede Stimme den Chip auf ihrer Leiterbahn. Die Impulse darauf bewegt niemand: Die Bahn
+// steht still, der Timer B lädt nur in jeder Zeile eine andere Farbe. Vorn liegen die Register selbst.
 
-import {
-    bayerFadeCells,
-    createXorshift32,
-    quantizeAtari9Bit,
-    rgbToHex
-} from '../../utils/hardware-constraints.js';
+import { GLYPHS } from '../../utils/bitmap-font.js';
+import { ColorFade, Pace, ShifterField, Voices, approach, clamp01, dim, hash, isLaid, lerp, lineColor, mix } from './atari-kit.js';
 
-const T_IN = 1.5;
-const T_OUT = 1.5;
+const HORIZON = 0.55;
+const CLOCK = 2000000;
+const SCOPE_SECONDS_PER_PIXEL = 0.012 / 100; // gut zwölf Millisekunden auf 100 Pixeln
+const TRACES = 4;                  // so viele Bilder leuchtet der Phosphor nach
+const HIGHEST = 6;                 // Teiler bis hier liegen über dem Hörbaren und stehen für „Ton aus“
+const NOTES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 
-function quantHex(r, g, b) {
-    const [qr, qg, qb] = quantizeAtari9Bit(r, g, b);
-    return rgbToHex(qr, qg, qb);
-}
+// Register des Shifters. Unter dem Horizont bedeuten einige etwas anderes.
+const BACK = 0;
+const BODY = 1;                    // unten: das Gitter der Platine
+const GRID = 2;                    // unten: die Schrifttafel
+const TRACE = 3;                   // drei Stimmen, hell
+const GHOST = 6;                   // drei Stimmen, nachleuchtend
+const TEXT = 9;
+const FAINT = 10;
+const GOLD = 11;
+const BRASS = 12;
+const EDGE = 13;
+const HOT = 14;
+const WHITE = 15;
 
-// Strenge 15-Farben Atari ST 9-Bit Silizium-Palette (max #fcfcfc, garantiert <= 16/Scanline)
-const PAL = Object.freeze({
-    BLACK:        quantHex(0, 0, 0),       // 0: Chip-Vertiefung & Scope-Hintergrund
-    WHITE:        quantHex(252, 252, 252), // 1: Peak-LED, Hard-Beat-Entladung (#fcfcfc)
-    SILICON_DARK: quantHex(0, 36, 36),     // 2: Wafer-Substrat (Dunkel-Petrol)
-    SILICON_MID:  quantHex(0, 72, 72),     // 3: Wafer-Grid & Afterglow-Basis
-    SILICON_DEEP: quantHex(0, 0, 36),      // 4: Tiefer Schatten / Afterglow-Wafer
-    STEEL_BLUE:   quantHex(36, 72, 108),   // 5: IC-Gehaeuse-Kante & Afterglow-Bus
-    COOL_SILVER:  quantHex(72, 144, 144),  // 6: Afterglow-Oszillator & kalte Bevels
-    NEON_GREEN:   quantHex(0, 252, 0),     // 7: Voice A (4-Bit Log-DAC Bass) & LEDs
-    DARK_GREEN:   quantHex(0, 144, 0),     // 8: Voice A Phosphor-Echo & Leiterbahn
-    CYAN:         quantHex(0, 252, 252),   // 9: Voice B (Hardware-Envelope) & DAC-Welle
-    DARK_CYAN:    quantHex(0, 144, 144),   // 10: Chip-Innenrahmen & Scope-Grid
-    AMBER:        quantHex(252, 180, 0),   // 11: Gold-Pins, Copper-Spitzen & Voice C Peak
-    COPPER:       quantHex(144, 72, 0),    // 12: Kupfer-Busspuren & Pin-Sockel
-    MAGENTA:      quantHex(252, 0, 252),   // 13: LFSR-Bitstrom & Sync-Buzzer-Tears
-    DARK_MAGENTA: quantHex(108, 0, 108)    // 14: LFSR-Trail & Theme-2-Substrat
-});
-
-const FALLBACK_TENSION = {
-    playing: 0.30,
-    buildup: 0.65,
-    climax: 1.0,
-    afterglow: 0.20
-};
-
-function clamp(v, lo, hi) {
-    return v < lo ? lo : (v > hi ? hi : v);
-}
-
-function clamp01(v) {
-    return Number.isFinite(v) ? clamp(v, 0, 1) : 0;
-}
-
-function readChannel(arr, idx, fallback) {
-    if (!arr || idx >= arr.length) return fallback;
-    return Number.isFinite(arr[idx]) ? clamp01(arr[idx]) : fallback;
-}
-
-function readYmRegs(regs) {
-    if (!regs || typeof regs !== 'object') return null;
-
-    const raw = (Array.isArray(regs) || ArrayBuffer.isView(regs))
-        ? regs
-        : ((Array.isArray(regs.r) || ArrayBuffer.isView(regs.r))
-            ? regs.r
-            : ((Array.isArray(regs.registers) || ArrayBuffer.isView(regs.registers)) ? regs.registers : null));
-
-    if (raw && raw.length >= 14) {
-        const pA = ((raw[1] & 0x0F) << 8) | (raw[0] & 0xFF);
-        const pB = ((raw[3] & 0x0F) << 8) | (raw[2] & 0xFF);
-        const pC = ((raw[5] & 0x0F) << 8) | (raw[4] & 0xFF);
-        const noisePeriod = raw[6] & 0x1F;
-        const mixer = raw[7] & 0x3F;
-        const envShape = raw[13] & 0x0F;
-        if ([pA, pB, pC, noisePeriod, mixer, envShape].every(Number.isFinite)) {
-            return {
-                periods: [pA, pB, pC],
-                noisePeriod,
-                mixer,
-                envShape
-            };
-        }
-    }
-
-    const pArr = (Array.isArray(regs.periods) || ArrayBuffer.isView(regs.periods)) ? regs.periods : null;
-    if (pArr && pArr.length >= 3 && [pArr[0], pArr[1], pArr[2]].every(Number.isFinite)) {
-        return {
-            periods: [clamp(pArr[0], 1, 4095), clamp(pArr[1], 1, 4095), clamp(pArr[2], 1, 4095)],
-            noisePeriod: Number.isFinite(regs.noisePeriod) ? clamp(regs.noisePeriod, 0, 31) : 12,
-            mixer: Number.isFinite(regs.mixer) ? (regs.mixer & 0x3F) : 0,
-            envShape: Number.isFinite(regs.envShape) ? (regs.envShape & 0x0F) : 8
-        };
-    }
-    return null;
-}
-
-function fillClippedRect(ctx, x, y, rw, rh, minX, minY, maxX, maxY, color) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(rw) || !Number.isFinite(rh)) return;
-    const x0 = Math.max(minX, Math.floor(x));
-    const y0 = Math.max(minY, Math.floor(y));
-    const x1 = Math.min(maxX, Math.floor(x + rw));
-    const y1 = Math.min(maxY, Math.floor(y + rh));
-    const cw = x1 - x0;
-    const ch = y1 - y0;
-    if (cw > 0 && ch > 0) {
-        if (color !== undefined) ctx.fillStyle = color;
-        ctx.fillRect(x0, y0, cw, ch);
-    }
-}
+// Farbwelt: Himmel oben und unten, Chip oben und unten, Raster, Stimmen A bis C, Schrift, Gold, Kante,
+// Platine fern und nah, Leiterbahn
+const WORLDS = [
+    [0x001, 0x103, 0x012, 0x001, 0x023, 0x070, 0x067, 0x740, 0x567, 0x751, 0x245, 0x022, 0x010, 0x043],
+    [0x001, 0x201, 0x101, 0x001, 0x212, 0x760, 0x716, 0x167, 0x756, 0x752, 0x425, 0x203, 0x100, 0x415],
+    [0x001, 0x012, 0x011, 0x000, 0x122, 0x276, 0x470, 0x715, 0x676, 0x750, 0x344, 0x013, 0x001, 0x146],
+    [0x000, 0x001, 0x001, 0x000, 0x012, 0x145, 0x235, 0x425, 0x346, 0x431, 0x123, 0x001, 0x000, 0x013]
+].map((colors) => Uint16Array.from(colors));
+const NIGHT = 3;
+const [SKY, CHIP, MESH, VOICE, LETTERS, PINS, RIM, BOARD, LANE] = [0, 2, 4, 5, 8, 9, 10, 11, 13];
 
 export class YmSiliconBg {
     constructor() {
         this.name = 'YM2149F Microverse';
+        this.pace = new Pace();
+        this.voices = new Voices(0.03);
+        this.colors = new ColorFade(WORLDS);
+        this.field = new ShifterField();
 
-        // Zeit- & Zustandsverwaltung
-        this.lastT = null;
-        this.lastState = 'idle';
-        this.stateAge = 0;
-
-        // Kontinuierliche Simulation (bleibt bei Resize/Rotation erhalten)
-        this.internalT = 0;
-        this.smoothedSpeed = 1.0;
-        this.afterglowMix = 0.0;
-        this.ten = 0.30;
-        this.tenInit = false;
-
-        // Beat- & Buszustand
-        this.lastBeatCount = -1;
-        this.beatParity = 0;
-        this.themePhase = 0;
-        this.busDir = 1;
-        this.dacWaveAge = 10.0;
-        this.dacWavePeak = 0.0;
-        this.hardFlashAge = 10.0;
-        this.tearBurstAge = 10.0;
-
-        // Peak-Hold pro YM-Stimme (A=0, B=1, C=2)
-        this.peaks = new Float32Array([0.1, 0.1, 0.1]);
-
-        // Instanzeigener deterministischer Xorshift32 PRNG (Zero Math.random)
-        this.rng = createXorshift32(0x594D3231); // 'YM21'
-        this.lfsrBits = 0x1A5B3;
-
-        // Vorallokierte Timer-B Sync-Buzzer Tear-Slots (Zero-GC)
-        this.tearSlots = Array.from({ length: 5 }, (_, i) => ({
-            yFrac: 0.12 + i * 0.16,
-            hPx: 2,
-            shift: 0
-        }));
+        this.registers = new Uint8Array(14);
+        this.ages = new Float32Array(14).fill(9); // Sekunden seit der letzten Änderung
+        this.shape = 8;
+        this.noise = 1;                  // das 17 Bit lange Schieberegister
+        this.noiseClock = 0;
+        this.traces = Array.from({ length: TRACES }, () => new Int16Array(0));
+        this.newest = 0;
+        this.travel = 0;
+        this.speed = 1;
+        this.scroll = 0;
+        this.punch = 0;
+        this.waveAge = Infinity;
+        this.waveStrength = 0;
     }
 
-    resize() {
-        // Adaptives Dual-Layout (Landscape/Portrait) skaliert dynamisch aus w/h.
-    }
-
-    _sampleWaveform(coreIdx, xNorm, vol, time, regInfo, beatImpulse) {
-        // Optionales Perioden-Tuning aus YM-Registern, Amplitude immer ueber vol
-        let freqMult = 1.0;
-        if (regInfo && regInfo.periods[coreIdx] > 0) {
-            const normP = clamp(420 / regInfo.periods[coreIdx], 0.55, 2.2);
-            freqMult = normP;
-        }
-
-        if (coreIdx === 0) {
-            // Voice A: Stepped 4-Bit Log-DAC Square + Decay-Treppe (typisch YM-Digibass)
-            const cycles = (2.5 + vol * 2.0) * freqMult;
-            const cycPos = ((xNorm * cycles + time * 1.4) % 1 + 1) % 1;
-            const sq = cycPos < 0.5 ? 1.0 : -1.0;
-            const envRamp = 1.0 - (cycPos % 0.5) * 1.1; // leichter 4-Bit-DAC-Droop
-            const raw = sq * envRamp * (0.25 + 0.75 * vol);
-            return Math.round(raw * 7) / 7; // 15 diskrete 4-Bit-Stufen
-        }
-
-        if (coreIdx === 1) {
-            // Voice B: YM Hardware-Envelope Dreieck/Saegezahn-Hybride (/\/\)
-            const envShape = regInfo ? regInfo.envShape : (8 + (this.themePhase * 2));
-            const cycles = (3.5 + vol * 3.5) * freqMult;
-            const p = ((xNorm * cycles - time * 1.8) % 1 + 1) % 1;
-            const tri = (envShape & 2) ? (1.0 - Math.abs(p * 2 - 1) * 2) : (1.0 - p * 2);
-            const mod = (((xNorm * cycles * 4 + time * 5) % 1) < 0.5 ? 0.18 : -0.18) * (0.3 + beatImpulse);
-            return clamp((tri * (0.28 + 0.72 * vol)) + mod, -1, 1);
-        }
-
-        // Voice C: Hochfrequente Sync-Buzzer / PWM-Lead-Spur
-        const cycles = (5.0 + vol * 6.0) * freqMult;
-        const duty = 0.25 + 0.30 * Math.sin(time * 2.4 + vol * 3.1);
-        const p = ((xNorm * cycles + time * 2.6 * this.busDir) % 1 + 1) % 1;
-        const sq = p < duty ? 1.0 : -1.0;
-        return sq * (0.22 + 0.78 * vol);
-    }
-
-    _drawWaveformTrace(ctx, coreIdx, sx, sy, sw, sh, vol, time, regInfo, isCool, beatImpulse, tearActive, w, h) {
-        if (sw < 4 || sh < 6) return;
-
-        const innerTop = sy + 1;
-        const innerBot = sy + sh - 2;
-        const usableH = Math.max(2, innerBot - innerTop);
-        const midY = innerTop + Math.floor(usableH * 0.5);
-        const ampPx = Math.max(1, Math.floor(usableH * 0.44 * clamp01(0.12 + vol * 0.76 + beatImpulse * 0.12)));
-
-        // Leise Ruhelage bei extrem kleinem Pegel
-        if (vol < 0.03 && beatImpulse < 0.05) {
-            const idleCol = isCool ? PAL.STEEL_BLUE : PAL.DARK_CYAN;
-            fillClippedRect(ctx, sx, midY, sw, 1, sx, sy, sx + sw, sy + sh, idleCol);
-            return;
-        }
-
-        // Spurfarben je YM-Kanal & Makrozustand
-        let mainCol;
-        let trailCol;
-        if (isCool) {
-            mainCol = PAL.COOL_SILVER;
-            trailCol = PAL.STEEL_BLUE;
-        } else if (coreIdx === 0) {
-            mainCol = this.hardFlashAge < 0.06 ? PAL.WHITE : PAL.NEON_GREEN; 
-            trailCol = PAL.DARK_GREEN;
-        } else if (coreIdx === 1) {
-            mainCol = (this.themePhase === 2 || beatImpulse > 0.72) ? PAL.AMBER : PAL.CYAN;
-            trailCol = PAL.DARK_CYAN;
-        } else {
-            mainCol = beatImpulse > 0.55 ? PAL.WHITE : (this.themePhase === 1 ? PAL.AMBER : PAL.NEON_GREEN);
-            trailCol = this.themePhase === 2 ? PAL.DARK_MAGENTA : PAL.DARK_GREEN;
-        }
-
-        const thick = (vol > 0.65 || beatImpulse > 0.70) && usableH >= 14 ? 2 : 1;
-        const passOffsets = isCool ? [0] : [1, 0]; // Pass 0 = Phosphor-Schatten +1px tiefer
-
-        for (let pass = 0; pass < passOffsets.length; pass++) {
-            const yBias = passOffsets[pass];
-            const col = yBias === 0 ? mainCol : trailCol;
-            ctx.fillStyle = col;
-
-            let prevY = midY;
-            let runStart = 0;
-
-            for (let x = 0; x < sw; x++) {
-                const sample = this._sampleWaveform(coreIdx, x / Math.max(1, sw - 1), vol, time, regInfo, beatImpulse);
-                let py = Math.round(midY - sample * ampPx) + yBias;
-                py = clamp(py, innerTop, innerBot - (thick - 1));
-
-                // Subtile Timer-B HBL-Phasenverschiebung bei aktiven Sync-Buzzer-Tears
-                if (tearActive && yBias === 0) {
-                    const yFrac = py / Math.max(1, h);
-                    for (let s = 0; s < this.tearSlots.length; s++) {
-                        const slot = this.tearSlots[s];
-                        if (Math.abs(yFrac - slot.yFrac) < 0.035) {
-                            py = clamp(py + (slot.shift > 0 ? -1 : 1), innerTop, innerBot);
-                            break;
-                        }
-                    }
-                }
-
-                if (x === 0) {
-                    prevY = py;
-                    runStart = 0;
-                    continue;
-                }
-
-                if (py !== prevY) {
-                    fillClippedRect(ctx, sx + runStart, prevY, x - runStart, thick, sx, sy, sx + sw, sy + sh);
-                    const vy0 = Math.min(prevY, py);
-                    const vy1 = Math.max(prevY, py);
-                    fillClippedRect(ctx, sx + x, vy0, 1, vy1 - vy0 + thick, sx, sy, sx + sw, sy + sh);
-                    prevY = py;
-                    runStart = x;
-                }
-            }
-            // Sauberes Schlusssegment exakt bis zum rechten Rand sw
-            fillClippedRect(ctx, sx + runStart, prevY, sw - runStart, thick, sx, sy, sx + sw, sy + sh);
-        }
-    }
-
-    _drawLogDacLedMeter(ctx, mx, my, mw, mh, vol, peak, isCool, vertical, beatImpulse, w, h) {
-        if (mw < 2 || mh < 4) return;
-        const segments = vertical
-            ? Math.max(4, Math.min(10, Math.floor(mh / 3)))
-            : Math.max(4, Math.min(10, Math.floor(mw / 4)));
-        const activeSegs = Math.round(clamp01(vol * 0.88 + beatImpulse * 0.12) * segments);
-        const peakIdx = clamp(Math.floor(clamp01(peak) * (segments - 1)), 0, segments - 1);
-
-        if (vertical) {
-            const pitch = Math.max(2, Math.floor(mh / segments));
-            const ledH = Math.max(1, pitch - 1);
-            for (let s = 0; s < segments; s++) {
-                const ly = my + mh - (s + 1) * pitch;
-                if (ly < my) break;
-                const lit = s < activeSegs;
-                const isPeak = s === peakIdx && peak > 0.08;
-                let col = PAL.SILICON_DARK;
-                if (isCool) {
-                    col = (lit || isPeak) ? (isPeak ? PAL.COOL_SILVER : PAL.STEEL_BLUE) : PAL.SILICON_DEEP;
-                } else if (isPeak && (beatImpulse > 0.55 || s >= segments - 2)) {
-                    col = PAL.WHITE;
-                } else if (lit || isPeak) {
-                    col = s >= segments - 2 ? PAL.AMBER : (s >= segments - 4 ? PAL.CYAN : PAL.NEON_GREEN);
-                }
-                fillClippedRect(ctx, mx, ly, mw, ledH, 0, 0, w, h, col);
-            }
-        } else {
-            const pitch = Math.max(2, Math.floor(mw / segments));
-            const ledW = Math.max(1, pitch - 1);
-            for (let s = 0; s < segments; s++) {
-                const lx = mx + s * pitch;
-                if (lx >= mx + mw) break;
-                const lit = s < activeSegs;
-                const isPeak = s === peakIdx && peak > 0.08;
-                let col = PAL.SILICON_DARK;
-                if (isCool) {
-                    col = (lit || isPeak) ? (isPeak ? PAL.COOL_SILVER : PAL.STEEL_BLUE) : PAL.SILICON_DEEP;
-                } else if (isPeak && (beatImpulse > 0.55 || s >= segments - 2)) {
-                    col = PAL.WHITE;
-                } else if (lit || isPeak) {
-                    col = s >= segments - 2 ? PAL.AMBER : (s >= segments - 4 ? PAL.CYAN : PAL.NEON_GREEN);
-                }
-                fillClippedRect(ctx, lx, my, ledW, mh, 0, 0, w, h, col);
-            }
-        }
-    }
-
-    _drawOscChamber(ctx, coreIdx, bx, by, bw, bh, vol, peak, time, regInfo, isCool, beatImpulse, tearActive, w, h) {
-        if (bw < 6 || bh < 6) return;
-
-        // Kammerrand + tiefschwarze Scope-Kammer
-        const frameCol = isCool
-            ? PAL.STEEL_BLUE
-            : (beatImpulse > 0.70 ? PAL.WHITE : (beatImpulse > 0.35 ? PAL.CYAN : PAL.DARK_CYAN));
-        fillClippedRect(ctx, bx, by, bw, bh, 0, 0, w, h, frameCol);
-        fillClippedRect(ctx, bx + 1, by + 1, bw - 2, bh - 2, 0, 0, w, h, PAL.BLACK);
-
-        // Dezentes Scope-Raster innen
-        const gridCol = isCool ? PAL.SILICON_DEEP : PAL.SILICON_DARK;
-        const innerX = bx + 1;
-        const innerY = by + 1;
-        const innerW = bw - 2;
-        const innerH = bh - 2;
-
-        if (innerH >= 10) {
-            fillClippedRect(ctx, innerX, innerY + Math.floor(innerH * 0.5), innerW, 1, 0, 0, w, h, gridCol);
-            if (innerH >= 24) {
-                fillClippedRect(ctx, innerX, innerY + Math.floor(innerH * 0.25), innerW, 1, 0, 0, w, h, gridCol);
-                fillClippedRect(ctx, innerX, innerY + Math.floor(innerH * 0.75), innerW, 1, 0, 0, w, h, gridCol);
-            }
-        }
-        if (innerW >= 24) {
-            const stepX = Math.max(8, Math.floor(innerW / 4));
-            for (let gx = innerX + stepX; gx < innerX + innerW - 2; gx += stepX) {
-                fillClippedRect(ctx, gx, innerY, 1, innerH, 0, 0, w, h, gridCol);
-            }
-        }
-
-        // Aufteilung zwischen Scope & 4-Bit-Log-DAC-LED-Anzeige
-        const verticalLed = bw >= bh * 0.9;
-        let scopeX = innerX + 1;
-        let scopeY = innerY + 1;
-        let scopeW = Math.max(2, innerW - 2);
-        let scopeH = Math.max(2, innerH - 2);
-
-        if (verticalLed && innerW >= 18) {
-            const meterW = Math.max(3, Math.min(6, Math.floor(innerW * 0.14)));
-            scopeW = Math.max(4, innerW - meterW - 4);
-            this._drawLogDacLedMeter(
-                ctx, innerX + innerW - meterW - 1, innerY + 2, meterW, Math.max(4, innerH - 4),
-                vol, peak, isCool, true, beatImpulse, w, h
-            );
-        } else if (!verticalLed && innerH >= 14) {
-            const meterH = 2;
-            scopeH = Math.max(4, innerH - meterH - 3);
-            this._drawLogDacLedMeter(
-                ctx, innerX + 2, innerY + innerH - meterH - 1, Math.max(4, innerW - 4), meterH,
-                vol, peak, isCool, false, beatImpulse, w, h
-            );
-        }
-
-        this._drawWaveformTrace(
-            ctx, coreIdx, scopeX, scopeY, scopeW, scopeH,
-            vol, time, regInfo, isCool, beatImpulse, tearActive, w, h
-        );
-    }
-
-    _drawHeaderRegisters(ctx, x, y, wBox, hBox, noiseVol, ten, isCool, beatImpulse, regInfo, bufW, bufH) {
-        if (wBox < 16 || hBox < 4) return;
-        fillClippedRect(ctx, x, y, wBox, hBox, 0, 0, bufW, bufH, PAL.BLACK);
-
-        // 17-Bit LFSR Rausch-Bitstrom links (16 Segment-Bits)
-        const bitZoneW = Math.floor(wBox * 0.56);
-        const cells = Math.max(4, Math.min(16, Math.floor(bitZoneW / 4)));
-        const cellPitch = Math.max(2, Math.floor(bitZoneW / cells));
-        const cellW = Math.max(1, cellPitch - 1);
-        const cellH = Math.max(2, hBox - 2);
-        const activeDensity = clamp01(0.18 + noiseVol * 0.55 + ten * 0.25 + beatImpulse * 0.20);
-
-        for (let b = 0; b < cells; b++) {
-            const bitOn = ((this.lfsrBits >>> b) & 1) === 1;
-            const thr = (b / cells) < activeDensity;
-            let col = PAL.SILICON_DEEP;
-            if (bitOn && thr) {
-                col = isCool
-                    ? PAL.COOL_SILVER
-                    : (beatImpulse > 0.68 && (b & 3) === 0 ? PAL.WHITE : PAL.MAGENTA);
-            } else if (bitOn) {
-                col = isCool ? PAL.SILICON_MID : PAL.DARK_MAGENTA;
-            }
-            fillClippedRect(ctx, x + 2 + b * cellPitch, y + 1, cellW, cellH, 0, 0, bufW, bufH, col);
-        }
-
-        // Hardware-Envelope-Icon rechts (Saegezahn / Dreieck Symbol)
-        const envX = x + bitZoneW + 4;
-        const envW = Math.max(4, wBox - bitZoneW - 6);
-        if (envW >= 10) {
-            const envCol = isCool ? PAL.COOL_SILVER : (this.themePhase === 1 ? PAL.AMBER : PAL.CYAN);
-            const steps = Math.max(3, Math.min(8, Math.floor(envW / 4)));
-            const sw = Math.max(1, Math.floor(envW / steps));
-            const shape = regInfo ? (regInfo.envShape & 3) : (this.themePhase & 1);
-            for (let s = 0; s < steps; s++) {
-                const frac = shape === 0 ? (1 - (s % 4) / 3) : (Math.abs(((s % 4) / 1.5) - 1));
-                const py = y + 1 + Math.floor((1 - frac) * Math.max(0, cellH - 1));
-                fillClippedRect(ctx, envX + s * sw, py, Math.max(1, sw - 1), 1, 0, 0, bufW, bufH, envCol);
-            }
-        }
-    }
-
-    render(ctx, width, height, t, state = 'playing', stateTime = 0, metrics = {}) {
-        const safeT = Number.isFinite(t) ? t : (this.lastT !== null ? this.lastT : 0);
-
-        if (
-            !ctx ||
-            !Number.isFinite(width) ||
-            !Number.isFinite(height) ||
-            width <= 0 ||
-            height <= 0 ||
-            !Number.isFinite(width / height)
-        ) {
-            this.lastT = safeT;
-            return;
-        }
-
+    render(ctx, width, height, t, state, stateTime, metrics) {
+        const { pace, field } = this;
+        if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        if (w <= 0 || h <= 0) {
-            this.lastT = safeT;
-            return;
+        const horizon = Math.min(h - 1, Math.max(1, Math.floor(h * HORIZON)));
+        if (field.fit(w, h)) this.traces.forEach((_, i) => { this.traces[i] = new Int16Array(w).fill(-1); });
+        this.listen(metrics);
+        this.move(state, metrics);
+        this.loadColors(h, horizon);
+        field.cells.fill(BACK);
+        this.paintChip(w, h, horizon);
+        this.paintBoard(w, h, horizon);
+        this.paintRegisters(w, h, horizon);
+        field.draw(ctx, w);
+    }
+
+    // Übernimmt das Registerbild. Ohne eines spielen drei gedachte Stimmen nach den Pegeln.
+    listen(metrics) {
+        const { registers, ages, pace } = this;
+        const regs = metrics?.regs?.length >= 14 ? metrics.regs : inventRegisters(metrics);
+        for (let i = 0; i < 14; i++) {
+            ages[i] += pace.dt;
+            if (i === 13 && regs[i] === 255) continue;      // R13 wurde nicht beschrieben
+            if (registers[i] !== regs[i]) ages[i] = 0;
+            registers[i] = regs[i];
         }
-
-        if (state === 'idle') {
-            this.lastT = safeT;
-            this.lastState = 'idle';
-            this.stateAge = 0;
-            return;
-        }
-
-        let dt = this.lastT === null ? 0.02 : (safeT - this.lastT);
-        if (!Number.isFinite(dt) || dt < 0) {
-            if (dt < 0) {
-                this.rng.reset(0x594D3231);
-                this.lastBeatCount = -1;
-            }
-            dt = 0.02;
-        } else if (dt > 0.1) {
-            dt = 0.1;
-        }
-        this.lastT = safeT;
-
-        if (this.lastState !== state) {
-            if (state === 'starting') {
-                this.lastBeatCount = -1;
-            }
-            this.lastState = state;
-            this.stateAge = 0;
-        } else {
-            this.stateAge += dt;
-        }
-
-        const safeStateTime = Number.isFinite(stateTime) && stateTime >= 0 ? stateTime : this.stateAge;
-        let revealRatio = 1.0;
-        if (state === 'starting') {
-            revealRatio = clamp01(safeStateTime / T_IN);
-        } else if (state === 'stopping') {
-            revealRatio = 1.0 - clamp01(safeStateTime / T_OUT);
-        }
-
-        if (revealRatio <= 0.001) {
-            ctx.fillStyle = PAL.BLACK;
-            ctx.fillRect(0, 0, w, h);
-            return;
-        }
-
-        // ---------------------------------------------------------
-        // Defensive Metriken & optionale YM2149-Register
-        // ---------------------------------------------------------
-        const safeMetrics = metrics || {};
-        const energy = clamp01(safeMetrics.energy ?? 0.35);
-        const pulse = clamp01(safeMetrics.pulse ?? 0);
-        const isClimaxLocked = Boolean(safeMetrics.isClimaxLocked);
-
-        let targetTen = clamp01(safeMetrics.tensionPct ?? FALLBACK_TENSION[state] ?? 0.30);
-        if (state === 'afterglow') targetTen = Math.min(targetTen, 0.30);
-        if (state === 'starting' || state === 'stopping') targetTen = Math.min(targetTen, 0.25);
-
-        if (!this.tenInit) {
-            this.ten = targetTen;
-            this.tenInit = true;
-        } else {
-            const tau = targetTen > this.ten ? 0.30 : 0.85;
-            this.ten += (targetTen - this.ten) * (1 - Math.exp(-dt / tau));
-        }
-
-        const beatEnv = (safeMetrics.beat && Number.isFinite(safeMetrics.beat[0])) ? clamp01(safeMetrics.beat[0]) : 0;
-        const beatImpulse = (safeMetrics.beatImpulse && Number.isFinite(safeMetrics.beatImpulse[0]))
-            ? clamp01(safeMetrics.beatImpulse[0])
-            : beatEnv;
-
-        const smooth = (Array.isArray(safeMetrics.smooth) || ArrayBuffer.isView(safeMetrics.smooth))
-            ? safeMetrics.smooth
-            : null;
-        const vols = [
-            readChannel(smooth, 0, energy),
-            readChannel(smooth, 1, energy * 0.88),
-            readChannel(smooth, 2, energy * 0.76)
-        ];
-
-        const regInfo = readYmRegs(safeMetrics.regs);
-
-        // Peak-Hold Integration pro YM-Kanal
-        const peakDecay = dt * (state === 'afterglow' ? 0.55 : 0.90);
-        for (let c = 0; c < 3; c++) {
-            const targetV = clamp01(vols[c] + beatImpulse * 0.14);
-            if (targetV >= this.peaks[c]) this.peaks[c] = targetV;
-            else this.peaks[c] = Math.max(targetV, this.peaks[c] - peakDecay);
-        }
-
-        // ---------------------------------------------------------
-        // Diskrete Beat-Events (streng ueber beatStarted)
-        // ---------------------------------------------------------
-        const allowDiscrete = state !== 'afterglow' && state !== 'stopping';
-        // Effekte genau einmal altern, bevor neue Ereignisse ihr Alter auf 0 setzen.
-        this.dacWaveAge = Math.min(10.0, this.dacWaveAge + dt);
-        this.hardFlashAge = Math.min(10.0, this.hardFlashAge + dt);
-        this.tearBurstAge = Math.min(10.0, this.tearBurstAge + dt);
-        
-        if (safeMetrics.beatStarted === true) {
-            const incomingCount = Number.isFinite(safeMetrics.beatCount)
-                ? Math.floor(safeMetrics.beatCount)
-                : (this.lastBeatCount < 0 ? 1 : this.lastBeatCount + 1);
-
-            if (incomingCount !== this.lastBeatCount) {
-                this.lastBeatCount = incomingCount;
-                this.beatParity = incomingCount & 1;
-
-                const beatStrength = Number.isFinite(safeMetrics.beatStrength)
-                    ? clamp01(safeMetrics.beatStrength)
-                    : Math.max(0.15, beatImpulse);
-                const level = [1, 2, 3].includes(safeMetrics.beatLevel)
-                    ? safeMetrics.beatLevel
-                    : (beatStrength < 1 / 3 ? 1 : (beatStrength < 2 / 3 ? 2 : 3));
-
-                this.dacWaveAge = 0;
-                const levelWeight = level === 3 ? 1.0 : (level === 2 ? 0.60 : 0.25);
-                this.dacWavePeak = Math.max(beatStrength, levelWeight);
-
-                if (level === 3 && allowDiscrete) {
-                    this.hardFlashAge = 0;
-                }
-
-                // Deterministische LFSR-Rotation & Sync-Buzzer Tears auf Medium/Hard
-                this.lfsrBits = (this.rng.next() >>> 15) & 0xFFFF;
-                if (allowDiscrete && (state === 'climax' || (state === 'buildup' && this.ten > 0.45)) && level >= 2) {
-                    this.tearBurstAge = 0;
-                    const maxShift = level === 3 ? 4 : 2;
-                    for (let s = 0; s < this.tearSlots.length; s++) {
-                        this.tearSlots[s].yFrac = 0.08 + this.rng.float() * 0.84;
-                        this.tearSlots[s].hPx = 1 + this.rng.int(level === 3 ? 3 : 2);
-                        this.tearSlots[s].shift = (this.rng.next() & 1 ? 1 : -1) * (1 + this.rng.int(maxShift));
-                    }
-                }
-
-                if (allowDiscrete && incomingCount > 0 && incomingCount % 4 === 0) {
-                    this.themePhase = (this.themePhase + 1) % 3;
-                }
-                if (incomingCount > 0 && incomingCount % 8 === 0) {
-                    this.busDir = -this.busDir;
-                }
-            }
-        }
-
-        // ---------------------------------------------------------
-        // Makrozustands-Dynamik
-        // ---------------------------------------------------------
-        let targetSpeed = 1.0 + this.ten * 0.4;
-        let targetAfterglow = 0.0;
-
-        if (state === 'starting') targetSpeed = 0.85;
-        else if (state === 'playing') targetSpeed = 0.95 + this.ten * 0.40;
-        else if (state === 'buildup') targetSpeed = 1.50 + this.ten * 0.55;
-        else if (state === 'climax') targetSpeed = 2.35 + this.ten * 0.65 + (isClimaxLocked ? 0.25 : 0);
-        else if (state === 'afterglow') {
-            targetSpeed = 0.28;
-            targetAfterglow = 1.0;
-        } else if (state === 'stopping') targetSpeed = 0.35;
-
-        this.smoothedSpeed += (targetSpeed - this.smoothedSpeed) * Math.min(1.0, dt * 4.0);
-        this.afterglowMix += (targetAfterglow - this.afterglowMix) * Math.min(1.0, dt * 2.5);
-        const ag = this.afterglowMix;
-        const isCool = ag > 0.5 || state === 'afterglow';
-
-        const busKick = 1.0 + beatImpulse * (isCool ? 0.10 : 0.45);
-        this.internalT = (this.internalT + dt * this.smoothedSpeed * busKick) % 4096;
-        const time = this.internalT;
-
-        // Kontinuierliche LFSR-Register-Animation (auch ohne Beats lebendig)
-        if (((Math.floor(time * 25)) & 3) === 0) {
-            const bit = ((this.lfsrBits >> 0) ^ (this.lfsrBits >> 2) ^ (this.lfsrBits >> 3) ^ (this.lfsrBits >> 5)) & 1;
-            this.lfsrBits = ((this.lfsrBits >>> 1) | (bit << 15)) & 0xFFFF;
-        }
-
-        // =========================================================
-        // MINI-VIEWPORT FALLBACK (z. B. 1x1, 3x1, 7x7)
-        // =========================================================
-        if (w < 20 || h < 20) {
-            fillClippedRect(ctx, 0, 0, w, h, 0, 0, w, h, isCool ? PAL.SILICON_DEEP : PAL.SILICON_DARK);
-            const mid = Math.floor(h * 0.5);
-            fillClippedRect(ctx, 0, mid, w, 1, 0, 0, w, h, isCool ? PAL.COOL_SILVER : PAL.NEON_GREEN);
-            if (revealRatio < 1.0) {
-                bayerFadeCells(ctx, 0, 0, w, h, revealRatio, 2, PAL.BLACK);
-            }
-            return;
-        }
-
-        // =========================================================
-        // 1. SILIZIUM-WAFER & LEITERBAHN-SUBSTRAT (0 .. h)
-        // =========================================================
-        const waferCol = isCool ? PAL.SILICON_DEEP : PAL.SILICON_DARK;
-        const gridLineCol = isCool ? PAL.SILICON_MID : (this.themePhase === 2 && state === 'climax' ? PAL.DARK_MAGENTA : PAL.SILICON_MID);
-        fillClippedRect(ctx, 0, 0, w, h, 0, 0, w, h, waferCol);
-
-        const horizon = Math.max(12, Math.floor(h * 0.55));
-        const floorH = Math.max(1, h - horizon);
-
-        // Orthogonales IC-Grid im oberen Hero-Feld (spart fillRects durch grobes Raster)
-        const cellStep = Math.max(12, Math.floor(Math.min(w, h) * 0.12));
-        for (let gy = cellStep; gy < horizon; gy += cellStep) {
-            fillClippedRect(ctx, 0, gy, w, 1, 0, 0, w, horizon, gridLineCol);
-        }
-        for (let gx = cellStep; gx < w; gx += cellStep) {
-            fillClippedRect(ctx, gx, 0, 1, horizon, 0, 0, w, horizon, gridLineCol);
-        }
-
-        // =========================================================
-        // 2. PERSPEKTIV-LOG-DAC-SUBSTRAT UNTERHALB HORIZONT
-        //    (Verdeckt durch aktive Floor-DSEs; voller Boden bei VoidFloor)
-        // =========================================================
-        const scrollPeriod = Math.max(6, Math.floor(floorH * 0.20));
-        const scrollShift = (time * 16 * (isCool ? 0.35 : 1.0)) % scrollPeriod;
-        const dacActive = this.dacWaveAge < 0.70 && this.dacWavePeak > 0.01;
-        const dacNorm = this.dacWaveAge / 0.70;
-        const baseFloorLineCol = isCool ? PAL.STEEL_BLUE : (this.themePhase === 1 ? PAL.COPPER : PAL.DARK_GREEN);
-
-        for (let i = 0; i < 9; i++) {
-            const frac = Math.pow(1.34, i) * 0.055;
-            const py = horizon + Math.floor(((frac * floorH) + scrollShift) % floorH);
-            const normDist = (py - horizon) / floorH;
-            const isWaveHit = dacActive && Math.abs(normDist - dacNorm) < 0.15;
-
-            let lineCol = baseFloorLineCol;
-            if (isWaveHit && !isCool) {
-                lineCol = this.dacWavePeak >= 0.66 ? PAL.WHITE : (this.dacWavePeak >= 0.34 ? PAL.CYAN : PAL.NEON_GREEN);
-            }
-            fillClippedRect(ctx, 0, py, w, 1, 0, horizon, w, h, lineCol);
-        }
-
-        // Perspektivische Adressbus-Lanes von den unteren IC-Pins nach vorne
-        const cx = Math.floor(w * 0.5);
-        const busLanes = 6;
-        const busCol = isCool ? PAL.SILICON_MID : PAL.COPPER;
-        const packetCol = isCool ? PAL.COOL_SILVER : (this.hardFlashAge < 0.14 ? PAL.WHITE : (beatImpulse > 0.45 ? PAL.AMBER : PAL.NEON_GREEN));
-
-        for (let l = -busLanes; l <= busLanes; l++) {
-            if (l === 0) continue;
-            const topX = cx + Math.floor(l * (w * 0.038));
-            const botX = cx + Math.floor(l * (w * 0.11));
-            const steps = Math.max(4, Math.floor(floorH / 5));
-            const stepH = Math.ceil(floorH / steps);
-            for (let st = 0; st < steps; st++) {
-                const f = st / Math.max(1, steps - 1);
-                const lx = Math.floor(topX + (botX - topX) * f);
-                const ly = horizon + st * stepH;
-                fillClippedRect(ctx, lx, ly, 1, stepH, 0, horizon, w, h, busCol);
-            }
-            // Laufendes Bus-Datenpaket entlang der Spur
-            const laneChan = Math.abs(l) % 3;
-            if (vols[laneChan] > 0.12 || this.ten > 0.25) {
-                const pFrac = (((time * (1.2 + vols[laneChan] * 1.8) * this.busDir + Math.abs(l) * 0.21) % 1) + 1) % 1;
-                const px = Math.floor(topX + (botX - topX) * pFrac);
-                const py = horizon + Math.floor(pFrac * (floorH - 2));
-                fillClippedRect(ctx, px - 1, py, 3, 2, 0, horizon, w, h, packetCol);
-            }
-        }
-
-        // Horizont-Leiterbahn-Trennlinie (y = horizon - 1)
-        const horCol = isCool ? PAL.STEEL_BLUE : (beatImpulse > 0.55 ? PAL.AMBER : PAL.DARK_CYAN);
-        fillClippedRect(ctx, 0, horizon - 1, w, 1, 0, 0, w, horizon, horCol);
-
-        // =========================================================
-        // 3. HERO YM2149F SILICON IC-GEHAEUSE (strikt < horizon!)
-        // =========================================================
-        const isLandscape = w >= h * 0.92;
-        const sidePad = isLandscape ? Math.max(6, Math.floor(w * 0.065)) : Math.max(4, Math.floor(w * 0.08));
-        const chipW = Math.max(16, w - sidePad * 2);
-        const chipX = Math.floor((w - chipW) * 0.5);
-        const topPinH = Math.max(3, Math.floor(horizon * 0.07));
-        const botPinH = Math.max(4, Math.floor(horizon * 0.08));
-        const chipY = topPinH;
-        const chipH = Math.max(14, horizon - topPinH - botPinH - 1);
-
-        // Seitliche Kupfer-Busleiterbahnen vom Chip zu beiden Bildraendern (fuellt Ultrawide!)
-        const sideRailCount = isLandscape ? 5 : 4;
-        const sideBusCol = isCool ? PAL.STEEL_BLUE : (this.themePhase === 1 ? PAL.AMBER : PAL.DARK_GREEN);
-        const pulseDotCol = isCool ? PAL.COOL_SILVER : (this.hardFlashAge < 0.12 ? PAL.WHITE : PAL.AMBER);
-
-        for (let r = 0; r < sideRailCount; r++) {
-            const ry = chipY + Math.floor(((r + 1) / (sideRailCount + 1)) * chipH);
-            fillClippedRect(ctx, 0, ry, chipX, 1, 0, 0, w, horizon, sideBusCol);
-            fillClippedRect(ctx, chipX + chipW, ry, w - (chipX + chipW), 1, 0, 0, w, horizon, sideBusCol);
-
-            // Bus-Elektronen rasen in die seitlichen Busse
-            const chIdx = r % 3;
-            const spd = 0.8 + vols[chIdx] * 2.2 + beatImpulse * 0.8;
-            const travel = (((time * spd * this.busDir + r * 0.37) % 1) + 1) % 1;
-            const lx = Math.floor(travel * Math.max(1, chipX - 3));
-            const rx = chipX + chipW + Math.floor((1 - travel) * Math.max(1, w - chipX - chipW - 3));
-            if (chipX >= 4) {
-                fillClippedRect(ctx, lx, ry - 1, 3, 2, 0, 0, w, horizon, pulseDotCol);
-                fillClippedRect(ctx, rx, ry - 1, 3, 2, 0, 0, w, horizon, pulseDotCol);
-            }
-        }
-
-        // Untere & obere DIP-40 IC-Pin-Beinchen (ankern exakt auf horizon - 1!)
-        const pinStep = Math.max(5, Math.floor(chipW / 18));
-        const pinW = Math.max(2, Math.min(4, Math.floor(pinStep * 0.55)));
-        const pinBaseCol = isCool ? PAL.STEEL_BLUE : PAL.COPPER;
-        const pinTipCol = isCool ? PAL.COOL_SILVER : PAL.AMBER;
-
-        for (let px = chipX + 4, idx = 0; px + pinW <= chipX + chipW - 4; px += pinStep, idx++) {
-            const chV = vols[idx % 3];
-            const lit = chV > 0.42 || beatImpulse > 0.50;
-            // Obere Pins
-            fillClippedRect(ctx, px, 1, pinW, Math.max(1, chipY - 1), 0, 0, w, horizon, pinBaseCol);
-            if (lit) fillClippedRect(ctx, px, chipY - 2, pinW, 2, 0, 0, w, horizon, pinTipCol);
-            // Untere Pins bis zum Horizont
-            const botPinY = chipY + chipH;
-            const botPinLen = Math.max(1, horizon - 1 - botPinY);
-            fillClippedRect(ctx, px, botPinY, pinW, botPinLen, 0, 0, w, horizon, pinBaseCol);
-            if (lit) fillClippedRect(ctx, px, botPinY, pinW, Math.max(1, botPinLen - 1), 0, 0, w, horizon, pinTipCol);
-        }
-
-        // IC-Gehaeuse (abgeschrägte Bevel-Kante + schwarzer Chip-Körper + DIP-Kerbe links)
-        const bezelCol = isCool
-            ? PAL.STEEL_BLUE
-            : (this.hardFlashAge < 0.12 ? PAL.WHITE : (beatImpulse > 0.60 ? PAL.CYAN : PAL.STEEL_BLUE));
-        fillClippedRect(ctx, chipX, chipY, chipW, chipH, 0, 0, w, horizon, bezelCol);
-        fillClippedRect(ctx, chipX + 1, chipY + 1, chipW - 2, chipH - 2, 0, 0, w, horizon, PAL.SILICON_DEEP);
-
-        // DIP-Orientierungs-Kerbe auf der linken Chip-Seite
-        const notchH = Math.max(4, Math.floor(chipH * 0.18));
-        const notchY = chipY + Math.floor((chipH - notchH) * 0.5);
-        fillClippedRect(ctx, chipX, notchY, 3, notchH, 0, 0, w, horizon, waferCol);
-
-        // Header-Leiste: 16-Bit LFSR Noise-Shift-Register & Hardware-Envelope-Monitor
-        const innerChipX = chipX + 5;
-        const innerChipY = chipY + 3;
-        const innerChipW = Math.max(8, chipW - 10);
-        const innerChipH = Math.max(8, chipH - 6);
-        const headerH = innerChipH >= 28 ? Math.max(5, Math.min(9, Math.floor(innerChipH * 0.14))) : 0;
-
-        if (headerH > 0) {
-            const noiseVol = (vols[0] + vols[1] + vols[2]) / 3;
-            this._drawHeaderRegisters(
-                ctx, innerChipX, innerChipY, innerChipW, headerH,
-                noiseVol, this.ten, isCool, beatImpulse, regInfo, w, horizon
-            );
-        }
-
-        // =========================================================
-        // 4. DIE 3 YM2149F-OSZILLATOR-KAMMERN (A, B, C)
-        // =========================================================
-        const tearActive = !isCool && this.tearBurstAge < 0.14 && (state === 'climax' || this.ten > 0.45);
-        const coresY = innerChipY + (headerH > 0 ? headerH + 3 : 0);
-        const coresH = Math.max(6, innerChipH - (headerH > 0 ? headerH + 3 : 0));
-
-        if (isLandscape) {
-            const gapX = Math.max(3, Math.floor(innerChipW * 0.035));
-            const coreW = Math.max(6, Math.floor((innerChipW - gapX * 2) / 3));
-            const totalW = coreW * 3 + gapX * 2;
-            const startX = innerChipX + Math.floor((innerChipW - totalW) * 0.5);
-
-            for (let i = 0; i < 3; i++) {
-                const bx = startX + i * (coreW + gapX);
-                this._drawOscChamber(
-                    ctx, i, bx, coresY, coreW, coresH,
-                    vols[i], this.peaks[i], time + i * 0.4, regInfo,
-                    isCool, beatImpulse, tearActive, w, horizon
-                );
-            }
-        } else {
-            // Portrait: 3 vertikal gestapelte Racks sauber ueber dem Horizont
-            const gapY = Math.max(2, Math.floor(coresH * 0.06));
-            const coreH = Math.max(6, Math.floor((coresH - gapY * 2) / 3));
-            const totalH = coreH * 3 + gapY * 2;
-            const startY = coresY + Math.floor((coresH - totalH) * 0.5);
-
-            for (let i = 0; i < 3; i++) {
-                const by = startY + i * (coreH + gapY);
-                this._drawOscChamber(
-                    ctx, i, innerChipX, by, innerChipW, coreH,
-                    vols[i], this.peaks[i], time + i * 0.4, regInfo,
-                    isCool, beatImpulse, tearActive, w, horizon
-                );
-            }
-        }
-
-        // =========================================================
-        // 5. TIMER-B SYNC-BUZZER RASTER-TEAR STREIFEN (Zero getImageData)
-        // =========================================================
-        if (tearActive) {
-            for (let s = 0; s < this.tearSlots.length; s++) {
-                const slot = this.tearSlots[s];
-                const ty = Math.floor(slot.yFrac * h);
-                const th = slot.hPx;
-                const tx = slot.shift > 0 ? 0 : Math.floor(w * 0.12);
-                const tw = Math.floor(w * 0.88);
-                const col = (s & 1) === 0 ? PAL.MAGENTA : (this.hardFlashAge < 0.12 ? PAL.WHITE : PAL.CYAN);
-                // Dither-Streifen ueber Scanline-Band
-                for (let dy = 0; dy < th; dy++) {
-                    const rowY = ty + dy;
-                    if (rowY < 0 || rowY >= h) continue;
-                    const segW = Math.max(4, Math.floor(tw * 0.22));
-                    fillClippedRect(ctx, tx + ((dy & 1) * 6), rowY, segW, 1, 0, 0, w, h, col);
-                    fillClippedRect(ctx, w - segW - ((dy & 1) * 6), rowY, segW, 1, 0, 0, w, h, col);
-                }
-            }
-        }
-
-        // =========================================================
-        // 6. BAYER 4x4 TRANSITION FADE (exakt 1.5 s, DOM-frei)
-        // =========================================================
-        if (revealRatio < 1.0) {
-            bayerFadeCells(ctx, 0, 0, w, h, revealRatio, 2, PAL.BLACK);
+        this.shape = registers[13] & 15;
+        for (this.noiseClock += pace.dt * 260 / ((registers[6] & 31) + 6); this.noiseClock >= 1; this.noiseClock--) {
+            this.noise = (this.noise >> 1) | (((this.noise ^ (this.noise >> 3)) & 1) << 16);
         }
     }
+
+    move(state, metrics) {
+        const { pace } = this;
+        const { dt, tension } = pace;
+        const calm = state === 'afterglow' ? 0.4 : 1;
+        this.voices.follow(metrics, dt);
+        this.colors.follow(pace, NIGHT, pace.visibility);
+        this.speed += (lerp(1.1, 2.8, tension) * calm - this.speed) * approach(0.5, dt);
+        this.travel = (this.travel + dt * this.speed * (1 + 0.5 * pace.impulse)) % 1024;
+        this.scroll += dt * calm;
+        this.punch *= Math.exp(-dt / 0.14);
+        this.waveAge += dt;
+        if (pace.level === 0) return;
+        this.punch = pace.level / 3;
+        this.waveAge = 0;
+        this.waveStrength = pace.level / 3;
+        if (state !== 'afterglow' && state !== 'stopping' && pace.count > 0 && pace.count % 16 === 0) {
+            this.colors.go((this.colors.next + 1) % NIGHT);
+        }
+    }
+
+    loadColors(h, horizon) {
+        const { field, colors: { colors, light }, punch, voices, pace, waveAge, travel, registers } = this;
+        const line = new Uint16Array(16);
+        const shine = (color, share) => mix(color, 0x777, share * light);
+        line[WHITE] = dim(0x777, light);
+        line[TEXT] = colors[LETTERS];
+        line[FAINT] = dim(colors[LETTERS], 0.45);
+        line[HOT] = shine(colors[PINS], 0.35);
+        line[GOLD] = colors[PINS];
+        line[BRASS] = dim(colors[PINS], 0.5);
+        line[EDGE] = shine(colors[RIM], 0.5 * punch);
+        for (let row = 0; row < horizon; row++) {
+            const place = row / horizon;
+            line[BACK] = lineColor(colors.subarray(SKY, SKY + 2), place ** 1.6, row, light);
+            line[BODY] = lineColor(colors.subarray(CHIP, CHIP + 2), place, row);
+            line[GRID] = mix(line[BODY], colors[MESH], 0.75);
+            for (let voice = 0; voice < 3; voice++) {
+                line[TRACE + voice] = shine(colors[VOICE + voice], 0.45 * punch);
+                line[GHOST + voice] = mix(line[BODY], colors[VOICE + voice], 0.4);
+            }
+            field.load(line, 0, row, row + 1);
+        }
+        const wave = waveAge * 1.2;
+        for (let row = horizon; row < h; row++) {
+            const near = (row - horizon + 0.5) / (h - horizon);
+            if (!isLaid(pace.visibility, near, row)) {
+                field.registers.fill(0, row * 16, row * 16 + 16);
+                continue;
+            }
+            const crest = Math.max(0, 1 - Math.abs(near - wave) * 9) * this.waveStrength;
+            line[BACK] = mix(lineColor(colors.subarray(BOARD, BOARD + 2), near, row), colors[LANE], 0.45 * crest);
+            line[BODY] = shine(mix(line[BACK], colors[LANE], 0.45 + 0.35 * near), 0.4 * crest);
+            line[GRID] = mix(line[BACK], 0x000, 0.6);
+            // Impulse auf den Leiterbahnen: Abstand nach dem Teiler, Helligkeit nach dem Pegel
+            const along = 1.35 / near + travel;
+            for (let voice = 0; voice < 3; voice++) {
+                const color = colors[VOICE + voice];
+                const { period, hasTone, hasNoise } = readVoice(registers, voice);
+                const spacing = lerp(0.28, 1.5, clamp01(Math.log2(Math.max(16, period) / 16) / 8));
+                const isTone = hasTone && ((along / spacing) % 1) < 0.5;
+                const isNoise = hasNoise && hash(Math.floor(along * 7)) > 0.5;
+                const blurred = hasTone || hasNoise ? 0.45 : 0;    // am Horizont verschwimmt der Takt
+                const pulse = lerp(blurred, isTone || isNoise ? 1 : 0, clamp01(near * 5));
+                const level = pulse * voices.levels[voice];
+                line[TRACE + voice] = shine(mix(dim(color, 0.22), color, level), 0.35 * level * level);
+                line[GHOST + voice] = mix(line[BACK], color, 0.18 + 0.4 * level);
+            }
+            field.load(line, 0, row, row + 1);
+        }
+    }
+
+    paintChip(w, h, horizon) {
+        const { field, registers } = this;
+        const pins = Math.max(2, Math.round(h * 0.035));
+        const left = Math.round(w * 0.035) + 1;
+        const right = w - left;
+        const top = Math.max(1, Math.round(h * 0.025));
+        const bottom = horizon - pins;
+        if (right - left < 12 || bottom - top < 12) return;
+        field.block(left, top, right, bottom, BODY);
+        field.block(left, top, right, top + 1, EDGE);
+        field.block(left, top, left + 1, bottom, EDGE);
+        field.block(right - 1, top, right, bottom, GRID);
+        field.block(left, bottom - 1, right, bottom, GRID);
+        // Beinchen stehen auf der Platine
+        const gap = Math.max(5, Math.round((right - left) / 20));
+        for (let x = left + (gap >> 1); x + 2 < right; x += gap) {
+            field.block(x, bottom, x + 3, horizon, BRASS);
+            field.block(x, bottom, x + 2, horizon, GOLD);
+        }
+
+        const isWide = right - left > 170;
+        const head = bottom - top > 70 ? 13 : 0;
+        if (head > 0) this.paintHead(left + 5, top + 4, right - 5);
+        const upper = top + head + 3;
+        const lower = bottom - 4;
+        for (let voice = 0; voice < 3; voice++) {
+            const across = isWide ? (right - left - 8) / 3 : right - left - 8;
+            const tall = isWide ? lower - upper : (lower - upper) / 3;
+            const x = Math.round(left + 4 + (isWide ? voice * across : 0));
+            const y = Math.round(upper + (isWide ? 0 : voice * tall));
+            this.paintScope(voice, readVoice(registers, voice), x + 2, y, Math.round(x + across - 3), Math.round(y + tall) - 2);
+        }
+        this.newest = (this.newest + 1) % TRACES;
+    }
+
+    // Kopfzeile: Name, Rauschregister, Hüllkurve
+    paintHead(left, top, right) {
+        const { field, noise, shape, registers } = this;
+        const last = write(field, 'YM2149F', left, top, TEXT);
+        const cells = 17 * 4;
+        if (right - last < cells + 40) return;
+        const isNoisy = (registers[7] & 0x38) !== 0x38;
+        const middle = Math.round((last + right) / 2 - cells / 2);
+        for (let bit = 0; bit < 17; bit++) {
+            field.block(middle + bit * 4, top + 1, middle + bit * 4 + 3, top + 6, (noise >> (16 - bit)) & 1 ? (isNoisy ? HOT : BRASS) : GRID);
+        }
+        const isUsed = [8, 9, 10].some((i) => registers[i] & 16);
+        const wide = Math.min(48, right - middle - cells - 10);
+        for (let x = 0, before = -1; x < wide; x++) {
+            const y = Math.round(top + 6 - 6 * envelope(shape, x / wide * 3.99));
+            const from = before < 0 ? y : before;
+            field.block(right - wide + x, Math.min(from, y), right - wide + x + 1, Math.max(from, y) + 1, isUsed ? HOT : FAINT);
+            before = y;
+        }
+    }
+
+    paintScope(voice, info, left, top, right, bottom) {
+        const { field, traces, newest, shape, registers, voices, pace, scroll } = this;
+        const [wide, tall] = [right - left, bottom - top];
+        if (wide < 8 || tall < 6) return;
+        const middle = (top + bottom) >> 1;
+        for (let x = left; x < right; x += 4) field.block(x, middle, x + 1, middle + 1, GRID);
+        for (let part = 0; part <= 4; part++) {
+            const x = Math.round(left + (wide - 8) * part / 4);
+            for (let y = top; y < bottom; y += 4) field.block(x, y, x + 1, y + 1, GRID);
+        }
+
+        // Pegelleiter: 16 Stufen des DA-Wandlers
+        const level = info.hasEnvelope ? Math.round(voices.levels[voice] * 15) : info.volume;
+        const step = Math.max(1, Math.floor(tall / 16));
+        for (let i = 0; i < 16; i++) {
+            const y = bottom - (i + 1) * step;
+            if (y >= top) field.block(right - 5, y, right, y + Math.max(1, step - 1), i < level ? (i > 12 ? WHITE : TRACE + voice) : GRID);
+        }
+
+        // Die Welle selbst. Der Phosphor hält die letzten Bilder.
+        const trace = traces[newest];
+        const from = left;
+        const to = right - 8;
+        const envelopeHz = CLOCK / (256 * Math.max(1, registers[11] | (registers[12] << 8)));
+        const isBuzzer = info.hasEnvelope && envelopeHz > 18;
+        const steady = info.hasEnvelope ? voices.levels[voice] : loudness(info.volume);
+        const reach = tall * 0.46;
+        for (let x = from; x < to; x++) {
+            const time = (x - from) * SCOPE_SECONDS_PER_PIXEL;
+            let height = isBuzzer ? envelope(shape, time * envelopeHz + 8) : steady;
+            if (info.hasTone && (time * info.hertz) % 1 >= 0.5) height = -height;
+            if (info.hasNoise) height *= hash(Math.floor(time * 6000) + Math.floor(scroll * 50) * 977) > 0.5 ? 1 : 0.15;
+            if (!info.hasTone && !info.hasNoise && !isBuzzer) height = 0;
+            trace[x] = Math.round(middle - height * reach * (0.94 + 0.06 * pace.impulse));
+        }
+        for (let age = TRACES - 1; age >= 0; age--) {
+            const line = traces[(newest - age + TRACES) % TRACES];
+            let before = line[from];
+            for (let x = from; x < to; x++) {
+                const y = line[x];
+                if (y >= top && before >= top) field.block(x, Math.min(before, y), x + 1, Math.min(bottom, Math.max(before, y) + 1), age === 0 ? TRACE + voice : GHOST + voice);
+                before = y;
+            }
+        }
+        if (tall < 24 || wide < 60) return;
+        let label = '---';
+        if (info.hasTone && (info.volume > 0 || info.hasEnvelope)) label = noteOf(info.hertz);
+        else if (isBuzzer) label = 'BUZZ';
+        else if (info.hasNoise) label = 'NOISE';
+        const text = `${'ABC'[voice]} ${label}`;
+        field.block(left, top, left + text.length * 6 + 1, top + 9, BODY);
+        write(field, text, left + 1, top + 1, TRACE + voice);
+    }
+
+    paintBoard(w, h, horizon) {
+        const { field: { cells }, scroll } = this;
+        const depth = h - horizon;
+        const lanes = [1 / 6, 0.5, 5 / 6].map((place) => (w > 180 ? place : 0.5 + (place - 0.5) * 0.8));
+        for (let row = horizon; row < h; row++) {
+            const near = (row - horizon + 0.5) / depth;
+            const out = row * w;
+            const along = Math.floor(2.4 / near + scroll * 0.5);
+            const next = Math.floor(2.4 / Math.min(1, near + 1 / depth) + scroll * 0.5);
+            if (along !== next && near > 0.06) cells.fill(BODY, out, out + w);
+            const gap = Math.max(4, (0.35 + near) * Math.min(w, h) * 0.2);
+            for (let x = (w / 2) % gap; x < w; x += gap) cells[out + (x | 0)] = BODY;
+            for (let voice = 0; voice < 3; voice++) {
+                const x = Math.round(w / 2 + (lanes[voice] - 0.5) * w * (0.86 + 0.3 * near));
+                const half = Math.max(1, Math.round(near * Math.min(w, h) * 0.055));
+                const rim = 1 + Math.round(near * 3);
+                for (let i = -half - rim; i <= half + rim; i++) {
+                    if (x + i >= 0 && x + i < w) cells[out + x + i] = Math.abs(i) <= half ? TRACE + voice : GHOST + voice;
+                }
+            }
+        }
+        cells.fill(GOLD, horizon * w, horizon * w + w);
+    }
+
+    // Alle 14 Register als Hexzahlen auf der Platine; wer sich ändert, leuchtet auf.
+    paintRegisters(w, h, horizon) {
+        const { field, registers, ages, pace } = this;
+        const columns = Math.min(7, Math.floor((w - 8) / 46));
+        const lines = columns > 0 ? Math.ceil(14 / columns) : 9;
+        const tall = lines * 11 + 3;
+        if (tall > (h - horizon) * 0.62 || !isLaid(pace.visibility, 0.7, 0)) return;
+        const left = Math.round((w - columns * 46) / 2);
+        const top = h - tall - 3;
+        field.block(left - 3, top, left + columns * 46 + 1, h - 3, GRID);
+        for (let i = 0; i < 14; i++) {
+            const x = left + (i % columns) * 46 + 1;
+            const y = top + 3 + Math.floor(i / columns) * 11;
+            const after = write(field, `R${i.toString(16).toUpperCase()}`, x, y, FAINT);
+            write(field, registers[i].toString(16).toUpperCase().padStart(2, '0'), after + 4, y, ages[i] < 0.12 ? HOT : TEXT);
+        }
+    }
+}
+
+// Schreibt Text und liefert die Spalte dahinter
+function write(field, text, left, top, register) {
+    const { cells, columns, rows } = field;
+    [...text].forEach((letter, i) => {
+        const glyph = GLYPHS[letter];
+        for (let y = 0; y < 7; y++) {
+            for (let x = 0; x < 5; x++) {
+                const column = left + i * 6 + x;
+                if (glyph[y] & (16 >> x) && column >= 0 && column < columns && top + y >= 0 && top + y < rows) cells[(top + y) * columns + column] = register;
+            }
+        }
+    });
+    return left + text.length * 6;
+}
+
+function readVoice(registers, voice) {
+    const period = Math.max(1, ((registers[voice * 2 + 1] & 15) << 8) | registers[voice * 2]);
+    const mode = registers[8 + voice];
+    return {
+        period,
+        hertz: CLOCK / (16 * period),
+        hasTone: !(registers[7] & (1 << voice)) && period > HIGHEST,
+        hasNoise: !(registers[7] & (8 << voice)),
+        volume: mode & 15,
+        hasEnvelope: Boolean(mode & 16)
+    };
+}
+
+// Der DA-Wandler ist logarithmisch: jede Stufe drei Dezibel. Zur Anzeige etwas angehoben.
+const loudness = (volume) => (volume === 0 ? 0 : 2 ** ((volume - 15) / 4));
+
+// Verlauf der Hüllkurve nach den vier Bits aus R13. cycles: verstrichene Durchläufe
+export function envelope(shape, cycles) {
+    const [goesOn, isAttack, alternates, holds] = [shape & 8, shape & 4, shape & 2, shape & 1];
+    const round = Math.floor(cycles);
+    const share = cycles - round;
+    if (round === 0) return isAttack ? share : 1 - share;
+    if (!goesOn) return 0;
+    if (holds) return Boolean(isAttack) !== Boolean(alternates) ? 1 : 0;
+    const rises = Boolean(isAttack) !== Boolean(alternates && round & 1);
+    return rises ? share : 1 - share;
+}
+
+export function noteOf(hertz) {
+    const note = Math.round(12 * Math.log2(hertz / 440)) + 57;
+    return note >= 0 && note < 120 ? `${NOTES[note % 12]}${Math.floor(note / 12)}` : '---';
+}
+
+// Für Proben ohne Chip: drei ruhige Töne, so laut wie die gemessenen Pegel
+const TONES = [851, 338, 169];
+
+function inventRegisters(metrics) {
+    const regs = new Uint8Array(14);
+    TONES.forEach((period, voice) => {
+        regs[voice * 2] = period & 255;
+        regs[voice * 2 + 1] = period >> 8;
+        regs[8 + voice] = Math.round(clamp01(metrics?.smooth?.[voice]) * 15);
+    });
+    regs[7] = 0x38;
+    regs[13] = 8;
+    return regs;
 }
