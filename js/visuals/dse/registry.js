@@ -47,6 +47,7 @@ import { AtariLineRibbons } from './atari/line-ribbons.js';
 import { AtariFlatShadedTrio } from './atari/flat-shaded-trio.js';
 // Exact-Fassungen, je Rechner gesammelt, denn ihre Klassen heißen gleich
 import * as amiga from './amiga/exact/index.js';
+import * as atari from './atari/exact/index.js';
 import * as c64 from './c64/exact/index.js';
 
 // Könnte der Originalrechner den Effekt zeigen? real: ja. near: gröber, langsamer oder ärmer an Farben.
@@ -188,6 +189,7 @@ export const dseRegistry = [
         .onHardware('atari', 'real')
         .exact('c64', c64.ExactPresenter)
         .exact('amiga', amiga.ExactPresenter)
+        .exact('atari', atari.ExactPresenter)
         .build(),
 
     // --- BACKGROUNDS ---
@@ -202,6 +204,7 @@ export const dseRegistry = [
         .onHardware('atari', 'real')
         .exact('c64', c64.ExactStarfield)
         .exact('amiga', amiga.ExactStarfield)
+        .exact('atari', atari.ExactStarfield)
         .build(),
     
     RegisterDSE(C64RetroSunset)
@@ -244,7 +247,8 @@ export const dseRegistry = [
         .duration(15.0)
         .climaxHold(12.0)
         .techniques('palette-light', 'raster-colours', 'particles')
-        .onHardware('atari', 'real', { fps: [25, 50] })
+        .onHardware('atari', 'real', { fps: 25 })
+        .exact('atari', atari.ExactCastle)
         .build(),
 
     RegisterDSE(AtariMetaBlobs)
@@ -257,6 +261,7 @@ export const dseRegistry = [
         .techniques('metaballs', 'chunky')
         .detail({ cell: [2, 2] })
         .onHardware('atari', 'near', { fps: 17, cell: [4, 4] })
+        .exact('atari', atari.ExactBlobs)
         .build(),
 
     RegisterDSE(AtariJuliaCycler)
@@ -269,6 +274,7 @@ export const dseRegistry = [
         .techniques('fractal', 'palette-cycling', 'precalc')
         .detail({ fps: 25, cell: [2, 2] })
         .onHardware('atari', 'fantasy', { fps: 25 })
+        .exact('atari', atari.ExactJulia)
         .build(),
 
     RegisterDSE(AmigaRetroSunset)
@@ -291,6 +297,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('raster-colours')
         .onHardware('atari', 'real')
+        .exact('atari', atari.ExactSunset)
         .build(),
 
     RegisterDSE(AmigaRotoZoomer)
@@ -388,6 +395,7 @@ export const dseRegistry = [
         .climaxHold(10.0)
         .techniques('scopes', 'raster-colours')
         .onHardware('atari', 'real', { fps: 25 })
+        .exact('atari', atari.ExactSilicon)
         .build(),
 
     RegisterDSE(VoidElement)
@@ -410,6 +418,7 @@ export const dseRegistry = [
         .onHardware('atari', 'real')
         .exact('c64', c64.ExactBars)
         .exact('amiga', amiga.ExactBars)
+        .exact('atari', atari.ExactBars)
         .build(),
         
     RegisterDSE(KefrensCheckerboard)
@@ -476,6 +485,7 @@ export const dseRegistry = [
         .climaxHold(14.0)
         .techniques('checkerboard', 'raster-colours')
         .onHardware('atari', 'real')
+        .exact('atari', atari.ExactGrid)
         .build(),
 
     RegisterDSE(AtariPondRipples)
@@ -487,6 +497,7 @@ export const dseRegistry = [
         .techniques('water', 'chunky')
         .detail({ cell: [2, 1] })
         .onHardware('atari', 'near', { fps: 17, cell: [4, 2] })
+        .exact('atari', atari.ExactPond)
         .build(),
 
     RegisterDSE(VoidElement)
@@ -540,6 +551,7 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('dots')
         .onHardware('atari', 'near', { fps: 17 })
+        .exact('atari', atari.ExactTorus)
         .build(),
 
     RegisterDSE(AtariLineRibbons)
@@ -550,6 +562,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('line-trails', 'palette-cycling')
         .onHardware('atari', 'real')
+        .exact('atari', atari.ExactRibbons)
         .build(),
 
     RegisterDSE(AmigaVectorBalls)
@@ -571,6 +584,7 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('wireframe')
         .onHardware('atari', 'real', { fps: 25 })
+        .exact('atari', atari.ExactWireframe)
         .build(),
 
     RegisterDSE(AtariBobs)
@@ -580,7 +594,8 @@ export const dseRegistry = [
         .duration(15.0)
         .climaxHold(10.0)
         .techniques('bobs', 'endless-bobs')
-        .onHardware('atari', 'real', { fps: [17, 25] })
+        .onHardware('atari', 'real', { fps: 25 })
+        .exact('atari', atari.ExactBobs)
         .build(),
 
     RegisterDSE(AtariFlatShadedTrio)
@@ -591,6 +606,7 @@ export const dseRegistry = [
         .climaxHold(14.0)
         .techniques('filled-vectors', 'dither')
         .onHardware('atari', 'near', { fps: 17 })
+        .exact('atari', atari.ExactTrio)
         .build(),
 
     RegisterDSE(C64VectorStar)

@@ -38,8 +38,10 @@ const FORMS = [
 ];
 
 export class WireframeMorph {
-    constructor() {
+    // doubledFrom: ab diesem Ton ist der Draht zwei Pixel dick
+    constructor({ doubledFrom = DEPTHS - 2 } = {}) {
         this.name = 'Wireframe Morph';
+        this.doubledFrom = doubledFrom;
         this.pace = new Pace();
         this.voices = new Voices();
         this.colors = new ColorFade(WORLDS);
@@ -51,10 +53,10 @@ export class WireframeMorph {
         this.path = 0;
         this.form = 0;
         this.twist = 0;
-        this.radii = null;
+        this.radii = new Float32Array(sphereMesh().corners.length).fill(1);
         this.punch = 0;
         this.core = 0;
-        this.points = [];
+        this.points = sphereMesh().corners.map(() => [0, 0, 0]);
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
@@ -62,17 +64,12 @@ export class WireframeMorph {
         if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
         const w = Math.floor(width);
         const h = Math.floor(height);
-        const mesh = sphereMesh();
-        if (!this.radii) {
-            this.radii = new Float32Array(mesh.corners.length).fill(1);
-            this.points = mesh.corners.map(() => [0, 0, 0]);
-        }
         field.fit(w, h);
         if (pace.level > 0) this.hit(state);
-        this.move(state, metrics, mesh);
+        this.move(state, metrics);
         field.blend(colors.colors);
         field.wipe();
-        this.paint(w, h, mesh);
+        this.paint(w, h);
         field.draw(ctx, w);
     }
 
@@ -85,7 +82,8 @@ export class WireframeMorph {
         if (pace.count % 16 === 0) this.colors.go((this.colors.next + 1) % NIGHT);
     }
 
-    move(state, metrics, { corners }) {
+    move(state, metrics) {
+        const { corners } = sphereMesh();
         const { pace, angles, radii } = this;
         const { dt, tension } = pace;
         const calm = state === 'afterglow' ? 0.4 : 1;
@@ -108,7 +106,8 @@ export class WireframeMorph {
         this.core += (core - this.core) * approach(0.4, dt);
     }
 
-    paint(w, h, { corners, edges }) {
+    paint(w, h) {
+        const { corners, edges } = sphereMesh();
         const { field, pace, voices, radii, points, punch, twist } = this;
         const minimum = Math.min(w, h);
         const size = minimum * (0.31 + 0.02 * pace.tension) * (0.35 + 0.65 * pace.visibility);
@@ -135,7 +134,7 @@ export class WireframeMorph {
             const [p, q] = [points[a], points[b]];
             plotLine(field, p[0], p[1], q[0], q[1], 1 + tone);
             // Vorn ist der Draht zwei Pixel dick, quer zu seiner Richtung.
-            if (tone < DEPTHS - 2) continue;
+            if (tone < this.doubledFrom) continue;
             const isFlat = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
             plotLine(field, p[0] + (isFlat ? 0 : 1), p[1] + (isFlat ? 1 : 0), q[0] + (isFlat ? 0 : 1), q[1] + (isFlat ? 1 : 0), tone);
         }

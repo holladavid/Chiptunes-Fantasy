@@ -25,7 +25,7 @@ const WORLDS = [
     [0x001, 0x000, 0x013, 0x136, 0x124, 0x014, 0x224, 0x235, 0x467]
 ].map((colors) => Uint16Array.from(colors));
 const NIGHT = 3;
-const [FLOOR_FAR, FLOOR_NEAR, WIRE_FAR, WIRE_NEAR, HAZE, VOICE] = [0, 1, 2, 3, 4, 5];
+export const [FLOOR_FAR, FLOOR_NEAR, WIRE_FAR, WIRE_NEAR, HAZE, VOICE] = [0, 1, 2, 3, 4, 5];
 const LASER = 8;
 
 export class AtariLaserGrid {

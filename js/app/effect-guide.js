@@ -17,7 +17,8 @@ const VERDICTS = {
 const EXACT = { verdict: 'exact', badge: 'EXACT' };
 const EXACT_RULES = {
     c64: 'Sie schreibt in einen nachgebauten VIC-II: 320 × 200 Pixel, seine Farben je Feld und höchstens acht Sprites in einer Zeile. Ein C64-Programm ist sie nicht',
-    amiga: 'Sie schreibt in ein Modell von Denise und Copper: 320 × 256 Pixel, 32 Farbregister und höchstens 16 Copper-Befehle je Zeile. Ein Amiga-Programm ist sie nicht'
+    amiga: 'Sie schreibt in ein Modell von Denise und Copper: 320 × 256 Pixel, 32 Farbregister und höchstens 16 Copper-Befehle je Zeile. Ein Amiga-Programm ist sie nicht',
+    atari: 'Sie schreibt in ein Modell von Shifter und Timer B: 320 × 200 Pixel und 16 Farbregister, die jede Zeile andere der 512 Farben laden dürfen. Ein ST-Programm ist sie nicht'
 };
 
 const exhibits = new Map(dseRegistry
@@ -35,7 +36,7 @@ const sentence = (text) => `${escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</
 export function describeEffect(name, system, edition = 'fantasy') {
     const exhibit = exhibits.get(name);
     if (!exhibit || !runsOn(exhibit, system)) return null;
-    if (edition === 'exact' && exhibit.exact[system]) return { title: exhibit.title, ...EXACT };
+    if (edition === 'exact') return { title: exhibit.title, ...EXACT };
     return { title: exhibit.title, verdict: exhibit.hardware[system].verdict, badge: VERDICTS[exhibit.hardware[system].verdict].badge };
 }
 
@@ -73,9 +74,9 @@ export function renderStageStrip(lineup, system, solo = null, edition = 'fantasy
     return `<span>&gt; ${chips.length ? 'ON STAGE NOW' : 'STAGE IS DARK'}</span><span class="effect-chips">${chips.join('')}</span>`;
 }
 
-function renderFacts({ detail, hardware, exact }, system, edition) {
+function renderFacts({ detail, hardware }, system, edition) {
     const { fps, cell } = hardware[system];
-    const shown = edition === 'exact' && exact[system] ? { fps, cell } : detail;
+    const shown = edition === 'exact' ? { fps, cell } : detail;
     const rows = [['RATE', `${between(fps)} FPS`, between(shown.fps)]];
     if (cell) rows.push(['CELL', `${size(cell)} PIXEL`, size(shown.cell || [1, 1])]);
     const lines = rows.map(([label, there, here]) => `<span class="lbl">[${label}]</span> <span class="val">${there} · HIER ${here}</span>`);
@@ -114,9 +115,7 @@ function renderActions({ name, system }, { activeSystem, solo }) {
     return `<div class="effect-actions">${stage}${step(-1, '&lt;', 'Vorheriger Effekt')}${step(1, '&gt;', 'Nächster Effekt')}</div>`;
 }
 
-// Zwei Fassungen, sobald es für die Maschine eine zweite gibt
-function renderEditions({ edition, hasExact }) {
-    if (!hasExact) return '';
+function renderEditions(edition) {
     const button = (value, label) => `<button type="button" class="museum-jump-btn effect-edition" data-edition="${value}" aria-pressed="${edition === value}">[ ${label} ]</button>`;
     return `<div class="effect-editions" role="group" aria-label="Fassung der Effekte">
             <span>&gt; VERSION</span>${button('fantasy', 'CHIPTUNES FANTASY')}${button('exact', 'EXACT')}
@@ -163,7 +162,7 @@ function renderArticle({ name, system }, stage) {
 const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <div class="terminal-card-header">&gt; WHAT AM I LOOKING AT?</div>
         <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
-        <p>Auf C64 und Amiga gibt es sie schon in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt sie so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
+        <p>Jeden gibt es in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt ihn so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
     </div>`;
 
 function renderCatalogue(system, selected) {
@@ -181,8 +180,8 @@ function renderCatalogue(system, selected) {
 }
 
 // selected: { name, system } oder null
-export function renderEffectGuide({ system, lineup, selected, solo = null, edition = 'fantasy', hasExact = false }) {
-    return `${renderEditions({ edition, hasExact })}
+export function renderEffectGuide({ system, lineup, selected, solo = null, edition = 'fantasy' }) {
+    return `${renderEditions(edition)}
         <div class="museum-standby-strip effect-stage-strip" data-effect-strip>${renderStageStrip(lineup, system, solo, edition)}</div>
         ${selected ? renderArticle(selected, { activeSystem: system, solo, edition }) : INTRODUCTION}
         ${renderCatalogue(system, selected)}`;

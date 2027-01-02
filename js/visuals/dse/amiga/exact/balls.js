@@ -7,7 +7,7 @@
 
 import { AmigaVectorBalls, STEPS } from '../vector-balls.js';
 import { BAYER, copperColor, dim, mix, once } from '../amiga-kit.js';
-import { blit, fillRect, shapeFrom } from './blitter.js';
+import { blit, fillRect, shapeFrom } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

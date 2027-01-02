@@ -8,7 +8,7 @@
 
 import { BODY, BOARD, LEFT, PULSE_SECONDS, PaulaSiliconBg, RIGHT, RINGS, TRACE, readChannels } from '../paula-silicon-bg.js';
 import { ORDER, clamp01, copperColor, dim, lerp, mix, once } from '../amiga-kit.js';
-import { fillRect, write } from './blitter.js';
+import { fillRect, write } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, MIXED, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

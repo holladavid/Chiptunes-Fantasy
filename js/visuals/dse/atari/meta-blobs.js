@@ -28,8 +28,10 @@ const WORLDS = [
 const NIGHT = 3;
 
 export class AtariMetaBlobs {
-    constructor() {
+    // cell: Kantenlänge einer Rechenzelle in Pixeln
+    constructor({ cell = 2 } = {}) {
         this.name = 'Atari ST Meta Blobs';
+        this.cell = cell;
         this.pace = new Pace();
         this.voices = new Voices(0.09);
         this.colors = new ColorFade(WORLDS);
@@ -109,14 +111,15 @@ export class AtariMetaBlobs {
 
     // Summe aller Beiträge je Zelle. Jede Kugel wirkt nur bis zum Doppelten ihres Halbmessers.
     addUp(w, h) {
-        const wide = Math.ceil(w / 2) + 2;             // ein Rand für die Steigung
-        const tall = Math.ceil(h / 2) + 2;
+        const { cell: edge } = this;
+        const wide = Math.ceil(w / edge) + 2;          // ein Rand für die Steigung
+        const tall = Math.ceil(h / edge) + 2;
         if (this.sum.length !== wide * tall) this.sum = new Float32Array(wide * tall);
         const { sum, time, heat, punch } = this;
         // Der Vorrat: zwei wogende Flächen, unten mehr als oben
         sum.fill(0);
         for (let column = 0; column < wide; column++) {
-            const x = column * 2 / Math.min(w, h);
+            const x = column * edge / Math.min(w, h);
             const swell = 0.022 * Math.sin(x * 5.1 + time * 0.9) + 0.017 * Math.sin(x * 8.3 - time * 1.3);
             const lower = tall * (0.955 - 0.035 * heat - 0.02 * punch + swell);
             const upper = tall * (0.02 + 0.02 * heat - swell);
@@ -130,8 +133,8 @@ export class AtariMetaBlobs {
             }
         }
         for (const { x, y, radius } of this.blobs) {
-            const reach = radius;                       // halber Wirkradius in Zellen
-            const [middleX, middleY] = [x / 2 + 1, y / 2 + 1];
+            const reach = radius * 2 / edge;            // Wirkradius in Zellen
+            const [middleX, middleY] = [x / edge + 1, y / edge + 1];
             const area = reach * reach;
             for (let row = Math.max(0, Math.ceil(middleY - reach)); row < Math.min(tall, middleY + reach); row++) {
                 const dy = (row - middleY) ** 2;
@@ -145,14 +148,14 @@ export class AtariMetaBlobs {
     }
 
     paint(w, h) {
-        const { field: { cells }, sum } = this;
-        const wide = Math.ceil(w / 2) + 2;
-        const steep = Math.min(w, h) * 0.105;           // so hoch wölbt sich eine Kugel
+        const { field: { cells }, sum, cell: edge } = this;
+        const wide = Math.ceil(w / edge) + 2;
+        const steep = Math.min(w, h) * 0.21 / edge;     // so hoch wölbt sich eine Kugel
         cells.fill(0);
-        for (let row = 0; row < h; row += 2) {
-            const at = ((row >> 1) + 1) * wide + 1;
-            for (let x = 0; x < w; x += 2) {
-                const cell = at + (x >> 1);
+        for (let row = 0; row < h; row += edge) {
+            const at = (row / edge + 1) * wide + 1;
+            for (let x = 0; x < w; x += edge) {
+                const cell = at + x / edge;
                 const value = sum[cell];
                 if (value < 0.1) continue;               // klares Glas
                 let level = value * value * (GLASS - 1) * 0.9;
@@ -170,10 +173,9 @@ export class AtariMetaBlobs {
                     if (facing > 0.93) level += (facing - 0.93) * 60 * deep;
                 }
                 // Der Dither arbeitet auf ganzen Pixeln, deshalb wirken die Zellen feiner, als sie sind.
-                for (let line = row; line < Math.min(h, row + 2); line++) {
+                for (let line = row; line < Math.min(h, row + edge); line++) {
                     const pattern = (line & 3) * 4;
-                    cells[line * w + x] = first + Math.min(top, (level + BAYER[pattern + (x & 3)]) | 0);
-                    if (x + 1 < w) cells[line * w + x + 1] = first + Math.min(top, (level + BAYER[pattern + (x + 1 & 3)]) | 0);
+                    for (let pixel = x; pixel < Math.min(w, x + edge); pixel++) cells[line * w + pixel] = first + Math.min(top, (level + BAYER[pattern + (pixel & 3)]) | 0);
                 }
             }
         }

@@ -10,7 +10,7 @@ import {
     AmigaVoxelHills, CLEARANCE, FAR, HAZE, LAYERS, LEVELS, NEAR, SIZE, SPREAD, STEPS, TALL
 } from '../voxel-hills.js';
 import { BAYER, ORDER, copperColor, dim, mix } from '../amiga-kit.js';
-import { discSprites } from './blitter.js';
+import { discSprites } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

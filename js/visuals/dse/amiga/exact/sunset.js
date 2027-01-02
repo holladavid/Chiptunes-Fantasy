@@ -10,7 +10,7 @@ import {
     AmigaRetroSunset, BOAT, DOLPHIN, FAR_CLOUDS, GLOW, GULLS, HILLS, NEAR_CLOUDS, RIM, SKY, SUN, SUN_STEPS, WATER, buildScenery
 } from '../retro-sunset.js';
 import { copperColor, hash, lerp, mix, once } from '../amiga-kit.js';
-import { discSprites, shapeFrom } from './blitter.js';
+import { discSprites, shapeFrom } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

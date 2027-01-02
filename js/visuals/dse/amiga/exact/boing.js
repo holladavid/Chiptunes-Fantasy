@@ -8,7 +8,7 @@
 
 import { AmigaBoingBall, SEGMENTS, STEPS, TABLE, sphere } from '../boing-ball.js';
 import { BAYER, copperColor, mix, once } from '../amiga-kit.js';
-import { blit, fillRect } from './blitter.js';
+import { blit, fillRect } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

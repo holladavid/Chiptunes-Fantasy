@@ -12,7 +12,7 @@ import {
     STONES, WATERS, WIDTH as LOOP, growStrips
 } from '../parallax-ground.js';
 import { BAYER, cloudBank, copperColor, dim, hash, mix, noiseField, once } from '../amiga-kit.js';
-import { discSprites, shapeFrom } from './blitter.js';
+import { discSprites, shapeFrom } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

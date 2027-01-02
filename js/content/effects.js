@@ -167,8 +167,8 @@ export const effects = {
     AtariEnchantedCastle: {
         title: 'Enchanted Castle',
         text: 'Winternacht in den Karpaten, frei nach den alten Vampirfilmen. Die Fenster der Burg gehören den drei Stimmen des YM2149, Beats schießen Raketen von den Türmen. Im Climax verfinstert sich der Mond.',
-        how: 'Fertiges Bild in 16 Farben, das Licht darin kommt aus der Palette. Gezeichnet werden nur Funken, Schnee und Figuren',
-        missing: 'Nichts Wesentliches'
+        how: 'Fertiges Bild in 16 Farben, das Licht darin kommt mit 50 Bildern aus der Palette. Gezeichnet werden nur Wolken, Polarlicht, Funken und Schnee',
+        missing: '25 statt 50 Bilder für alles Gezeichnete'
     },
     AtariLaserGrid: {
         title: 'Laser Grid',
@@ -186,48 +186,48 @@ export const effects = {
         title: 'Line Ribbons',
         text: 'Drei Bänder aus Linien, eines je Stimme des YM2149. Alle acht Schläge ordnen sie sich neu: frei, gespiegelt oder als Stern.',
         how: 'Neue Linie ziehen, älteste löschen, der Rest ist Farbwechsel',
-        missing: 'Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken'
+        missing: 'Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken. Ein Beat hellt das ganze Band auf, statt hindurchzulaufen'
     },
     WireframeMorph: {
         title: 'Wireframe Morph',
         text: 'Eine Kugel aus 120 Kanten wird zu Stern, Würfel, Oktaeder und Spindel. Zwölf ihrer Ecken hören auf die Stimmen des YM2149 und strecken sich mit ihnen.',
-        how: '144 Kanten mit 25 Bildern',
-        missing: 'Knapp, sobald das innere Gitter dazukommt'
+        how: '144 Kanten mit 25 Bildern, gezogen in ein zweites Bild, während das erste zu sehen ist',
+        missing: 'Der Draht ist überall nur einen Pixel dick. Mit dem inneren Gitter wird es trotzdem knapp'
     },
     AtariBobs: {
         title: 'Bob Chains',
         text: 'Drei Ketten aus Kugeln jagen sich auf einer verknoteten Bahn, je eine pro Stimme des YM2149. Im Climax rücken sie dicht zusammen.',
-        how: 'Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder',
-        missing: 'Im Climax 17 Bilder oder der Trick der „unbegrenzten Bobs“'
+        how: 'Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder. Im Climax der Trick der „unbegrenzten Bobs“: acht Bilder im Wechsel, je Kette nur ein neuer Bob',
+        missing: 'Beim Trick liegt der neuste Bob immer vorn, auch wenn er hinten fliegt. Die Ketten wachsen und werden alle sieben Sekunden wieder kurz'
     },
     AtariDotTorus: {
         title: 'Dot Torus',
         text: 'Ein Ring aus 1440 beleuchteten Punkten. Je ein Drittel gehört einer Stimme des YM2149, ein Beat läuft als Wulst um den Ring.',
-        how: 'Punkte aus Tabellen',
-        missing: '1 440 Punkte mit 17 Bildern oder rund 500 mit 50'
+        how: '1 440 Punkte aus Tabellen. Die hellere Farbnummer gewinnt, das spart das Sortieren',
+        missing: '17 statt 50 Bilder. Mit 50 wären es rund 500 Punkte'
     },
     AtariFlatShadedTrio: {
         title: 'Flat-Shaded Trio',
         text: 'Drei geschliffene Körper, je einer pro Stimme des YM2149, jagen einander auf einer liegenden Acht. Auf so einer Bahn können drei gleich schwere Sterne tatsächlich umeinander kreisen.',
-        how: 'Gefüllte Vektoren ohne Blitter',
-        missing: 'Rund 17 Bilder, oder kleinere Körper mit 25'
+        how: 'Gefüllte Vektoren ohne Blitter, Himmel und Boden aus einem einzigen Farbregister',
+        missing: '17 statt 50 Bilder, oder kleinere Körper mit 25'
     },
     AtariMetaBlobs: {
         title: 'Meta Blobs',
         text: 'Eine Lavalampe mit sieben Kugeln aus Wachs, die aufsteigen, abkühlen und zurücksinken. Die drei großen sind die Stimmen des YM2149.',
-        how: 'Zellen von 4 × 4 Pixeln',
-        missing: 'Rund 17 Bilder und ein grober Rand'
+        how: 'Zellen von 4 × 4 Pixeln mit fertigen Rastermustern, 16 neue Farben alle zwei Zeilen',
+        missing: '17 Bilder und ein grober Rand'
     },
     AtariPondRipples: {
         title: 'Pond Ripples',
         text: 'Ein Seerosenteich, dessen Wasser wirklich schwappt. Die drei Stimmen des YM2149 tupfen hinein, je tiefer der Ton, desto länger die Wellen. Beats lassen Tropfen fallen.',
         how: 'Wasser auf 64 × 28 Feldern, Bildzellen von 4 × 2 Pixeln',
-        missing: 'Rund 17 Bilder und weniger kleine Wellen'
+        missing: '17 Bilder und weniger kleine Wellen'
     },
     AtariJuliaCycler: {
         title: 'Julia Cycler',
         text: 'Eine Rundreise am Rand der Mandelbrotmenge, wo die schönsten Julia-Mengen liegen. Die Farbbänder leuchten mit den drei Stimmen des YM2149.',
-        how: 'Ein Film aus rund 200 fertigen Bildern, dazu die Farbkreise in voller Geschwindigkeit',
+        how: 'Ein Film aus 200 fertigen Bildern. Jede Menge ist punktsymmetrisch, es reicht also die obere Hälfte, zusammen knapp 800 KB. Dazu die Farbkreise in voller Geschwindigkeit',
         missing: 'Etwa acht Sekunden Rundreise, danach geht es zurück. Eine ganze Runde dauert im Browser 40 bis 60 Sekunden'
     }
 };

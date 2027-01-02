@@ -1,9 +1,9 @@
-// === js/visuals/dse/amiga/exact/blitter.js ===
-// Was auf dem Amiga der Blitter erledigt: Flächen füllen, Figuren ausschneiden und einsetzen, Dreiecke
-// füllen. Dazu Schrift. Alles arbeitet mit Farbnummern in einem Playfield.
+// === js/visuals/dse/pixel-kit.js ===
+// Malen mit Farbnummern, für die Exact-Fassungen von Amiga und Atari: Flächen füllen, Figuren einsetzen,
+// Schrift. Auf dem Amiga erledigt das der Blitter, auf dem ST der Prozessor. Ein Bild ist hier immer
+// { width, height, pixels } mit einem Byte je Pixel.
 
-import { GLYPHS, GLYPH_HEIGHT, GLYPH_WIDTH } from '../../../utils/bitmap-font.js';
-import { Playfield } from './ocs-screen.js';
+import { GLYPHS, GLYPH_HEIGHT, GLYPH_WIDTH } from '../utils/bitmap-font.js';
 
 export function fillRect({ pixels, width, height }, x, y, wide, tall, number) {
     const left = Math.max(0, x);
@@ -48,26 +48,6 @@ export function write(field, text, x, y, number, scale = 1) {
 }
 
 export const textWidth = (text, scale = 1) => (text.length * (GLYPH_WIDTH + 1) - 1) * scale;
-
-// Füllt ein Dreieck; paint bekommt den Platz im Speicher.
-export function fillTriangle({ width, height }, p, q, r, paint) {
-    const [top, middle, bottom] = [p, q, r].sort((a, b) => a[1] - b[1]);
-    const at = (from, to, y) => from[0] + (to[0] - from[0]) * (y - from[1]) / (to[1] - from[1]);
-    for (let line = Math.max(0, Math.ceil(top[1] - 0.5)); line < Math.min(height, Math.ceil(bottom[1] - 0.5)); line++) {
-        const y = line + 0.5;
-        const long = at(top, bottom, y);
-        const short = y < middle[1] ? at(top, middle, y) : at(middle, bottom, y);
-        const left = Math.max(0, Math.ceil(Math.min(long, short) - 0.5));
-        const right = Math.min(width, Math.ceil(Math.max(long, short) - 0.5));
-        for (let cell = line * width + left; cell < line * width + right; cell++) paint(cell, line);
-    }
-}
-
-export const copyField = ({ width, height, planes, isLoop, pixels }) => {
-    const copy = new Playfield(width, height, planes, { isLoop });
-    copy.pixels.set(pixels);
-    return copy;
-};
 
 // Runde Scheibe aus nebeneinanderliegenden Sprites, jedes 16 Pixel breit
 export function discSprites(radius, count) {

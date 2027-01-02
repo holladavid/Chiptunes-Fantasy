@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describeEffect, renderEffectGuide } from '../js/app/effect-guide.js';
 import { SetlistManager } from '../js/visuals/dj/setlist-manager.js';
 import { StageManager } from '../js/visuals/dj/stage-manager.js';
-import { createCast, hasExactCast } from '../js/visuals/dse/casts.js';
+import { createCast } from '../js/visuals/dse/casts.js';
 import { SceneDJ } from '../js/visuals/scene-dj.js';
 
 const actor = (name, layer = 'background', extra = {}) => ({
@@ -89,11 +89,11 @@ test('a solo shows the same effect in the other version, also before the music s
     assert.deepEqual(show.names(), ['Road']);
 });
 
-test('only machines with exact versions offer them, and the show never contains one', () => {
-    const machines = ['c64', 'amiga', 'atari'].filter(hasExactCast);
-    assert.deepEqual(machines, ['c64', 'amiga']);
-    for (const system of machines) {
-        assert.ok(createCast('exact', system).every(({ metadata }) => metadata.layer === 'background' && metadata.systems.join() === system));
+test('every machine has an exact cast, and the show never contains one of its parts', () => {
+    for (const [system, parts] of [['c64', 14], ['amiga', 15], ['atari', 15]]) {
+        const cast = createCast('exact', system);
+        assert.equal(cast.length, parts, system);
+        assert.ok(cast.every(({ metadata }) => metadata.layer === 'background' && metadata.systems.join() === system));
     }
     assert.ok(createCast('fantasy').every((dse) => !dse.constructor.name.startsWith('Exact')));
 });
@@ -110,16 +110,18 @@ test('the exact stage is as small as its picture allows, the show keeps its 200 
     assert.deepEqual(dj.resolutionFor(1280, 800), [435, 272]);
     dj.stage.activeDSEs = createCast('exact', 'amiga').slice(0, 1);
     assert.deepEqual(dj.resolutionFor(1280, 800), [410, 256]);
+    dj.stage.activeDSEs = createCast('exact', 'atari').slice(0, 1);
+    assert.deepEqual(dj.resolutionFor(1280, 800), [320, 200]);
 });
 
 test('sign and article change with the version', () => {
     assert.equal(describeEffect('ChunkyPlasma', 'c64').badge, 'FANTASY');
     assert.equal(describeEffect('ChunkyPlasma', 'c64', 'exact').badge, 'EXACT');
     assert.equal(describeEffect('AmigaCube', 'amiga', 'exact').badge, 'EXACT');
-    assert.equal(describeEffect('AtariJuliaCycler', 'atari', 'exact').badge, 'FANTASY');
+    assert.equal(describeEffect('AtariJuliaCycler', 'atari', 'exact').badge, 'EXACT');
 
     const selected = { name: 'C64RasterTunnel', system: 'c64' };
     const read = (options) => renderEffectGuide({ system: 'c64', lineup: ['C64RasterTunnel'], selected, ...options }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    assert.match(read({ edition: 'exact', hasExact: true }), /VERSION.*TUNNEL \] EXACT.*17 Bildern je Sekunde.*17 FPS · HIER 17/);
-    assert.doesNotMatch(read({}), /VERSION|EXACT/);
+    assert.match(read({ edition: 'exact' }), /VERSION.*TUNNEL \] EXACT.*17 Bildern je Sekunde.*17 FPS · HIER 17/);
+    assert.match(read({}), /VERSION.*TUNNEL \] FANTASY/);
 });

@@ -11,10 +11,7 @@
 import { BAYER, ColorFade, Pace, ShifterField, Voices, clamp01, hash, isLaid, lerp, lineColor, mix } from './atari-kit.js';
 
 const HORIZON = 0.55;
-const COLUMNS = 128;               // Raster des Wassers
-const ROWS = 56;
 const DEPTH = 1.3;                 // Krümmung der Perspektive
-const STEP_SECONDS = 0.02;
 const TONES = 10;                  // Register 1 bis 10: Wasser von dunkel nach hell
 const GLINT = 11;                  // Register 11: Glanzpunkt
 const LEAF = 12;                   // Register 12 bis 13: Seerosenblatt
@@ -37,15 +34,17 @@ const RADIAN = 1024 / (2 * Math.PI);
 const SINE = Float32Array.from({ length: 1024 }, (_, i) => Math.sin(i / RADIAN));
 
 export class AtariPondRipples {
-    constructor() {
+    // columns, rows: Raster des Wassers; stepSeconds: Zeit je Schritt der Wellen; cell: Bildzelle in Pixeln
+    constructor({ columns = 128, rows = 56, stepSeconds = 0.02, cell = [2, 1] } = {}) {
         this.name = 'Atari ST Pond Ripples';
+        Object.assign(this, { columns, rows, stepSeconds, cell });
         this.pace = new Pace();
         this.voices = new Voices(0.05);
         this.colors = new ColorFade(WORLDS);
         this.field = new ShifterField();
 
-        this.water = new Float32Array(COLUMNS * ROWS); // Höhen jetzt
-        this.before = new Float32Array(COLUMNS * ROWS); // Höhen einen Schritt zuvor
+        this.water = new Float32Array(columns * rows); // Höhen jetzt
+        this.before = new Float32Array(columns * rows); // Höhen einen Schritt zuvor
         this.clock = 0;
         this.time = 0;
         this.phases = new Float32Array(3);
@@ -80,33 +79,33 @@ export class AtariPondRipples {
 
     // Drückt eine runde Delle ins Wasser
     drop(x, z, radius, strength) {
-        const { water } = this;
-        const [column, row] = [Math.round(x * (COLUMNS - 1)), Math.round(z * (ROWS - 1))];
+        const { water, columns, rows } = this;
+        const [column, row] = [Math.round(x * (columns - 1)), Math.round(z * (rows - 1))];
         for (let dz = -radius; dz <= radius; dz++) {
             for (let dx = -radius; dx <= radius; dx++) {
                 const share = 1 - (dx * dx + dz * dz) / (radius * radius + 1);
                 const [atX, atZ] = [column + dx, row + dz];
-                if (share > 0 && atX > 0 && atX < COLUMNS - 1 && atZ > 0 && atZ < ROWS - 1) water[atZ * COLUMNS + atX] -= share * strength;
+                if (share > 0 && atX > 0 && atX < columns - 1 && atZ > 0 && atZ < rows - 1) water[atZ * columns + atX] -= share * strength;
             }
         }
     }
 
     move(state, metrics) {
-        const { pace, voices, phases } = this;
+        const { pace, voices, phases, stepSeconds } = this;
         const { dt, tension } = pace;
         const isCalm = state === 'afterglow' || state === 'stopping';
         voices.follow(metrics, dt);
         this.colors.follow(pace, NIGHT, pace.visibility);
         this.time += dt * (isCalm ? 0.5 : 1);
-        for (this.clock += dt; this.clock >= STEP_SECONDS - 1e-6; this.clock -= STEP_SECONDS) {
+        for (this.clock += dt; this.clock >= stepSeconds - 1e-6; this.clock -= stepSeconds) {
             for (let voice = 0; voice < 3; voice++) {
-                phases[voice] += STEP_SECONDS * lerp(14, 30, pitchOf(metrics?.regs, voice));
+                phases[voice] += stepSeconds * lerp(14, 30, pitchOf(metrics?.regs, voice));
                 const level = voices.levels[voice] * (isCalm ? 0.35 : lerp(0.6, 1, tension));
                 const [x, z] = SPOTS[voice];
                 if (level > 0.03) this.drop(x, z, 1, 0.5 * level * Math.sin(phases[voice]));
             }
             // Nieselregen, dichter mit der Spannung
-            this.nextDrop -= STEP_SECONDS;
+            this.nextDrop -= stepSeconds;
             if (this.nextDrop <= 0) {
                 this.drops++;
                 this.nextDrop = isCalm ? 1.6 : lerp(0.9, 0.12, tension);
@@ -118,10 +117,10 @@ export class AtariPondRipples {
 
     // Ein Schritt der Wellen; der Rand bleibt still und wirft sie zurück.
     flow() {
-        const { water, before } = this;
-        for (let row = 1; row < ROWS - 1; row++) {
-            for (let cell = row * COLUMNS + 1; cell < row * COLUMNS + COLUMNS - 1; cell++) {
-                const next = (water[cell - 1] + water[cell + 1] + water[cell - COLUMNS] + water[cell + COLUMNS]) * 0.5 - before[cell];
+        const { water, before, columns, rows } = this;
+        for (let row = 1; row < rows - 1; row++) {
+            for (let cell = row * columns + 1; cell < row * columns + columns - 1; cell++) {
+                const next = (water[cell - 1] + water[cell + 1] + water[cell - columns] + water[cell + columns]) * 0.5 - before[cell];
                 before[cell] = next * 0.976;
             }
         }
@@ -130,7 +129,7 @@ export class AtariPondRipples {
     }
 
     paintLine(row, w, h) {
-        const { field: { cells, registers, rows }, colors: { colors }, water, time, pace } = this;
+        const { field: { cells, registers, rows }, colors: { colors }, water, columns, time, pace, cell: [wide, tall] } = this;
         const near = (row + 0.5) / rows;
         const line = row * 16;
         const out = row * w;
@@ -147,10 +146,10 @@ export class AtariPondRipples {
         registers.set(colors.subarray(4, 9), line + GLINT);
 
         // Vorn liegen die Wellen weit auseinander, am Horizont dicht beisammen.
-        const z = Math.min(ROWS - 2.01, 1 + (1 - near) ** DEPTH * (ROWS - 3));
+        const z = this.rowAt((row - row % tall + 0.5) / rows);
         const rowAt = Math.floor(z);
         const shareZ = z - rowAt;
-        const base = rowAt * COLUMNS;
+        const base = rowAt * columns;
         const step = viewOf(near) / spanOf(w, h);
         const start = 0.5 - step * w / 2;
         const swell = 0.5 * Math.sin(z * 1.9 + time * 2.2) + 0.35 * Math.sin(z * 3.3 - time * 1.4);
@@ -160,27 +159,32 @@ export class AtariPondRipples {
         const haze = clamp01(1 - near * 5) * 2.2;
         const tilt = 0.05 / (0.3 + near) * RADIAN;
         const sway = (z * 2 + time) * RADIAN;
-        for (let x = 0; x < w; x += 2) {
-            const at = columnOf(start + x * step);
+        for (let x = 0; x < w; x += wide) {
+            const at = columnOf(start + x * step, columns);
             const cell = base + (at | 0);
             const share = at - (at | 0);
             // Gefälle zum Betrachter hin, zwischen den Rasterpunkten gemittelt
-            const left = water[cell + COLUMNS] - water[cell];
-            const right = water[cell + COLUMNS + 1] - water[cell + 1];
+            const left = water[cell + columns] - water[cell];
+            const right = water[cell + columns + 1] - water[cell + 1];
             const across = water[cell + 1] - water[cell];
-            const slope = left + (right - left) * share + across * 0.5 + (water[cell] - water[cell + COLUMNS + COLUMNS]) * shareZ * 0.3;
+            const slope = left + (right - left) * share + across * 0.5 + (water[cell] - water[cell + columns + columns]) * shareZ * 0.3;
             const ripple = swell * SINE[(sway + x * tilt) & 1023] + slope * steep;
             const off = (x - w / 2) / glade;
             const shine = off * off < 1 ? (1 - off * off) * (0.22 + 0.5 * near) : 0;
             const level = 2.8 + haze + ripple + shine * 3.4;
             const gleam = level + shine * 1.6 * Math.max(0, ripple) - TONES - 0.8;
-            // Ein Wert für zwei Pixel, der Dither unterscheidet sie wieder.
-            for (let pixel = x; pixel < Math.min(w, x + 2); pixel++) {
+            // Ein Wert für die ganze Zelle, der Dither unterscheidet ihre Pixel wieder.
+            for (let pixel = x; pixel < Math.min(w, x + wide); pixel++) {
                 const threshold = BAYER[pattern + (pixel & 3)];
                 const tone = (level + threshold) | 0;
                 cells[out + pixel] = gleam > 3 * threshold ? GLINT : 1 + (tone < 0 ? 0 : (tone >= TONES ? TONES - 1 : tone));
             }
         }
+    }
+
+    // Zeile im Raster des Wassers, die in dieser Tiefe zu sehen ist
+    rowAt(near) {
+        return Math.min(this.rows - 2.01, 1 + (1 - near) ** DEPTH * (this.rows - 3));
     }
 
     // Seerosen treiben auf den Wellen: Blatt mit Kerbe und hellem Rand, manche mit Blüte.
@@ -193,8 +197,7 @@ export class AtariPondRipples {
         };
         for (const [place, depth, size, hasBlossom] of LILIES) {
             if (!isLaid(pace.visibility, depth, 0)) continue;
-            const z = Math.round(1 + (1 - depth) ** DEPTH * (ROWS - 3));
-            const cell = Math.min(ROWS - 2, z) * COLUMNS + Math.round(columnOf(0.5 + (place - 0.5) * w / spanOf(w, h) * viewOf(depth)));
+            const cell = Math.round(this.rowAt(depth)) * this.columns + Math.round(columnOf(0.5 + (place - 0.5) * w / spanOf(w, h) * viewOf(depth), this.columns));
             const lift = Math.max(-2, Math.min(2, water[cell] * 5));
             const tilt = Math.max(-0.35, Math.min(0.35, (water[cell + 1] - water[cell - 1]) * 1.4));
             const wide = minimum * 0.1 * size * (0.35 + 0.65 * depth);
@@ -230,9 +233,9 @@ export class AtariPondRipples {
 // rechts sein Spiegelbild, damit die Ringe rund bleiben.
 const viewOf = (near) => 1 - 0.42 * near;
 const spanOf = (w, h) => Math.min(w, h * 2);
-const columnOf = (place) => {
+const columnOf = (place, columns) => {
     const turn = place - 2 * Math.floor(place / 2);
-    return 1 + (turn > 1 ? 2 - turn : turn) * (COLUMNS - 3);
+    return 1 + (turn > 1 ? 2 - turn : turn) * (columns - 3);
 };
 
 // Tonhöhe einer Stimme von 0 (tief) bis 1 (hoch) aus ihrem Teiler im YM2149

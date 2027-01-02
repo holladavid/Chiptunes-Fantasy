@@ -1,6 +1,6 @@
 # Ginge das auf der echten Maschine?
 
-Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.3`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
+Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.4`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
 
 ## Kurzfassung
 
@@ -15,7 +15,7 @@ Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.3`. Die Frage: Könnte ein Code
 - **Was jede Zelle des Bildes in jedem Bild neu rechnet, geht nicht.** Der C64 hat je Bild etwa einen Taktzyklus pro Zelle, Plasma, Feuer und Tunnel brauchen 20 bis 45. Die Julia-Mengen bräuchten auf dem ST drei Sekunden je Bild.
 - **Dazwischen fehlt meist der Faktor 2 bis 10.** Das holt man mit größeren Zellen, 17 statt 50 Bildern je Sekunde oder weniger Farben herein.
 
-Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert. Für den C64 gibt es seit `v1.9.2` zu jedem Effekt eine Exact-Fassung, die nach der Spalte „So ginge es“ gebaut ist. Beim Bauen haben sich drei Bildraten geklärt: Stern 12,5, Tunnel 17 und Feuer 25 Bilder je Sekunde. Seit `v1.9.3` gilt dasselbe für den Amiga. Dort schaffen das Innere von Paula und der Parallax-Boden 50 Bilder, weil der Copper nur Zeiger und Farben setzt, und der Höhenflug 17.
+Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert. Für den C64 gibt es seit `v1.9.2` zu jedem Effekt eine Exact-Fassung, die nach der Spalte „So ginge es“ gebaut ist. Beim Bauen haben sich drei Bildraten geklärt: Stern 12,5, Tunnel 17 und Feuer 25 Bilder je Sekunde. Seit `v1.9.3` gilt dasselbe für den Amiga. Dort schaffen das Innere von Paula und der Parallax-Boden 50 Bilder, weil der Copper nur Zeiger und Farben setzt, und der Höhenflug 17. Mit `v1.9.4` ist der Atari ST dazugekommen. Seine Burg läuft mit 25 Bildern, nur ihr Licht mit 50, und die Bobs bleiben auch im Climax bei 25, denn dort zeigen sie den Trick der „unbegrenzten Bobs“.
 
 Seit `v1.9.0` stehen sie auch in der App, auf den Schildern der Bühne und im Reiter `EFFECTS`. Urteil und Bildrate kommen aus `js/visuals/dse/registry.js`, die Sätze aus `js/content/effects.js`. `npm test` prüft, dass beide mit den Tabellen hier übereinstimmen.
 
@@ -105,17 +105,17 @@ Die drei Absagen haben denselben Grund. Dem 6510 reicht die Zeit eines Bildes ni
 | Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
 | :--- | :---: | ---: | :--- | :--- |
 | `AtariRetroSunset` | ✅ | 50 | Vier Farbzonen über den Timer B. Je Bild ändert sich nur 1 % der Pixel | Nichts Wesentliches |
-| `AtariEnchantedCastle` | ✅ | 25–50 | Fertiges Bild in 16 Farben, das Licht darin kommt aus der Palette. Gezeichnet werden nur Funken, Schnee und Figuren | Nichts Wesentliches |
+| `AtariEnchantedCastle` | ✅ | 25 | Fertiges Bild in 16 Farben, das Licht darin kommt mit 50 Bildern aus der Palette. Gezeichnet werden nur Wolken, Polarlicht, Funken und Schnee | 25 statt 50 Bilder für alles Gezeichnete |
 | `AtariLaserGrid` | ✅ | 50 | Nur Spalten im Speicher, 16 neue Farben je Zeile machen die Fahrt | In Kurven müssen Zeilen seitlich versetzt werden, dafür liegen sie in 16 Lagen bereit: rund 300 KB |
 | `YmSiliconBg` | ✅ | 25 | Kurven aus den Registern des YM2149, die man auf dem ST zurücklesen kann. Impulse nur über die Palette | 25 statt 50 Bilder für die Kurven |
-| `AtariLineRibbons` | ✅ | 50 | Neue Linie ziehen, älteste löschen, der Rest ist Farbwechsel | Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken |
-| `WireframeMorph` | ✅ | 25 | 144 Kanten mit 25 Bildern | Knapp, sobald das innere Gitter dazukommt |
-| `AtariBobs` | ✅ | 17–25 | Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder | Im Climax 17 Bilder oder der Trick der „unbegrenzten Bobs“ |
-| `AtariDotTorus` | 🟡 | 17 | Punkte aus Tabellen | 1 440 Punkte mit 17 Bildern oder rund 500 mit 50 |
-| `AtariFlatShadedTrio` | 🟡 | 17 | Gefüllte Vektoren ohne Blitter | Rund 17 Bilder, oder kleinere Körper mit 25 |
-| `AtariMetaBlobs` | 🟡 | 17 | Zellen von 4 × 4 Pixeln | Rund 17 Bilder und ein grober Rand |
-| `AtariPondRipples` | 🟡 | 17 | Wasser auf 64 × 28 Feldern, Bildzellen von 4 × 2 Pixeln | Rund 17 Bilder und weniger kleine Wellen |
-| `AtariJuliaCycler` | ❌ | 25 | Ein Film aus rund 200 fertigen Bildern, dazu die Farbkreise in voller Geschwindigkeit | Etwa acht Sekunden Rundreise, danach geht es zurück. Eine ganze Runde dauert im Browser 40 bis 60 Sekunden |
+| `AtariLineRibbons` | ✅ | 50 | Neue Linie ziehen, älteste löschen, der Rest ist Farbwechsel | Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken. Ein Beat hellt das ganze Band auf, statt hindurchzulaufen |
+| `WireframeMorph` | ✅ | 25 | 144 Kanten mit 25 Bildern, gezogen in ein zweites Bild, während das erste zu sehen ist | Der Draht ist überall nur einen Pixel dick. Mit dem inneren Gitter wird es trotzdem knapp |
+| `AtariBobs` | ✅ | 25 | Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder. Im Climax der Trick der „unbegrenzten Bobs“: acht Bilder im Wechsel, je Kette nur ein neuer Bob | Beim Trick liegt der neuste Bob immer vorn, auch wenn er hinten fliegt. Die Ketten wachsen und werden alle sieben Sekunden wieder kurz |
+| `AtariDotTorus` | 🟡 | 17 | 1 440 Punkte aus Tabellen. Die hellere Farbnummer gewinnt, das spart das Sortieren | 17 statt 50 Bilder. Mit 50 wären es rund 500 Punkte |
+| `AtariFlatShadedTrio` | 🟡 | 17 | Gefüllte Vektoren ohne Blitter, Himmel und Boden aus einem einzigen Farbregister | 17 statt 50 Bilder, oder kleinere Körper mit 25 |
+| `AtariMetaBlobs` | 🟡 | 17 | Zellen von 4 × 4 Pixeln mit fertigen Rastermustern, 16 neue Farben alle zwei Zeilen | 17 Bilder und ein grober Rand |
+| `AtariPondRipples` | 🟡 | 17 | Wasser auf 64 × 28 Feldern, Bildzellen von 4 × 2 Pixeln | 17 Bilder und weniger kleine Wellen |
+| `AtariJuliaCycler` | ❌ | 25 | Ein Film aus 200 fertigen Bildern. Jede Menge ist punktsymmetrisch, es reicht also die obere Hälfte, zusammen knapp 800 KB. Dazu die Farbkreise in voller Geschwindigkeit | Etwa acht Sekunden Rundreise, danach geht es zurück. Eine ganze Runde dauert im Browser 40 bis 60 Sekunden |
 
 ## Universelle Effekte
 

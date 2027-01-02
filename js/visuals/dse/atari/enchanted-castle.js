@@ -64,17 +64,25 @@ export class AtariEnchantedCastle {
     }
 
     render(ctx, width, height, t, state, stateTime, metrics) {
-        const { pace, field, still } = this;
+        const { pace, field } = this;
         if (!pace.step(ctx, width, height, t, state, stateTime, metrics)) return;
-        const w = Math.floor(width);
-        const h = Math.floor(height);
-        field.fit(w, h);
-        if (still.fit(w, h)) this.scenery = buildScenery(still, w, h, this.scenery);
-        const place = this.scenery;
+        this.prepare(Math.floor(width), Math.floor(height));
         if (pace.level > 0) this.hit(state);
         this.move(state, metrics);
-        this.loadColors(place);
+        this.loadColors(this.scenery);
+        this.paintScene(state);
+        field.draw(ctx, field.columns);
+    }
 
+    prepare(w, h) {
+        const { field, still } = this;
+        field.fit(w, h);
+        if (still.fit(w, h)) this.scenery = buildScenery(still, w, h, this.scenery);
+    }
+
+    paintScene(state) {
+        const { field, still, scenery: place } = this;
+        const w = field.columns;
         field.cells.fill(AIR);
         this.paintStars(place);
         this.paintAurora(place);
@@ -91,7 +99,6 @@ export class AtariEnchantedCastle {
         this.paintLights(place, state);
         this.paintSouls(place, true);
         this.paintSnow(place);
-        field.draw(ctx, w);
     }
 
     hit(state) {

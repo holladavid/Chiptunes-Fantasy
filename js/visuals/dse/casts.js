@@ -6,8 +6,6 @@ import { dseRegistry } from './registry.js';
 
 export const EDITIONS = Object.freeze(['fantasy', 'exact']);
 
-export const hasExactCast = (system) => dseRegistry.some(({ metadata }) => metadata.exact[system]);
-
 function create(Class, metadata) {
     try {
         return Object.assign(new Class(), { metadata });

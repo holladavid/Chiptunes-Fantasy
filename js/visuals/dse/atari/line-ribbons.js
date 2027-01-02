@@ -8,9 +8,9 @@
 
 import { ColorFade, Pace, ShifterField, Voices, approach, clamp01, lerp, plotLine, smoothstep } from './atari-kit.js';
 
-const RIBBONS = 3;
+export const RIBBONS = 3;
 const LINES = 28;
-const TONES = 5;
+export const TONES = 5;
 const LINE_SECONDS = 0.02;         // eine neue Linie je PAL-Bild
 const MODE_SECONDS = 0.9;
 
@@ -26,6 +26,19 @@ const WORLDS = [
         0x001, 0x101, 0x213, 0x325, 0x547, 0x001, 0x001, 0x012, 0x124, 0x346, 0x001, 0x101, 0x112, 0x324, 0x546]
 ].map((colors) => Uint16Array.from(colors));
 const NIGHT = 3;
+
+// Bringt die Enden einer Linie ins Bild. copy: 0 das Band selbst, dann sein Spiegelbild oder die Arme des
+// Sterns. Der Stern lässt die Enden auf einer Seite der Mitte wandern und dreht jede Kopie weiter.
+export function placer({ mode, opened, turn }, copy, { middleX, middleY, reachX, reachY }) {
+    const angle = mode === 2 ? copy * 2 * Math.PI / 3 * opened + turn : 0;
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+    const wide = mode === 2 ? lerp(reachX, reachY, opened) : reachX * (copy === 1 ? lerp(1, -1, opened) : 1);
+    return (points, at) => {
+        let [x, y] = [points[at], points[at + 1]];
+        if (mode === 2) [x, y] = [lerp(x, 0.5 + x * 0.42, opened), lerp(y, y * 0.55, opened)];
+        return [middleX + (x * cos - y * sin) * wide, middleY + (x * sin + y * cos) * reachY];
+    };
+}
 
 // Enden der Linie auf der Bahn, je Band vier Frequenzen und Phasen
 const PATHS = [
@@ -119,22 +132,14 @@ export class AtariLineRibbons {
         const middleX = w / 2 + Math.sin(this.turn) * Math.max(0, w / 2 - reachX) * 0.8;
         field.use(middleX - reachX * 1.45, 0, middleX + reachX * 1.45, h); // gedreht reicht ein Band bis zur Diagonale
         for (let line = trail.length - 1; line >= 0; line--) {
-            const { points, mode, opened, turn } = trail[line];
+            const { points, mode } = trail[line];
             const age = line / LINES;
             const light = Math.max(0, 1 - Math.abs(age - this.pulseAge * 2.2) * 6) * this.pulseStrength;
             const tone = Math.min(TONES - 1, Math.floor(clamp01((1 - age) ** 1.3 * 0.82 + 0.6 * light) * TONES));
             for (let copy = 0; copy <= mode; copy++) {
-                // Der Stern lässt die Enden auf einer Seite der Mitte wandern und dreht jede Kopie weiter.
-                const angle = mode === 2 ? copy * 2 * Math.PI / 3 * opened + turn : 0;
-                const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
-                const wide = mode === 2 ? lerp(reachX, reachY, opened) : reachX * (copy === 1 ? lerp(1, -1, opened) : 1);
-                const place = (at) => {
-                    let [x, y] = [points[at], points[at + 1]];
-                    if (mode === 2) [x, y] = [lerp(x, 0.5 + x * 0.42, opened), lerp(y, y * 0.55, opened)];
-                    return [middleX + (x * cos - y * sin) * wide, h * 0.48 + (x * sin + y * cos) * reachY];
-                };
+                const place = placer(trail[line], copy, { middleX, middleY: h * 0.48, reachX, reachY });
                 for (let ribbon = 0; ribbon < RIBBONS; ribbon++) {
-                    plotLine(field, ...place(ribbon * 4), ...place(ribbon * 4 + 2), 1 + ribbon * TONES + tone);
+                    plotLine(field, ...place(points, ribbon * 4), ...place(points, ribbon * 4 + 2), 1 + ribbon * TONES + tone);
                 }
             }
         }

@@ -29,7 +29,7 @@ If you notice something while working on a file, fix it. You don't need permissi
 | `js/audio/` | Web Audio graph, media session, timing and navigation rules |
 | `js/worklets/` | Sound cores and chip emulation |
 | `js/parsers/` | Reads SID, MOD, XM, HIPC, YM, SNDH and VGM files |
-| `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects; `dse/c64/exact/` and `dse/amiga/exact/` hold the versions drawn by small models of the graphics chips |
+| `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects; `dse/c64/exact/`, `dse/amiga/exact/` and `dse/atari/exact/` hold the versions drawn by small models of the graphics chips |
 | `js/ui/` | Self-contained interface parts |
 | `js/content/` | Museum texts: machines, demo effects, techniques |
 | `tracks/` | Music, playlists and museum texts |

@@ -107,15 +107,22 @@ export class AtariRetroSunset {
             if (state === 'idle') this.isEmpty = true;
             return;
         }
-        const w = Math.floor(width);
-        const h = Math.floor(height);
-        field.fit(w, h);
+        this.prepare(Math.floor(width), Math.floor(height), state);
+        this.move(state, metrics, this.scenery);
+        this.paintScene(metrics);
+        field.draw(ctx, field.columns);
+    }
+
+    prepare(w, h, state) {
+        this.field.fit(w, h);
         if (this.scenery?.w !== w || this.scenery.h !== h) this.scenery = buildScenery(w, h, this.scenery);
-        const place = this.scenery;
         if (this.isEmpty) this.fighter.reset(state === 'starting');
         this.isEmpty = false;
-        this.move(state, metrics, place);
+    }
 
+    paintScene(metrics) {
+        const { pace, field, scenery: place } = this;
+        const { w, h } = place;
         const sun = { x: place.middle, y: place.horizon - this.sunHeight * place.sunRadius, radius: place.sunRadius + pace.impulse * 1.2 };
         this.loadColors(place, sun);
         field.cells.fill(RASTER);
@@ -130,7 +137,6 @@ export class AtariRetroSunset {
         this.fighter.update(pace, this.voices, energy, place.roam);
         this.fighter.paint(this.brush, place.middle + this.fighter.place * place.roam, place.ground, place.figure, w, h, place.shore, pace, 0.6 * this.voices.levels[2]);
         this.paintPetals(place, false);
-        field.draw(ctx, w);
     }
 
     move(state, metrics, { h, shore }) {

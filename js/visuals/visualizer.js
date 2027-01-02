@@ -6,7 +6,7 @@
 
 import { AudibleChipState } from './audible-chip-state.js';
 import { SceneDJ } from './scene-dj.js';
-import { createCast, hasExactCast } from './dse/casts.js';
+import { createCast } from './dse/casts.js';
 import { FftAnalyzer } from './components/fft-analyzer.js';
 import { Oscilloscope } from './components/oscilloscope.js';
 import { CrtGlitch } from './components/crt-glitch.js';
@@ -31,8 +31,8 @@ export function initVisuals(stateGetters, callbacks) {
     let dss = null;
     let solo = null; // Name des Effekts, der allein auf der Bühne steht; null heißt Show
 
-    let wantedEdition = 'fantasy'; // gewünschte Fassung; „exact“ gilt nur, wo es sie schon gibt
-    let casts = {};
+    let edition = 'fantasy'; // oder 'exact'; gilt für alle drei Rechner
+    let casts = {};          // die Show und je Rechner eine Exact-Besetzung
     let castOnStage = 'fantasy';
 
     function wireSiliconDJ() {
@@ -145,19 +145,17 @@ export function initVisuals(stateGetters, callbacks) {
 
     // Die Exact-Besetzung entsteht erst, wenn jemand sie sehen will.
     function applyEdition(system = getActiveSystemFromDOM()) {
-        const isAvailable = hasExactCast(system);
-        const edition = isAvailable ? wantedEdition : 'fantasy';
         const wantedCast = edition === 'exact' ? system : edition;
         if (wantedCast !== castOnStage) {
             casts[wantedCast] ??= createCast(edition, system);
             castOnStage = wantedCast;
             dss.setEdition(edition, casts[wantedCast]);
         }
-        callbacks.onEditionChange?.(edition, isAvailable);
+        callbacks.onEditionChange?.(edition);
     }
 
-    function setEdition(edition) {
-        wantedEdition = edition;
+    function setEdition(nextEdition) {
+        edition = nextEdition;
         applyEdition();
     }
 
@@ -168,7 +166,7 @@ export function initVisuals(stateGetters, callbacks) {
         showGimmick = nextActive;
         if (!showGimmick) {
             osc.clear();
-            setSolo(null); // START DEMO beginnt immer mit der ganzen Show von Chiptunes Fantasy
+            setSolo(null); // die nächste Demo beginnt mit der ganzen Show von Chiptunes Fantasy
             setEdition('fantasy');
         }
 
@@ -344,7 +342,6 @@ export function initVisuals(stateGetters, callbacks) {
         requestAnimationFrame(draw);
     }
 
-    applyEdition();
     draw();
 
     return {
@@ -352,7 +349,6 @@ export function initVisuals(stateGetters, callbacks) {
         setSceneDjActive,
         getSolo: () => solo,
         setSolo,
-        getEdition: () => dss.edition,
         setEdition
     };
 }

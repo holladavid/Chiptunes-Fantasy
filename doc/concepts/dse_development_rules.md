@@ -468,17 +468,18 @@ Metadatenbewusst wählen:
 
 Der Museumstext zu jedem Effekt steht in `js/content/effects.js`. `npm test` meldet, wenn Urteil, Technik oder Text fehlen.
 
-Dazu kommt, wo es sie gibt, die Exact-Fassung: `exact('c64', ExactPlasma)`. Ihre Bildrate muss zu `onHardware()` passen, sonst bricht die Registry ab.
+Dazu kommt je Rechner die Exact-Fassung: `exact('c64', ExactPlasma)`. Ohne sie fehlt der Effekt, sobald jemand auf `EXACT` schaltet, `npm test` meldet das. Ihre Bildrate muss zu `onHardware()` passen, sonst bricht die Registry ab.
 
 Regeln für Exact-Fassungen:
 
-- Sie erben vom `ExactPart` ihres Rechners und malen nie selbst, sondern schreiben in `this.vic` oder `this.ocs`.
+- Sie erben vom `ExactPart` ihres Rechners und malen nie selbst, sondern schreiben in `this.vic`, `this.ocs` oder `this.st`.
 - `build()` lädt Bilder und Tabellen, erst wenn der Part an der Reihe ist.
 - `static frames` nennt, wie viele Bildzeiten ein neues Bild braucht. Nur `compute()` ändert Speicher im großen Stil, `raster()` setzt in jedem Bild Register, Copperliste und Sprites.
 - Jeder Part füllt das ganze Bild und steht allein auf der Bühne.
 - Fertige Bilder und Tabellen entstehen einmal, zwischen ihnen wird nur umgeschaltet. Farb-RAM gibt es auf dem C64 nur einmal.
-- Amiga-Parts nennen mit `static Motion` die große Fassung und übernehmen deren Bewegung und Farben.
-- `test/c64-exact.test.mjs` und `test/amiga-exact.test.mjs` prüfen Sprites, Copperliste, geschriebene Mengen und den gemeinsamen Vertrag aller Effekte.
+- Parts für Amiga und Atari ST nennen mit `static Motion` die große Fassung und übernehmen deren Bewegung und Farben.
+- Auf dem ST kostet jedes Umfärben Zeit. Rechnet ein Part viel, färbt er seinen Hintergrund nur jede zweite Zeile um (`paintBackdrop()`).
+- `test/c64-exact.test.mjs`, `test/amiga-exact.test.mjs` und `test/atari-exact.test.mjs` prüfen Sprites, Copperliste, geschriebene Mengen und den gemeinsamen Vertrag aller Effekte.
 
 ### 6.2 Layer und Z-Reihenfolge
 

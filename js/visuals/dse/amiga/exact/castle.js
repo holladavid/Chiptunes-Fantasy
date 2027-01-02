@@ -8,7 +8,7 @@
 
 import { AmigaCastleFireworks, FIRES, FIRE_STEPS, NIGHT, SKIES, SKY_STOPS } from '../castle-fireworks.js';
 import { BAYER, ColorFade, FREE, copperColor, hash, mix, once, ramp } from '../amiga-kit.js';
-import { shapeFrom } from './blitter.js';
+import { shapeFrom } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, TOP, WIDTH } from './ocs-screen.js';
 

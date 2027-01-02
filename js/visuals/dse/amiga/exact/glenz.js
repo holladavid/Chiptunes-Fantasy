@@ -8,7 +8,7 @@
 
 import { AmigaCube, BACK, CORE, FRONT } from '../glenz-cube.js';
 import { copperColor, dim, mix, rgb } from '../amiga-kit.js';
-import { fillRect } from './blitter.js';
+import { fillRect } from '../../pixel-kit.js';
 import { ExactPart } from './exact-part.js';
 import { HEIGHT, Playfield, REGISTERS, TOP, WIDTH } from './ocs-screen.js';
 

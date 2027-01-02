@@ -196,6 +196,8 @@ export function toggleSceneDj() {
         ui.sceneDj.setSceneDjActive(false);
         return;
     }
+    // Auch wenn im Museum gerade EXACT gewählt ist: START DEMO zeigt die Show.
+    if (!ui.sceneDj.isSceneDjActive()) setEdition('fantasy');
     startSceneDj();
     if (state.playbackState === 'idle') requestPlay(); // eine Demo ohne Musik bliebe leer
 }

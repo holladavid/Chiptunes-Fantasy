@@ -13,7 +13,7 @@ let currentTrackMuseumData = null;
 let selectedEffect = null; // { name, system }
 let stageLineup = null;    // Namen der Effekte auf der Bühne, null ohne laufende Demo
 let stageSolo = null;      // Name des Effekts, der allein auf der Bühne bleibt
-let stageEdition = { edition: 'fantasy', hasExact: false };
+let stageEdition = 'fantasy'; // oder 'exact'
 let stageActions = {};     // startDemo, showEffect, backToShow, setEdition: führt stage.js aus
 
 const binaryLiveState = {
@@ -176,7 +176,7 @@ function renderHardware() {
 }
 
 const renderEffects = () => renderEffectGuide({
-    system: state.activeSystem, lineup: stageLineup, selected: selectedEffect, solo: stageSolo, ...stageEdition
+    system: state.activeSystem, lineup: stageLineup, selected: selectedEffect, solo: stageSolo, edition: stageEdition
 });
 
 const TABS = { story: renderStory, hardware: renderHardware, effects: renderEffects };
@@ -245,7 +245,7 @@ export function resetMuseum() {
 export function setStageLineup(lineup) {
     stageLineup = lineup;
     const strip = document.querySelector('[data-effect-strip]');
-    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem, stageSolo, stageEdition.edition);
+    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem, stageSolo, stageEdition);
 }
 
 // Wer vor dem Exponat steht, geht im Rundgang mit: Der Text folgt der Bühne.
@@ -287,8 +287,8 @@ export function openMuseumEffect(name) {
     selectEffect(name, state.activeSystem);
 }
 
-export function setStageEdition(edition, hasExact) {
-    stageEdition = { edition, hasExact };
+export function setStageEdition(edition) {
+    stageEdition = edition;
     if (isReadingEffects()) renderMuseumContent(false);
 }
 

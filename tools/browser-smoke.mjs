@@ -564,17 +564,18 @@ test('der Umschalter zeigt denselben Effekt als Exact-Fassung, die Voreinstellun
     assert.deepEqual(await badges(), ['FANTASY']);
     await page.click('[data-edition="exact"]');
 
-    // Auf dem Atari gibt es noch keine Exact-Fassungen, auf dem Amiga gilt die Wahl weiter.
-    for (const [system, isHidden] of [['atari', true], ['amiga', false]]) {
+    // Die Wahl gilt auf jedem Rechner weiter.
+    for (const system of ['atari', 'amiga']) {
         await page.click(`.tab-btn[data-theme="theme-${system}"]`);
         await page.waitForFunction((next) => document.body.classList.contains(`theme-${next}`) && !document.body.classList.contains('system-transitioning'), system);
-        await page.waitForFunction((hidden) => document.getElementById('btn-edition').hidden === hidden, isHidden);
-        assert.equal(await isExact(), !isHidden);
+        assert.ok(await page.locator('#btn-edition').isVisible() && await isExact(), system);
     }
 
-    // Eine neue Demo beginnt immer als Show.
+    // Eine neue Demo beginnt immer als Show, auch wenn vorher jemand EXACT gewählt hat.
     await releaseFocus(page);
     await page.keyboard.press('d');
+    await page.keyboard.press('x');
+    assert.ok(await isExact());
     await page.keyboard.press('d');
     await waitForDemo();
     assert.ok(!await isExact());

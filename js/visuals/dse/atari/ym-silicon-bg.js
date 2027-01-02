@@ -71,15 +71,23 @@ export class YmSiliconBg {
         const w = Math.floor(width);
         const h = Math.floor(height);
         const horizon = Math.min(h - 1, Math.max(1, Math.floor(h * HORIZON)));
-        if (field.fit(w, h)) this.traces.forEach((_, i) => { this.traces[i] = new Int16Array(w).fill(-1); });
+        this.prepare(w, h);
         this.listen(metrics);
         this.move(state, metrics);
         this.loadColors(h, horizon);
-        field.cells.fill(BACK);
+        this.paintScene(w, h, horizon);
+        field.draw(ctx, w);
+    }
+
+    prepare(w, h) {
+        if (this.field.fit(w, h)) this.traces.forEach((_, i) => { this.traces[i] = new Int16Array(w).fill(-1); });
+    }
+
+    paintScene(w, h, horizon) {
+        this.field.cells.fill(BACK);
         this.paintChip(w, h, horizon);
         this.paintBoard(w, h, horizon);
         this.paintRegisters(w, h, horizon);
-        field.draw(ctx, w);
     }
 
     // Übernimmt das Registerbild. Ohne eines spielen drei gedachte Stimmen nach den Pegeln.
