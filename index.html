@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.9.0",
+      "softwareVersion": "1.9.1",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.9.0 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.9.1 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -286,12 +286,18 @@
 
             <!-- Schilder der laufenden Demo-Effekte; ein Klick öffnet den Museumstext -->
             <div id="stage-labels" role="group" aria-label="Effekte auf der Bühne">
+                <button id="btn-solo-prev" type="button" class="effect-label effect-step" title="Vorheriger Effekt"
+                    aria-label="Vorheriger Effekt" data-solo-control hidden>&lt;</button>
                 <button type="button" class="effect-label" data-layer="background" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
                     class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
                 <button type="button" class="effect-label" data-layer="floor" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
                     class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
                 <button type="button" class="effect-label" data-layer="foreground" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
                     class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
+                <button id="btn-solo-next" type="button" class="effect-label effect-step" title="Nächster Effekt"
+                    aria-label="Nächster Effekt" data-solo-control hidden>&gt;</button>
+                <button id="btn-solo-end" type="button" class="effect-label" title="Zurück zur Show mit allen Ebenen [S]"
+                    aria-keyshortcuts="S" data-solo-control hidden><span class="label-wide">[ </span>BACK<span class="label-wide"> TO SHOW ]</span></button>
             </div>
 
             <!-- FULLSCREEN UI BAR -->

@@ -435,7 +435,7 @@ RegisterDSE(AtariFlatShadedTrio).systems('atari').layer('foreground').weight(12)
 RegisterDSE(AtariLineRibbons).systems('atari').layer('foreground').weight(11).duration(15.0).climaxHold(12.0).build(),
 ```
 
-- `maxInstances` bleibt beim Standard `1`. `.exclusive()` darf lokal zum Isolationstest gesetzt werden, **nicht** im Commit.
+- `maxInstances` bleibt beim Standard `1`. Zum Ansehen ohne andere Ebenen den Effekt im Reiter `EFFECTS` mit `[ SHOW ALONE ]` auf die Bühne holen.
 - Auf dem Atari existiert bisher nur `VoidFloor` im Layer `floor`. Mit zwei neuen Floors (je Gewicht 12) gegen `VoidFloor` (Gewicht 15) erscheint künftig häufiger ein sichtbarer Boden. Im Lieferbericht die resultierende Verteilung nennen und bei Bedarf die Gewichte nachjustieren.
 - Prüfen, wie `SetlistManager` mehrere Foreground-Kandidaten behandelt (`AtariDotTorus`, `WireframeMorph`, `AtariBobs`, `Copperbars`, die zwei neuen: eine Instanz je Layer oder je DSE?), und das Ergebnis als Annahme dokumentieren.
 
@@ -519,7 +519,7 @@ Zusätzlich die bestehenden Suites laufen lassen, die Registry, Stage und Layer 
 2. **Floors zuerst:** `AtariLaserGrid`, dann `AtariPondRipples`. Sie schließen die Lücke am schnellsten und lassen sich gegen die vorhandenen Atari-Backgrounds prüfen.
 3. **Backgrounds:** `AtariMetaBlobs`, zuletzt `AtariJuliaCycler` wegen der Rechenzeit-Messung.
 4. **Foregrounds:** `AtariLineRibbons` (einfach, Resize-Mapping), dann `AtariFlatShadedTrio` (Meshes, Sortierung, Kantenpass).
-5. **Registry** je DSE einzeln aktivieren (lokal `.exclusive()`, vor dem Commit entfernen), danach Kombinationen aus §7.
+5. **Registry** je DSE einzeln ansehen (Reiter `EFFECTS`, `[ SHOW ALONE ]`), danach Kombinationen aus §7.
 6. **Reale App** testen, Lieferbericht schreiben.
 
 Liefere nur neue oder geänderte Dateien.

@@ -428,7 +428,7 @@ RegisterDSE(C64SineScroller).systems('c64').layer('foreground').weight(12).durat
 RegisterDSE(C64BorderRasters).systems('c64').layer('foreground').weight(11).duration(14.0).climaxHold(10.0).build(),
 ```
 
-- `maxInstances` bleibt beim Standard `1`. `.exclusive()` darf lokal zum Isolationstest gesetzt werden, **nicht** im Commit.
+- `maxInstances` bleibt beim Standard `1`. Zum Ansehen ohne andere Ebenen den Effekt im Reiter `EFFECTS` mit `[ SHOW ALONE ]` auf die Bühne holen.
 - Auf dem C64 existiert bisher nur `VoidFloor` im Layer `floor`. Mit zwei neuen Floors (je Gewicht 12) gegen `VoidFloor` (Gewicht 15) erscheint künftig häufiger ein sichtbarer Boden. Im Lieferbericht die resultierende Verteilung nennen und bei Bedarf die Gewichte nachjustieren.
 - `Copperbars` ist universell und liegt im Layer `foreground`. Prüfen, wie `SetlistManager` mehrere Foreground-Kandidaten behandelt (eine Instanz je Layer oder je DSE), und das Ergebnis als Annahme dokumentieren.
 
@@ -508,7 +508,7 @@ Zusätzlich die bestehenden Suites laufen lassen, die Registry, Stage und Layer 
 2. **Floors zuerst** (`C64RasterRoad`, `C64DanceFloor`): sie schließen die Lücke am schnellsten und lassen sich gegen die vorhandenen C64-Backgrounds prüfen.
 3. **Backgrounds** (`C64RasterTunnel`, `C64FireWall`).
 4. **Foregrounds**: zuerst Font extrahieren (`bitmap-font.js`, Presenter-Tests müssen grün bleiben), dann `C64SineScroller`, dann `C64BorderRasters`.
-5. **Registry** je DSE einzeln aktivieren (lokal `.exclusive()` zum Testen, vor dem Commit entfernen), danach Kombinationen aus §7.
+5. **Registry** je DSE einzeln ansehen (Reiter `EFFECTS`, `[ SHOW ALONE ]`), danach Kombinationen aus §7.
 6. **Reale App** testen, Lieferbericht schreiben.
 
 Liefere nur neue oder geänderte Dateien.

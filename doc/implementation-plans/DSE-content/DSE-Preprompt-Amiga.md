@@ -431,7 +431,7 @@ RegisterDSE(AmigaTwister).systems('amiga').layer('foreground').weight(12).durati
 RegisterDSE(AmigaVectorBalls).systems('amiga').layer('foreground').weight(11).duration(15.0).climaxHold(15.0).build(),
 ```
 
-- `maxInstances` bleibt beim Standard `1`. `.exclusive()` darf lokal zum Isolationstest gesetzt werden, **nicht** im Commit.
+- `maxInstances` bleibt beim Standard `1`. Zum Ansehen ohne andere Ebenen den Effekt im Reiter `EFFECTS` mit `[ SHOW ALONE ]` auf die Bühne holen.
 - Der Amiga-Floor-Layer enthält künftig `KefrensCheckerboard` (12), `AmigaVoxelHills` (12), `AmigaParallaxGround` (12) und `VoidFloor` (15). Die Chance auf einen sichtbaren Boden steigt gegenüber heute deutlich. Resultierende Verteilung im Lieferbericht nennen, Gewichte bei Bedarf nachjustieren.
 - Prüfen, wie `SetlistManager` mehrere Foreground-Kandidaten behandelt (`AmigaCube`, `AmigaBoingBall`, `Copperbars`, `AmigaTwister`, `AmigaVectorBalls`: eine Instanz je Layer oder je DSE?), und das Ergebnis als Annahme dokumentieren.
 
@@ -514,7 +514,7 @@ Zusätzlich die bestehenden Suites laufen lassen, die Registry, Stage und Layer 
 2. **Backgrounds:** `AmigaRotoZoomer` zuerst (prüft Palette, Wipes, Responsive und Zellraster), dann `AmigaTechTech`.
 3. **Foregrounds:** `AmigaTwister`, dann `AmigaVectorBalls` (Template-Builder und Sortierung).
 4. **Floors:** `AmigaParallaxGround` (einfach, Bänder und Pools), zuletzt `AmigaVoxelHills` wegen Performance-Messung und Rückenpuffer.
-5. **Registry** je DSE einzeln aktivieren (lokal `.exclusive()`, vor dem Commit entfernen), danach Kombinationen aus §7.
+5. **Registry** je DSE einzeln ansehen (Reiter `EFFECTS`, `[ SHOW ALONE ]`), danach Kombinationen aus §7.
 6. **Reale App** testen, Lieferbericht schreiben.
 
 Liefere nur neue oder geänderte Dateien.

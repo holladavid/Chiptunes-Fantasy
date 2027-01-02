@@ -2,8 +2,8 @@
 // SCENE-DJ SKILL: SETLIST MANAGER (Fatigue Edition)
 // Flawless Anti-Blackout prevention at source and organic
 // Round-Robin weight recovery (Fatigue System).
-// Upgraded with Diagnostic Testing constraints (disabled & exclusive)
-// and declarative layer suppression (suppressedLayers).
+// Dazu: abgeschaltete Effekte (disabled), Ebenen, die Platz machen (suppressedLayers), und das Solo,
+// bei dem ein einzelner Effekt allein auf der Bühne bleibt.
 // =========================================================
 
 const SWAP_BARLESS_TIMEOUT = 3.5; // länger als ein langsamer Viervierteltakt
@@ -24,6 +24,10 @@ function getMaxInstances(dse) {
     return Number.isFinite(m) ? m : 1;
 }
 
+function runsOn(dse, system) {
+    return dse.metadata.systems.includes(system) || dse.metadata.systems.includes('all');
+}
+
 function getSuppressedLayers(dse) {
     const layers = dse && dse.metadata ? dse.metadata.suppressedLayers : null;
     return Array.isArray(layers) && layers.length > 0 ? layers : null;
@@ -35,11 +39,55 @@ export class SetlistManager {
         this.pendingSwaps = new Map();
         this.queuedTransitions = new Map();
         this.suppressedVacatedLayers = new Set();
+        this.solo = null; // dieser Effekt bleibt allein auf der Bühne
     }
 
     clearQueuedTransitions() {
         this.queuedTransitions.clear();
         this.suppressedVacatedLayers.clear();
+    }
+
+    // name: Effekt, der allein bleiben soll, oder null für die Show mit allen Ebenen
+    setSolo(name, stageManager, info, macroState) {
+        const before = this.solo;
+        this.solo = this.registeredDSEs.find(dse => dse.metadata.name === name && runsOn(dse, info.system)) || null;
+        if (this.solo) {
+            this.holdSolo(stageManager, info, macroState);
+            return name;
+        }
+        if (before && macroState !== 'idle') {
+            if (before.state === 'playing' || before.state === 'buildup') before.stateTime = 0.0; // bleibt noch eine Runde
+            this.fillEmptyLayers(stageManager, info);
+        }
+        return null;
+    }
+
+    // Räumt die Bühne für den einen Effekt und holt ihn zurück, falls er fehlt. Überblendet wird wie in
+    // der Show: Vordergründe sofort, deckende Ebenen nacheinander.
+    holdSolo(stageManager, info, macroState) {
+        const { solo } = this;
+        this.pendingSwaps.clear();
+        this.clearQueuedTransitions();
+        let isLayerFree = true;
+        for (const dse of stageManager.activeDSEs) {
+            if (dse === solo || dse.metadata.lifecycle === 'permanent') continue;
+            dse._markedForRemoval = true;
+            if (OPAQUE_LAYERS.has(solo.metadata.layer) && dse.metadata.layer === solo.metadata.layer) isLayerFree = false;
+        }
+        if (stageManager.activeDSEs.includes(solo)) {
+            if (solo.metadata.lifecycle === 'managed') solo._markedForRemoval = false;
+        } else if (isLayerFree && macroState !== 'idle' && runsOn(solo, info.system)) {
+            this.enter(solo, stageManager, 'starting');
+            stageManager.sortZOrder();
+        }
+    }
+
+    enter(dse, stageManager, state) {
+        dse.state = state;
+        dse.stateTime = 0.0;
+        dse._markedForRemoval = false;
+        if (typeof stageManager.invalidateCache === 'function') stageManager.invalidateCache(dse);
+        stageManager.activeDSEs.push(dse);
     }
 
     isQueuedIncoming(dse) {
@@ -158,7 +206,7 @@ export class SetlistManager {
         return candidates[0];
     }
 
-    _spawnCandidateForLayer(layer, stageManager, info, initialState, activeInstanceCount, hasExclusive, onlyVoid) {
+    _spawnCandidateForLayer(layer, stageManager, info, initialState, activeInstanceCount, onlyVoid) {
         let visibleCount = stageManager.activeDSEs.filter(d =>
             !d._markedForRemoval &&
             d.metadata.lifecycle === 'managed' &&
@@ -167,14 +215,11 @@ export class SetlistManager {
 
         let candidates = this.registeredDSEs.filter(alt => {
             if (alt.metadata.isDisabled) return false;
-            if (hasExclusive && alt.metadata.lifecycle === 'managed' && !alt.metadata.isExclusive) {
-                return false;
-            }
             if (alt.state !== 'idle' || alt._markedForRemoval) return false;
             if (this.isQueuedIncoming(alt)) return false;
             if (alt.metadata.layer !== layer) return false;
             if (alt.metadata.lifecycle !== 'managed') return false;
-            if (!alt.metadata.systems.includes(info.system) && !alt.metadata.systems.includes('all')) return false;
+            if (!runsOn(alt, info.system)) return false;
             if ((activeInstanceCount[alt.metadata.name] || 0) >= getMaxInstances(alt)) return false;
             if (alt.metadata.isVoid && visibleCount === 0) return false;
             if (onlyVoid && !alt.metadata.isVoid) return false;
@@ -188,19 +233,17 @@ export class SetlistManager {
         let chosen = this.selectWeightedDSE(candidates);
         this.applyFatigue(chosen);
 
-        chosen.state = initialState;
-        chosen.stateTime = 0.0;
-        chosen._markedForRemoval = false;
-        if (typeof stageManager.invalidateCache === 'function') {
-            stageManager.invalidateCache(chosen);
-        }
-        stageManager.activeDSEs.push(chosen);
+        this.enter(chosen, stageManager, initialState);
         activeInstanceCount[chosen.metadata.name] = (activeInstanceCount[chosen.metadata.name] || 0) + 1;
 
         return chosen;
     }
 
     fillEmptyLayers(stageManager, info, initialState = 'starting', targetLayers = null) {
+        if (this.solo) {
+            this.holdSolo(stageManager, info, 'playing');
+            return;
+        }
         let layerFilled = { 'background': false, 'floor': false, 'foreground': false, 'overlay': false };
         let activeInstanceCount = {};
 
@@ -223,13 +266,6 @@ export class SetlistManager {
 
         const layers = targetLayers || ['background', 'floor', 'foreground', 'overlay'];
 
-        // --- PRÜFUNG AUF EXKLUSIVES TEST-ELEMENT ---
-        const hasExclusive = this.registeredDSEs.some(d =>
-            d.metadata.isExclusive &&
-            !d.metadata.isDisabled &&
-            (d.metadata.systems.includes(info.system) || d.metadata.systems.includes('all'))
-        );
-
         const newlyAddedByLayer = new Map();
 
         for (let layer of layers) {
@@ -241,7 +277,6 @@ export class SetlistManager {
                     info,
                     initialState,
                     activeInstanceCount,
-                    hasExclusive,
                     suppressed.has(layer)
                 );
 
@@ -274,7 +309,6 @@ export class SetlistManager {
                                     info,
                                     initialState,
                                     activeInstanceCount,
-                                    hasExclusive,
                                     true
                                 );
                                 if (replacement) {
@@ -294,16 +328,9 @@ export class SetlistManager {
             if (perm.metadata.isDisabled) continue;
             if (perm.metadata.lifecycle !== 'permanent') continue;
             if (perm.state !== 'idle' || perm._markedForRemoval) continue;
-            if (!perm.metadata.systems.includes(info.system) && !perm.metadata.systems.includes('all')) continue;
+            if (!runsOn(perm, info.system)) continue;
             if (stageManager.activeDSEs.includes(perm)) continue;
-
-            perm.state = initialState;
-            perm.stateTime = 0.0;
-            perm._markedForRemoval = false;
-            if (typeof stageManager.invalidateCache === 'function') {
-                stageManager.invalidateCache(perm);
-            }
-            stageManager.activeDSEs.push(perm);
+            this.enter(perm, stageManager, initialState);
         }
 
         this.enforceLayerSuppressions(stageManager);
@@ -318,15 +345,8 @@ export class SetlistManager {
             const idx = stageManager.activeDSEs.indexOf(dse);
 
             if (flag) {
-                const validSystem = dse.metadata.systems.includes(info.system) || dse.metadata.systems.includes('all');
-                if (validSystem && macroState !== 'idle' && idx === -1) {
-                    dse.state = 'starting';
-                    dse.stateTime = 0.0;
-                    dse._markedForRemoval = false;
-                    if (typeof stageManager.invalidateCache === 'function') {
-                        stageManager.invalidateCache(dse);
-                    }
-                    stageManager.activeDSEs.push(dse);
+                if (runsOn(dse, info.system) && macroState !== 'idle' && idx === -1) {
+                    this.enter(dse, stageManager, 'starting');
                     stageManager.sortZOrder();
                 }
             } else if (idx !== -1) {
@@ -345,10 +365,11 @@ export class SetlistManager {
         this.pendingSwaps.clear();
         this.queuedTransitions.clear();
         this.suppressedVacatedLayers.clear();
+        if (this.solo && !runsOn(this.solo, info.system)) this.solo = null;
 
         for (let i = stageManager.activeDSEs.length - 1; i >= 0; i--) {
             let dse = stageManager.activeDSEs[i];
-            if (!dse.metadata.systems.includes(info.system) && !dse.metadata.systems.includes('all')) {
+            if (!runsOn(dse, info.system)) {
                 dse.state = 'idle';
                 dse.stateTime = 0.0;
                 dse._markedForRemoval = false;
@@ -366,14 +387,11 @@ export class SetlistManager {
 
     // barStarted: Bühnenwechsel beginnen auf dem Taktstrich.
     manageSwaps(stageManager, info, macroState, dt, barStarted = false) {
+        if (this.solo) {
+            this.holdSolo(stageManager, info, macroState);
+            return;
+        }
         const safeDt = sanitizeDt(dt);
-
-        // --- PRÜFUNG AUF EXKLUSIVES TEST-ELEMENT ---
-        const hasExclusive = this.registeredDSEs.some(d =>
-            d.metadata.isExclusive &&
-            !d.metadata.isDisabled &&
-            (d.metadata.systems.includes(info.system) || d.metadata.systems.includes('all'))
-        );
 
         this.enforceLayerSuppressions(stageManager);
         const suppressedBeforeRelease = this.collectSuppressedLayers(stageManager);
@@ -385,8 +403,6 @@ export class SetlistManager {
 
             this.queuedTransitions.delete(layer);
             const incoming = entry.incoming;
-            const validSystem = incoming.metadata.systems.includes(info.system) || incoming.metadata.systems.includes('all');
-            const blockedByExclusive = hasExclusive && incoming.metadata.lifecycle === 'managed' && !incoming.metadata.isExclusive;
             const blockedBySuppression = suppressedBeforeRelease.has(layer) && !incoming.metadata.isVoid;
             const layerAlreadyOccupied = stageManager.activeDSEs.some(
                 active => active.metadata.layer === layer && !active._markedForRemoval
@@ -394,20 +410,13 @@ export class SetlistManager {
 
             if (
                 !incoming.metadata.isDisabled &&
-                !blockedByExclusive &&
                 !blockedBySuppression &&
-                validSystem &&
+                runsOn(incoming, info.system) &&
                 incoming.state === 'idle' &&
                 !layerAlreadyOccupied &&
                 !this.hasMutualSuppressionConflict(incoming, stageManager)
             ) {
-                incoming.state = 'starting';
-                incoming.stateTime = 0.0;
-                incoming._markedForRemoval = false;
-                if (typeof stageManager.invalidateCache === 'function') {
-                    stageManager.invalidateCache(incoming);
-                }
-                stageManager.activeDSEs.push(incoming);
+                this.enter(incoming, stageManager, 'starting');
                 stageManager.sortZOrder();
             }
         }
@@ -424,14 +433,6 @@ export class SetlistManager {
 
         for (let dse of stageManager.activeDSEs) {
             if (dse._markedForRemoval) continue;
-
-            // --- EXKLUSIVES TESTING-FADE-OUT ---
-            if (hasExclusive && dse.metadata.lifecycle === 'managed' && !dse.metadata.isExclusive) {
-                dse._markedForRemoval = true;
-                this.pendingSwaps.delete(dse);
-                continue;
-            }
-
             if (canSwap(dse) && dse.stateTime >= dse.metadata.duration && !this.pendingSwaps.has(dse)) {
                 this.pendingSwaps.set(dse, { wait: 0.0 });
             }
@@ -463,13 +464,12 @@ export class SetlistManager {
 
             let candidates = this.registeredDSEs.filter(alt => {
                 if (alt.metadata.isDisabled) return false;
-                if (hasExclusive && alt.metadata.lifecycle === 'managed' && !alt.metadata.isExclusive) return false;
                 if (alt._markedForRemoval) return false;
                 if (alt.state !== 'idle' && alt !== dse) return false;
                 if (this.isQueuedIncoming(alt)) return false;
                 if (alt.metadata.layer !== dse.metadata.layer) return false;
                 if (alt.metadata.lifecycle !== 'managed') return false;
-                if (!alt.metadata.systems.includes(info.system) && !alt.metadata.systems.includes('all')) return false;
+                if (!runsOn(alt, info.system)) return false;
                 if ((activeInstanceCount[alt.metadata.name] || 0) >= getMaxInstances(alt)) return false;
                 if (alt.metadata.isVoid && otherVisibleCount === 0) return false;
                 if (layerSuppressed && !alt.metadata.isVoid) return false;
@@ -500,13 +500,7 @@ export class SetlistManager {
                 if (sequentialOpaqueSwap) {
                     this.queuedTransitions.set(layer, { outgoing: dse, incoming: chosen });
                 } else {
-                    chosen.state = 'starting';
-                    chosen.stateTime = 0.0;
-                    chosen._markedForRemoval = false;
-                    if (typeof stageManager.invalidateCache === 'function') {
-                        stageManager.invalidateCache(chosen);
-                    }
-                    stageManager.activeDSEs.push(chosen);
+                    this.enter(chosen, stageManager, 'starting');
                     stageManager.sortZOrder();
                 }
             }
@@ -547,32 +541,16 @@ export class SetlistManager {
             if (typeof dse.announceTrack === 'function') dse.announceTrack(trackMetadata);
         }
 
-        let candidates = this.registeredDSEs.filter(d =>
-            !d.metadata.isDisabled &&
-            d.metadata.lifecycle === 'oneshot' &&
-            (d.metadata.systems.includes(info.system) || d.metadata.systems.includes('all'))
-        );
+        const presenter = this.registeredDSEs.find(dse => !dse.metadata.isDisabled &&
+            dse.metadata.lifecycle === 'oneshot' && runsOn(dse, info.system));
+        if (!presenter) return;
+        if (typeof presenter.setTrackInfo === 'function') presenter.setTrackInfo(trackMetadata);
+        else presenter.trackInfo = trackMetadata;
+        if (this.solo) return; // neben einem einzelnen Effekt hat die Ansage nichts zu suchen
 
-        if (candidates.length > 0) {
-            let presenter = candidates[0];
-
-            if (typeof presenter.setTrackInfo === 'function') {
-                presenter.setTrackInfo(trackMetadata);
-            } else {
-                presenter.trackInfo = trackMetadata;
-            }
-
-            let idx = stageManager.activeDSEs.indexOf(presenter);
-            presenter.state = 'starting';
-            presenter.stateTime = 0.0;
-            presenter._markedForRemoval = false;
-            if (typeof stageManager.invalidateCache === 'function') {
-                stageManager.invalidateCache(presenter);
-            }
-            if (idx === -1) {
-                stageManager.activeDSEs.push(presenter);
-                stageManager.sortZOrder();
-            }
-        }
+        const idx = stageManager.activeDSEs.indexOf(presenter);
+        if (idx !== -1) stageManager.activeDSEs.splice(idx, 1);
+        this.enter(presenter, stageManager, 'starting');
+        stageManager.sortZOrder();
     }
 }

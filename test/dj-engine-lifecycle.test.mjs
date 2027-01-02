@@ -24,7 +24,6 @@ function makeDse(name, overrides = {}) {
             climaxHold: 10,
             isVoid: false,
             isDisabled: false,
-            isExclusive: false,
             ...overrides
         }
     };

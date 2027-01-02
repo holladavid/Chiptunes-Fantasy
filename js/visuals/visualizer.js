@@ -29,6 +29,7 @@ export function initVisuals(stateGetters, callbacks) {
     // INITIALISIERUNG SCENE-DJ (Hardware Rebootable)
     // =========================================================
     let dss = null;
+    let solo = null; // Name des Effekts, der allein auf der Bühne steht; null heißt Show
 
     function wireSiliconDJ() {
         dss = new SceneDJ();
@@ -107,6 +108,7 @@ export function initVisuals(stateGetters, callbacks) {
         wireSiliconDJ();
         const sys = getActiveSystemFromDOM();
         dss.forceSystemChange(sys);
+        setSolo(solo);
         if (sys !== currentCrtSystem) {
             currentCrtSystem = sys;
             if (displaySettings.getState().crtPreset === 'auto') {
@@ -135,12 +137,22 @@ export function initVisuals(stateGetters, callbacks) {
         }
     };
 
+    // Ein Effekt, der auf dieser Maschine nicht läuft, hebt das Solo auf.
+    function setSolo(name) {
+        const before = solo;
+        solo = dss.setSolo(name);
+        if (solo !== before) callbacks.onSoloChange?.(solo);
+    }
+
     // Einziger Schalter für den Scene-DJ: Logo, Bedienleisten und Taste D laufen hier zusammen.
     function setSceneDjActive(active) {
         const nextActive = Boolean(active);
         if (nextActive === showGimmick) return;
         showGimmick = nextActive;
-        if (!showGimmick) osc.clear();
+        if (!showGimmick) {
+            osc.clear();
+            setSolo(null); // START DEMO beginnt immer mit der ganzen Show
+        }
 
         if (logo) {
             // NEU: Klassenzuweisung für den systemgetreuen Glow
@@ -317,6 +329,8 @@ export function initVisuals(stateGetters, callbacks) {
 
     return {
         isSceneDjActive: () => showGimmick,
-        setSceneDjActive
+        setSceneDjActive,
+        getSolo: () => solo,
+        setSolo
     };
 }

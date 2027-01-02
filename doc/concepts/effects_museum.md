@@ -35,12 +35,18 @@ Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Expon
 
 `EXACT` steht absichtlich auf keinem Schild. Das Wort bleibt den Fassungen vorbehalten, die wirklich mit den Mitteln des Originals gebaut sind.
 
+## Der Rundgang
+
+`[ SHOW ALONE ]` im Text oder die Taste `S` holt einen Effekt allein auf die Bühne. Dort bleibt er, auch über das nächste Stück hinweg. `<` und `>` gehen zum nächsten Exponat, und der Text geht mit. Zurück zur Show führen `[ BACK TO SHOW ]` und noch einmal `S`. Wer die Demo stoppt und neu startet, bekommt immer die ganze Show.
+
+Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet dort ein Stück, denn ohne Musik bleibt die Bühne dunkel.
+
 ## Fahrplan
 
 | Version | Inhalt |
 | :--- | :--- |
-| `v1.9.0` | Urteile, Techniken, Schilder auf der Bühne, Reiter `EFFECTS` |
-| `v1.9.1` | Einen Effekt auswählen, allein zeigen und festhalten, mit einem Griff zurück zur Show |
+| `v1.9.0` ✓ | Urteile, Techniken, Schilder auf der Bühne, Reiter `EFFECTS` |
+| `v1.9.1` ✓ | Einen Effekt auswählen, allein zeigen und festhalten, mit einem Griff zurück zur Show |
 | `v1.9.2` bis `v1.9.4` | Exact-Fassungen und Umschalter für C64, Amiga und Atari ST |
 | ab `v1.9.5` | Geschichte der Techniken mit Quellen |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

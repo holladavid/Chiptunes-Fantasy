@@ -172,8 +172,9 @@ export class StageManager {
                 }
             } else {
                 if (dse.state === 'idle' || dse.state === 'stopping') {
-                    dse.state = 'starting';
+                    // Wer mitten im Ausblenden zurückgeholt wird, blendet von dort wieder auf.
                     dse.stateTime = dse.state === 'stopping' ? Math.max(0.0, transitionTime - dse.stateTime) : 0.0;
+                    dse.state = 'starting';
                 } else if (dse.state === 'starting' && dse.stateTime >= transitionTime) {
                     dse.state = macroState;
                     dse.stateTime = 0.0;

@@ -490,6 +490,53 @@ test('ein Schild auf der Bühne öffnet den Text zum Effekt, auch aus dem Vollbi
     assert.match(await page.locator('.effect-catalogue').innerText(), /ALL EFFECTS · C64/);
 }));
 
+test('ein Effekt bleibt allein auf der Bühne, bis man zur Show zurückkehrt', () => withApp({
+    hash: '#/c64/games/commando.sid'
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando', '1/19');
+    const onStage = () => page.evaluate(() => [...document.querySelectorAll('[data-layer]')].map((label) => label.dataset.effect).filter(Boolean));
+    const article = page.locator('#info-text h3').first();
+
+    await page.click('#btn-museum-effects');
+    await page.click('.effect-catalogue [data-effect="ChunkyPlasma"]');
+    await page.click('[data-show-effect="ChunkyPlasma"]'); // startet auch die Demo
+    await page.waitForFunction(() => document.querySelector('[data-layer="foreground"]').dataset.effect === 'ChunkyPlasma');
+    assert.deepEqual(await onStage(), ['ChunkyPlasma']);
+
+    // Der Rundgang führt Bühne und Text gemeinsam weiter, auch über ein neues Stück hinweg.
+    await page.evaluate(() => document.getElementById('btn-solo-next').click());
+    await page.waitForFunction(() => document.querySelector('[data-layer="foreground"]').dataset.effect === 'C64RasterTunnel');
+    assert.match(await article.innerText(), /EFFECT: TUNNEL/);
+    await page.click('#btn-next');
+    await waitForTrack(page, 'Monty on the Run');
+    assert.deepEqual(await onStage(), ['C64RasterTunnel']);
+
+    await releaseFocus(page);
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => document.getElementById('btn-solo-end').hidden);
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => !document.getElementById('btn-solo-end').hidden
+        && document.querySelectorAll('[data-layer]:not([hidden])').length === 1); // die Schilder folgen erst mit dem nächsten Bild
+
+    // Stoppen und neu starten bringt immer die ganze Show.
+    await page.keyboard.press('d');
+    await page.keyboard.press('d');
+    await page.waitForFunction(() => document.querySelector('.effect-label[data-layer]:not([hidden])'));
+    assert.ok(await page.evaluate(() => document.getElementById('btn-solo-end').hidden));
+
+    // Ein Exponat von einer anderen Maschine schaltet erst um und spielt dort ein Stück.
+    await page.click('.effect-catalogue [data-effect="C64VectorStar"]');
+    await page.click('.effect-relatives [data-system="amiga"]');
+    const wanted = await page.locator('[data-show-effect]').getAttribute('data-show-effect');
+    await page.click('[data-show-effect]');
+    await page.waitForFunction((name) => document.body.classList.contains('theme-amiga') && document.body.dataset.playbackState === 'playing'
+        && document.querySelector('[data-layer="foreground"]').dataset.effect === name, wanted, { timeout: 20000 });
+    await page.click('.tab-btn[data-theme="theme-atari"]');
+    await page.waitForFunction(() => document.body.classList.contains('theme-atari') && !document.body.classList.contains('system-transitioning'));
+    assert.ok(await page.evaluate(() => document.getElementById('btn-solo-end').hidden), 'auf dem Atari läuft dieser Effekt nicht');
+}));
+
 test('Vollbild samt iOS-Ersatz, Setup und Pure Audio schließen mit Escape', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');
@@ -836,26 +883,32 @@ for (const [name, device] of Object.entries(LAYOUT_DEVICES)) {
 
 // Läuft im Browser: hängt die längsten Schilder auf und nennt, was sie überdecken.
 async function auditLabels() {
-    const { showLineup } = await import('/js/app/stage-labels.js');
+    const { showLineup, syncSoloUI } = await import('/js/app/stage-labels.js');
     const [system, ...names] = [
         ['c64', 'C64CastleFireworks', 'C64RasterRoad', 'C64BorderRasters'],
         ['amiga', 'AmigaCastleFireworks', 'AmigaParallaxGround', 'AmigaVectorBalls'],
         ['atari', 'AtariEnchantedCastle', 'AtariPondRipples', 'AtariFlatShadedTrio']
     ].find(([machine]) => document.body.classList.contains(`theme-${machine}`));
-    showLineup({ background: names[0], floor: names[1], foreground: names[2] });
     const box = (element) => element.getBoundingClientRect();
     const stage = box(document.getElementById('visual-zone'));
     const neighbours = [...document.querySelectorAll('#brand-logo, #chip-hud, .now-playing, #stage-mode-status, .fs-stage-actions button, .fs-controls button, .fs-track-copy')]
         .filter((element) => element.checkVisibility() && box(element).width > 1);
-    return [...document.querySelectorAll('.effect-label')].flatMap((label) => {
+    const findProblems = () => [...document.querySelectorAll('.effect-label:not([hidden])')].flatMap((label) => {
         const own = box(label);
         const isInside = own.width > 20 && own.left >= stage.left && own.right <= stage.right && own.top >= stage.top && own.bottom <= stage.bottom;
         const covered = neighbours.filter((element) => {
             const other = box(element);
             return own.left < other.right && own.right > other.left && own.top < other.bottom && own.bottom > other.top;
         }).map((element) => element.id || element.className);
-        return isInside && !covered.length ? [] : [`${system} ${label.textContent} ${isInside ? '' : 'außerhalb '}${covered}`];
+        return isInside && !covered.length ? [] : [`${system} ${label.textContent.trim()} ${isInside ? '' : 'außerhalb '}${covered}`];
     });
+    showLineup({ background: names[0], floor: names[1], foreground: names[2] });
+    const show = findProblems();
+    syncSoloUI(names[0]);
+    showLineup({ background: null, floor: null, foreground: names[0] });
+    const solo = findProblems().map((problem) => `im Rundgang ${problem}`);
+    syncSoloUI(null);
+    return [...show, ...solo];
 }
 
 test('die Schilder der Effekte überdecken auf keinem Gerät Logo, Anzeige oder Tasten', async () => {

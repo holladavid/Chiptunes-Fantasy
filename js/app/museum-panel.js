@@ -3,7 +3,7 @@
 // Binary Analysis, deren Felder live aus den Worklets nachgeführt werden.
 
 import { systemDescriptions } from '../content/museum.js';
-import { byId, escapeHtml } from './dom.js';
+import { byId, escapeHtml, focusControl } from './dom.js';
 import { describeEffect, renderEffectGuide, renderStageStrip } from './effect-guide.js';
 import { state } from './state.js';
 
@@ -12,6 +12,8 @@ let activeMuseumTab = 'hardware'; // 'story' | 'hardware' | 'effects'
 let currentTrackMuseumData = null;
 let selectedEffect = null; // { name, system }
 let stageLineup = null;    // Namen der Effekte auf der Bühne, null ohne laufende Demo
+let stageSolo = null;      // Name des Effekts, der allein auf der Bühne bleibt
+let stageActions = {};     // startDemo, showEffect, backToShow: führt stage.js aus
 
 const binaryLiveState = {
     timr: '',
@@ -172,7 +174,9 @@ function renderHardware() {
     return strip + systemDescriptions[state.activeSystem];
 }
 
-const renderEffects = () => renderEffectGuide({ system: state.activeSystem, lineup: stageLineup, selected: selectedEffect });
+const renderEffects = () => renderEffectGuide({
+    system: state.activeSystem, lineup: stageLineup, selected: selectedEffect, solo: stageSolo
+});
 
 const TABS = { story: renderStory, hardware: renderHardware, effects: renderEffects };
 
@@ -195,7 +199,11 @@ function renderMuseumContent(scrollToTop = true) {
     }
     info.setAttribute('aria-labelledby', `btn-museum-${activeMuseumTab}`);
 
+    // Wer mit der Tastatur durch die Exponate geht, soll auf seiner Taste bleiben.
+    const actions = () => [...info.querySelectorAll('.effect-actions button')];
+    const focused = actions().indexOf(document.activeElement);
     info.innerHTML = TABS[activeMuseumTab]();
+    if (focused >= 0) focusControl(actions()[focused]);
     info.appendChild(renderScrollHint());
     syncBinaryAnalysisDOM(false);
 
@@ -236,7 +244,15 @@ export function resetMuseum() {
 export function setStageLineup(lineup) {
     stageLineup = lineup;
     const strip = document.querySelector('[data-effect-strip]');
-    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem);
+    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem, stageSolo);
+}
+
+// Wer vor dem Exponat steht, geht im Rundgang mit: Der Text folgt der Bühne.
+export function setStageSolo(name) {
+    const isFollowing = Boolean(name && stageSolo && selectedEffect?.name === stageSolo);
+    stageSolo = name;
+    if (isFollowing) selectedEffect = { name, system: state.activeSystem };
+    if (isReadingEffects()) renderMuseumContent(isFollowing);
 }
 
 export function toggleMuseumExpanded() {
@@ -256,8 +272,10 @@ export function openMuseumEntry() {
     revealMuseum();
 }
 
+// Und umgekehrt: Steht schon ein Exponat allein, wechselt es mit dem Text.
 function selectEffect(name, system) {
     selectedEffect = { name, system };
+    if (stageSolo && stageSolo !== name && system === state.activeSystem) stageActions.showEffect(name);
     setMuseumTab('effects');
     revealMuseum();
 }
@@ -268,7 +286,8 @@ export function openMuseumEffect(name) {
     selectEffect(name, state.activeSystem);
 }
 
-export function initMuseumPanel({ onStartDemo }) {
+export function initMuseumPanel(actions) {
+    stageActions = actions;
     const leaveChipView = () => {
         if (rightPanelMode === 'chip') setRightPanelMode('split');
     };
@@ -287,12 +306,14 @@ export function initMuseumPanel({ onStartDemo }) {
     infoPanel?.addEventListener('click', (event) => {
         const button = event.target.closest('button');
         if (!button) return;
-        const { jumpMuseumTab, effect, system } = button.dataset;
+        const { jumpMuseumTab, effect, showEffect, system } = button.dataset;
         if (jumpMuseumTab) {
             leaveChipView();
             setMuseumTab(jumpMuseumTab);
         } else if (effect) selectEffect(effect, system);
-        else if ('startDemo' in button.dataset) onStartDemo();
+        else if (showEffect) stageActions.showEffect(showEffect, system);
+        else if ('startDemo' in button.dataset) stageActions.startDemo();
+        else if ('backToShow' in button.dataset) stageActions.backToShow();
     });
     infoPanel?.addEventListener('scroll', updateMuseumScrollHint, { passive: true });
     window.addEventListener('resize', updateMuseumScrollHint);

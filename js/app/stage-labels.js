@@ -1,14 +1,18 @@
 // === js/app/stage-labels.js ===
 // Schilder auf der Bühne: wie im Museum steht an jedem laufenden Effekt sein Name und ob der
 // Originalrechner ihn gekonnt hätte. Ein Klick öffnet den Text dazu. Jede Ebene hat ihr eigenes Schild.
+// Steht ein Effekt allein, hängen daneben die Tasten für den Rundgang und der Weg zurück zur Show.
 
-import { describeEffect } from './effect-guide.js';
-import { byId } from './dom.js';
-import { setStageLineup } from './museum-panel.js';
+import { describeEffect, stepEffect } from './effect-guide.js';
+import { byId, focusControl } from './dom.js';
+import { openMuseumEffect, setStageLineup, setStageSolo } from './museum-panel.js';
+import { backToShow, leaveFullscreen, showSolo } from './stage.js';
 import { state } from './state.js';
 
-const labels = [...byId('stage-labels').querySelectorAll('[data-layer]')];
+const labels = [...byId('stage-labels').querySelectorAll('[data-layer]')]; // von hinten nach vorn
+const soloControls = [...byId('stage-labels').querySelectorAll('[data-solo-control]')];
 let isDemoOn = false;
+let solo = null;
 
 function write(label, name) {
     label.dataset.effect = name || '';
@@ -35,6 +39,32 @@ export function showLineup(lineup) {
     setStageLineup(isDemoOn ? labels.map((label) => label.dataset.effect).filter(Boolean) : null);
 }
 
-export function initStageLabels({ onOpen }) {
-    for (const label of labels) label.addEventListener('click', () => onOpen(label.dataset.effect));
+export function syncSoloUI(name) {
+    solo = name;
+    const hadFocus = soloControls.includes(document.activeElement);
+    for (const control of soloControls) control.hidden = !solo;
+    if (!solo && hadFocus) focusControl(labels.find((label) => !label.hidden));
+    setStageSolo(solo);
+}
+
+// Taste S: hält den vordersten Effekt fest oder kehrt zur Show zurück.
+export function toggleSolo() {
+    const front = labels.filter((label) => label.dataset.effect).pop();
+    if (solo) backToShow();
+    else if (front) showSolo(front.dataset.effect);
+}
+
+async function openText(event) {
+    const { effect } = event.currentTarget.dataset;
+    await leaveFullscreen();
+    openMuseumEffect(effect);
+}
+
+const walk = (step) => showSolo(stepEffect(solo, state.activeSystem, step));
+
+export function initStageLabels() {
+    for (const label of labels) label.addEventListener('click', openText);
+    byId('btn-solo-prev').addEventListener('click', () => walk(-1));
+    byId('btn-solo-next').addEventListener('click', () => walk(1));
+    byId('btn-solo-end').addEventListener('click', backToShow);
 }

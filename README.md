@@ -67,7 +67,7 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 ## More than a jukebox
 
 - **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
-- **Labels on the stage:** while the demo runs, every effect wears a small label like in a gallery. `REAL`: the original machine could have shown it. `NEAR`: only coarser or slower. `FANTASY`: not in this form. Click it to read how the trick works and what a C64, an Amiga 500 or an ST would have made of it. (German as well.)
+- **Labels on the stage:** while the demo runs, every effect wears a small label like in a gallery. `REAL`: the original machine could have shown it. `NEAR`: only coarser or slower. `FANTASY`: not in this form. Click it to read how the trick works and what a C64, an Amiga 500 or an ST would have made of it. (German as well.) **SHOW ALONE** keeps that one effect on stage, `<` and `>` walk you through the whole collection.
 - **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. Click the chip (or press `Z`) and it fills the whole window. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste, down to the number of sparks its beam throws. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
@@ -105,6 +105,7 @@ Found a favourite? The address bar always points at the current tune, down to th
 | `N` / `P` | Next / previous tune |
 | `.` / `,` | Next / previous subsong |
 | `D` | Scene-DJ: start / stop the demo |
+| `S` | One effect alone on stage / back to the show |
 | `F` | Fullscreen |
 | `A` | Museum full size |
 | `Z` | Chip full window |

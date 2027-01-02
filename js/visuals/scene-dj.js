@@ -154,8 +154,20 @@ export class SceneDJ {
         this.setlist.forceSystemChange(this.stage, this.monitor.info);
     }
 
+    // Zeigt nur noch diesen Effekt; null bringt die Show mit allen Ebenen zurück. Meldet, wer jetzt allein steht.
+    setSolo(name) {
+        return this.setlist.setSolo(name, this.stage, this.monitor.info, this.tension.macroState);
+    }
+
     readLineup(lineup) {
-        this.stage.readLineup(lineup);
+        const { solo } = this.setlist;
+        if (!solo) {
+            this.stage.readLineup(lineup);
+            return;
+        }
+        // Im Solo gibt es nur ein Schild, und das bleibt auch hängen, während überblendet wird.
+        lineup.background = lineup.floor = null;
+        lineup.foreground = solo.metadata.name;
     }
 
     resize(width, height) {

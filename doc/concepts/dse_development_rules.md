@@ -33,7 +33,7 @@ Ein DSE MUSS ohne Audioeingabe, mit fehlenden Metriken und bei sehr kleinen oder
 - `SceneDJ` koordiniert TrackMonitor, TensionManager, SetlistManager und StageManager.
 - `TrackMonitor` hört auf die Messwerte des laufenden Klangkerns und liefert Energie, Transienten, Beat-Hüllkurven, graduelle Beat-Stärken, exakte Beat-Events und Taktstriche. Anschläge erkennt der `OnsetDetector`, Tempo und Takt die `BeatClock`.
 - `TensionManager` bestimmt den musikalischen Makrozustand.
-- `SetlistManager` wählt DSEs anhand ihrer Registry-Metadaten aus.
+- `SetlistManager` wählt DSEs anhand ihrer Registry-Metadaten aus. Im Solo (`setSolo`) hält er einen einzelnen Effekt auf der Bühne: keine anderen Ebenen, kein Wechsel, keine Ansage.
 - `StageManager` verwaltet Instanzen, Zustandsübergänge, das PAL-Tick-Caching und das kompatible Routing der graduellen Beat-Metriken.
 - Der DSE rendert ausschließlich seine eigene visuelle Ausgabe. Er wählt keine Tracks, verändert keine DJ-Logik und steuert keine anderen DSEs.
 
@@ -461,7 +461,6 @@ Metadatenbewusst wählen:
 - `weight`: relative Auswahlwahrscheinlichkeit, keine Abspieldauer.
 - `maxInstances`: bewusst begrenzen; Standard ist eine Instanz.
 - `disabled()` nur für absichtlich deaktivierte Inhalte.
-- `exclusive()` nur verwenden, wenn der Effekt tatsächlich exklusiv sein muss.
 - `isVoid()` nur für den dafür vorgesehenen Void-DSE.
 - `techniques(...)`: was der Effekt vorführt, Einträge aus `js/content/techniques.js`.
 - `onHardware(system, verdict, { fps, cell })`: je Rechner, ob er den Effekt gekonnt hätte (`real`, `near`, `fantasy`), mit welcher Bildrate und welchen Zellen. Die Rechnung dazu gehört in `dse_hardware_feasibility.md`.
@@ -487,6 +486,7 @@ Es gibt keinen separaten `presenter`-Layer. Der TrackPresenter ist ein `overlay`
 ### 6.3 Lifecycles und Dauer
 
 - `managed`: regulärer, vom SetlistManager verwalteter DSE. `duration` ist die früheste Wechselzeit, keine garantierte absolute Lebensdauer. Neue Swaps werden nur in `playing` und `buildup` ausgelöst (laufende `climax`- und `afterglow`-Phasen werden nicht unterbrochen); `maxInstances` gilt sowohl bei initialer Füllung als auch beim Swap.
+- **Solo:** Im Museum steht jeder Effekt auch allein auf der Bühne, beliebig lange und ohne Hintergrund. Er muss deshalb vor Schwarz bestehen und darf sich nicht auf eine andere Ebene verlassen. Zum Ansehen: Reiter `EFFECTS`, `[ SHOW ALONE ]` oder Taste `S`.
 - **Sequenzielle vs. simultane Layer-Übergänge:** Auf transparenten Layern (`foreground`, `overlay`) laufen ausgehender (`stopping`) und eingehender (`starting`) DSE simultan. Auf opaken Layern (`background`, `floor`) wartet ein eingehender sichtbarer (`!isVoid`) DSE, bis der ausgehende sichtbare DSE seine `stopping`-Phase vollständig beendet hat, damit Ausblendungen nicht sofort übermalt werden (bei Beteiligung eines `isVoid`-DSEs wird direkt überblendet).
 - `permanent`: dauerhaft aktiver DSE; sparsam und nur für bewusst permanente Ebenen verwenden.
 - `oneshot`: zeitlich begrenzter Einmaleffekt. `duration` zählt ausschließlich im aktiv laufenden Onstage-Zustand (nicht während `starting`, `stopping` oder `idle`) vor dem Übergang in `stopping`. Nach dem Ausblenden im `idle`-Zustand wird der `oneshot` sauber aus `activeDSEs` entfernt; ein bereits vor Spielbeginn ausgelöster Presenter startet automatisch beim ersten `isPlaying`-Frame.

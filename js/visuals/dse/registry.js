@@ -2,8 +2,7 @@
 // DEMO-SCENE-ELEMENT (DSE) REGISTRY & METADATA SCHEMAS
 // Features a fluent Builder Pattern for strict separation of
 // Z-Order (layer), behavior (lifecycle), and concurrency limits.
-// Upgraded with Diagnostic Testing features (disabled & exclusive)
-// and layer suppression (.suppressLayers).
+// Dazu .disabled() für abgeschaltete Effekte und .suppressLayers() für Ebenen, die Platz machen.
 // =========================================================
 
 import { LimitBar } from './universal/limit-bar.js';
@@ -70,7 +69,6 @@ export class DseBuilder {
             climaxHold: 10.0,          // Nachbrennzeit des Climax
             isVoid: false,             // Marker für unsichtbare Platzhalter
             isDisabled: false,         // Schaltet das Element für Tests komplett ab
-            isExclusive: false,        // Blendet alle anderen managed Elemente für Tests aus
             suppressedLayers: [],      // Layer, deren managed-DSEs während der Anzeige pausieren
             techniques: [],            // Was der Effekt vorführt, Einträge aus js/content/techniques.js
             detail: { fps: [50, 50], cell: null }, // Bildrate und Rechenzelle hier im Browser
@@ -105,9 +103,7 @@ export class DseBuilder {
         return this;
     }
 
-    // --- DIAGNOSE FUNKTIONEN FÜR TESTING/DEBUGGING ---
     disabled() { this.meta.isDisabled = true; return this; }
-    exclusive() { this.meta.isExclusive = true; return this; }
 
     build() {
         // Compile-Time Validierung, schützt vor fehlerhafter DSE-Deklaration

@@ -31,8 +31,16 @@ export function describeEffect(name, system) {
     return { title: exhibit.title, verdict: exhibit.hardware[system].verdict, badge: VERDICTS[exhibit.hardware[system].verdict].badge };
 }
 
+// In der Reihenfolge des Katalogs: erst was der Rechner konnte, zuletzt die Fantasie
 export function getEffectsOf(system) {
-    return [...exhibits.values()].filter((exhibit) => runsOn(exhibit, system)).map((exhibit) => exhibit.name);
+    const names = [...exhibits.values()].filter((exhibit) => runsOn(exhibit, system)).map((exhibit) => exhibit.name);
+    return Object.keys(VERDICTS).flatMap((verdict) => names.filter((name) => describeEffect(name, system).verdict === verdict));
+}
+
+// Ein Schritt im Rundgang; nach dem letzten Exponat kommt wieder das erste.
+export function stepEffect(name, system, step) {
+    const names = getEffectsOf(system);
+    return names[(names.indexOf(name) + step + names.length) % names.length];
 }
 
 function renderChip(name, system, { selected = null, withMachine = false } = {}) {
@@ -43,13 +51,17 @@ function renderChip(name, system, { selected = null, withMachine = false } = {})
         aria-pressed="${isSelected}"><i class="effect-led" aria-hidden="true"></i>${escapeHtml(title + machine)}<span class="sr-only">, ${badge}</span></button>`;
 }
 
-// lineup: Namen der Effekte auf der Bühne, null ohne laufende Demo
-export function renderStageStrip(lineup, system) {
+// lineup: Namen der Effekte auf der Bühne, null ohne laufende Demo. solo: Name des Effekts, der allein bleibt
+export function renderStageStrip(lineup, system, solo = null) {
     if (!lineup) {
         return `<span>&gt; DEMO IS OFF</span>
             <button type="button" class="museum-jump-btn" data-start-demo>[ START DEMO ]</button>`;
     }
     const chips = lineup.filter((name) => describeEffect(name, system)).map((name) => renderChip(name, system));
+    if (solo) {
+        return `<span>&gt; ALONE ON STAGE</span><span class="effect-chips">${chips.join('')}</span>
+            <button type="button" class="museum-jump-btn" data-back-to-show>[ BACK TO SHOW ]</button>`;
+    }
     return `<span>&gt; ${chips.length ? 'ON STAGE NOW' : 'STAGE IS DARK'}</span><span class="effect-chips">${chips.join('')}</span>`;
 }
 
@@ -81,7 +93,19 @@ function renderTechnique(id, name) {
         </details>`;
 }
 
-function renderArticle({ name, system }) {
+// Die Bühne zeigt nur Effekte der laufenden Maschine; für andere wird vorher umgeschaltet.
+function renderActions({ name, system }, { activeSystem, solo }) {
+    const bracket = (text) => `<span class="label-wide">[ </span>${text}<span class="label-wide"> ]</span>`;
+    const show = system === activeSystem ? 'SHOW ALONE' : `SWITCH TO ${MACHINES[system].toUpperCase()}`;
+    const stage = solo === name && system === activeSystem
+        ? `<button type="button" class="museum-jump-btn" data-back-to-show>${bracket('BACK TO SHOW')}</button>`
+        : `<button type="button" class="museum-jump-btn" data-show-effect="${name}" data-system="${system}">${bracket(show)}</button>`;
+    const step = (direction, sign, label) => `<button type="button" class="museum-jump-btn" data-effect="${stepEffect(name, system, direction)}"
+        data-system="${system}" aria-label="${label}" title="${label}">${bracket(sign)}</button>`;
+    return `<div class="effect-actions">${stage}${step(-1, '&lt;', 'Vorheriger Effekt')}${step(1, '&gt;', 'Nächster Effekt')}</div>`;
+}
+
+function renderArticle({ name, system }, stage) {
     const exhibit = exhibits.get(name);
     const { verdict } = exhibit.hardware[system];
     const machine = MACHINES[system];
@@ -90,6 +114,7 @@ function renderArticle({ name, system }) {
                 <article class="terminal-card museum-story-card">
                     <h3>[ EFFECT: ${escapeHtml(exhibit.title.toUpperCase())} ]
                         <span class="effect-badge" data-verdict="${verdict}"><i class="effect-led" aria-hidden="true"></i>${VERDICTS[verdict].badge}</span></h3>
+                    ${renderActions({ name, system }, stage)}
                     <p>${escapeHtml(exhibit.text)}</p>
                     <p><strong>Ginge das auf dem ${machine}?</strong> ${VERDICTS[verdict].answer}</p>
                     <p><strong>So ginge es:</strong> ${sentence(exhibit.how)}</p>
@@ -106,7 +131,7 @@ function renderArticle({ name, system }) {
 
 const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <div class="terminal-card-header">&gt; WHAT AM I LOOKING AT?</div>
-        <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte.</p>
+        <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
     </div>`;
 
 function renderCatalogue(system, selected) {
@@ -124,8 +149,8 @@ function renderCatalogue(system, selected) {
 }
 
 // selected: { name, system } oder null
-export function renderEffectGuide({ system, lineup, selected }) {
-    return `<div class="museum-standby-strip effect-stage-strip" data-effect-strip>${renderStageStrip(lineup, system)}</div>
-        ${selected ? renderArticle(selected) : INTRODUCTION}
+export function renderEffectGuide({ system, lineup, selected, solo = null }) {
+    return `<div class="museum-standby-strip effect-stage-strip" data-effect-strip>${renderStageStrip(lineup, system, solo)}</div>
+        ${selected ? renderArticle(selected, { activeSystem: system, solo }) : INTRODUCTION}
         ${renderCatalogue(system, selected)}`;
 }

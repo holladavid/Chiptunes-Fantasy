@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describeEffect, getEffectsOf, renderEffectGuide, renderStageStrip } from '../js/app/effect-guide.js';
+import { describeEffect, getEffectsOf, renderEffectGuide, renderStageStrip, stepEffect } from '../js/app/effect-guide.js';
 import { effects } from '../js/content/effects.js';
 import { techniques } from '../js/content/techniques.js';
 import { StageManager } from '../js/visuals/dj/stage-manager.js';
@@ -105,4 +105,26 @@ test('the strip knows an empty stage from a demo that is off', () => {
     assert.match(renderStageStrip([], 'c64'), /STAGE IS DARK/);
     assert.match(renderStageStrip(['Starfield', 'AmigaCube'], 'c64'), /STARFIELD|Starfield/);
     assert.doesNotMatch(renderStageStrip(['Starfield', 'AmigaCube'], 'c64'), /AmigaCube/);
+});
+
+test('the tour visits every effect of a machine once, the possible ones first', () => {
+    for (const system of SYSTEMS) {
+        const names = getEffectsOf(system);
+        const verdicts = names.map((name) => VERDICTS.indexOf(describeEffect(name, system).verdict));
+        assert.deepEqual(verdicts, [...verdicts].sort(), system);
+
+        const visited = new Set();
+        let name = names[0];
+        do visited.add(name); while ((name = stepEffect(name, system, 1)) !== names[0]);
+        assert.equal(visited.size, names.length, system);
+        assert.equal(stepEffect(names[0], system, -1), names.at(-1));
+    }
+});
+
+test('the article offers the stage, the way back or the other machine', () => {
+    const open = (name, system, solo) => renderEffectGuide({ system: 'c64', lineup: solo ? [solo] : [], selected: { name, system }, solo });
+    assert.match(reads(open('ChunkyPlasma', 'c64', null)), /\[ SHOW ALONE \]/);
+    assert.match(reads(open('ChunkyPlasma', 'c64', 'ChunkyPlasma')), /ALONE ON STAGE .*BACK TO SHOW/);
+    assert.match(reads(open('ChunkyPlasma', 'c64', 'C64FireWall')), /\[ SHOW ALONE \]/);
+    assert.match(reads(open('AmigaCube', 'amiga', null)), /\[ SWITCH TO AMIGA 500 \]/);
 });

@@ -6,6 +6,7 @@ import { byId, focusControl, isVisualFullscreen, restoreFocus } from './dom.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import { syncStageModeUI, updateNowPlayingLive } from './playback-view.js';
 import { state, ui } from './state.js';
+import { switchSystem } from './system-switch.js';
 import { requestPlay } from './track-loader.js';
 
 const SCENE_DJ_SEEN_KEY = 'chiptunes-fantasy.scene-dj-seen.v1';
@@ -177,19 +178,40 @@ export function syncSceneDjUI(active) {
     }
 }
 
+// Auf dem Handy kann die Bühne beim Tippen weggescrollt sein.
+function revealStage() {
+    if (isVisualFullscreen() || visualZone.getBoundingClientRect().bottom >= 120) return;
+    visualZone.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+function startSceneDj() {
+    if (state.isEcoMode) disableEcoMode();
+    ui.sceneDj.setSceneDjActive(true);
+    revealStage();
+}
+
 export function toggleSceneDj() {
     if (!ui.sceneDj) return;
-    const activate = state.isEcoMode || !ui.sceneDj.isSceneDjActive();
-    if (state.isEcoMode) disableEcoMode();
-    ui.sceneDj.setSceneDjActive(activate);
-    if (!activate) return;
-
-    // Auf dem Handy kann die Bühne beim Tippen auf die Leiste weggescrollt sein.
-    if (!isVisualFullscreen() && visualZone.getBoundingClientRect().bottom < 120) {
-        visualZone.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!state.isEcoMode && ui.sceneDj.isSceneDjActive()) {
+        ui.sceneDj.setSceneDjActive(false);
+        return;
     }
+    startSceneDj();
     if (state.playbackState === 'idle') requestPlay(); // eine Demo ohne Musik bliebe leer
 }
+
+// --- Solo: ein Effekt allein, das Exponat auf der Bühne ---
+
+export async function showSolo(name, system = state.activeSystem) {
+    if (!ui.sceneDj) return;
+    if (system !== state.activeSystem) await switchSystem(system);
+    if (system !== state.activeSystem) return; // ein anderer Wechsel war schneller
+    startSceneDj();
+    ui.sceneDj.setSolo(name);
+    requestPlay(); // ohne Musik bliebe die Bühne dunkel
+}
+
+export const backToShow = () => ui.sceneDj?.setSolo(null);
 
 // Escape schließt der Reihe nach Großansicht, Pure Audio, Setup und Ersatz-Vollbild; true, wenn etwas offen war.
 export function closeTopmostLayer() {

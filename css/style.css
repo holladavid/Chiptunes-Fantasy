@@ -1987,6 +1987,8 @@ body.chip-expanded .museum-archive-toolbar {
 
 .effect-stage-strip { justify-content: flex-start; }
 .effect-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.effect-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.effect-step { min-width: 32px; justify-content: center; }
 .effect-badge { float: right; color: var(--bus-active-color); }
 .effect-note { opacity: 0.75; }
 .effect-facts-card,
@@ -4759,6 +4761,8 @@ body:has(#visual-zone:fullscreen) {
 @media (pointer: coarse) {
     .breadcrumb-button { min-width: 44px; }
     .effect-label { min-height: 40px; }
+    .effect-step { min-width: 40px; }
+    .effect-actions button { min-width: 44px; }
     .effect-chip { min-height: 36px; }
 
     .silicon-chassis .silicon-zoom-btn {
@@ -4836,6 +4840,14 @@ body:has(#visual-zone:fullscreen) {
         max-width: calc(100% - 150px);
         transform: none;
     }
+
+    /* Im Rundgang steht das Schild oben, darunter die Tasten in einer Zeile. */
+    #stage-labels:has([data-solo-control]:not([hidden])) {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        justify-items: start;
+    }
+    #stage-labels:has([data-solo-control]:not([hidden])) [data-layer] { order: -1; grid-column: 1 / -1; }
 
     #visual-zone:fullscreen #stage-labels,
     #visual-zone:-webkit-full-screen #stage-labels,
