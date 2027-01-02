@@ -440,13 +440,16 @@ Jeder DSE wird über `RegisterDSE(...)` mit expliziten Metadaten registriert. Be
 
 ```javascript
 RegisterDSE(MyDse)
-    .systems('c64', 'amiga', 'atari')
+    .systems('amiga')
     .layer('foreground')
     .lifecycle('managed')
     .maxInstances(1)
     .weight(10)
     .duration(15.0)
     .climaxHold(10.0)
+    .techniques('rotozoomer', 'chunky')
+    .detail({ cell: [2, 2] })
+    .onHardware('amiga', 'near', { fps: 25, cell: [4, 4] })
     .build();
 ```
 
@@ -460,6 +463,11 @@ Metadatenbewusst wählen:
 - `disabled()` nur für absichtlich deaktivierte Inhalte.
 - `exclusive()` nur verwenden, wenn der Effekt tatsächlich exklusiv sein muss.
 - `isVoid()` nur für den dafür vorgesehenen Void-DSE.
+- `techniques(...)`: was der Effekt vorführt, Einträge aus `js/content/techniques.js`.
+- `onHardware(system, verdict, { fps, cell })`: je Rechner, ob er den Effekt gekonnt hätte (`real`, `near`, `fantasy`), mit welcher Bildrate und welchen Zellen. Die Rechnung dazu gehört in `dse_hardware_feasibility.md`.
+- `detail({ fps, cell })`: eigene Bildrate und Rechenzelle im Browser, falls sie von 50 Bildern und einzelnen Pixeln abweichen.
+
+Der Museumstext zu jedem Effekt steht in `js/content/effects.js`. `npm test` meldet, wenn Urteil, Technik oder Text fehlen.
 
 ### 6.2 Layer und Z-Reihenfolge
 
@@ -674,6 +682,7 @@ Ein neuer DSE ist erst abnahmebereit, wenn alle zutreffenden Punkte erfüllt sin
 ### Technik und Abnahme
 
 - [ ] Registry, Layer, Lifecycle, Dauer und Instanzgrenze sind korrekt.
+- [ ] Urteil je Rechner, Techniken und Museumstext sind eingetragen.
 - [ ] Verhalten ist deterministisch; kein `Math.random()` im Renderloop.
 - [ ] Ressourcen und mutable Caches haben eindeutigen Besitz.
 - [ ] Objekt- und Speicherbudgets bleiben begrenzt.
@@ -691,6 +700,7 @@ Bei Detailfragen haben die aktuellen Implementierungen Vorrang vor älteren Konz
 - `js/visuals/dj/track-monitor.js` — Energie, Hüllkurven und Beat-Events
 - `js/visuals/dj/tension-manager.js` — Tension und Makrozustände
 - `js/visuals/dse/registry.js` — Registry-Builder und gültige Metadaten
+- `js/content/effects.js`, `js/content/techniques.js` — Museumstexte zu Effekten und Techniken
 - `js/visuals/utils/hardware-constraints.js` — Auflösungen, Paletten, Quantisierung und Aliasing-Helfer
 - `js/visuals/dse/universal/starfield.js` — responsive Projektion, Recycling und Rotationskontinuität
 - `js/visuals/dse/universal/copperbars.js` — exakte Beatwechsel, Formationen und Afterglow

@@ -10,7 +10,7 @@ import { resolveTrackTitle } from '../ui/now-playing-console.js';
 import { syncAddressBar, syncCopyLinkButton } from './address-bar.js';
 import { clearMediaControls, syncMediaTrack } from './media-controls.js';
 import {
-    clearBinaryBadges, keepMuseumTab, resetBinaryLive, setBinaryLive, setMuseumTab, setMuseumTrack, syncBinaryAnalysisDOM
+    clearBinaryBadges, isReadingEffects, keepMuseumTab, resetBinaryLive, setBinaryLive, setMuseumTab, setMuseumTrack, syncBinaryAnalysisDOM
 } from './museum-panel.js';
 import { describeOrigin, setPlaybackState, syncSubsongDisplay } from './playback-view.js';
 import {
@@ -131,7 +131,7 @@ function presentLoadedTrack(track, options) {
     resetBinaryLive(dossier.live);
     state.currentScrollerText = dossier.scrollerText;
     setMuseumTrack({ composerInfo: track.composerInfo || '', gridHTML: dossier.gridHTML });
-    if (options.preserveMuseumTab) keepMuseumTab();
+    if (options.preserveMuseumTab || isReadingEffects()) keepMuseumTab();
     else setMuseumTab('story');
 }
 

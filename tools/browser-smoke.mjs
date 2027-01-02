@@ -451,6 +451,45 @@ test('Ordner, Suche und Museum', () => withApp({}, async (page) => {
     assert.equal(await page.evaluate(() => document.body.dataset.rightMode), 'split');
 }));
 
+test('ein Schild auf der Bühne öffnet den Text zum Effekt, auch aus dem Vollbild', () => withApp({
+    hash: '#/amiga/demoscene/space-debris.mod'
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'space_debris');
+    const label = page.locator('.effect-label:visible').first();
+    assert.equal(await label.count(), 0, 'ohne Demo kein Schild');
+
+    await page.click('#btn-museum-effects');
+    await page.click('[data-start-demo]');
+    await label.waitFor();
+    assert.match(await page.locator('[data-effect-strip]').innerText(), /ON STAGE NOW/);
+
+    await page.evaluate(() => { document.getElementById('visual-zone').requestFullscreen = () => Promise.reject(new Error('iPhone')); });
+    await page.click('#btn-fullscreen');
+    await page.waitForFunction(() => document.body.dataset.stageMode === 'fullscreen');
+    const title = await page.evaluate(() => {
+        const button = document.querySelector('.effect-label:not([hidden])');
+        button.click();
+        return button.querySelector('.effect-title').textContent;
+    });
+    await page.waitForFunction(() => document.body.dataset.stageMode === 'windowed' && document.body.dataset.rightMode === 'museum');
+    const article = page.locator('#info-text h3').first();
+    assert.ok((await article.innerText()).includes(`EFFECT: ${title.toUpperCase()}`), title);
+
+    // Wer liest, liest weiter: Das nächste Stück ändert am Text nichts, ein anderer Rechner nur die Liste.
+    await page.locator('.effect-catalogue [data-effect="AmigaCube"]').click();
+    await page.click('#btn-next');
+    await page.waitForFunction(() => document.body.dataset.playbackState === 'playing'
+        && document.getElementById('now-playing-title').textContent.toLowerCase() !== 'space_debris');
+    assert.match(await article.innerText(), /EFFECT: GLENZ CUBE/);
+    await page.click('.effect-relatives [data-effect="C64VectorStar"]');
+    assert.match(await article.innerText(), /EFFECT: VECTOR STAR/);
+    await page.click('.tab-btn[data-theme="theme-c64"]');
+    await page.waitForFunction(() => document.body.classList.contains('theme-c64') && !document.body.classList.contains('system-transitioning'));
+    assert.match(await article.innerText(), /EFFECT: VECTOR STAR/);
+    assert.match(await page.locator('.effect-catalogue').innerText(), /ALL EFFECTS · C64/);
+}));
+
 test('Vollbild samt iOS-Ersatz, Setup und Pure Audio schließen mit Escape', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');
@@ -794,6 +833,53 @@ for (const [name, device] of Object.entries(LAYOUT_DEVICES)) {
         }
     }));
 }
+
+// Läuft im Browser: hängt die längsten Schilder auf und nennt, was sie überdecken.
+async function auditLabels() {
+    const { showLineup } = await import('/js/app/stage-labels.js');
+    const [system, ...names] = [
+        ['c64', 'C64CastleFireworks', 'C64RasterRoad', 'C64BorderRasters'],
+        ['amiga', 'AmigaCastleFireworks', 'AmigaParallaxGround', 'AmigaVectorBalls'],
+        ['atari', 'AtariEnchantedCastle', 'AtariPondRipples', 'AtariFlatShadedTrio']
+    ].find(([machine]) => document.body.classList.contains(`theme-${machine}`));
+    showLineup({ background: names[0], floor: names[1], foreground: names[2] });
+    const box = (element) => element.getBoundingClientRect();
+    const stage = box(document.getElementById('visual-zone'));
+    const neighbours = [...document.querySelectorAll('#brand-logo, #chip-hud, .now-playing, #stage-mode-status, .fs-stage-actions button, .fs-controls button, .fs-track-copy')]
+        .filter((element) => element.checkVisibility() && box(element).width > 1);
+    return [...document.querySelectorAll('.effect-label')].flatMap((label) => {
+        const own = box(label);
+        const isInside = own.width > 20 && own.left >= stage.left && own.right <= stage.right && own.top >= stage.top && own.bottom <= stage.bottom;
+        const covered = neighbours.filter((element) => {
+            const other = box(element);
+            return own.left < other.right && own.right > other.left && own.top < other.bottom && own.bottom > other.top;
+        }).map((element) => element.id || element.className);
+        return isInside && !covered.length ? [] : [`${system} ${label.textContent} ${isInside ? '' : 'außerhalb '}${covered}`];
+    });
+}
+
+test('die Schilder der Effekte überdecken auf keinem Gerät Logo, Anzeige oder Tasten', async () => {
+    const problems = [];
+    for (const [name, device] of Object.entries(LAYOUT_DEVICES)) {
+        await withApp({ hash: '#/c64/games/commando.sid', device }, async (page) => {
+            await boot(page);
+            await waitForTrack(page, 'Commando', '1/19');
+            await page.evaluate(() => document.fonts.ready);
+            await page.evaluate(() => { document.getElementById('visual-zone').requestFullscreen = () => Promise.reject(new Error('iPhone')); });
+            for (const system of ['c64', 'amiga', 'atari']) {
+                if (system !== 'c64') await page.click(`.tab-btn[data-theme="theme-${system}"]`);
+                await page.waitForFunction((next) => document.body.classList.contains(`theme-${next}`) && !document.body.classList.contains('system-transitioning'), system);
+                for (const mode of ['windowed', 'fullscreen']) {
+                    await page.waitForFunction((wanted) => document.body.dataset.stageMode === wanted, mode);
+                    problems.push(...(await page.evaluate(auditLabels)).map((problem) => `${name}, ${mode}: ${problem}`));
+                    await page.evaluate(() => document.getElementById('btn-fullscreen').click());
+                }
+                await page.waitForFunction(() => document.body.dataset.stageMode === 'windowed');
+            }
+        });
+    }
+    assert.deepEqual(problems, []);
+});
 
 test('Lab Mode und Pure Audio passen auch auf die flache Bühne eines Laptops', () => withApp({
     hash: '#/c64/games/commando.sid', device: { viewport: { width: 1366, height: 768 } }

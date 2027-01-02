@@ -47,6 +47,12 @@ import { AtariJuliaCycler } from './atari/julia-cycler.js';
 import { AtariLineRibbons } from './atari/line-ribbons.js';
 import { AtariFlatShadedTrio } from './atari/flat-shaded-trio.js';
 
+// Könnte der Originalrechner den Effekt zeigen? real: ja. near: gröber, langsamer oder ärmer an Farben.
+// fantasy: in dieser Form nicht.
+export const VERDICTS = Object.freeze(['real', 'near', 'fantasy']);
+
+const toRange = (value) => (Array.isArray(value) ? value : [value, value]);
+
 // =========================================================
 // FLUENT BUILDER PATTERN (1 Funktion je Attribut)
 // =========================================================
@@ -65,7 +71,10 @@ export class DseBuilder {
             isVoid: false,             // Marker für unsichtbare Platzhalter
             isDisabled: false,         // Schaltet das Element für Tests komplett ab
             isExclusive: false,        // Blendet alle anderen managed Elemente für Tests aus
-            suppressedLayers: []       // Layer, deren managed-DSEs während der Anzeige pausieren
+            suppressedLayers: [],      // Layer, deren managed-DSEs während der Anzeige pausieren
+            techniques: [],            // Was der Effekt vorführt, Einträge aus js/content/techniques.js
+            detail: { fps: [50, 50], cell: null }, // Bildrate und Rechenzelle hier im Browser
+            hardware: {}               // Urteil je Originalrechner, siehe onHardware()
         };
     }
 
@@ -82,6 +91,17 @@ export class DseBuilder {
         for (const l of layers) {
             this.meta.suppressedLayers.push(l);
         }
+        return this;
+    }
+
+    // --- MUSEUM: WAS GINGE AUF DER ECHTEN MASCHINE? ---
+    techniques(...ids) { this.meta.techniques = ids; return this; }
+    detail({ fps = 50, cell = null }) { this.meta.detail = { fps: toRange(fps), cell }; return this; }
+
+    // verdict: einer von VERDICTS. fps und cell beschreiben, was der Originalrechner schafft; fps ist eine
+    // Zahl oder [von, bis]. Begründung und Rechnung: doc/concepts/dse_hardware_feasibility.md
+    onHardware(system, verdict, { fps = 50, cell = null } = {}) {
+        this.meta.hardware[system] = { verdict, fps: toRange(fps), cell };
         return this;
     }
 
@@ -114,6 +134,14 @@ export class DseBuilder {
         }
         this.meta.suppressedLayers = Object.freeze(uniqueSuppressed);
 
+        for (const [system, { verdict, fps }] of Object.entries(this.meta.hardware)) {
+            if (!VERDICTS.includes(verdict)) throw new Error(`[DSE Schema] ${this.meta.name}: Invalid verdict "${verdict}".`);
+            if (!this.meta.systems.includes(system) && !this.meta.systems.includes('all')) {
+                throw new Error(`[DSE Schema] ${this.meta.name}: Never runs on "${system}".`);
+            }
+            if (!(fps[0] > 0 && fps[0] <= fps[1] && fps[1] <= 50)) throw new Error(`[DSE Schema] ${this.meta.name}: Invalid frame rate.`);
+        }
+
         return { Class: this.Class, metadata: this.meta };
     }
 }
@@ -143,6 +171,10 @@ export const dseRegistry = [
         .duration(4.0)          
         .weight(10)
         .climaxHold(0)
+        .techniques('raster-colours')
+        .onHardware('c64', 'real')
+        .onHardware('amiga', 'real')
+        .onHardware('atari', 'real')
         .build(),
 
     // --- BACKGROUNDS ---
@@ -151,6 +183,10 @@ export const dseRegistry = [
         .weight(7)
         .duration(15.0)
         .climaxHold(8.0)
+        .techniques('starfield')
+        .onHardware('c64', 'real')
+        .onHardware('amiga', 'real')
+        .onHardware('atari', 'real')
         .build(),
     
     RegisterDSE(C64RetroSunset)
@@ -159,6 +195,8 @@ export const dseRegistry = [
         .weight(10)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('raster-colours', 'line-shift', 'sprites')
+        .onHardware('c64', 'real')
         .build(),
 
     RegisterDSE(C64CastleFireworks)
@@ -167,6 +205,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('particles', 'sprites')
+        .onHardware('c64', 'real', { fps: 25 })
         .build(),
 
     RegisterDSE(AmigaCastleFireworks)
@@ -175,6 +215,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('palette-light', 'particles', 'mirror')
+        .onHardware('amiga', 'real', { fps: 25 })
         .build(),
 
     RegisterDSE(AtariEnchantedCastle)
@@ -183,6 +225,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('palette-light', 'raster-colours', 'particles')
+        .onHardware('atari', 'real', { fps: [25, 50] })
         .build(),
 
     RegisterDSE(AtariMetaBlobs)
@@ -192,6 +236,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(13.0)
         .climaxHold(12.0)
+        .techniques('metaballs', 'chunky')
+        .detail({ cell: [2, 2] })
+        .onHardware('atari', 'near', { fps: 17, cell: [4, 4] })
         .build(),
 
     RegisterDSE(AtariJuliaCycler)
@@ -201,6 +248,9 @@ export const dseRegistry = [
         .weight(11)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('fractal', 'palette-cycling', 'precalc')
+        .detail({ fps: 25, cell: [2, 2] })
+        .onHardware('atari', 'fantasy', { fps: 25 })
         .build(),
 
     RegisterDSE(AmigaRetroSunset)
@@ -209,6 +259,8 @@ export const dseRegistry = [
         .weight(10)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('raster-colours', 'parallax', 'mirror')
+        .onHardware('amiga', 'real')
         .build(),
 
     RegisterDSE(AtariRetroSunset)
@@ -218,6 +270,8 @@ export const dseRegistry = [
         .weight(10)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('raster-colours')
+        .onHardware('atari', 'real')
         .build(),
 
     RegisterDSE(AmigaRotoZoomer)
@@ -227,6 +281,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('rotozoomer', 'chunky')
+        .detail({ cell: [2, 2] })
+        .onHardware('amiga', 'near', { fps: 25, cell: [4, 4] })
         .build(),
 
     RegisterDSE(AmigaTechTech)
@@ -236,6 +293,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(13.0)
         .climaxHold(12.0)
+        .techniques('line-shift', 'palette-cycling', 'raster-bars')
+        .onHardware('amiga', 'real')
         .build(),
 
     RegisterDSE(ChunkyPlasma)
@@ -245,6 +304,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(10.0)
+        .techniques('plasma', 'dither')
+        .detail({ cell: [2, 2] })
+        .onHardware('c64', 'fantasy', { cell: [8, 8] })
         .build(),
 
     RegisterDSE(C64RasterTunnel)
@@ -254,6 +316,9 @@ export const dseRegistry = [
         .weight(11)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('tunnel')
+        .detail({ cell: [2, 2] })
+        .onHardware('c64', 'fantasy', { fps: [17, 25], cell: [8, 8] })
         .build(),
 
     RegisterDSE(C64FireWall)
@@ -263,6 +328,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(12.0)
+        .techniques('fire')
+        .detail({ cell: [2, 2] })
+        .onHardware('c64', 'fantasy', { fps: [17, 25], cell: [8, 8] })
         .build(),
 
     // --- SYSTEM EXCLUSIVE BACKGROUNDS (Living Silicon) ---
@@ -272,6 +340,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(10.0)
+        .techniques('scopes', 'colour-ram')
+        .onHardware('c64', 'near', { fps: 25 })
         .build(),
 
     RegisterDSE(PaulaSiliconBg)
@@ -280,6 +350,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(10.0)
+        .techniques('moire', 'mirror', 'bobs')
+        .onHardware('amiga', 'near', { fps: [25, 50] })
         .build(),
 
     RegisterDSE(YmSiliconBg)
@@ -288,6 +360,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(10.0)
+        .techniques('scopes', 'raster-colours')
+        .onHardware('atari', 'real', { fps: 25 })
         .build(),
 
     RegisterDSE(VoidElement)
@@ -304,6 +378,10 @@ export const dseRegistry = [
         .weight(8)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('raster-bars')
+        .onHardware('c64', 'real')
+        .onHardware('amiga', 'real')
+        .onHardware('atari', 'real')
         .build(),
         
     RegisterDSE(KefrensCheckerboard)
@@ -312,6 +390,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(15.0)
+        .techniques('kefrens-bars', 'checkerboard')
+        .onHardware('amiga', 'near', { cell: [1, 2] })
         .build(),
 
     RegisterDSE(AmigaParallaxGround)
@@ -320,6 +400,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('parallax', 'bobs')
+        .onHardware('amiga', 'near', { fps: 25 })
         .build(),
 
     RegisterDSE(AmigaVoxelHills)
@@ -328,6 +410,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(15.0)
+        .techniques('voxel', 'chunky')
+        .detail({ cell: [2, 1] })
+        .onHardware('amiga', 'near', { fps: [12, 17], cell: [4, 1] })
         .build(),
 
     RegisterDSE(C64RasterRoad)
@@ -336,6 +421,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(14.0)
+        .techniques('road', 'sprites')
+        .onHardware('c64', 'near', { fps: 25 })
         .build(),
 
     RegisterDSE(C64DanceFloor)
@@ -344,6 +431,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('colour-ram', 'sprites')
+        .onHardware('c64', 'near', { fps: 17 })
         .build(),
 
     RegisterDSE(AtariLaserGrid)
@@ -352,6 +441,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(14.0)
+        .techniques('checkerboard', 'raster-colours')
+        .onHardware('atari', 'real')
         .build(),
 
     RegisterDSE(AtariPondRipples)
@@ -360,6 +451,9 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(12.0)
+        .techniques('water', 'chunky')
+        .detail({ cell: [2, 1] })
+        .onHardware('atari', 'near', { fps: 17, cell: [4, 2] })
         .build(),
 
     RegisterDSE(VoidElement)
@@ -378,6 +472,8 @@ export const dseRegistry = [
         .duration(15.0)
         .climaxHold(15.0)
         .maxInstances(1) 
+        .techniques('glenz', 'filled-vectors')
+        .onHardware('amiga', 'real', { fps: 25 })
         .build(),
 
     RegisterDSE(AmigaBoingBall)
@@ -386,6 +482,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(15.0)
+        .techniques('precalc')
+        .onHardware('amiga', 'real')
         .build(),
 
     RegisterDSE(AmigaTwister)
@@ -394,6 +492,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(14.0)
+        .techniques('twister', 'precalc')
+        .onHardware('amiga', 'real')
         .build(),
 
     RegisterDSE(AtariDotTorus)
@@ -402,6 +502,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(15.0)
+        .techniques('dots')
+        .onHardware('atari', 'near', { fps: 17 })
         .build(),
 
     RegisterDSE(AtariLineRibbons)
@@ -410,6 +512,8 @@ export const dseRegistry = [
         .weight(11)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('line-trails', 'palette-cycling')
+        .onHardware('atari', 'real')
         .build(),
 
     RegisterDSE(AmigaVectorBalls)
@@ -418,6 +522,8 @@ export const dseRegistry = [
         .weight(11)
         .duration(15.0)
         .climaxHold(15.0)
+        .techniques('vector-balls', 'bobs')
+        .onHardware('amiga', 'real', { fps: 25 })
         .build(),
     
     RegisterDSE(WireframeMorph)
@@ -426,6 +532,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(12.0)
         .climaxHold(15.0)
+        .techniques('wireframe')
+        .onHardware('atari', 'real', { fps: 25 })
         .build(),
 
     RegisterDSE(AtariBobs)
@@ -434,6 +542,8 @@ export const dseRegistry = [
         .weight(10)
         .duration(15.0)
         .climaxHold(10.0)
+        .techniques('bobs', 'endless-bobs')
+        .onHardware('atari', 'real', { fps: [17, 25] })
         .build(),
 
     RegisterDSE(AtariFlatShadedTrio)
@@ -442,6 +552,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(14.0)
         .climaxHold(14.0)
+        .techniques('filled-vectors', 'dither')
+        .onHardware('atari', 'near', { fps: 17 })
         .build(),
 
     RegisterDSE(C64VectorStar)
@@ -450,6 +562,9 @@ export const dseRegistry = [
         .weight(12) 
         .duration(12.0)
         .climaxHold(15.0)
+        .techniques('filled-vectors')
+        .detail({ fps: 25 })
+        .onHardware('c64', 'near', { fps: [10, 12] })
         .build(),
 
     RegisterDSE(C64SineScroller)
@@ -458,6 +573,8 @@ export const dseRegistry = [
         .weight(12)
         .duration(15.0)
         .climaxHold(12.0)
+        .techniques('sine-scroller', 'raster-colours')
+        .onHardware('c64', 'near', { cell: [8, 1] })
         .build(),
 
     RegisterDSE(C64BorderRasters)
@@ -466,6 +583,8 @@ export const dseRegistry = [
         .weight(11)
         .duration(14.0)
         .climaxHold(10.0)
+        .techniques('raster-bars', 'open-border', 'sprites')
+        .onHardware('c64', 'real')
         .build(),
 
     RegisterDSE(VoidElement)

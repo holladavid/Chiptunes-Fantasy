@@ -1,14 +1,17 @@
 // === js/app/museum-panel.js ===
-// Rechte Spalte: Ansichten SPLIT / MUSEUM / CHIP, Track Story, Hardware-Dossier und die
+// Rechte Spalte: Ansichten SPLIT / MUSEUM / CHIP, Track Story, Hardware-Dossier, Demo-Effekte und die
 // Binary Analysis, deren Felder live aus den Worklets nachgeführt werden.
 
 import { systemDescriptions } from '../content/museum.js';
 import { byId, escapeHtml } from './dom.js';
+import { describeEffect, renderEffectGuide, renderStageStrip } from './effect-guide.js';
 import { state } from './state.js';
 
 let rightPanelMode = 'split'; // 'split' | 'museum' | 'chip'
-let activeMuseumTab = 'hardware'; // 'story' | 'hardware'
+let activeMuseumTab = 'hardware'; // 'story' | 'hardware' | 'effects'
 let currentTrackMuseumData = null;
+let selectedEffect = null; // { name, system }
+let stageLineup = null;    // Namen der Effekte auf der Bühne, null ohne laufende Demo
 
 const binaryLiveState = {
     timr: '',
@@ -111,118 +114,97 @@ function setRightPanelMode(nextMode = 'split') {
     requestAnimationFrame(updateMuseumScrollHint);
 }
 
-function renderMuseumContent(scrollToTop = true) {
-    const info = document.getElementById('info-text');
-    const storyBtn = document.getElementById('btn-museum-story');
-    const hardwareBtn = document.getElementById('btn-museum-hardware');
-    if (!info) return;
+function renderLoadError(message) {
+    return `<div class="terminal-card load-error-card">
+            <div class="terminal-card-header">&gt; ROM INJECTION FAULT</div>
+            <p>${escapeHtml(message)}</p>
+            <p>Retry with [ RETRY ROM ] or select another track from the archive.</p>
+        </div>`;
+}
 
-    const isStory = activeMuseumTab === 'story';
-    if (storyBtn) {
-        storyBtn.classList.toggle('active', isStory);
-        storyBtn.setAttribute('aria-selected', String(isStory));
+function renderStory() {
+    if (!currentTrackMuseumData) {
+        return `<div class="terminal-card museum-standby-card">
+                <div class="terminal-card-header">&gt; TRACK STORY · STANDBY</div>
+                <p>Wähle links einen Track aus dem Archiv, um Komponisten-Anekdoten, Replay-Technik und Quellen zu öffnen.</p>
+                <button type="button" class="museum-jump-btn" data-jump-museum-tab="hardware">
+                    [ HARDWARE DEEP DIVE ANZEIGEN &gt; ]
+                </button>
+            </div>`;
     }
-    if (hardwareBtn) {
-        hardwareBtn.classList.toggle('active', !isStory);
-        hardwareBtn.setAttribute('aria-selected', String(!isStory));
-    }
-    info.setAttribute('aria-labelledby', isStory ? 'btn-museum-story' : 'btn-museum-hardware');
+    const { errorMessage, composerInfo, gridHTML } = currentTrackMuseumData;
+    if (errorMessage) return renderLoadError(errorMessage);
 
-    if (isStory) {
-        if (currentTrackMuseumData?.errorMessage) {
-            info.innerHTML = '';
-            const card = document.createElement('div');
-            card.className = 'terminal-card load-error-card';
-            const header = document.createElement('div');
-            header.className = 'terminal-card-header';
-            header.textContent = '> ROM INJECTION FAULT';
-            const message = document.createElement('p');
-            message.textContent = currentTrackMuseumData.errorMessage;
-            const hint = document.createElement('p');
-            hint.textContent = 'Retry with [ RETRY ROM ] or select another track from the archive.';
-            card.append(header, message, hint);
-            info.appendChild(card);
-        } else if (currentTrackMuseumData) {
-            const storyCardHTML = currentTrackMuseumData.composerInfo
-                ? `<div class="terminal-card museum-story-card">${currentTrackMuseumData.composerInfo}</div>`
-                : `<div class="terminal-card museum-story-card">
-                        <div class="terminal-card-header">&gt; ARCHIVE ENTRY</div>
-                        <p>Für diesen Track liegt noch kein kuratierter Museumstext vor.</p>
-                   </div>`;
-
-            const techHTML = buildBinaryTechHTML();
-            const binaryCardHTML = currentTrackMuseumData.gridHTML
-                ? `<details class="terminal-card museum-binary-card" open>
-                        <summary class="terminal-card-header">&gt; BINARY ANALYSIS</summary>
-                        <div class="terminal-grid">${currentTrackMuseumData.gridHTML}</div>
-                        <div class="binary-tech-row" data-binary-live="tech">${techHTML}</div>
-                   </details>`
-                : '';
-
-            info.innerHTML = `
-                <div class="museum-story-dossier">
-                    <div class="museum-story-main">
-                        ${storyCardHTML}
-                    </div>
-                    <aside class="museum-story-sidebar">
-                        ${binaryCardHTML}
-                        <div class="museum-crosslink-card">
-                            <span class="museum-crosslink-hint">CHIP ARCHITECTURE &amp; PHYSICS</span>
-                            <button type="button" class="museum-jump-btn" data-jump-museum-tab="hardware">
-                                [ HARDWARE DEEP DIVE &gt; ]
-                            </button>
-                        </div>
-                    </aside>
-                </div>
-            `;
-        } else {
-            info.innerHTML = `
-                <div class="terminal-card museum-standby-card">
-                    <div class="terminal-card-header">&gt; TRACK STORY · STANDBY</div>
-                    <p>Wähle links einen Track aus dem Archiv, um Komponisten-Anekdoten, Replay-Technik und Quellen zu öffnen.</p>
+    const story = composerInfo || `<div class="terminal-card-header">&gt; ARCHIVE ENTRY</div>
+        <p>Für diesen Track liegt noch kein kuratierter Museumstext vor.</p>`;
+    const binaryCard = gridHTML
+        ? `<details class="terminal-card museum-binary-card" open>
+                <summary class="terminal-card-header">&gt; BINARY ANALYSIS</summary>
+                <div class="terminal-grid">${gridHTML}</div>
+                <div class="binary-tech-row" data-binary-live="tech">${buildBinaryTechHTML()}</div>
+           </details>`
+        : '';
+    return `<div class="museum-story-dossier">
+            <div class="museum-story-main">
+                <div class="terminal-card museum-story-card">${story}</div>
+            </div>
+            <aside class="museum-story-sidebar">
+                ${binaryCard}
+                <div class="museum-crosslink-card">
+                    <span class="museum-crosslink-hint">CHIP ARCHITECTURE &amp; PHYSICS</span>
                     <button type="button" class="museum-jump-btn" data-jump-museum-tab="hardware">
-                        [ HARDWARE DEEP DIVE ANZEIGEN &gt; ]
+                        [ HARDWARE DEEP DIVE &gt; ]
                     </button>
                 </div>
-            `;
-        }
-    } else {
-        const systemText = systemDescriptions[state.activeSystem];
+            </aside>
+        </div>`;
+}
 
-        const standbyStrip = !currentTrackMuseumData
-            ? `<div class="museum-standby-strip">
-                    <span>&gt; SYSTEM READY · SELECT A TRACK FOR CURATED LINER NOTES</span>
-               </div>`
-            : `<div class="museum-standby-strip museum-standby-strip-track">
-                    <span>&gt; ACTIVE TRACK: ${escapeHtml(state.currentTrackTitle || 'LOADED')}</span>
-                    <button type="button" class="museum-jump-btn" data-jump-museum-tab="story">[ &lt; BACK TO TRACK STORY ]</button>
-               </div>`;
+function renderHardware() {
+    const strip = currentTrackMuseumData
+        ? `<div class="museum-standby-strip museum-standby-strip-track">
+                <span>&gt; ACTIVE TRACK: ${escapeHtml(state.currentTrackTitle || 'LOADED')}</span>
+                <button type="button" class="museum-jump-btn" data-jump-museum-tab="story">[ &lt; BACK TO TRACK STORY ]</button>
+           </div>`
+        : `<div class="museum-standby-strip">
+                <span>&gt; SYSTEM READY · SELECT A TRACK FOR CURATED LINER NOTES</span>
+           </div>`;
+    return strip + systemDescriptions[state.activeSystem];
+}
 
-        info.innerHTML = `${standbyStrip}${systemText}`;
+const renderEffects = () => renderEffectGuide({ system: state.activeSystem, lineup: stageLineup, selected: selectedEffect });
+
+const TABS = { story: renderStory, hardware: renderHardware, effects: renderEffects };
+
+function renderScrollHint() {
+    const hint = document.createElement('div');
+    hint.id = 'museum-scroll-hint';
+    hint.className = 'museum-scroll-hint hidden';
+    hint.innerHTML = '<button type="button" class="museum-scroll-hint-btn">[ ↓ FULL MUSEUM<span class="key-hint"> (A)</span> ]</button>';
+    hint.firstElementChild.addEventListener('click', () => setRightPanelMode('museum'));
+    return hint;
+}
+
+function renderMuseumContent(scrollToTop = true) {
+    const info = document.getElementById('info-text');
+    if (!info) return;
+    for (const button of document.querySelectorAll('.museum-subtab-btn')) {
+        const isActive = button.dataset.museumTab === activeMuseumTab;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-selected', String(isActive));
     }
+    info.setAttribute('aria-labelledby', `btn-museum-${activeMuseumTab}`);
 
-    const scrollHint = document.createElement('div');
-    scrollHint.id = 'museum-scroll-hint';
-    scrollHint.className = 'museum-scroll-hint hidden';
-    const scrollHintBtn = document.createElement('button');
-    scrollHintBtn.type = 'button';
-    scrollHintBtn.className = 'museum-scroll-hint-btn';
-    scrollHintBtn.innerHTML = '[ ↓ FULL MUSEUM<span class="key-hint"> (A)</span> ]';
-    scrollHintBtn.addEventListener('click', () => setRightPanelMode('museum'));
-    scrollHint.appendChild(scrollHintBtn);
-    info.appendChild(scrollHint);
-
-    if (activeMuseumTab === 'story' && currentTrackMuseumData && !currentTrackMuseumData.errorMessage) {
-        syncBinaryAnalysisDOM(false);
-    }
+    info.innerHTML = TABS[activeMuseumTab]();
+    info.appendChild(renderScrollHint());
+    syncBinaryAnalysisDOM(false);
 
     if (scrollToTop) info.scrollTop = 0;
     requestAnimationFrame(updateMuseumScrollHint);
 }
 
-export function setMuseumTab(tabName, options = {}) {
-    const { scrollToTop = true } = options;
-    activeMuseumTab = tabName === 'story' ? 'story' : 'hardware';
+export function setMuseumTab(tabName, { scrollToTop = true } = {}) {
+    activeMuseumTab = Object.hasOwn(TABS, tabName) ? tabName : 'hardware';
     renderMuseumContent(scrollToTop);
 }
 
@@ -235,24 +217,58 @@ export function hasMuseumTrack() {
     return Boolean(currentTrackMuseumData);
 }
 
+// Der Text über die Effekte hängt nicht am Stück; wer ihn liest, soll beim nächsten Stück weiterlesen können.
+export const isReadingEffects = () => activeMuseumTab === 'effects';
+
 export function keepMuseumTab() {
-    setMuseumTab(activeMuseumTab, { scrollToTop: true });
+    if (!isReadingEffects()) setMuseumTab(activeMuseumTab);
+}
+
+// Die Maschine hat gewechselt: Nur ein Effekt, der auch dort läuft, bleibt aufgeschlagen.
+export function resetMuseum() {
+    const { name } = selectedEffect || {};
+    selectedEffect = describeEffect(name, state.activeSystem) ? { name, system: state.activeSystem } : null;
+    if (stageLineup) stageLineup = [];
+    setMuseumTab(isReadingEffects() ? 'effects' : 'hardware');
+}
+
+// Nur die Zeile mit den laufenden Effekten wird neu geschrieben, der Text darunter bleibt stehen.
+export function setStageLineup(lineup) {
+    stageLineup = lineup;
+    const strip = document.querySelector('[data-effect-strip]');
+    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem);
 }
 
 export function toggleMuseumExpanded() {
     setRightPanelMode(rightPanelMode === 'museum' ? 'split' : 'museum');
 }
 
+// Auf Handy und Tablet rollt die ganze Seite; dort muss der Text erst in Sicht kommen.
+function revealMuseum() {
+    if (document.documentElement.scrollHeight <= window.innerHeight + 1) return;
+    document.querySelector('.museum-archive-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // Der Lauftext öffnet den passenden Eintrag in voller Größe.
 export function openMuseumEntry() {
     setRightPanelMode('museum');
-    setMuseumTab(hasMuseumTrack() ? 'story' : 'hardware', { scrollToTop: true });
-    if (document.documentElement.scrollHeight > window.innerHeight + 1) { // Handy und Tablet: die Seite rollt
-        document.querySelector('.museum-archive-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setMuseumTab(hasMuseumTrack() ? 'story' : 'hardware');
+    revealMuseum();
 }
 
-export function initMuseumPanel() {
+function selectEffect(name, system) {
+    selectedEffect = { name, system };
+    setMuseumTab('effects');
+    revealMuseum();
+}
+
+// Ebenso ein Schild auf der Bühne.
+export function openMuseumEffect(name) {
+    setRightPanelMode('museum');
+    selectEffect(name, state.activeSystem);
+}
+
+export function initMuseumPanel({ onStartDemo }) {
     const leaveChipView = () => {
         if (rightPanelMode === 'chip') setRightPanelMode('split');
     };
@@ -263,16 +279,20 @@ export function initMuseumPanel() {
     document.querySelectorAll('.museum-subtab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             leaveChipView();
-            setMuseumTab(btn.dataset.museumTab, { scrollToTop: true });
+            setMuseumTab(btn.dataset.museumTab);
         });
     });
 
     const infoPanel = byId('info-text');
     infoPanel?.addEventListener('click', (event) => {
-        const jumpBtn = event.target.closest('[data-jump-museum-tab]');
-        if (!jumpBtn) return;
-        leaveChipView();
-        setMuseumTab(jumpBtn.dataset.jumpMuseumTab, { scrollToTop: true });
+        const button = event.target.closest('button');
+        if (!button) return;
+        const { jumpMuseumTab, effect, system } = button.dataset;
+        if (jumpMuseumTab) {
+            leaveChipView();
+            setMuseumTab(jumpMuseumTab);
+        } else if (effect) selectEffect(effect, system);
+        else if ('startDemo' in button.dataset) onStartDemo();
     });
     infoPanel?.addEventListener('scroll', updateMuseumScrollHint, { passive: true });
     window.addEventListener('resize', updateMuseumScrollHint);

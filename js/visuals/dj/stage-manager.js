@@ -70,6 +70,17 @@ export class StageManager {
         this.activeDSEs.sort((a, b) => Z_ORDER[a.metadata.layer] - Z_ORDER[b.metadata.layer]);
     }
 
+    // Welcher Effekt steht gerade auf welcher Ebene? Füllt das Objekt des Aufrufers, denn gefragt wird laufend.
+    readLineup(lineup) {
+        lineup.background = lineup.floor = lineup.foreground = null;
+        for (let i = 0; i < this.activeDSEs.length; i++) {
+            const dse = this.activeDSEs[i];
+            const { layer, name, lifecycle, isVoid } = dse.metadata;
+            const isLeaving = dse._markedForRemoval || dse.state === 'idle' || dse.state === 'stopping';
+            if (lifecycle === 'managed' && !isVoid && !isLeaving) lineup[layer] = name;
+        }
+    }
+
     getMaxClimaxHoldTime() {
         let maxHold = 0.0;
         let hasCandidate = false;

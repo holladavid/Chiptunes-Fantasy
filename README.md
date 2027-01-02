@@ -67,6 +67,7 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 ## More than a jukebox
 
 - **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
+- **Labels on the stage:** while the demo runs, every effect wears a small label like in a gallery. `REAL`: the original machine could have shown it. `NEAR`: only coarser or slower. `FANTASY`: not in this form. Click it to read how the trick works and what a C64, an Amiga 500 or an ST would have made of it. (German as well.)
 - **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. Click the chip (or press `Z`) and it fills the whole window. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste, down to the number of sparks its beam throws. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
@@ -86,7 +87,7 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
 - **C64 (`SID 6581/8580 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
 - **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` low-pass and the switchable LED filter).
 - **Atari ST (`YM2149 Exact`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and its capacitor (`C10`). MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
-- **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ TRACK STORY ]` and `[ HARDWARE ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
+- **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ STORY ]`, `[ HARDWARE ]` and `[ EFFECTS ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
 
 ## Press play
 
@@ -136,7 +137,7 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop after the Museum is a **Demoscene Effects Encyclopedia**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text.
+Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. Versions with the original’s own means and the stories behind them come next ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 
@@ -167,7 +168,7 @@ The code is [MIT licensed](LICENSE): use it, fork it, learn from it, just keep t
 The license does **not** cover:
 
 - the music files in `tracks/`, which stay with their composers and rights holders,
-- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
+- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`, `js/content/effects.js`, `js/content/techniques.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
 - the fonts *Press Start 2P* and *VT323* in `assets/fonts/`, which are licensed under the SIL Open Font License (texts included there).
 
 Game titles, characters and trademarks belong to their respective owners.

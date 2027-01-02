@@ -60,7 +60,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.8.13",
+      "softwareVersion": "1.9.0",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -94,7 +94,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.8.13 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V1.9.0 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -284,6 +284,16 @@
                 </div>
             </div>
 
+            <!-- Schilder der laufenden Demo-Effekte; ein Klick öffnet den Museumstext -->
+            <div id="stage-labels" role="group" aria-label="Effekte auf der Bühne">
+                <button type="button" class="effect-label" data-layer="background" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
+                    class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
+                <button type="button" class="effect-label" data-layer="floor" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
+                    class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
+                <button type="button" class="effect-label" data-layer="foreground" data-effect="" title="Was ist das? Museumstext öffnen" hidden><i
+                    class="effect-led" aria-hidden="true"></i><span class="effect-verdict"></span> <span class="effect-title"></span></button>
+            </div>
+
             <!-- FULLSCREEN UI BAR -->
             <div id="fs-ui-bar">
                 <span id="stage-mode-status" data-mode="windowed" role="status" aria-live="polite">
@@ -447,10 +457,13 @@
                     <div class="museum-subtabs" role="tablist" aria-label="Museumsansicht wählen">
                         <button id="btn-museum-story" type="button" class="museum-subtab-btn" role="tab"
                             data-museum-tab="story" aria-selected="false" aria-controls="info-text"
-                            title="Track-Historie &amp; Binäranalyse">[ TRACK STORY ]</button>
+                            title="Track-Historie &amp; Binäranalyse"><span class="label-wide">[ </span>STORY<span class="label-wide"> ]</span></button>
                         <button id="btn-museum-hardware" type="button" class="museum-subtab-btn active" role="tab"
                             data-museum-tab="hardware" aria-selected="true" aria-controls="info-text"
-                            title="Hardware-Deep-Dive &amp; Chipspezifikationen">[ HARDWARE ]</button>
+                            title="Hardware-Deep-Dive &amp; Chipspezifikationen"><span class="label-wide">[ </span>HARDWARE<span class="label-wide"> ]</span></button>
+                        <button id="btn-museum-effects" type="button" class="museum-subtab-btn" role="tab"
+                            data-museum-tab="effects" aria-selected="false" aria-controls="info-text"
+                            title="Demo-Effekte: Technik und Original-Hardware"><span class="label-wide">[ </span>EFFECTS<span class="label-wide"> ]</span></button>
                     </div>
                 </div>
                 

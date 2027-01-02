@@ -1,6 +1,6 @@
 # Ginge das auf der echten Maschine?
 
-Bewertung aller Demo-Effekte (DSEs), Stand `v1.8.5`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
+Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.0`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
 
 ## Kurzfassung
 
@@ -16,6 +16,14 @@ Bewertung aller Demo-Effekte (DSEs), Stand `v1.8.5`. Die Frage: Könnte ein Code
 - **Dazwischen fehlt meist der Faktor 2 bis 10.** Das holt man mit größeren Zellen, 17 statt 50 Bildern je Sekunde oder weniger Farben herein.
 
 Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert.
+
+Seit `v1.9.0` stehen sie auch in der App, auf den Schildern der Bühne und im Reiter `EFFECTS`. Urteil und Bildrate kommen aus `js/visuals/dse/registry.js`, die Sätze aus `js/content/effects.js`. `npm test` prüft, dass beide mit den Tabellen hier übereinstimmen.
+
+| Hier | In der App |
+| :--- | :--- |
+| ✅ | `REAL` |
+| 🟡 | `NEAR` |
+| ❌ | `FANTASY` |
 
 ## Was die Urteile bedeuten
 
@@ -38,7 +46,7 @@ Angenommen sind Serienmaschinen mit PAL-Bild und eine Bühne von 320 Pixeln Brei
 
 `node tools/dse-hardware-profile.mjs` misst jeden Effekt für sich in der Auflösung seines Rechners: belegte Fläche, geänderte Pixel je Bild, Farben je Zeile und, auf dem C64, wie viele Felder von 8 × 8 Pixeln in einen Grafikmodus passen. Dass sich alle Multicolor-Felder eine Hintergrundfarbe teilen, prüft das Werkzeug nicht.
 
-Der Rechenbedarf ist ein Überschlag aus der Zahl der Zellen, Punkte oder Linien und den Taktzyklen einer knappen Assemblerschleife. Er kann um ein Drittel danebenliegen. An den Urteilen ändert das kaum etwas, an den Bildraten schon.
+Der Rechenbedarf ist ein Überschlag aus der Zahl der Zellen, Punkte oder Linien und den Taktzyklen einer knappen Assemblerschleife. Er kann um ein Drittel danebenliegen. An den Urteilen ändert das kaum etwas, an den Bildraten schon. Wo in der Spalte `Bilder/s` zwei Zahlen stehen, liegt der Effekt dazwischen.
 
 | Effekt | Arbeit je Bild | Taktzyklen | Bildzeiten |
 | :--- | :--- | ---: | ---: |
@@ -59,63 +67,63 @@ Der Rechenbedarf ist ein Überschlag aus der Zahl der Zellen, Punkte oder Linien
 
 ## C64
 
-| Effekt | Urteil | So ginge es | Was fehlt oder wegfällt |
-| :--- | :---: | :--- | :--- |
-| `C64BorderRasters` | ✅ | Rasterbalken in jeder Zeile, acht Sprites im geöffneten Rahmen | Zyklengenau zu programmieren. Wo der Rahmen offen ist, kommen die Balken aus `$D021` statt `$D020` |
-| `C64RetroSunset` | ✅ | Himmel über `$D021`, Sonne aus Sprites, Wasser über `$D016` | Die Strahlen im Climax laufen als kurze vorgerechnete Schleife. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser |
-| `C64CastleFireworks` | ✅ | Fertiges Bild, Fledermäuse als Sprites, rund 350 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | Ein Zehntel der Felder hat zu viele Farben und braucht einen Grafiker. Funken im selben Feld teilen sich die Farbe |
-| `SidSiliconBg` | 🟡 | Schaltplan als Bild, Oszilloskope als Punkte, Register als umgefärbte Zeichen | Ein Fünftel der Felder ist selbst mit FLI zu bunt: weniger Farben auf dem Chip |
-| `C64RasterRoad` | 🟡 | Straße Zeile für Zeile aus Tabellen, Wagen und Bäume als Sprites | 25 Bilder und weniger Dinge am Rand, weil in einer Zeile nur acht Sprites stehen |
-| `C64DanceFloor` | 🟡 | Boden in Multicolor, Farben über das Farb-RAM, Lichtflecken als Sprites | Rund 17 Bilder. Ferne Platten teilen sich ein Farbfeld und leuchten nicht mehr einzeln |
-| `C64VectorStar` | 🟡 | Gefüllte Vektoren mit Doppelpuffer | 10 bis 12 statt 25 Bilder, oder ein halb so großer Stern |
-| `C64SineScroller` | 🟡 | Buchstaben im Zeichensatz, in Schritten von 8 Pixeln versetzt, Farben aus Rasterzeilen | Die Welle Pixelspalte für Pixelspalte schafft nur 8 bis 10 Bilder. In 8er-Schritten sind es 50 |
-| `ChunkyPlasma` | ❌ | Plasma aus 1 000 Zeichen mit geditherten Mustern, das läuft mit 50 Bildern | Die Zellen sind dann 16-mal so groß wie hier |
-| `C64RasterTunnel` | ❌ | Tunnel aus einer Tabelle für 40 × 25 oder 80 × 25 Felder mit 17 bis 25 Bildern | Kacheln und Kurven werden grob, weiche Übergänge fehlen |
-| `C64FireWall` | ❌ | Feuer auf 40 × 21 Zeichen mit 17 bis 25 Bildern | Feine Zungen, Glut und Spiegelung am Boden fehlen |
+| Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
+| :--- | :---: | ---: | :--- | :--- |
+| `C64BorderRasters` | ✅ | 50 | Rasterbalken in jeder Zeile, acht Sprites im geöffneten Rahmen | Zyklengenau zu programmieren. Wo der Rahmen offen ist, kommen die Balken aus `$D021` statt `$D020` |
+| `C64RetroSunset` | ✅ | 50 | Himmel über `$D021`, Sonne aus Sprites, Wasser über `$D016` | Die Strahlen im Climax laufen als kurze vorgerechnete Schleife. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser |
+| `C64CastleFireworks` | ✅ | 25 | Fertiges Bild, Fledermäuse als Sprites, rund 350 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | Ein Zehntel der Felder hat zu viele Farben und braucht einen Grafiker. Funken im selben Feld teilen sich die Farbe |
+| `SidSiliconBg` | 🟡 | 25 | Schaltplan als Bild, Oszilloskope als Punkte, Register als umgefärbte Zeichen | Ein Fünftel der Felder ist selbst mit FLI zu bunt: weniger Farben auf dem Chip |
+| `C64RasterRoad` | 🟡 | 25 | Straße Zeile für Zeile aus Tabellen, Wagen und Bäume als Sprites | 25 Bilder und weniger Dinge am Rand, weil in einer Zeile nur acht Sprites stehen |
+| `C64DanceFloor` | 🟡 | 17 | Boden in Multicolor, Farben über das Farb-RAM, Lichtflecken als Sprites | Rund 17 Bilder. Ferne Platten teilen sich ein Farbfeld und leuchten nicht mehr einzeln |
+| `C64VectorStar` | 🟡 | 10–12 | Gefüllte Vektoren mit Doppelpuffer | 10 bis 12 statt 25 Bilder, oder ein halb so großer Stern |
+| `C64SineScroller` | 🟡 | 50 | Buchstaben im Zeichensatz, in Schritten von 8 Pixeln versetzt, Farben aus Rasterzeilen | Die Welle Pixelspalte für Pixelspalte schafft nur 8 bis 10 Bilder. In 8er-Schritten sind es 50 |
+| `ChunkyPlasma` | ❌ | 50 | Plasma aus 1 000 Zeichen mit geditherten Mustern, das läuft mit 50 Bildern | Die Zellen sind dann 16-mal so groß wie hier |
+| `C64RasterTunnel` | ❌ | 17–25 | Tunnel aus einer Tabelle für 40 × 25 oder 80 × 25 Felder mit 17 bis 25 Bildern | Kacheln und Kurven werden grob, weiche Übergänge fehlen |
+| `C64FireWall` | ❌ | 17–25 | Feuer auf 40 × 21 Zeichen mit 17 bis 25 Bildern | Feine Zungen, Glut und Spiegelung am Boden fehlen |
 
 Die drei Absagen haben denselben Grund. Dem 6510 reicht die Zeit eines Bildes nicht einmal, um den Bildspeicher zu löschen [7]. Ein volles Bild in jedem Durchlauf neu zu rechnen, bleibt ihm verschlossen.
 
 ## Amiga 500
 
-| Effekt | Urteil | So ginge es | Was fehlt oder wegfällt |
-| :--- | :---: | :--- | :--- |
-| `AmigaRetroSunset` | ✅ | Copper-Himmel, Playfields je Bildzone, Wasser mit negativem Modulo und Versatz je Zeile | 32 statt 35 Farben in der buntesten Zeile |
-| `AmigaCastleFireworks` | ✅ | Burg als Bild, Schein der Raketen über die Palette, See mit negativem Modulo, rund 1 100 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | 32 statt 52 Farben je Zeile, Schatten über EHB |
-| `AmigaTechTech` | ✅ | Der Copper setzt Lage und Versatz je Zeile, das Chrom ist eine gedrehte Palette, der Schatten die halbhelle sechste Bitplane | 32 statt 64 Stufen im Chrom |
-| `AmigaTwister` | ✅ | Vorgerechnete Zeilen für 64 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei | Rund 300 KB Tabellen für drei Querschnitte. Die Balken atmen nicht mehr mit der Stimme |
-| `AmigaBoingBall` | ✅ | Ein eigenes Playfield, das nur verschoben wird, die Drehung aus 24 fertigen Bildern | Rund 220 KB für den Ball |
-| `AmigaCube` | ✅ | Der Blitter zieht Linien und füllt sechs Bitplanes mit gerade noch 25 Bildern | Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern |
-| `AmigaVectorBalls` | ✅ | 56 Blitter-Objekte in 16 Farben mit 25 Bildern | Weniger Abstufungen, denn hier sind es bis zu 43 Farben je Zeile. Mit 32 Farben reicht es für etwa 50 Bälle |
-| `PaulaSiliconBg` | 🟡 | Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme als Bobs | Harte statt weicher Ringe und 32 statt 59 Farben je Zeile |
-| `KefrensCheckerboard` | 🟡 | Schachbrett aus dem Copper, Balken im Wettlauf mit dem Strahl in einen Zeilenpuffer | Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Dazu weniger Schattierungen |
-| `AmigaParallaxGround` | 🟡 | Zwei Playfields mit eigenem Versatz je Zeile, der Rest über den Blitter mit 25 Bildern | Neun überlappende Streifen sind zu viele, der Wind bewegt jeden nur als Ganzes |
-| `AmigaRotoZoomer` | 🟡 | Drehzoomer mit Zellen von 4 × 4 Pixeln und 25 Bildern | In Zellen von 2 × 2 Pixeln nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg |
-| `AmigaVoxelHills` | 🟡 | 80 Strahlen, rund 50 Schritte in die Tiefe, 16 Farben | Doppelt so breite Säulen und 12 bis 17 Bilder, Hänge ohne weiche Übergänge |
+| Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
+| :--- | :---: | ---: | :--- | :--- |
+| `AmigaRetroSunset` | ✅ | 50 | Copper-Himmel, Playfields je Bildzone, Wasser mit negativem Modulo und Versatz je Zeile | 32 statt 35 Farben in der buntesten Zeile |
+| `AmigaCastleFireworks` | ✅ | 25 | Burg als Bild, Schein der Raketen über die Palette, See mit negativem Modulo, rund 1 100 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | 32 statt 52 Farben je Zeile, Schatten über EHB |
+| `AmigaTechTech` | ✅ | 50 | Der Copper setzt Lage und Versatz je Zeile, das Chrom ist eine gedrehte Palette, der Schatten die halbhelle sechste Bitplane | 32 statt 64 Stufen im Chrom |
+| `AmigaTwister` | ✅ | 50 | Vorgerechnete Zeilen für 64 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei | Rund 300 KB Tabellen für drei Querschnitte. Die Balken atmen nicht mehr mit der Stimme |
+| `AmigaBoingBall` | ✅ | 50 | Ein eigenes Playfield, das nur verschoben wird, die Drehung aus 24 fertigen Bildern | Rund 220 KB für den Ball |
+| `AmigaCube` | ✅ | 25 | Der Blitter zieht Linien und füllt sechs Bitplanes mit gerade noch 25 Bildern | Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern |
+| `AmigaVectorBalls` | ✅ | 25 | 56 Blitter-Objekte in 16 Farben mit 25 Bildern | Weniger Abstufungen, denn hier sind es bis zu 43 Farben je Zeile. Mit 32 Farben reicht es für etwa 50 Bälle |
+| `PaulaSiliconBg` | 🟡 | 25–50 | Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme als Bobs | Harte statt weicher Ringe und 32 statt 59 Farben je Zeile |
+| `KefrensCheckerboard` | 🟡 | 50 | Schachbrett aus dem Copper, Balken im Wettlauf mit dem Strahl in einen Zeilenpuffer | Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Dazu weniger Schattierungen |
+| `AmigaParallaxGround` | 🟡 | 25 | Zwei Playfields mit eigenem Versatz je Zeile, der Rest über den Blitter mit 25 Bildern | Neun überlappende Streifen sind zu viele, der Wind bewegt jeden nur als Ganzes |
+| `AmigaRotoZoomer` | 🟡 | 25 | Drehzoomer mit Zellen von 4 × 4 Pixeln und 25 Bildern | In Zellen von 2 × 2 Pixeln nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg |
+| `AmigaVoxelHills` | 🟡 | 12–17 | 80 Strahlen, rund 50 Schritte in die Tiefe, 16 Farben | Doppelt so breite Säulen und 12 bis 17 Bilder, Hänge ohne weiche Übergänge |
 
 ## Atari ST
 
-| Effekt | Urteil | So ginge es | Was fehlt oder wegfällt |
-| :--- | :---: | :--- | :--- |
-| `AtariRetroSunset` | ✅ | Vier Farbzonen über den Timer B. Je Bild ändert sich nur 1 % der Pixel | Nichts Wesentliches |
-| `AtariEnchantedCastle` | ✅ | Fertiges Bild in 16 Farben, das Licht darin kommt aus der Palette. Gezeichnet werden nur Funken, Schnee und Figuren | Nichts Wesentliches |
-| `AtariLaserGrid` | ✅ | Nur Spalten im Speicher, 16 neue Farben je Zeile machen die Fahrt | In Kurven müssen Zeilen seitlich versetzt werden, dafür liegen sie in 16 Lagen bereit: rund 300 KB |
-| `YmSiliconBg` | ✅ | Kurven aus den Registern des YM2149, die man auf dem ST zurücklesen kann. Impulse nur über die Palette | 25 statt 50 Bilder für die Kurven |
-| `AtariLineRibbons` | ✅ | Neue Linie ziehen, älteste löschen, der Rest ist Farbwechsel | Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken |
-| `WireframeMorph` | ✅ | 144 Kanten mit 25 Bildern | Knapp, sobald das innere Gitter dazukommt |
-| `AtariBobs` | ✅ | Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder | Im Climax 17 Bilder oder der Trick der „unbegrenzten Bobs“ |
-| `AtariDotTorus` | 🟡 | Punkte aus Tabellen | 1 440 Punkte mit 17 Bildern oder rund 500 mit 50 |
-| `AtariFlatShadedTrio` | 🟡 | Gefüllte Vektoren ohne Blitter | Rund 17 Bilder, oder kleinere Körper mit 25 |
-| `AtariMetaBlobs` | 🟡 | Zellen von 4 × 4 Pixeln | Rund 17 Bilder und ein grober Rand |
-| `AtariPondRipples` | 🟡 | Wasser auf 64 × 28 Feldern, Bildzellen von 4 × 2 Pixeln | Rund 17 Bilder und weniger kleine Wellen |
-| `AtariJuliaCycler` | ❌ | Ein Film aus rund 200 fertigen Bildern, dazu die Farbkreise in voller Geschwindigkeit | Etwa acht Sekunden Rundreise, danach geht es zurück. Eine ganze Runde dauert im Browser 40 bis 60 Sekunden |
+| Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
+| :--- | :---: | ---: | :--- | :--- |
+| `AtariRetroSunset` | ✅ | 50 | Vier Farbzonen über den Timer B. Je Bild ändert sich nur 1 % der Pixel | Nichts Wesentliches |
+| `AtariEnchantedCastle` | ✅ | 25–50 | Fertiges Bild in 16 Farben, das Licht darin kommt aus der Palette. Gezeichnet werden nur Funken, Schnee und Figuren | Nichts Wesentliches |
+| `AtariLaserGrid` | ✅ | 50 | Nur Spalten im Speicher, 16 neue Farben je Zeile machen die Fahrt | In Kurven müssen Zeilen seitlich versetzt werden, dafür liegen sie in 16 Lagen bereit: rund 300 KB |
+| `YmSiliconBg` | ✅ | 25 | Kurven aus den Registern des YM2149, die man auf dem ST zurücklesen kann. Impulse nur über die Palette | 25 statt 50 Bilder für die Kurven |
+| `AtariLineRibbons` | ✅ | 50 | Neue Linie ziehen, älteste löschen, der Rest ist Farbwechsel | Wo sich Bänder kreuzen, reißt das Löschen kleine Lücken |
+| `WireframeMorph` | ✅ | 25 | 144 Kanten mit 25 Bildern | Knapp, sobald das innere Gitter dazukommt |
+| `AtariBobs` | ✅ | 17–25 | Fertige Bobs in allen Größen und Lagen, rund 160 KB, 25 Bilder | Im Climax 17 Bilder oder der Trick der „unbegrenzten Bobs“ |
+| `AtariDotTorus` | 🟡 | 17 | Punkte aus Tabellen | 1 440 Punkte mit 17 Bildern oder rund 500 mit 50 |
+| `AtariFlatShadedTrio` | 🟡 | 17 | Gefüllte Vektoren ohne Blitter | Rund 17 Bilder, oder kleinere Körper mit 25 |
+| `AtariMetaBlobs` | 🟡 | 17 | Zellen von 4 × 4 Pixeln | Rund 17 Bilder und ein grober Rand |
+| `AtariPondRipples` | 🟡 | 17 | Wasser auf 64 × 28 Feldern, Bildzellen von 4 × 2 Pixeln | Rund 17 Bilder und weniger kleine Wellen |
+| `AtariJuliaCycler` | ❌ | 25 | Ein Film aus rund 200 fertigen Bildern, dazu die Farbkreise in voller Geschwindigkeit | Etwa acht Sekunden Rundreise, danach geht es zurück. Eine ganze Runde dauert im Browser 40 bis 60 Sekunden |
 
 ## Universelle Effekte
 
 | Effekt | C64 | Amiga | Atari ST | Anmerkung |
 | :--- | :---: | :---: | :---: | :--- |
-| `Starfield` | ✅ | ✅ | ✅ | 72, 180 und 120 Sterne passen in eine Bildzeit, die Schweife im Climax in zwei |
+| `Starfield` | ✅ | ✅ | ✅ | 72 Sterne auf dem C64, 180 auf dem Amiga und 120 auf dem ST passen in eine Bildzeit, die Schweife im Climax in zwei |
 | `Copperbars` | ✅ | ✅ | ✅ | Eine Farbe je Zeile, dafür gibt es Rasterinterrupt, Copper und Timer B. Das seitliche Zittern der Balken auf C64 und Amiga verschwindet im Rahmen |
-| `TrackPresenter` | ✅ | ✅ | ✅ | Text, Pegel und Farbbalken |
+| `TrackPresenter` | ✅ | ✅ | ✅ | Fertige Buchstaben, Pegel und Farbbalken, das schafft jeder der drei Rechner nebenbei |
 
 `LimitBar` ist abgeschaltet, `VoidElement` zeichnet nichts.
 

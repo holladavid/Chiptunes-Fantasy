@@ -7,7 +7,7 @@ import { syncAddressBar } from './address-bar.js';
 import { renderCoreSelector } from './cores.js';
 import { collapseLabPanel } from './lab-panel.js';
 import { clearMediaControls } from './media-controls.js';
-import { resetBinaryLive, setMuseumTab, setMuseumTrack } from './museum-panel.js';
+import { resetBinaryLive, resetMuseum, setMuseumTrack } from './museum-panel.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import { setPlaybackState, syncSubsongDisplay } from './playback-view.js';
 import { state, ui } from './state.js';
@@ -73,7 +73,7 @@ export async function switchSystem(system, { isBoot = false } = {}) {
     syncSubsongDisplay();
     renderCoreSelector();
     setPlaybackState('idle');
-    setMuseumTab('hardware');
+    resetMuseum();
     ui.silicon?.setSystem(system);
     ui.displaySetup?.sync();
     window.dispatchEvent(new CustomEvent('hardware-power-cycle'));

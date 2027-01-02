@@ -31,6 +31,7 @@ If you notice something while working on a file, fix it. You don't need permissi
 | `js/parsers/` | Reads SID, MOD, XM, HIPC, YM, SNDH and VGM files |
 | `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects |
 | `js/ui/` | Self-contained interface parts |
+| `js/content/` | Museum texts: machines, demo effects, techniques |
 | `tracks/` | Music, playlists and museum texts |
 
 ### Inside `js/app/`
@@ -41,6 +42,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | :--- | :--- |
 | `shortcuts.js` | All keyboard shortcuts |
 | `speed-test.js` | Speed test: plays every demanding core and measures it |
+| `stage-labels.js` | Labels of the running demo effects |
 | `stage.js` | Fullscreen, Pure Audio, Scene-DJ |
 | `chip-zoom.js` | Full-window view of the chip |
 | `system-switch.js` | Changing the machine |
@@ -53,6 +55,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `address-bar.js` | Links to tunes |
 | `playback-view.js` | Shows the playback state everywhere |
 | `museum-panel.js` | Museum, hardware dossier and right-hand views |
+| `effect-guide.js` | Museum text, verdict and catalogue of the demo effects |
 | `tracklist-panel.js` | Folders and search |
 | `lab-panel.js` | Lab Mode, Stereo Blend, power LED |
 | `media-controls.js` | Lock screen and media keys |

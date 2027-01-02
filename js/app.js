@@ -15,12 +15,13 @@ import { initCores, loadDefaultCores } from './app/cores.js';
 import { byId, isVisualFullscreen } from './app/dom.js';
 import { initLabPanel } from './app/lab-panel.js';
 import { initMediaControls } from './app/media-controls.js';
-import { initMuseumPanel, openMuseumEntry } from './app/museum-panel.js';
+import { initMuseumPanel, openMuseumEffect, openMuseumEntry } from './app/museum-panel.js';
 import { initOverlays, resetMouseIdleTimer } from './app/overlays.js';
 import { getActiveCoreName, initPlaybackView, setPlaybackState } from './app/playback-view.js';
 import { initShortcuts } from './app/shortcuts.js';
 import { initSpeedTest } from './app/speed-test.js';
-import { initStage, syncSceneDjUI, toggleEcoMode, toggleSceneDj } from './app/stage.js';
+import { initStage, leaveFullscreen, syncSceneDjUI, toggleEcoMode, toggleSceneDj } from './app/stage.js';
+import { initStageLabels, showLineup } from './app/stage-labels.js';
 import { getDefaultSubsong, getSelectedTrack, getTracks, state, ui, visualSnapshotQueue } from './app/state.js';
 import { switchSystem, whenSystemSettled } from './app/system-switch.js';
 import { initTimeline, seekToRatio, showPosition, updateTimeline } from './app/timeline.js';
@@ -131,7 +132,13 @@ async function boot() {
 
     startVisuals();
     startScroller();
-    initMuseumPanel();
+    initMuseumPanel({ onStartDemo: toggleSceneDj });
+    initStageLabels({
+        onOpen: async name => {
+            await leaveFullscreen();
+            openMuseumEffect(name);
+        }
+    });
     initChipZoom();
     initOverlays();
     createPanels();
@@ -165,7 +172,8 @@ function startVisuals() {
         },
         updateChipHUD: chip => updateChipHUD({ system: state.activeSystem, isPlaying: state.isPlaying, chip }),
         onSceneDjToggle: toggleSceneDj,
-        onSceneDjChange: syncSceneDjUI
+        onSceneDjChange: syncSceneDjUI,
+        onLineup: showLineup
     });
 }
 

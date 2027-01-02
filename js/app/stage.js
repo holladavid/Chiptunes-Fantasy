@@ -54,12 +54,8 @@ function exitPseudoFullscreen() {
 }
 
 export function toggleFullscreen() {
-    if (isPseudoFullscreen()) {
-        exitPseudoFullscreen();
-        return;
-    }
     if (isVisualFullscreen()) {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        leaveFullscreen();
         return;
     }
 
@@ -77,6 +73,12 @@ export function toggleFullscreen() {
     } else {
         enterPseudoFullscreen();
     }
+}
+
+// Auf dem Handy wird das Vollbild erst nach einem Moment verlassen; wer danach scrollen will, wartet darauf.
+export async function leaveFullscreen() {
+    if (isPseudoFullscreen()) exitPseudoFullscreen();
+    else if (isVisualFullscreen()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 }
 
 function handleFullscreenChange() {

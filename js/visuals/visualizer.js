@@ -215,6 +215,7 @@ export function initVisuals(stateGetters, callbacks) {
     let hudCounter = 0;
     let lastDrawTime = performance.now();
     const chip = new AudibleChipState();
+    const lineup = { background: null, floor: null, foreground: null }; // Effekte auf der Bühne
 
     function draw() {
         if (stateGetters.getEcoMode()) {
@@ -303,7 +304,11 @@ export function initVisuals(stateGetters, callbacks) {
         crtMask.render();
 
         hudCounter++;
-        if (hudCounter % 4 === 0) callbacks.updateChipHUD(chip);
+        if (hudCounter % 4 === 0) {
+            callbacks.updateChipHUD(chip);
+            if (showGimmick) dss.readLineup(lineup);
+            callbacks.onLineup?.(showGimmick ? lineup : null);
+        }
 
         requestAnimationFrame(draw);
     }

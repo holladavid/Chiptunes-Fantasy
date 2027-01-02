@@ -154,6 +154,10 @@ export class SceneDJ {
         this.setlist.forceSystemChange(this.stage, this.monitor.info);
     }
 
+    readLineup(lineup) {
+        this.stage.readLineup(lineup);
+    }
+
     resize(width, height) {
         if (width <= 0 || height <= 0 || !Number.isFinite(width / height)) return;
 

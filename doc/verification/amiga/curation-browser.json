@@ -58,8 +58,8 @@
           "contextRate": 44100,
           "contextState": "running",
           "output": {
-            "peak": 0.01801804080605507,
-            "rms": 0.006779213828874268,
+            "peak": 0.021542858332395554,
+            "rms": 0.006571872683282547,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -104,8 +104,8 @@
           "contextRate": 48000,
           "contextState": "running",
           "output": {
-            "peak": 0.24355937540531158,
-            "rms": 0.0791377121644112,
+            "peak": 0.24398846924304962,
+            "rms": 0.0808138138419311,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -150,8 +150,8 @@
           "contextRate": 44100,
           "contextState": "running",
           "output": {
-            "peak": 0.45345813035964966,
-            "rms": 0.14847083814494538,
+            "peak": 0.49502846598625183,
+            "rms": 0.14829968346124564,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -254,7 +254,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.02153853140771389,
-            "rms": 0.006410516046611221,
+            "rms": 0.006880062022517292,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.4759497046470642,
-        "rms": 0.11058767517505749,
+        "peak": 0.30910584330558777,
+        "rms": 0.0847089268142782,
         "nonFinite": 0
       },
       "viewportWidth": 1280,
@@ -295,8 +295,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.49116915464401245,
-        "rms": 0.12136943811533074,
+        "peak": 0.13946998119354248,
+        "rms": 0.030477872930029286,
         "nonFinite": 0
       },
       "viewportWidth": 390,
