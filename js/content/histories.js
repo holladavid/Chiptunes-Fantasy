@@ -8,25 +8,30 @@
 
 export const sources = {
     amigaInc: { title: 'Gary Oberbrunner: Mitschrift des Vortrags von RJ Mical', url: 'https://ftp.icm.edu.pl/packages/aminet/misc/antiq/AmigaInc.txt' },
-    bobluni: { title: 'English Amiga Board: Rekorde in Amiga-Demos', url: 'https://eab.abime.net/showthread.php?p=1684169' },
     boingTrick: { title: 'Hacker News: Wie die Boing-Demo funktioniert', url: 'https://news.ycombinator.com/item?id=12330689' },
+    botz: { title: 'Daniel Botz: Demos zum Buch „Kunst, Code und Maschine“', url: 'https://www.danielbotz.de/demos2.html' },
     c64WikiDemo: { title: 'C64-Wiki: Demo', url: 'https://www.c64-wiki.com/wiki/Demo' },
+    c64WikiTimetable: { title: 'C64-Wiki: Timetable of C64 demos', url: 'https://www.c64-wiki.com/wiki/Timetable_of_C64_demos' },
     carre: { title: 'Arnaud Carré: Graphics Tricks from Boomers', url: 'https://arnaud-carre.github.io/2024-09-08-4ktribute/' },
     compute: { title: 'COMPUTE! 21, Februar 1982: Put A Rainbow In Your Atari', url: 'https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php' },
+    csdbSodan: { title: 'CSDb: Sodan', url: 'https://csdb.dk/scener/?id=1817' },
     farquhar: { title: 'Dave Farquhar: Amiga’s debut demonstration at CES, 1984', url: 'https://dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984/' },
     fifthDream: { title: 'Pouët: Fifth Dream Reprise', url: 'https://www.pouet.net/prod.php?which=26551' },
     filfreJune: { title: 'Jimmy Maher: The 68000 Wars, Part 2', url: 'https://www.filfre.net/2015/04/the-68000-wars-part-2-jack-is-back/' },
     filfreLorraine: { title: 'Jimmy Maher: The 68000 Wars, Part 1', url: 'https://www.filfre.net/2015/03/the-68000-wars-part-1-lorraine/' },
     intuition: { title: 'Demozoo: Intuition', url: 'https://demozoo.org/groups/11451/' },
     megademo: { title: 'Pouët: Megademo von Dragons', url: 'https://www.pouet.net/prod.php?which=3841' },
+    megademo3: { title: 'WHDLoad: Megademo 3 von Alcatraz', url: 'https://whdload.de/demos/Alcatraz_Megademo3.html' },
     nishiran: { title: 'Pouët: Nishiran Preversion', url: 'https://www.pouet.net/prod.php?which=17731' },
-    phenomena: { title: 'Internet Archive: Sammlung von Amiga-Demos', url: 'https://archive.org/details/commodore-amiga-demos-various-exe' },
+    pouetEffects: { title: 'Pouët: A list of oldschool demoeffects', url: 'https://www.pouet.net/topic.php?which=7523&page=3' },
     pouetTimeline: { title: 'Pouët: Timeline of demo effects', url: 'https://www.pouet.net/topic.php?which=9413' },
+    radwar: { title: 'Demozoo: Radwar Enterprises', url: 'https://demozoo.org/groups/6158/' },
     recollectionFirsts: { title: 'Recollection: World Firsts and Records', url: 'https://www.atlantis-prophecy.org/recollection/?load=world_of_demos' },
+    recollectionNetherlands: { title: 'Recollection: Cracker’s Map, The Netherlands', url: 'https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands' },
     recollectionSurvey: { title: 'Recollection: Survey', url: 'https://www.atlantis-prophecy.org/recollection/?load=online_issues&issue=1&sub=article&id=17' },
     stNews: { title: 'ST NEWS: The history of demo programming on the ST', url: 'https://st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history' },
-    unlimitedBobs: { title: 'Pouët: Unlimited Bobs', url: 'https://www.pouet.net/prod.php?which=107244' },
-    wikipediaAmiga: { title: 'Wikipedia: Amiga', url: 'https://en.wikipedia.org/wiki/Amiga' }
+    techTech: { title: 'Pouët: TechTech', url: 'https://www.pouet.net/prod.php?which=4445' },
+    unlimitedBobs: { title: 'Pouët: Unlimited Bobs', url: 'https://www.pouet.net/prod.php?which=107244' }
 };
 
 export const histories = {
@@ -36,7 +41,7 @@ export const histories = {
             {
                 when: 'Februar 1982',
                 certainty: 'proven',
-                text: 'Das Magazin COMPUTE! druckt ein Programm für die Heimcomputer von Atari ab, das in jeder Rasterzeile die Farbe wechselt. Es soll breite Balken, feine Abstufungen und ganze Regenbögen zaubern.',
+                text: 'Fred und Doug Tedsen zeigen im Magazin COMPUTE!, wie ein Heimcomputer von Atari in jeder Rasterzeile die Farbe wechselt. Ihr Regenbogen wandert durchs Bild, hinauf und wieder hinunter.',
                 sources: ['compute']
             },
             {
@@ -88,6 +93,87 @@ export const histories = {
             }
         ]
     },
+    'open-border': {
+        lead: 'Um kaum einen Trick wurde so gestritten: Wer war der Erste, der den Rahmen verschwinden ließ?',
+        entries: [
+            {
+                when: 'Oktober 1985',
+                certainty: 'proven',
+                text: '„Flash XI“ der Flash Cracking Group stellt auf dem C64 Sprites in den Rahmen oben und unten. Recollection und das C64-Wiki sehen die Demo als erste. Sogar im Eintrag des Rivalen Sodan in der CSDb steht, Flash sei ein paar Wochen schneller gewesen.',
+                sources: ['recollectionFirsts', 'c64WikiTimetable', 'csdbSodan']
+            },
+            {
+                when: 'April 1986',
+                certainty: 'proven',
+                text: 'Die 1001 Crew aus den Niederlanden öffnet in „Border Letter 1“ auch die Seiten. Das ist viel schwerer, denn dafür muss der Prozessor in jeder einzelnen Zeile im richtigen Moment zur Stelle sein.',
+                sources: ['recollectionFirsts', 'csdbSodan']
+            },
+            {
+                when: '1987 bis 1989',
+                certainty: 'told',
+                text: 'Auf dem Atari ST findet Alyssa von TEX heraus, wie der untere Rahmen aufgeht. In der „Amiga Demo“ vom März 1988 fehlt auch der rechte, und in der „Union Demo“ vom Januar 1989 zeigt Level 16 das erste Bild ganz ohne Rahmen. So schreibt es Stefan Posthuma.',
+                sources: ['stNews']
+            },
+            {
+                when: 'Offen',
+                certainty: 'open',
+                text: 'Sodan sagt, er sei an den Seiten der Erste gewesen. Der Streit lief in Zeitschriften und auf Compunet, Recollection gibt der 1001 Crew vier Monate Vorsprung. Und bei Demozoo steht, den oberen Rahmen habe Radwar zuerst geöffnet.',
+                sources: ['csdbSodan', 'recollectionNetherlands', 'radwar']
+            }
+        ]
+    },
+    AmigaTechTech: {
+        lead: 'Ein Effekt, der so heißt wie eine Demo. Das ist vermutlich kein Zufall.',
+        entries: [
+            {
+                when: 'November 1987',
+                certainty: 'proven',
+                text: 'Sodan und Magician 42 bringen „Tech Tech“ für den Amiga auf das Venlo Meeting mit. Bei Pouët nennt jemand die Demo den Anfang des Wabbelns, andere halten sie für den Anfang der Demoszene überhaupt.',
+                sources: ['techTech', 'botz']
+            },
+            {
+                when: 'Juni 1988',
+                certainty: 'told',
+                text: 'Der Effekt ist auf dem C64 angekommen. Die Liste der World Firsts nennt den 13. Juni und die Namen Omega Supreme und Moonray.',
+                sources: ['recollectionFirsts']
+            },
+            {
+                when: 'Offen',
+                certainty: 'open',
+                text: 'Ob schon vorher jemand jede Zeile einzeln verschoben hat, und ob der Name wirklich von der Demo kommt. Eine ältere haben wir nicht gefunden, aber auch niemanden, der „Tech Tech“ ausdrücklich die erste nennt.',
+                sources: ['techTech']
+            }
+        ]
+    },
+    'kefrens-bars': {
+        lead: 'Sie tragen den Namen der Gruppe Kefrens. Erfunden hat sie wohl eine andere.',
+        entries: [
+            {
+                when: '1989',
+                certainty: 'proven',
+                text: 'Die Gruppe Alcatraz zeigt die senkrechten Balken in ihrem „Megademo 3“ für den Amiga. StingRay, der die Demo für WHDLoad überarbeitet hat, sieht hier den Ursprung. In einem Thread bei Pouët steht dasselbe, mit Metalwar als Urheber.',
+                sources: ['megademo3', 'pouetEffects']
+            },
+            {
+                when: 'Der Name',
+                certainty: 'told',
+                text: 'Detron von Kefrens baute eine eigene Fassung, und deren Name blieb hängen. StingRay findet sie gut, wünscht sich aber, man würde „Alcatraz Bars“ sagen.',
+                sources: ['megademo3']
+            },
+            {
+                when: 'Dezember 1991',
+                certainty: 'told',
+                text: 'Auf dem C64 nennt Recollection Glasnost von Camelot und den 28. Dezember 1991.',
+                sources: ['recollectionFirsts']
+            },
+            {
+                when: 'Offen',
+                certainty: 'open',
+                text: 'In welcher Demo Kefrens die Balken zuerst zeigte. Und alles, was wir zur Herkunft gefunden haben, wurde erst Jahrzehnte später aufgeschrieben.',
+                sources: []
+            }
+        ]
+    },
     AmigaBoingBall: {
         lead: 'Die bekannteste Demo des Amiga entstand, bevor es einen Amiga zu kaufen gab.',
         entries: [
@@ -100,20 +186,20 @@ export const histories = {
             {
                 when: 'Juni 1984',
                 certainty: 'told',
-                text: 'Erst auf der nächsten CES springt der Ball auch seitwärts, und ein aufgenommener Schlag wandert dazu von Lautsprecher zu Lautsprecher. So rekonstruiert es Jimmy Maher. Eine andere Nacherzählung legt beides schon in den Januar.',
+                text: 'Erst auf der nächsten CES springt der Ball auch seitwärts, und ein aufgenommener Schlag wandert dazu von Lautsprecher zu Lautsprecher. So rekonstruiert es Jimmy Maher. Bei Dave Farquhar ist der Ton schon im Januar zu hören.',
                 sources: ['filfreJune', 'farquhar']
             },
             {
                 when: 'Der Trick',
                 certainty: 'told',
-                text: 'Der Ball steht einmal im Speicher und wird nie neu gezeichnet. Es verschiebt sich nur der Ausschnitt, den der Amiga zeigt, und für die Drehung tauschen die Farben reihum die Plätze. Unsere Fassungen machen es sich leichter und blättern durch fertige Bilder.',
+                text: 'Der Ball steht einmal im Speicher und wird nie neu gezeichnet. Es verschiebt sich nur der Ausschnitt, den der Amiga zeigt. Jede Fläche besteht aus schmalen Streifen, und für die Drehung rücken die Farben von Streifen zu Streifen weiter. So erklären es Kenner der Demo bei Hacker News. Unsere Exact-Fassung blättert stattdessen durch fertige Bilder.',
                 sources: ['boingTrick']
             },
             {
                 when: 'Offen',
                 certainty: 'open',
-                text: 'Besucher sollen nach dem „richtigen“ Computer hinter dem Prototyp gesucht haben. Die Geschichte ist zu schön, um sie wegzulassen. In der Wikipedia steht dahinter aber der Vermerk, dass die angegebene Quelle sie nicht bestätigt.',
-                sources: ['wikipediaAmiga']
+                text: 'Was da so kracht. Es soll ein Garagentor sein, auf das jemand mit einem Plastikschläger haut, aufgenommen mit einem Apple II. Die Geschichte ist zu schön, um sie wegzulassen, aber von den Beteiligten selbst haben wir sie nicht gefunden.',
+                sources: ['boingTrick']
             }
         ]
     },
@@ -121,22 +207,22 @@ export const histories = {
         lead: 'Erst zählte man um die Wette, wie viele Bobs auf einmal gehen. Dann kam ein Trick, mit dem sich das Zählen erledigt hatte.',
         entries: [
             {
-                when: 'Herbst 1989',
-                certainty: 'told',
-                text: 'Auf dem Amiga steht die Zahl schon im Programm: „Bobluni II“ von Visual Arts zeigt im Oktober 220 Bobs, im November heißt eine Demo von Phenomena schlicht „420 Bobs“.',
-                sources: ['bobluni', 'phenomena']
+                when: '1989',
+                certainty: 'proven',
+                text: 'Auf dem Amiga steht die Zahl schon im Titel: „100 Bobs“ von Hurricane, „Now 165 Bobs“ von Complex, „178 Bobluni“ von Electronic Artists, „216 Bobs“ von Powerlords. Daniel Botz führt sie in seinem Buch über die Demoszene hintereinander auf.',
+                sources: ['botz']
             },
             {
                 when: 'März 1990',
                 certainty: 'proven',
-                text: 'Das „Megademo“ der französischen Gruppe Dragons zeigt unbegrenzte Bobs von Corsair, und in den Kommentaren schwärmen sie noch Jahre später davon. Im selben Jahr heißen gleich mehrere Amiga-Demos einfach „Unlimited Bobs“.',
-                sources: ['megademo', 'unlimitedBobs', 'intuition']
+                text: 'Das „Megademo“ der französischen Gruppe Dragons zeigt unbegrenzte Bobs, programmiert von Corsair. Noch zwanzig Jahre später schwärmen sie bei Pouët davon. Im selben Jahr heißen zwei weitere Amiga-Demos einfach „Unlimited Bobs“.',
+                sources: ['megademo', 'botz', 'unlimitedBobs', 'intuition']
             },
             {
                 when: 'Danach',
                 certainty: 'told',
-                text: 'Der Trick wandert zum Atari. Dort berichtet eine Gruppe, Corsair habe ihr für die Umsetzung seine Formeln gegeben. Arnaud Carré nennt für den ST „Dark Side of the Spoon“ von ULM als Beispiel.',
-                sources: ['megademo', 'carre']
+                text: 'Der Trick wandert zum Atari. Equinox baut ihn in die „Vodka Demo“ ein, mit den Formeln, die Corsair ihnen dafür gegeben hat. Arnaud Carré nennt außerdem „Dark Side of the Spoon“ von ULM, die um Weihnachten 1990 erschien.',
+                sources: ['megademo', 'carre', 'stNews']
             },
             {
                 when: 'Offen',

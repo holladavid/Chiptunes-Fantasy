@@ -496,15 +496,15 @@ test('STORIES führt zur Geschichte einer Technik, sichtbar unter der Leiste und
             await boot(page);
             await waitForTrack(page, 'Commando', '1/19');
             await page.click('#btn-museum-effects');
-            await page.click('[data-story="AmigaBoingBall"]');
-            assert.match(await page.locator('#info-text h3').first().innerText(), /EFFECT: BOING BALL/);
-            const heading = page.locator('[data-history="AmigaBoingBall"] h3');
+            await page.click('[data-story="open-border"]');
+            assert.match(await page.locator('#info-text h3').first().innerText(), /EFFECT: BORDER RASTERS/);
+            // Dieser Effekt hat zwei Geschichten; gesucht ist die zweite.
             await page.waitForFunction(() => {
-                const box = document.querySelector('[data-history] h3').getBoundingClientRect();
-                return document.elementFromPoint(box.left + 20, box.top + box.height / 2)?.closest('[data-history]');
+                const box = document.querySelector('[data-history="open-border"] h3').getBoundingClientRect();
+                return document.elementFromPoint(box.left + 20, box.top + box.height / 2)?.closest('[data-history="open-border"]');
             });
-            assert.match(await heading.innerText(), /HISTORY: BOING BALL/);
-            assert.ok(await page.locator('[data-history] .effect-sources a').count() > 3);
+            assert.match(await page.locator('[data-history="open-border"] h3').innerText(), /HISTORY: OFFENER RAHMEN/);
+            assert.ok(await page.locator('[data-history="open-border"] .effect-sources a').count() > 3);
         });
     }
 });

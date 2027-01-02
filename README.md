@@ -140,7 +140,7 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: raster bars, sine scroller, Boing Ball and endless bobs, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
+Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: raster bars, sine scroller, open borders, tech-tech, Kefrens bars, Boing Ball and endless bobs, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 

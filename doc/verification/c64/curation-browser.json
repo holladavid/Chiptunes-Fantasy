@@ -44,8 +44,8 @@
           "timeTotal": "04:13",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.1687445193529129,
-            "rms": 0.05685609393845064,
+            "peak": 0.16612495481967926,
+            "rms": 0.05668126508894342,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -65,13 +65,13 @@
           "core": "CPU:[###-] SID Exact (6581/8580)",
           "activeTrack": "Comaland 100% – FaceTimedemoscene/comaland-100-facetime.sid",
           "museum": "[ MUSEUM: MAGNAR HARESTAD — COMALAND 100% / FACETIME (2015) ]",
-          "binaryAnalysis": "[FRMT] RSID v2 (6502 Emulator) · PAL\n[CHIP] 6581\n[MEM ] $0800 · 50.8 KB\n[VECT] I:$13A0 P:$0000\n[SONG] 1 / 1\n[TIMR] VIC 50.9 Hz\n[YEAR] 2015 CENSOR DESIGN/OXYRON",
+          "binaryAnalysis": "[FRMT] RSID v2 (6502 Emulator) · PAL\n[CHIP] 6581\n[MEM ] $0800 · 50.8 KB\n[VECT] I:$13A0 P:$0000\n[SONG] 1 / 1\n[TIMR] VIC 23.0 Hz\n[YEAR] 2015 CENSOR DESIGN/OXYRON",
           "subsong": "[SUB 1/1]",
           "timeTotal": "06:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2658832371234894,
-            "rms": 0.045104872966854635,
+            "peak": 0.3033203184604645,
+            "rms": 0.0645884947160707,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -96,8 +96,8 @@
           "timeTotal": "03:55",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5526923537254333,
-            "rms": 0.1867114765565148,
+            "peak": 0.5518969893455505,
+            "rms": 0.20287062039016196,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -122,8 +122,8 @@
           "timeTotal": "04:58",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.29292988777160645,
-            "rms": 0.08162393771396755,
+            "peak": 0.29168882966041565,
+            "rms": 0.087044785454588,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -148,8 +148,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.000351966853486374,
-            "rms": 0.00014680006189958674,
+            "peak": 0.00032648685737513006,
+            "rms": 0.00014165797114850523,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -174,8 +174,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.34273552894592285,
-            "rms": 0.1971134030265839,
+            "peak": 0.44100502133369446,
+            "rms": 0.21238724211287374,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -200,8 +200,8 @@
           "timeTotal": "01:31",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.12360181659460068,
-            "rms": 0.05422559583248398,
+            "peak": 0.12328369170427322,
+            "rms": 0.05460877959775335,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -226,8 +226,8 @@
           "timeTotal": "03:38",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.30354800820350647,
-            "rms": 0.13200265623434246,
+            "peak": 0.710401713848114,
+            "rms": 0.17548747824632596,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -252,8 +252,8 @@
           "timeTotal": "09:00",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3106309473514557,
-            "rms": 0.08490624174810509,
+            "peak": 0.30800512433052063,
+            "rms": 0.08538493535501583,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
           "timeTotal": "03:33",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.026013528928160667,
-            "rms": 0.015337258214116642,
+            "peak": 0.02584584802389145,
+            "rms": 0.016008493317508154,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -304,8 +304,8 @@
           "timeTotal": "05:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5572459101676941,
-            "rms": 0.18101411190106964,
+            "peak": 0.4279662072658539,
+            "rms": 0.1541539764326198,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -330,8 +330,8 @@
           "timeTotal": "04:24",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.6809324622154236,
-            "rms": 0.16951370477369482,
+            "peak": 0.7365574240684509,
+            "rms": 0.21084939361818233,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -356,8 +356,8 @@
           "timeTotal": "03:22",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.45863622426986694,
-            "rms": 0.13335886558410717,
+            "peak": 0.44821643829345703,
+            "rms": 0.1376724696396492,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -382,8 +382,8 @@
           "timeTotal": "09:46",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.12294050306081772,
-            "rms": 0.05257142568844043,
+            "peak": 0.12817025184631348,
+            "rms": 0.05501363704253148,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -408,8 +408,8 @@
           "timeTotal": "08:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.1409585326910019,
-            "rms": 0.04595801367945465,
+            "peak": 0.14239469170570374,
+            "rms": 0.05866841659606865,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -434,8 +434,8 @@
           "timeTotal": "02:50",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2673349976539612,
-            "rms": 0.05287739831645103,
+            "peak": 0.24892449378967285,
+            "rms": 0.05547084907816796,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -460,8 +460,8 @@
           "timeTotal": "06:08",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3530617654323578,
-            "rms": 0.12743646023400043,
+            "peak": 0.37948381900787354,
+            "rms": 0.13460058473413475,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -486,8 +486,8 @@
           "timeTotal": "06:17",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2383974939584732,
-            "rms": 0.08315665196058919,
+            "peak": 0.31051769852638245,
+            "rms": 0.14058256368726257,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -512,8 +512,8 @@
           "timeTotal": "04:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.350166380405426,
-            "rms": 0.1430157239848271,
+            "peak": 0.541682779788971,
+            "rms": 0.17332799970776647,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -538,8 +538,8 @@
           "timeTotal": "07:40",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.329191118478775,
-            "rms": 0.06495418966523099,
+            "peak": 0.3030403256416321,
+            "rms": 0.11822854189750623,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -564,8 +564,8 @@
           "timeTotal": "25:42",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.14718610048294067,
-            "rms": 0.03915089385873176,
+            "peak": 0.10905482620000839,
+            "rms": 0.042151016911031784,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -613,8 +613,8 @@
           "timeTotal": "04:13",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.1670350432395935,
-            "rms": 0.05670612116875563,
+            "peak": 0.16775353252887726,
+            "rms": 0.05530939464940017,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -639,8 +639,8 @@
           "timeTotal": "06:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2658453583717346,
-            "rms": 0.0587023652661562,
+            "peak": 0.27666187286376953,
+            "rms": 0.04768359740387657,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -665,8 +665,8 @@
           "timeTotal": "03:55",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.515744149684906,
-            "rms": 0.25548935049028265,
+            "peak": 0.458039790391922,
+            "rms": 0.17263433155993044,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -691,8 +691,8 @@
           "timeTotal": "04:58",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2919009029865265,
-            "rms": 0.08487673535415052,
+            "peak": 0.2972320318222046,
+            "rms": 0.09059727902268232,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -717,8 +717,8 @@
           "timeTotal": "02:56",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.05148734524846077,
-            "rms": 0.01054971258602517,
+            "peak": 0.0005597444833256304,
+            "rms": 0.0002884842261037198,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -743,8 +743,8 @@
           "timeTotal": "02:16",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.36053046584129333,
-            "rms": 0.2005925803081912,
+            "peak": 0.3791913390159607,
+            "rms": 0.20780606538041094,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -769,8 +769,8 @@
           "timeTotal": "01:31",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.12330256402492523,
-            "rms": 0.05445934285174089,
+            "peak": 0.122209832072258,
+            "rms": 0.05465965311632909,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -795,8 +795,8 @@
           "timeTotal": "03:38",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.7500799298286438,
-            "rms": 0.16767337042156538,
+            "peak": 0.30135732889175415,
+            "rms": 0.13187810413436155,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -821,8 +821,8 @@
           "timeTotal": "09:00",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.287382572889328,
-            "rms": 0.11659847155003566,
+            "peak": 0.29274696111679077,
+            "rms": 0.09823926706455043,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -847,8 +847,8 @@
           "timeTotal": "03:33",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.022500840947031975,
-            "rms": 0.013081765701175672,
+            "peak": 0.025715352967381477,
+            "rms": 0.014716262743296198,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -873,8 +873,8 @@
           "timeTotal": "05:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.5147126317024231,
-            "rms": 0.18037384465396364,
+            "peak": 0.6131105422973633,
+            "rms": 0.16410270324882653,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -899,8 +899,8 @@
           "timeTotal": "04:24",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.6799355149269104,
-            "rms": 0.1834328340722361,
+            "peak": 0.7377969026565552,
+            "rms": 0.20611347887448656,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -925,8 +925,8 @@
           "timeTotal": "03:22",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3883826434612274,
-            "rms": 0.11721341881999611,
+            "peak": 0.47419610619544983,
+            "rms": 0.12402249347326734,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -951,8 +951,8 @@
           "timeTotal": "09:46",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.11674006283283234,
-            "rms": 0.04833502253578808,
+            "peak": 0.12102821469306946,
+            "rms": 0.052166784728192625,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -977,8 +977,8 @@
           "timeTotal": "08:41",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.1393856704235077,
-            "rms": 0.04537573297813858,
+            "peak": 0.13897670805454254,
+            "rms": 0.045126924859426626,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1003,8 +1003,8 @@
           "timeTotal": "02:50",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2501506507396698,
-            "rms": 0.055683857840610286,
+            "peak": 0.2487931251525879,
+            "rms": 0.055805011657224464,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1029,8 +1029,8 @@
           "timeTotal": "06:08",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.380441814661026,
-            "rms": 0.14138790652535235,
+            "peak": 0.3616774380207062,
+            "rms": 0.13023021085443062,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1055,8 +1055,8 @@
           "timeTotal": "06:17",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.31226131319999695,
-            "rms": 0.14751787676044023,
+            "peak": 0.3106989562511444,
+            "rms": 0.15236781922555712,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1081,8 +1081,8 @@
           "timeTotal": "04:02",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.3442973792552948,
-            "rms": 0.1408722751429138,
+            "peak": 0.48340702056884766,
+            "rms": 0.1419043610409037,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1107,8 +1107,8 @@
           "timeTotal": "07:40",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.2539058327674866,
-            "rms": 0.0724721336946761,
+            "peak": 0.24943886697292328,
+            "rms": 0.07223301822180371,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -1133,8 +1133,8 @@
           "timeTotal": "25:42",
           "safeSourceLinks": true,
           "output": {
-            "peak": 0.04991884529590607,
-            "rms": 0.021247642977712988,
+            "peak": 0.13915157318115234,
+            "rms": 0.03562222476139131,
             "nonFinite": 0
           },
           "finiteOutput": true,

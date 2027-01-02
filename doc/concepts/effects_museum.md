@@ -90,5 +90,6 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.3` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Amiga laufen |
 | `v1.9.4` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Atari ST laufen. Damit ist die Sammlung vollständig |
 | `v1.9.5` ✓ | Die ersten vier Geschichten: Rasterbalken, Sine-Scroller, Boing Ball, unbegrenzte Bobs |
-| ab `v1.9.6` | Weitere Geschichten, zuerst die mit guten Spuren in [effect-sources.md](../museum/effect-sources.md) |
+| `v1.9.6` ✓ | Drei weitere Geschichten: offener Rahmen, Tech-Tech, Kefrens Bars. Die Quellen aus `v1.9.5` ganz gelesen und die Texte berichtigt |
+| ab `v1.9.7` | Weitere Geschichten, bis rund zwölf beisammen sind |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

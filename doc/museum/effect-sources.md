@@ -8,46 +8,97 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
 **Gelesen** heißt: Wir haben die Seite aufgerufen und auf unsere Frage hin ausgewertet. **Auszug** heißt: Wir kennen nur den Ausschnitt, den die Suche gezeigt hat. Diese Seiten sollte vor `v2.0.0` noch jemand ganz lesen.
 
+### Rasterbalken
+
 | Quelle | Stand | Was sie hergibt |
 | :--- | :--- | :--- |
-| [COMPUTE! 21, Februar 1982](https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php) | Auszug | Gedrucktes Programm, das auf dem Atari je Rasterzeile die Farbe ändert. Nennt breite Balken, Abstufungen und Regenbögen |
-| [C64-Wiki, Demo](https://www.c64-wiki.com/wiki/Demo) | Auszug | Intro der Swedish Cracking Crew vom 28. Januar 1986 mit Sprites, Rasterzeilen und Lauftext |
+| [COMPUTE! 21, Februar 1982](https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php) | gelesen | Fred und Doug Tedsen. Programm für die 8-Bit-Atari, das in jeder Rasterzeile ein Farbregister ändert, mit auf- und abwanderndem Regenbogen. Balken und Abstufungen sind als Variante beschrieben |
+| [C64-Wiki, Demo](https://www.c64-wiki.com/wiki/Demo) | gelesen | Intro der Swedish Cracking Crew vom 28. Januar 1986 mit Sprites, Rasterzeilen und Lauftext. Das früheste datierte auf der Seite, als erstes bezeichnet es niemand |
 | [Recollection, Survey](https://www.atlantis-prophecy.org/recollection/?load=online_issues&issue=1&sub=article&id=17) | gelesen | Graham über Rasterbalken 1987. Nennt keine erste Demo |
-| [Recollection, World Firsts](https://www.atlantis-prophecy.org/recollection/?load=world_of_demos) | gelesen | Liste von Jazzcat, aufgebaut auf Codebase64 und Hinweisen aus der Szene. Nennt sich selbst unvollständig. DYCP: Yip/Pure-Byte, 27. Juni 1986. Rasterbalken fehlen |
-| [ST NEWS 7.3, Stefan Posthuma](https://st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history) | gelesen | Zeitzeuge. TEX im Herbst 1987, Union Demo im Januar 1989 |
+| [Recollection, World Firsts](https://www.atlantis-prophecy.org/recollection/?load=world_of_demos) | gelesen | Liste von Jazzcat, aufgebaut auf Codebase64 und Hinweisen aus der Szene. Nennt sich selbst unvollständig. Rasterbalken fehlen |
+| [ST NEWS 7.3, Stefan Posthuma](https://st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history) | gelesen | Zeitzeuge. „Little Color Demo“ von TEX im Herbst 1987 |
+
+### Sine-Scroller
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| Recollection, World Firsts (siehe oben) | gelesen | DYCP: Yip/Pure-Byte, 27. Juni 1986 |
 | [Pouët, Fifth Dream Reprise](https://www.pouet.net/prod.php?which=26551) | gelesen | Pure-Byte, C64, Juni 1986 |
 | [Pouët, Timeline of demo effects](https://www.pouet.net/topic.php?which=9413) | gelesen | Auf die Frage nach dem ersten Sine-Scroller oder DYCP wird „Fifth Dream Reprise“ verlinkt |
+| ST NEWS 7.3 (siehe oben) | gelesen | Union Demo im Januar 1989, 3D-Sinus der Carebears |
+
+### Offener Rahmen
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| Recollection, World Firsts (siehe oben) | gelesen | Oben und unten: Flash, 11. Oktober 1985. Seiten: TSI/1001 Crew, April 1986 |
+| [C64-Wiki, Timetable](https://www.c64-wiki.com/wiki/Timetable_of_C64_demos) | gelesen | „Flash XI“, 1985, als erste Demo mit Sprites im Rahmen |
+| [CSDb, Sodan](https://csdb.dk/scener/?id=1817) | Auszug | Sodan beansprucht die Seiten für sich, „Flash XI“ sei oben und unten aber ein paar Wochen früher gewesen. Nennt „Border Letter I“ der 1001 Crew |
+| [Recollection, Cracker’s Map Niederlande](https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands) | Auszug | Der Streit in Zeitschriften und auf Compunet, vier Monate Vorsprung für die 1001 Crew |
+| [Demozoo, Radwar Enterprises](https://demozoo.org/groups/6158/) | Auszug | Schreibt den oberen Rahmen Radwar zu |
+| ST NEWS 7.3 (siehe oben) | gelesen | Alyssa/TEX unten, „Amiga Demo“ im März 1988 auch rechts, Level 16 im Januar 1989 ganz ohne Rahmen |
+
+### Tech-Tech
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Pouët, TechTech](https://www.pouet.net/prod.php?which=4445) | gelesen | Sodan und Magician 42, Amiga, November 1987, Venlo Meeting. Kommentare nennen sie den Anfang des Effekts, keiner ausdrücklich die erste |
+| [Daniel Botz, Demos zum Buch](https://www.danielbotz.de/demos2.html) | gelesen | Führt die Demo für 1987, Buchseite 113 |
+| Recollection, World Firsts (siehe oben) | gelesen | C64: Omega Supreme und Moonray, 13. Juni 1988 |
+
+### Kefrens Bars
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [WHDLoad, Megademo 3](https://whdload.de/demos/Alcatraz_Megademo3.html) | gelesen | StingRay, 2013: Der Effekt kommt aus dieser Demo von Alcatraz, © 1989. Detrons Fassung sei gut, aber nicht die erste |
+| [Pouët, A list of oldschool demoeffects](https://www.pouet.net/topic.php?which=7523&page=3) | gelesen | hitchhikr, 2010: Metalwar von Alcatraz, nicht Detron von Kefrens |
+| Recollection, World Firsts (siehe oben) | gelesen | C64: Glasnost/Camelot, 28. Dezember 1991 |
+
+### Boing Ball
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
 | [Gary Oberbrunner, AmigaInc.txt](https://ftp.icm.edu.pl/packages/aminet/misc/antiq/AmigaInc.txt) | gelesen | Mitschrift eines Vortrags von RJ Mical |
 | [Jimmy Maher, 68000 Wars, Part 1](https://www.filfre.net/2015/03/the-68000-wars-part-1-lorraine/) | gelesen | Winter-CES 1984: der Ball springt auf und ab, gezeigt nur auf Einladung |
 | [Jimmy Maher, 68000 Wars, Part 2](https://www.filfre.net/2015/04/the-68000-wars-part-2-jack-is-back/) | gelesen | Sommer-CES 1984: dazu Seitwärtsbewegung und aufgenommener Ton in Stereo |
-| [Dave Farquhar](https://dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984/) | Auszug | Legt Ton und Abprallen an den Rändern schon in den Januar 1984 |
-| [Hacker News](https://news.ycombinator.com/item?id=12330689) | Auszug | Verschobener Bildausschnitt und Farbkreisen statt Neuzeichnen |
-| [Wikipedia, Amiga](https://en.wikipedia.org/wiki/Amiga) | Auszug | Die Suche nach dem „richtigen“ Computer, mit dem Vermerk „failed verification“ |
-| [English Amiga Board](https://eab.abime.net/showthread.php?p=1684169) | Auszug | „Bobluni II“ von Visual Arts, Oktober 1989, 220 Bobs |
-| [Internet Archive](https://archive.org/details/commodore-amiga-demos-various-exe) | Auszug | Dateiname „420 Bobs (1989-11-05)(Phenomena)“ |
-| [Pouët, Megademo von Dragons](https://www.pouet.net/prod.php?which=3841) | Auszug | März 1990, unbegrenzte Bobs, Atari-Umsetzung mit Corsairs Formeln |
-| [Pouët, Unlimited Bobs](https://www.pouet.net/prod.php?which=107244) | Auszug | Amiga, April 1990 |
-| [Demozoo, Intuition](https://demozoo.org/groups/11451/) | Auszug | Noch ein „Unlimited Bobs“ für den Amiga, 1990 |
+| [Dave Farquhar](https://dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984/) | gelesen | Hat den Ton schon im Januar 1984. Ob der Ball auch seitwärts sprang, sagt er nicht |
+| [Hacker News](https://news.ycombinator.com/item?id=12330689) | gelesen | Verschobener Bildausschnitt, Ball aus schmalen Farbstreifen, Farbkreisen. Dazu die Geschichte vom Garagentor |
+
+### Unbegrenzte Bobs
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| Daniel Botz, Demos zum Buch (siehe oben) | gelesen | Buchseiten 117 bis 121: der Wettlauf von 1989 mit Titeln, 1990 die unbegrenzten Bobs der Dragons |
+| [Pouët, Megademo von Dragons](https://www.pouet.net/prod.php?which=3841) | gelesen | März 1990, Code von Corsair. Equinox hat den Effekt mit seinen Formeln in die „Vodka Demo“ übernommen |
+| [Pouët, Unlimited Bobs](https://www.pouet.net/prod.php?which=107244) | gelesen | War und Raf, Amiga, April 1990 |
+| [Demozoo, Intuition](https://demozoo.org/groups/11451/) | gelesen | Noch ein „Unlimited Bobs“ für den Amiga, 1990 |
 | [Pouët, Nishiran Preversion](https://www.pouet.net/prod.php?which=17731) | gelesen | Dragons, November 1989. Ein Kommentar sagt, der Effekt sei schon bekannt gewesen, nennt aber keinen Titel |
 | [Arnaud Carré](https://arnaud-carre.github.io/2024-09-08-4ktribute/) | gelesen | Erklärt den Trick, schreibt ihn „some Amiga freaks“ zu, nennt „Dark Side of the Spoon“ |
+| ST NEWS 7.3 (siehe oben) | gelesen | „Dark Side of the Spoon“ erschien um die Party im Dezember 1990 |
 
 ## Entscheidungen
 
-- **Das Jahr von Micals Vortrag** steht nicht im Text. Genannt ist ein Montag, der 2. März. Das passt zu 1987 und zu 1992. Wir schreiben „vermutlich 1987“.
+- **Das Jahr von Micals Vortrag** nennt die Quelle nicht. Sie spricht von einem Montag, dem 2. März. Das passt zu 1987 und zu 1992. Wir schreiben „vermutlich 1987“.
 - **Pure-Byte zählt als belegt,** weil Liste und Datenbank in Gruppe und Monat übereinstimmen. Ob beide unabhängig voneinander sind, wissen wir nicht. Deshalb steht dabei, wer es sagt, und nicht „die erste der Welt“.
 - **Rasterzeilen 1986 und Rasterbalken 1987** widersprechen sich nicht unbedingt. Graham meint saubere Balken, das Intro von 1986 zeigt Rasterzeilen. Wir lassen beides stehen und den Anfang offen.
-- **Der Ton des Boing Ball** soll mit einem Apple II aufgenommen worden sein. Dafür haben wir nur Notizen zu einem Interview gefunden, nicht das Interview. Es fehlt im Museum.
+- **Alcatraz 1989 zählt als belegt,** soweit es die Demo betrifft: StingRay hat ihren Code selbst überarbeitet. Dass vorher niemand solche Balken hatte, sagen nur spätere Stimmen. Der Text trennt beides.
+- **Der Ton des Boing Ball** steht unter „Offen“. Das Garagentor kennen wir nur aus einem Kommentar.
+
+## Berichtigt in `v1.9.6`
+
+- **Farquhar und der Boing Ball:** In `v1.9.5` stand, er lege Ton und Seitensprung schon in den Januar. Zum Seitensprung sagt er nichts. Berichtigt.
+- **Besucher suchen den „richtigen“ Computer:** In `v1.9.5` verwies der Text auf einen Vermerk in der Wikipedia. Beim Nachlesen fanden wir in den ersten drei Vierteln des Artikels weder die Geschichte noch den Vermerk. Entfernt.
+- **„Bobluni II“ und „420 Bobs“:** Die eine Quelle ließ sich nicht öffnen, die andere war nur ein Dateiname. Ersetzt durch die Liste von Daniel Botz.
 
 ## Offene Fragen
 
 - Welche Demo zeigte als erste Rasterbalken auf dem C64, welche als erste Copperbars auf dem Amiga?
 - Wer versetzte als Erster jede Pixelspalte eines Lauftexts einzeln?
 - Gibt es unbegrenzte Bobs vor November 1989?
+- In welcher Demo von Kefrens tauchen die Balken zuerst auf?
+- Ist der Sodan von „Tech Tech“ derselbe, der auf dem C64 um den Rahmen stritt? Es spricht viel dafür, gelesen haben wir es noch nicht.
 
 ## Spuren für die nächsten Geschichten
 
-| Technik | Was wir schon haben |
-| :--- | :--- |
-| Offener Rahmen | Recollection: oben und unten Flash, 11. Oktober 1985, seitlich TSI von der 1001 Crew, April 1986. Das [C64-Wiki](https://www.c64-wiki.com/wiki/Timetable_of_C64_demos) nennt „Flash XI“, 1985, unabhängig als erste Demo mit Sprites im Rahmen |
-| Tech-Tech | Recollection nennt für den C64 den 13. Juni 1988. In der [Pouët-Liste](https://www.pouet.net/topic.php?which=9413) steht eine Demo namens „Tech Tech“ schon für 1987, vermutlich auf dem Amiga |
-| Kefrens Bars | Bei [Pouët](https://pouet.net/topic.php?page=3&which=7523) heißt es, nicht Detron von Kefrens, sondern Metalwar von Alcatraz habe sie zuerst gezeigt. Auf dem C64 nennt Recollection Glasnost von Camelot, 28. Dezember 1991 |
+- **Offener Rahmen:** Das Heft ZZAP!64, Ausgabe 20, soll im Dezember 1986 schon Bilder der 1001 Crew ohne Rahmen gezeigt haben. Das wäre ein Beleg von damals.
+- **Glenz-Vektoren, Plasma, Drehzoomer, Vektorbälle, Feuer:** noch nichts gesucht. Die Seite von Daniel Botz und die Listen bei Pouët sind ein guter Anfang.
