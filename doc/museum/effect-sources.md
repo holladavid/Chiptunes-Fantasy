@@ -8,6 +8,15 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
 **Gelesen** heißt: Wir haben die Seite aufgerufen und auf unsere Frage hin ausgewertet. **Auszug** heißt: Wir kennen nur den Ausschnitt, den die Suche gezeigt hat. Diese Seiten sollte vor `v2.0.0` noch jemand ganz lesen.
 
+### Sternenfeld
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Lorenz Wiest, Reverse Engineering Star Raiders](https://mcfp.felk.cvut.cz/publicDatasets/pocorgtfo/contents/articles/13-02.pdf) | gelesen | Artikel aus PoC\|\|GTFO 0x13. Zerlegt den Code: Sterne als Punkte im Raum, Drehung mit Schiebebefehlen statt Multiplikation. Spiel von Doug Neubauer, 1979 |
+| [Wikipedia, Star Raiders](https://en.wikipedia.org/wiki/Star_Raiders) | Auszug | Star Trek und Star Wars als Anregung für den Hyperraum |
+| [Academic Kids, Star Raiders](https://academickids.com/encyclopedia/index.php/Star_Raiders) | Auszug | Alte Fassung des Wikipedia-Artikels: das Sternenfeld als Blickfang in den Läden |
+| [Muffinlabs, Starfield](https://muffinlabs.com/screensavers/2-stars/) | Auszug | „Starfield Simulation“ als Bildschirmschoner von Windows, Star Raiders als früher Vorläufer |
+
 ### Rasterbalken
 
 | Quelle | Stand | Was sie hergibt |
@@ -33,9 +42,9 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 | :--- | :--- | :--- |
 | Recollection, World Firsts (siehe oben) | gelesen | Oben und unten: Flash, 11. Oktober 1985. Seiten: TSI/1001 Crew, April 1986 |
 | [C64-Wiki, Timetable](https://www.c64-wiki.com/wiki/Timetable_of_C64_demos) | gelesen | „Flash XI“, 1985, als erste Demo mit Sprites im Rahmen |
-| [CSDb, Sodan](https://csdb.dk/scener/?id=1817) | Auszug | Sodan beansprucht die Seiten für sich, „Flash XI“ sei oben und unten aber ein paar Wochen früher gewesen. Nennt „Border Letter I“ der 1001 Crew |
-| [Recollection, Cracker’s Map Niederlande](https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands) | Auszug | Der Streit in Zeitschriften und auf Compunet, vier Monate Vorsprung für die 1001 Crew |
-| [Demozoo, Radwar Enterprises](https://demozoo.org/groups/6158/) | Auszug | Schreibt den oberen Rahmen Radwar zu |
+| [CSDb, Sodan](https://csdb.dk/scener/?id=1817) | Auszug | Sodan beansprucht die Seiten für sich, „Flash XI“ sei oben und unten aber ein paar Wochen früher gewesen. Nennt „Border Letter I“ der 1001 Crew. Geöffnet bekamen wir nur eine gespeicherte Fassung ohne diesen Hinweis |
+| [Recollection, Cracker’s Map Niederlande](https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands) | gelesen | Der Streit in Zeitschriften und auf Compunet, rund vier Monate Vorsprung für die 1001 Crew. Nennt TSI als Programmierer und für oben und unten ebenfalls Flash |
+| [Demozoo, Radwar Enterprises](https://demozoo.org/groups/6158/) | gelesen | Schreibt den oberen Rahmen Radwar zu, ohne Demo und Datum |
 | ST NEWS 7.3 (siehe oben) | gelesen | Alyssa/TEX unten, „Amiga Demo“ im März 1988 auch rechts, Level 16 im Januar 1989 ganz ohne Rahmen |
 
 ### Tech-Tech
@@ -45,6 +54,39 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 | [Pouët, TechTech](https://www.pouet.net/prod.php?which=4445) | gelesen | Sodan und Magician 42, Amiga, November 1987, Venlo Meeting. Kommentare nennen sie den Anfang des Effekts, keiner ausdrücklich die erste |
 | [Daniel Botz, Demos zum Buch](https://www.danielbotz.de/demos2.html) | gelesen | Führt die Demo für 1987, Buchseite 113 |
 | Recollection, World Firsts (siehe oben) | gelesen | C64: Omega Supreme und Moonray, 13. Juni 1988 |
+
+### Vektorbälle
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Pouët, Liste „Vectorballs“](https://www.pouet.net/lists.php?which=288) | gelesen | 29 Produktionen, gesammelt von cruzer. Älteste: „Vector Bobs“ von Bamiga Sector One und Quoram, April 1988. Behauptet nicht, vollständig zu sein |
+
+### Plasma
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Wikipedia, Plasma effect](https://en.wikipedia.org/wiki/Plasma_effect) | gelesen | Bret Mulvey, 1988, VGA, CompuServe. Anderes Rechenverfahren als in Demos. Für die Geschichte nennt der Artikel selbst keine Quelle |
+| [Pouët, Copper dir einen](https://www.pouet.net/prod.php?which=14580) | Auszug | Prong, Amiga, Juni 1990, Dritter auf der Party von Quadlite, Defcon One und Onyx. Ein Kommentar: vielleicht das erste Plasma |
+| ST NEWS 7.3 (siehe oben) | gelesen | Plasma der Overlanders in „Punish Your Machine“, 1991 |
+
+### Glenz
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Pouët, Megademo 8](https://www.pouet.net/prod.php?which=5088) | gelesen | Kefrens, Februar 1990, Platz 1 auf der Party von Kefrens und Dexion. Zwei Kommentare zum ersten Glenz im Teil „Transformer“ von Promax |
+| [Pouët, Notable Glenz](https://www.pouet.net/topic.php?which=11829) | gelesen | Celebrandil in „Animotion“, Dezember 1990, oder doch Promax. Der Thread entscheidet es nicht |
+| [Pouët, Noobish question](https://www.pouet.net/topic.php?which=6723) | gelesen | Gibt ein Interview mit Celebrandil aus dem Buch „Freax“ wieder, dazu Photons eigene Erklärung der Wörter |
+| [Scoopex, Stunner Dentro](https://www.scoopex1988.org/stunner-dentro.html) | gelesen | Photon selbst: 23. Februar 1991, die Wörter „Blenk“ und „Glenz“ |
+
+### Drehzoomer
+
+| Quelle | Stand | Was sie hergibt |
+| :--- | :--- | :--- |
+| [Demozoo, Realtime Zoomer](https://demozoo.org/productions/116611/) | Auszug | Blue Devil/Gigabyte Crew, Atari ST, 16. Juni 1990, Platz 3 im 24-Stunden-Wettbewerb der ICC |
+| [Pouët, Syntax Terror](https://www.pouet.net/prod.php?which=498) | Auszug | Delta Force, Dezember 1990, enthält den Drehzoomer der Gigabyte Crew |
+| [Pouët, World of Commodore](https://www.pouet.net/prod.php?which=2938) | gelesen | Sanity, Amiga, November 1992, Platz 2. In den Kommentaren stehen beide Meinungen |
+| [fenarinarsa auf Shelter](https://shelter.moe/@fenarinarsa/109426831413792185) | teils gelesen | „Sanity invented“ in „Arte“, und dass es nicht stimmt. Den Besuch von Chaos auf der Atari-Party kennen wir nur aus dem Suchauszug des Threads |
+| [Frans Bouma, C# Rotozoomer](https://github.com/FransBouma/CSRotoZoomer) | Auszug | Nennt Chaos und 1989, dazu einen eigenen Drehzoomer von 1990 |
 
 ### Kefrens Bars
 
@@ -82,6 +124,7 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 - **Pure-Byte zählt als belegt,** weil Liste und Datenbank in Gruppe und Monat übereinstimmen. Ob beide unabhängig voneinander sind, wissen wir nicht. Deshalb steht dabei, wer es sagt, und nicht „die erste der Welt“.
 - **Rasterzeilen 1986 und Rasterbalken 1987** widersprechen sich nicht unbedingt. Graham meint saubere Balken, das Intro von 1986 zeigt Rasterzeilen. Wir lassen beides stehen und den Anfang offen.
 - **Alcatraz 1989 zählt als belegt,** soweit es die Demo betrifft: StingRay hat ihren Code selbst überarbeitet. Dass vorher niemand solche Balken hatte, sagen nur spätere Stimmen. Der Text trennt beides.
+- **Der Drehzoomer** ist für Juni 1990 belegt, weil die Produktion mit Tag, Wettbewerb und Platz verzeichnet ist. „Der erste“ schreiben wir trotzdem nicht.
 - **Der Ton des Boing Ball** steht unter „Offen“. Das Garagentor kennen wir nur aus einem Kommentar.
 
 ## Berichtigt in `v1.9.6`
@@ -96,9 +139,13 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 - Wer versetzte als Erster jede Pixelspalte eines Lauftexts einzeln?
 - Gibt es unbegrenzte Bobs vor November 1989?
 - In welcher Demo von Kefrens tauchen die Balken zuerst auf?
+- Welche Demo flog als erste durch ein räumliches Sternenfeld?
+- Wann lief das erste Plasma auf dem C64?
+- Woran erinnerte sich Celebrandil, als er meinte, den Glaseffekt schon gesehen zu haben?
 - Ist der Sodan von „Tech Tech“ derselbe, der auf dem C64 um den Rahmen stritt? Es spricht viel dafür, gelesen haben wir es noch nicht.
 
 ## Spuren für die nächsten Geschichten
 
 - **Offener Rahmen:** Das Heft ZZAP!64, Ausgabe 20, soll im Dezember 1986 schon Bilder der 1001 Crew ohne Rahmen gezeigt haben. Das wäre ein Beleg von damals.
-- **Glenz-Vektoren, Plasma, Drehzoomer, Vektorbälle, Feuer:** noch nichts gesucht. Die Seite von Daniel Botz und die Listen bei Pouët sind ein guter Anfang.
+- **Freax von Tamás Polgár:** Das Buch wird in den Foren oft als Quelle genannt, wir kennen es nur aus Zitaten. Für das Buchkapitel lohnt es sich.
+- **Feuer, Tunnel, Voxel, Twister:** noch nichts gesucht. Die Seite von Daniel Botz und die Listen bei Pouët sind ein guter Anfang.

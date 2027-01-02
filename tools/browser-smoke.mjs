@@ -477,7 +477,7 @@ test('ein Schild auf der Bühne öffnet den Text zum Effekt, auch aus dem Vollbi
     assert.ok((await article.innerText()).includes(`EFFECT: ${title.toUpperCase()}`), title);
 
     // Wer liest, liest weiter: Das nächste Stück ändert am Text nichts, ein anderer Rechner nur die Liste.
-    await page.locator('.effect-catalogue [data-effect="AmigaCube"]').click();
+    await page.locator('.effect-catalogue [data-effect="AmigaCube"]:not([data-story])').click();
     await page.click('#btn-next');
     await page.waitForFunction(() => document.body.dataset.playbackState === 'playing'
         && document.getElementById('now-playing-title').textContent.toLowerCase() !== 'space_debris');

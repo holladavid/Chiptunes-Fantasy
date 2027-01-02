@@ -60,7 +60,7 @@ Nicht geprüft sind zyklengenaue Abläufe, der Streit um den Bus und der Platz f
 
 ## Die Geschichten
 
-Eine Geschichte ist eine kurze Zeitleiste. Sie gehört zu einer Technik und erscheint bei jedem Effekt, der diese Technik zeigt. Hat eine einzelne Demo selbst Geschichte geschrieben wie der Boing Ball, gehört sie zum Effekt. Unten im Reiter `EFFECTS` führt `STORIES` zu allen.
+Eine Geschichte ist eine kurze Zeitleiste. Sie gehört zu einer Technik und erscheint bei jedem Effekt, der diese Technik zeigt. Hat eine einzelne Demo selbst Geschichte geschrieben wie der Boing Ball, gehört sie zum Effekt. Unten im Reiter `EFFECTS` führt `STORIES` zu allen, geordnet nach ihrer ältesten Spur.
 
 Jeder Eintrag trägt eine von drei Stufen und nennt seine Quellen:
 
@@ -90,6 +90,7 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.3` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Amiga laufen |
 | `v1.9.4` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Atari ST laufen. Damit ist die Sammlung vollständig |
 | `v1.9.5` ✓ | Die ersten vier Geschichten: Rasterbalken, Sine-Scroller, Boing Ball, unbegrenzte Bobs |
-| `v1.9.6` ✓ | Drei weitere Geschichten: offener Rahmen, Tech-Tech, Kefrens Bars. Die Quellen aus `v1.9.5` ganz gelesen und die Texte berichtigt |
-| ab `v1.9.7` | Weitere Geschichten, bis rund zwölf beisammen sind |
+| `v1.9.6` ✓ | Drei weitere Geschichten: offener Rahmen, Tech-Tech, Kefrens Bars. Die Quellen aus `v1.9.5` nachgelesen und die Texte berichtigt |
+| `v1.9.7` ✓ | Fünf weitere Geschichten: Sternenfeld, Vektorbälle, Plasma, Glenz, Drehzoomer. Damit sind es zwölf |
+| `v1.9.8` | Kapitel zur Geschichte der Demo-Effekte im Buch, auf Grundlage dieser zwölf |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

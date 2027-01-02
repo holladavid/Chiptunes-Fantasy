@@ -182,7 +182,7 @@ function renderStories(activeSystem) {
         const { name, system } = findNarrator(id, activeSystem);
         return `<button type="button" class="effect-chip" data-story="${id}" data-effect="${name}" data-system="${system}">${escapeHtml(getHistoryTitle(id))}</button>`;
     });
-    return `<p class="effect-legend"><strong>STORIES</strong> Wer damit anfing, mit Quellen</p>
+    return `<p class="effect-legend"><strong>STORIES</strong> Wer damit anfing, von der ältesten Spur an</p>
             <div class="effect-chips">${buttons.join('')}</div>`;
 }
 

@@ -40,7 +40,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.24407681822776794,
-            "rms": 0.07954505252766439,
+            "rms": 0.07892439208153483,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -104,7 +104,7 @@
           "contextRate": 48000,
           "contextState": "running",
           "output": {
-            "peak": 0.2602791488170624,
+            "peak": 0.24398846924304962,
             "rms": 0.0808138138419311,
             "nonFinite": 0
           },
@@ -150,8 +150,8 @@
           "contextRate": 44100,
           "contextState": "running",
           "output": {
-            "peak": 0.49502846598625183,
-            "rms": 0.14829968346124564,
+            "peak": 0.45345813035964966,
+            "rms": 0.14847083814494538,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -188,7 +188,7 @@
           "contextRate": 44100,
           "contextState": "running",
           "output": {
-            "peak": 0.021542858332395554,
+            "peak": 0.01801804080605507,
             "rms": 0.006779213828874268,
             "nonFinite": 0
           },
@@ -254,7 +254,7 @@
           "contextState": "running",
           "output": {
             "peak": 0.02153853140771389,
-            "rms": 0.006410516046611221,
+            "rms": 0.006880062022517292,
             "nonFinite": 0
           },
           "finiteOutput": true,
@@ -278,8 +278,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.4805939793586731,
-        "rms": 0.11116807959276062,
+        "peak": 0.16448505222797394,
+        "rms": 0.057563584471808454,
         "nonFinite": 0
       },
       "viewportWidth": 1280,
@@ -295,8 +295,8 @@
       "activeTrack": "State of the Art – Condom Corruptiondemoscene/condom-corruption.mod",
       "museum": "[ MUSEUM: TRAVOLTA / SPACEBALLS — STATE OF THE ART / CONDOM CORRUPTION (1992) ]",
       "output": {
-        "peak": 0.4935596287250519,
-        "rms": 0.06177721910715388,
+        "peak": 0.4939916133880615,
+        "rms": 0.12218384819269244,
         "nonFinite": 0
       },
       "viewportWidth": 390,
