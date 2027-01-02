@@ -21,7 +21,7 @@ Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Expon
 | Text je Effekt, wie es ginge und was wegfällt | `js/content/effects.js` |
 | Wie die Techniken funktionieren | `js/content/techniques.js` |
 | Rechnung und Quellen zu den Urteilen | [dse_hardware_feasibility.md](dse_hardware_feasibility.md) |
-| Exact-Fassungen und das Modell des Grafikchips | `js/visuals/dse/c64/exact/`, angemeldet mit `exact()` in der Registry |
+| Exact-Fassungen und die Modelle der Grafikchips | `js/visuals/dse/c64/exact/` und `js/visuals/dse/amiga/exact/`, angemeldet mit `exact()` in der Registry |
 | Welche Besetzung auf die Bühne kommt | `js/visuals/dse/casts.js` |
 | Schilder auf der Bühne, Reiter `EFFECTS` | `js/app/stage-labels.js`, `js/app/effect-guide.js` |
 
@@ -43,15 +43,18 @@ Der Schalter `EXACT` auf der Bühne, die Taste `X` und die Auswahl im Reiter `EF
 
 **Ein Effekt nach dem anderen.** Exact-Parts stapeln sich nicht, sie laufen nacheinander wie in einer echten Demo. Jeder kommt einmal dran, bevor sich einer wiederholt. Gewechselt wird auf der Eins, und ein neues Stück beginnt mit seiner Ansage.
 
-**Der Chip setzt die Grenzen, nicht die Disziplin.** Ein Exact-Effekt malt keine Pixel. Er schreibt in Bildspeicher, Farb-RAM, Zeichensatz und Register eines kleinen VIC-II, und nur der malt. Was der Chip nicht kann, kann deshalb auch kein Effekt. Die Bildrate kommt aus der Rechnung in [dse_hardware_feasibility.md](dse_hardware_feasibility.md).
+**Der Chip setzt die Grenzen, nicht die Disziplin.** Ein Exact-Effekt malt keine Pixel. Er schreibt in Bildspeicher und Register eines kleinen Modells, und nur das malt. Was der Chip nicht kann, kann deshalb auch kein Effekt. Die Bildrate kommt aus der Rechnung in [dse_hardware_feasibility.md](dse_hardware_feasibility.md).
 
-| Geprüft | Nicht geprüft |
-| :--- | :--- |
-| 320 × 200 Pixel, zwei bis vier Farben je Feld, acht Sprites je Zeile | Zyklengenaue Abläufe und Bad Lines |
-| Bildrate wie in der Registry | Ob die Rechenzeit auf einem echten C64 reicht, sie ist überschlagen |
-| Je Bild nicht mehr geänderte Bytes, als der 6510 in der Zeit schreiben kann | Speicherplatz für alle Teile zugleich |
+| | C64 | Amiga |
+| :--- | :--- | :--- |
+| Modell | `vic-screen.js`: VIC-II mit Farb-RAM, Zeichensatz und Registern je Rasterzeile | `ocs-screen.js`: Denise und Copper mit Playfields, 32 Farbregistern und Copperliste |
+| Bild | 320 × 200 Pixel, zwei bis vier Farben je Feld | 320 × 256 Pixel, höchstens sechs Bitplanes, EHB oder zwei Playfields |
+| Sprites | acht je Zeile | acht Kanäle mit 16 Pixeln, je zwei teilen sich drei Farben |
+| Geprüft | geänderte Bytes je Bild gegen die Zeit des 6510 | höchstens 16 Copper-Befehle je Zeile, geänderte Worte je Bild gegen die Zeit des Blitters |
 
-Ein C64-Programm ist eine Exact-Fassung also nicht. Sie zeigt, wie eines aussehen könnte.
+Nicht geprüft sind zyklengenaue Abläufe, der Streit um den Bus und der Platz für alle Teile zugleich. Ob die Rechenzeit auf einer echten Maschine reicht, ist überschlagen. Ein Programm für den Originalrechner ist eine Exact-Fassung also nicht. Sie zeigt, wie eines aussehen könnte.
+
+**Dieselben Regeln.** Die meisten Amiga-Fassungen übernehmen Bewegung, Farbwelten und die Antwort auf die Musik von der großen Fassung. Farbe und Lage gehen beim Umschalten aber nicht mit, jede Fassung hat ihren eigenen Stand.
 
 ## Der Rundgang
 
@@ -66,6 +69,7 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.0` ✓ | Urteile, Techniken, Schilder auf der Bühne, Reiter `EFFECTS` |
 | `v1.9.1` ✓ | Einen Effekt auswählen, allein zeigen und festhalten, mit einem Griff zurück zur Show |
 | `v1.9.2` ✓ | Exact-Fassungen der 14 Effekte, die auf dem C64 laufen, und der Umschalter |
-| `v1.9.3`, `v1.9.4` | Exact-Fassungen für Amiga und Atari ST |
+| `v1.9.3` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Amiga laufen |
+| `v1.9.4` | Exact-Fassungen für den Atari ST |
 | ab `v1.9.5` | Geschichte der Techniken mit Quellen |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

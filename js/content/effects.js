@@ -13,7 +13,7 @@ export const effects = {
     Starfield: {
         title: 'Starfield',
         text: 'Flug durch ein Sternenfeld. Beats schalten zwischen geradem Flug und Strudel um, im Climax ziehen die Sterne Schweife.',
-        how: '72 Sterne auf dem C64, 180 auf dem Amiga und 120 auf dem ST passen in eine Bildzeit, die Schweife im Climax in zwei'
+        how: '72 Sterne auf dem C64, 180 auf dem Amiga und 120 auf dem ST passen in eine Bildzeit. Die Schweife brauchen zwei, nur der Amiga bekommt sie mit getauschten Bitplanes geschenkt'
     },
     Copperbars: {
         title: 'Raster Bars',
@@ -89,74 +89,74 @@ export const effects = {
     AmigaRetroSunset: {
         title: 'Retro Sunset',
         text: 'Sonnenuntergang am Meer in den 4096 Farben des Amiga. Das Wasser ist nicht gemalt, es spiegelt alles, was am Himmel geschieht. Die Spannung der Musik hebt die Sonne.',
-        how: 'Copper-Himmel, Playfields je Bildzone, Wasser mit negativem Modulo und Versatz je Zeile',
-        missing: '32 statt 35 Farben in der buntesten Zeile'
+        how: 'Copper-Himmel, zwei Playfields je Bildzone, die Sonne aus sechs Sprites, Wasser mit negativem Modulo und Versatz je Zeile',
+        missing: 'Der weiche Hof um die Sonne. Die Wolken haben vier statt acht Töne'
     },
     AmigaCastleFireworks: {
         title: 'Castle Fireworks',
         text: 'Eine Burg am Hochlandsee, darüber ein Feuerwerk. Jeder Beat zündet, und der Schein der Raketen hellt Himmel, Mauern und Wasser auf.',
-        how: 'Burg als Bild, Schein der Raketen über die Palette, See mit negativem Modulo, rund 1 100 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern',
-        missing: '32 statt 52 Farben je Zeile, Schatten über EHB'
+        how: 'Burg als Bild in 64 Farben mit EHB, Schein der Raketen über die Palette, rund 1 000 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern',
+        missing: 'Wolken und Spiegelbild im See stehen still, nur die Wellen bewegen sich. Die halbe Palette ist bloß halbhell'
     },
     AmigaTechTech: {
         title: 'Tech-Tech',
         text: 'Ein Chrom-Logo, das in jeder Rasterzeile an einer anderen Stelle steht. Es nennt reihum die Chips des Amiga, dahinter liegt je ein Balken für Paulas vier Stimmen.',
         how: 'Der Copper setzt Lage und Versatz je Zeile, das Chrom ist eine gedrehte Palette, der Schatten die halbhelle sechste Bitplane',
-        missing: '32 statt 64 Stufen im Chrom'
+        missing: '31 statt 64 Stufen im Chrom'
     },
     AmigaTwister: {
         title: 'Twister',
         text: 'Zwei verdrehte Balken, deren vier Seiten Paulas vier Stimmen gehören. Im Climax verdrehen sie sich stärker, bleiben aber Körper.',
-        how: 'Vorgerechnete Zeilen für 64 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei',
+        how: 'Vorgerechnete Zeilen für 128 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei',
         missing: 'Rund 300 KB Tabellen für drei Querschnitte. Die Balken atmen nicht mehr mit der Stimme'
     },
     AmigaBoingBall: {
         title: 'Boing Ball',
         text: 'Der rot-weiß karierte Ball, das Wahrzeichen des Amiga. Er hört auf das Tempo und wählt jeden Sprung so hoch, dass er mit dem nächsten Beat aufschlägt.',
         how: 'Ein eigenes Playfield, das nur verschoben wird, die Drehung aus 24 fertigen Bildern',
-        missing: 'Rund 220 KB für den Ball'
+        missing: 'Sechs statt 28 Farben, keine Nachbilder und keine Funken. Die Bilder brauchen rund 130 KB'
     },
     AmigaCube: {
         title: 'Glenz Cube',
         text: 'Ein durchsichtiger Körper aus 24 Dreiecken. Paulas Stimmen strecken seine Zacken, jeder Takt formt ihn um.',
         how: 'Der Blitter zieht Linien und füllt sechs Bitplanes mit gerade noch 25 Bildern',
-        missing: 'Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern'
+        missing: 'Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern. Lichtverlauf und Schatten fallen weg'
     },
     AmigaVectorBalls: {
         title: 'Vector Balls',
         text: '56 Kugeln bilden Würfel, Kugel, Ring, Doppelhelix und ein wogendes Tuch. Jede vierte gehört einer von Paulas Stimmen und wächst mit ihr.',
-        how: '56 Blitter-Objekte in 16 Farben mit 25 Bildern',
-        missing: 'Weniger Abstufungen, denn hier sind es bis zu 43 Farben je Zeile. Mit 32 Farben reicht es für etwa 50 Bälle'
+        how: '56 Blitter-Objekte in 16 Farben mit 25 Bildern, ihr Spiegelbild über negatives Modulo',
+        missing: 'Drei statt zwölf Töne je Ball und kleinere Bälle. Das Spiegelbild ersetzt den Schatten'
     },
     PaulaSiliconBg: {
         title: 'Inside Paula',
         text: 'Vier DMA-Kanäle als Türme, so verteilt wie im Stereobild. Von oben fallen die Samples, die der Chip gerade holt, dahinter liegen zwei Ringbilder übereinander.',
-        how: 'Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme als Bobs',
-        missing: 'Harte statt weicher Ringe und 32 statt 59 Farben je Zeile'
+        how: 'Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme aus acht Sprites',
+        missing: 'Harte statt weicher Ringe. Die Türme spiegeln sich nicht'
     },
     KefrensCheckerboard: {
         title: 'Kefrens Bars',
         text: 'Vier fallende Bänder über einem Schachboden bis zum Horizont, je eines für Paulas vier Stimmen.',
         how: 'Schachbrett aus dem Copper, Balken im Wettlauf mit dem Strahl in einen Zeilenpuffer',
-        missing: 'Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Dazu weniger Schattierungen'
+        missing: 'Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Je zwei teilen sich drei Töne'
     },
     AmigaParallaxGround: {
         title: 'Parallax Ground',
         text: 'Neun Streifen Landschaft ziehen mit eigenem Tempo vorbei, von der Wiese im Dunst bis zum hohen Gras ganz vorn. Jeder Streifen hört auf eine von Paulas Stimmen, ein Beat schickt eine Windböe hindurch.',
-        how: 'Zwei Playfields mit eigenem Versatz je Zeile, der Rest über den Blitter mit 25 Bildern',
-        missing: 'Neun überlappende Streifen sind zu viele, der Wind bewegt jeden nur als Ganzes'
+        how: 'Zwei Playfields mit eigenem Versatz je Zeile, neun Streifen im Wechsel darauf, ihre Farben lädt der Copper',
+        missing: 'Jeder Streifen ragt nur über den vorigen und hat sieben Farben. Der Wind bewegt ihn nur als Ganzes'
     },
     AmigaRotoZoomer: {
         title: 'Rotozoomer',
         text: 'Ein Blech aus genieteten Platten dreht sich und kommt näher. Im Climax werden die Felder der zweiten Farbe zu Fenstern auf eine tiefere Ebene.',
-        how: 'Drehzoomer mit Zellen von 4 × 4 Pixeln und 25 Bildern',
-        missing: 'In Zellen von 2 × 2 Pixeln nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg'
+        how: 'Drehzoomer mit Zellen von 4 × 4 Pixeln in 15 Farben und 25 Bildern',
+        missing: 'In Zellen von 2 × 2 Pixeln wären es nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg'
     },
     AmigaVoxelHills: {
         title: 'Voxel Hills',
         text: 'Flug über Seen, Wiesen und Gipfel. Paulas Stimmen heben die Berge am Horizont, ein Beat schickt eine Lichtwelle über das Land.',
-        how: '80 Strahlen, rund 50 Schritte in die Tiefe, 16 Farben',
-        missing: 'Doppelt so breite Säulen und 12 bis 17 Bilder, Hänge ohne weiche Übergänge'
+        how: '80 Strahlen, rund 50 Schritte in die Tiefe, 15 Farben, jede Zeile doppelt',
+        missing: 'Grobe Zellen und 17 Bilder, drei Töne je Geländeart. Der Dunst hängt an der Bildzeile statt an der Entfernung'
     },
     AtariRetroSunset: {
         title: 'Retro Sunset',

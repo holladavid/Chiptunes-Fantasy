@@ -16,7 +16,8 @@ const VERDICTS = {
 
 const EXACT = { verdict: 'exact', badge: 'EXACT' };
 const EXACT_RULES = {
-    c64: 'Sie schreibt in einen nachgebauten VIC-II: 320 × 200 Pixel, seine Farben je Feld und höchstens acht Sprites in einer Zeile. Ein C64-Programm ist sie nicht'
+    c64: 'Sie schreibt in einen nachgebauten VIC-II: 320 × 200 Pixel, seine Farben je Feld und höchstens acht Sprites in einer Zeile. Ein C64-Programm ist sie nicht',
+    amiga: 'Sie schreibt in ein Modell von Denise und Copper: 320 × 256 Pixel, 32 Farbregister und höchstens 16 Copper-Befehle je Zeile. Ein Amiga-Programm ist sie nicht'
 };
 
 const exhibits = new Map(dseRegistry
@@ -162,7 +163,7 @@ function renderArticle({ name, system }, stage) {
 const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <div class="terminal-card-header">&gt; WHAT AM I LOOKING AT?</div>
         <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
-        <p>Auf dem C64 gibt es sie schon in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt sie so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
+        <p>Auf C64 und Amiga gibt es sie schon in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt sie so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
     </div>`;
 
 function renderCatalogue(system, selected) {

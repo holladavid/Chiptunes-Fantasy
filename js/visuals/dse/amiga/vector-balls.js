@@ -8,7 +8,7 @@
 import { BAYER, ColorFade, OcsField, Pace, Voices, approach, castShadow, lerp, ramp, smoothstep } from './amiga-kit.js';
 
 const BALLS = 56;
-const STEPS = 12;
+export const STEPS = 12;
 const DEPTHS = 4;                  // Tiefenstufen: ferne Bälle sind dunkler
 const DISC = 48;                   // Kantenlänge der vorgerechneten Kugel
 const FLOOR = 0.89;

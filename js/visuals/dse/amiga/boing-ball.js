@@ -7,10 +7,10 @@
 
 import { BAYER, ColorFade, FREE, OcsField, Pace, Voices, castShadow, dim, hash, lerp, once, ramp, smoothstep } from './amiga-kit.js';
 
-const TABLE = 192;             // Kantenlänge der Kugeltabelle
-const SEGMENTS = 16;           // Karos rund um den Äquator
+export const TABLE = 192;             // Kantenlänge der Kugeltabelle
+export const SEGMENTS = 16;           // Karos rund um den Äquator
 const BANDS = 8;               // Karos von Pol zu Pol
-const STEPS = 14;
+export const STEPS = 14;
 const TILT = -0.3;             // Neigung der Drehachse
 const FLOOR = 0.89;
 const CALM_JUMP = 0.95;        // Sekunden je Sprung, solange kein Beat zu hören ist
@@ -54,21 +54,14 @@ export class AmigaBoingBall {
         const w = Math.floor(width);
         const h = Math.floor(height);
         if (field.fit(w, h)) this.trails.length = 0;
-        if (pace.level > 0) this.listen();
+        if (pace.level > 0) this.hit();
         this.move(state, metrics);
         field.wipe();
 
         const minimum = Math.min(w, h);
         const radius = Math.max(3, minimum * (0.2 + 0.018 * pace.tension + 0.012 * this.flash));
         const ground = h * FLOOR;
-        const share = (this.time - this.jumpStart) / this.jumpLength;
-        const lift = Math.min(ground - radius * 2 - h * 0.03, h * 0.5 * this.jumpLength ** 2) * 4 * share * (1 - share);
-        const soft = Math.exp(-(this.time - this.landing) / 0.07) * this.landingForce;
-        const squash = 1 - 0.2 * soft;
-        const x = lerp(radius, w - radius, this.across);
-        // Beim Ein- und Ausblenden fällt der Ball von oben ins Bild und unten wieder hinaus.
-        const away = (1 - pace.visibility) ** 1.6 * (h + radius) * (state === 'stopping' ? 1.3 : -1.3);
-        const y = ground - Math.max(0, lift) - radius * squash + away;
+        const { x, y, soft, squash, away } = this.locate(w, h, radius, ground, state);
 
         this.ball(x, y, radius * (1 + 0.1 * soft), radius * squash, this.spin);
         this.leaveTrails(x, y, radius, state);
@@ -77,8 +70,20 @@ export class AmigaBoingBall {
         field.draw(ctx, w);
     }
 
+    // Mitte des Balls und wie stark ihn der Aufschlag gerade staucht
+    locate(w, h, radius, ground, state) {
+        const { visibility } = this.pace;
+        const share = (this.time - this.jumpStart) / this.jumpLength;
+        const lift = Math.min(ground - radius * 2 - h * 0.03, h * 0.5 * this.jumpLength ** 2) * 4 * share * (1 - share);
+        const soft = Math.exp(-(this.time - this.landing) / 0.07) * this.landingForce;
+        const squash = 1 - 0.2 * soft;
+        // Beim Ein- und Ausblenden fällt der Ball von oben ins Bild und unten wieder hinaus.
+        const away = (1 - visibility) ** 1.6 * (h + radius) * (state === 'stopping' ? 1.3 : -1.3);
+        return { x: lerp(radius, w - radius, this.across), y: ground - Math.max(0, lift) - radius * squash + away, soft, squash, away };
+    }
+
     // Merkt sich das Tempo der Beats
-    listen() {
+    hit() {
         const gap = this.time - this.lastBeat;
         this.lastBeat = this.time;
         this.flash = this.pace.level / 3;
@@ -197,7 +202,7 @@ export class AmigaBoingBall {
 }
 
 // Kugeltabelle: Längengrad in 1024stel, Breitenband, Helligkeit. shades < 0: außerhalb der Scheibe
-const sphere = once(() => {
+export const sphere = once(() => {
     const turns = new Uint16Array(TABLE * TABLE);
     const bands = new Uint8Array(TABLE * TABLE);
     const shades = new Float32Array(TABLE * TABLE).fill(-1);

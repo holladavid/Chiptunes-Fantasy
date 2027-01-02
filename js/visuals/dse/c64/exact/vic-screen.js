@@ -60,6 +60,10 @@ export class VicScreen {
         this.onLine = new Array(SPRITES_PER_LINE);
     }
 
+    startFrame() {
+        this.sprites.length = 0;
+    }
+
     fillRegister(register, value, from = -TOP, to = HEIGHT + TOP) {
         register.fill(value, from + TOP, to + TOP);
     }

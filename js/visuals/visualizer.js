@@ -33,10 +33,12 @@ export function initVisuals(stateGetters, callbacks) {
 
     let wantedEdition = 'fantasy'; // gewünschte Fassung; „exact“ gilt nur, wo es sie schon gibt
     let casts = {};
+    let castOnStage = 'fantasy';
 
     function wireSiliconDJ() {
         dss = new SceneDJ();
         casts = { fantasy: createCast('fantasy') };
+        castOnStage = 'fantasy';
         for (const dse of casts.fantasy) dss.registerDSE(dse);
         dss.setOptions(displaySettings.getEffectiveEmu());
     }
@@ -145,9 +147,11 @@ export function initVisuals(stateGetters, callbacks) {
     function applyEdition(system = getActiveSystemFromDOM()) {
         const isAvailable = hasExactCast(system);
         const edition = isAvailable ? wantedEdition : 'fantasy';
-        if (edition !== dss.edition) {
-            casts[edition] ??= createCast(edition);
-            dss.setEdition(edition, casts[edition]);
+        const wantedCast = edition === 'exact' ? system : edition;
+        if (wantedCast !== castOnStage) {
+            casts[wantedCast] ??= createCast(edition, system);
+            castOnStage = wantedCast;
+            dss.setEdition(edition, casts[wantedCast]);
         }
         callbacks.onEditionChange?.(edition, isAvailable);
     }

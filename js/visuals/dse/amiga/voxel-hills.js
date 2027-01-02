@@ -10,22 +10,22 @@ import { BAYER, ColorFade, FREE, OcsField, Pace, Voices, approach, clamp01, hash
 
 const HORIZON = 0.55;
 const SKYLINE = 0.41;            // höher ragt kein Gipfel
-const SIZE = 256;                // Kantenlänge der Karte, Zweierpotenz
+export const SIZE = 256;                // Kantenlänge der Karte, Zweierpotenz
 const MASK = SIZE - 1;
-const NEAR = 15;
-const FAR = 210;
-const TALL = 34;                 // Höhe der höchsten Gipfel in Kartenfeldern
-const CLEARANCE = 11;            // Flughöhe über dem Gelände
-const SPREAD = 0.62;             // halbe Bildbreite je Feld Entfernung
+export const NEAR = 15;
+export const FAR = 210;
+export const TALL = 34;                 // Höhe der höchsten Gipfel in Kartenfeldern
+export const CLEARANCE = 11;            // Flughöhe über dem Gelände
+export const SPREAD = 0.62;             // halbe Bildbreite je Feld Entfernung
 const SEAM = 14;                 // so breit geht altes Gelände in neues über
 const FOGS = 14;                 // Dunststufen
 const MOST_RAYS = 640;           // auf sehr breiten Bühnen werden die Spalten breiter statt mehr
 
 // Farben des Geländes: Wasser, Ufer, Wiese, Fels, Gipfel; darunter der Dunst
-const LAYERS = 5;
-const STEPS = 10;
-const HAZE = LAYERS * STEPS;
-const LEVELS = [0.2, 0.25, 0.57, 0.8]; // Höhe, ab der die nächste Farbe beginnt
+export const LAYERS = 5;
+export const STEPS = 10;
+export const HAZE = LAYERS * STEPS;
+export const LEVELS = [0.2, 0.25, 0.57, 0.8]; // Höhe, ab der die nächste Farbe beginnt
 
 const world = (layers, haze, wave) => Uint16Array.from([...layers.flatMap((stops) => [...ramp(stops, STEPS)]), haze, wave]);
 const WORLDS = [

@@ -12,18 +12,18 @@ import {
 } from './amiga-kit.js';
 
 const HORIZON = 0.55;
-const SUN_STEPS = 16;
+export const SUN_STEPS = 16;
 const GLOW_STEPS = 12;
 
 // Aufbau einer Farbwelt
-const SKY = 0;                          // sechs Farben von oben nach unten
-const SUN = 6;                          // Sonnenscheibe von unten nach oben
-const FAR_CLOUDS = SUN + SUN_STEPS;     // Schatten bis Licht
-const NEAR_CLOUDS = FAR_CLOUDS + CLOUD_STEPS;
-const HILLS = NEAR_CLOUDS + CLOUD_STEPS; // drei Ketten von fern nach nah
-const GLOW = HILLS + 3;
-const RIM = GLOW + 1;                   // Sonnenlicht auf Kämmen und Wellen
-const WATER = RIM + 1;
+export const SKY = 0;                          // sechs Farben von oben nach unten
+export const SUN = 6;                          // Sonnenscheibe von unten nach oben
+export const FAR_CLOUDS = SUN + SUN_STEPS;     // Schatten bis Licht
+export const NEAR_CLOUDS = FAR_CLOUDS + CLOUD_STEPS;
+export const HILLS = NEAR_CLOUDS + CLOUD_STEPS; // drei Ketten von fern nach nah
+export const GLOW = HILLS + 3;
+export const RIM = GLOW + 1;                   // Sonnenlicht auf Kämmen und Wellen
+export const WATER = RIM + 1;
 
 const world = ({ sky, sun, far, near, hills, glow, rim, water }) => Uint16Array.from([
     ...sky, ...ramp(sun, SUN_STEPS), ...ramp(far, CLOUD_STEPS), ...ramp(near, CLOUD_STEPS), ...hills, glow, rim, water
@@ -52,7 +52,7 @@ const NIGHT = 3;
 const SUN_HEIGHT = { starting: -0.1, playing: 0.25, buildup: 0.6, climax: 1, afterglow: -1.5, stopping: -0.6 };
 const FIELD_WIDTH = CLOUD_WIDTH;        // Wolken und Berge wiederholen sich gleich oft
 
-const BOAT = new Bob([
+export const BOAT = new Bob([
     '......1.......',
     '.....11.......',
     '.....111......',
@@ -65,11 +65,11 @@ const BOAT = new Bob([
     '.111111111111.',
     '..1111111111..'
 ]);
-const GULLS = [
+export const GULLS = [
     new Bob(['1.......1', '.1.....1.', '..11.11..', '....1....']),
     new Bob(['..11.11..', '.1..1..1.', '1.......1'])
 ];
-const DOLPHIN = [
+export const DOLPHIN = [
     new Bob(['.........11.', '......11111.', '....111111..', '...111111...', '..111111....', '.11111......', '.1111.......', '11.1........', '1...........']),
     new Bob(['.......1.......', '.....1111111...', '1..11111111111.', '11111111111.111', '11.......1.....']),
     new Bob(['1...........', '11.1........', '.1111.......', '.11111......', '..111111....', '...111111...', '....111111..', '......11111.', '.........11.'])
@@ -302,7 +302,7 @@ export class AmigaRetroSunset {
     }
 }
 
-function buildScenery(width, horizon) {
+export function buildScenery(width, horizon) {
     const bank = (place, height, options) => ({
         top: Math.round(horizon * place), ...cloudBank(Math.max(1, Math.round(horizon * height)), { light: 1, ...options })
     });

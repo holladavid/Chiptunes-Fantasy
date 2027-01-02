@@ -33,6 +33,7 @@ function watch(part, state, seconds, onFrame) {
         draw.apply(this, args);
     };
     playOn(C64Screen, part, state, seconds, { width: 384, height: 272 });
+    part.vic.draw = draw;
 }
 
 for (const { Class, name } of PARTS) {

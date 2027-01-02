@@ -9,14 +9,14 @@
 import { ColorFade, FREE, OcsField, ORDER, Pace, Voices, approach, copperColor, isLaid, lerp, mix, ramp, smoothstep } from './amiga-kit.js';
 
 const HORIZON = 0.55;
-const BAR_STEPS = 7;
+export const BAR_STEPS = 7;
 
 // Aufbau einer Farbwelt
-const HAZE = 0;                 // Dunst, dann helle Platten fern und nah, dunkle Platten fern und nah
-const LIGHT = 1;
-const DARK = 3;
-const EDGE = 5;                 // Horizontlinie und Glanz
-const BARS = 6;                 // vier Balken von Rand zu Mitte
+export const HAZE = 0;                 // Dunst, dann helle Platten fern und nah, dunkle Platten fern und nah
+export const LIGHT = 1;
+export const DARK = 3;
+export const EDGE = 5;                 // Horizontlinie und Glanz
+export const BARS = 6;                 // vier Balken von Rand zu Mitte
 
 const world = (floor, bars) => Uint16Array.from([...floor, ...bars.flatMap((stops) => [...ramp(stops, BAR_STEPS)])]);
 const WORLDS = [

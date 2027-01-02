@@ -1,6 +1,6 @@
 # Ginge das auf der echten Maschine?
 
-Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.2`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
+Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.3`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
 
 ## Kurzfassung
 
@@ -15,7 +15,7 @@ Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.2`. Die Frage: Könnte ein Code
 - **Was jede Zelle des Bildes in jedem Bild neu rechnet, geht nicht.** Der C64 hat je Bild etwa einen Taktzyklus pro Zelle, Plasma, Feuer und Tunnel brauchen 20 bis 45. Die Julia-Mengen bräuchten auf dem ST drei Sekunden je Bild.
 - **Dazwischen fehlt meist der Faktor 2 bis 10.** Das holt man mit größeren Zellen, 17 statt 50 Bildern je Sekunde oder weniger Farben herein.
 
-Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert. Für den C64 gibt es seit `v1.9.2` zu jedem Effekt eine Exact-Fassung, die nach der Spalte „So ginge es“ gebaut ist. Beim Bauen haben sich drei Bildraten geklärt: Stern 12,5, Tunnel 17 und Feuer 25 Bilder je Sekunde.
+Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert. Für den C64 gibt es seit `v1.9.2` zu jedem Effekt eine Exact-Fassung, die nach der Spalte „So ginge es“ gebaut ist. Beim Bauen haben sich drei Bildraten geklärt: Stern 12,5, Tunnel 17 und Feuer 25 Bilder je Sekunde. Seit `v1.9.3` gilt dasselbe für den Amiga. Dort schaffen das Innere von Paula und der Parallax-Boden 50 Bilder, weil der Copper nur Zeiger und Farben setzt, und der Höhenflug 17.
 
 Seit `v1.9.0` stehen sie auch in der App, auf den Schildern der Bühne und im Reiter `EFFECTS`. Urteil und Bildrate kommen aus `js/visuals/dse/registry.js`, die Sätze aus `js/content/effects.js`. `npm test` prüft, dass beide mit den Tabellen hier übereinstimmen.
 
@@ -87,18 +87,18 @@ Die drei Absagen haben denselben Grund. Dem 6510 reicht die Zeit eines Bildes ni
 
 | Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
 | :--- | :---: | ---: | :--- | :--- |
-| `AmigaRetroSunset` | ✅ | 50 | Copper-Himmel, Playfields je Bildzone, Wasser mit negativem Modulo und Versatz je Zeile | 32 statt 35 Farben in der buntesten Zeile |
-| `AmigaCastleFireworks` | ✅ | 25 | Burg als Bild, Schein der Raketen über die Palette, See mit negativem Modulo, rund 1 100 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | 32 statt 52 Farben je Zeile, Schatten über EHB |
-| `AmigaTechTech` | ✅ | 50 | Der Copper setzt Lage und Versatz je Zeile, das Chrom ist eine gedrehte Palette, der Schatten die halbhelle sechste Bitplane | 32 statt 64 Stufen im Chrom |
-| `AmigaTwister` | ✅ | 50 | Vorgerechnete Zeilen für 64 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei | Rund 300 KB Tabellen für drei Querschnitte. Die Balken atmen nicht mehr mit der Stimme |
-| `AmigaBoingBall` | ✅ | 50 | Ein eigenes Playfield, das nur verschoben wird, die Drehung aus 24 fertigen Bildern | Rund 220 KB für den Ball |
-| `AmigaCube` | ✅ | 25 | Der Blitter zieht Linien und füllt sechs Bitplanes mit gerade noch 25 Bildern | Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern |
-| `AmigaVectorBalls` | ✅ | 25 | 56 Blitter-Objekte in 16 Farben mit 25 Bildern | Weniger Abstufungen, denn hier sind es bis zu 43 Farben je Zeile. Mit 32 Farben reicht es für etwa 50 Bälle |
-| `PaulaSiliconBg` | 🟡 | 25–50 | Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme als Bobs | Harte statt weicher Ringe und 32 statt 59 Farben je Zeile |
-| `KefrensCheckerboard` | 🟡 | 50 | Schachbrett aus dem Copper, Balken im Wettlauf mit dem Strahl in einen Zeilenpuffer | Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Dazu weniger Schattierungen |
-| `AmigaParallaxGround` | 🟡 | 25 | Zwei Playfields mit eigenem Versatz je Zeile, der Rest über den Blitter mit 25 Bildern | Neun überlappende Streifen sind zu viele, der Wind bewegt jeden nur als Ganzes |
-| `AmigaRotoZoomer` | 🟡 | 25 | Drehzoomer mit Zellen von 4 × 4 Pixeln und 25 Bildern | In Zellen von 2 × 2 Pixeln nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg |
-| `AmigaVoxelHills` | 🟡 | 12–17 | 80 Strahlen, rund 50 Schritte in die Tiefe, 16 Farben | Doppelt so breite Säulen und 12 bis 17 Bilder, Hänge ohne weiche Übergänge |
+| `AmigaRetroSunset` | ✅ | 50 | Copper-Himmel, zwei Playfields je Bildzone, die Sonne aus sechs Sprites, Wasser mit negativem Modulo und Versatz je Zeile | Der weiche Hof um die Sonne. Die Wolken haben vier statt acht Töne |
+| `AmigaCastleFireworks` | ✅ | 25 | Burg als Bild in 64 Farben mit EHB, Schein der Raketen über die Palette, rund 1 000 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | Wolken und Spiegelbild im See stehen still, nur die Wellen bewegen sich. Die halbe Palette ist bloß halbhell |
+| `AmigaTechTech` | ✅ | 50 | Der Copper setzt Lage und Versatz je Zeile, das Chrom ist eine gedrehte Palette, der Schatten die halbhelle sechste Bitplane | 31 statt 64 Stufen im Chrom |
+| `AmigaTwister` | ✅ | 50 | Vorgerechnete Zeilen für 128 Winkel, der Copper wählt je Zeile eine aus. Der Prozessor hat fast frei | Rund 300 KB Tabellen für drei Querschnitte. Die Balken atmen nicht mehr mit der Stimme |
+| `AmigaBoingBall` | ✅ | 50 | Ein eigenes Playfield, das nur verschoben wird, die Drehung aus 24 fertigen Bildern | Sechs statt 28 Farben, keine Nachbilder und keine Funken. Die Bilder brauchen rund 130 KB |
+| `AmigaCube` | ✅ | 25 | Der Blitter zieht Linien und füllt sechs Bitplanes mit gerade noch 25 Bildern | Mit EHB ist die sechste Plane nur halbhell: weniger eigene Farben für den Kern. Lichtverlauf und Schatten fallen weg |
+| `AmigaVectorBalls` | ✅ | 25 | 56 Blitter-Objekte in 16 Farben mit 25 Bildern, ihr Spiegelbild über negatives Modulo | Drei statt zwölf Töne je Ball und kleinere Bälle. Das Spiegelbild ersetzt den Schatten |
+| `PaulaSiliconBg` | 🟡 | 50 | Moiré aus zwei verschobenen Ringbildern, Spiegelboden über Modulo, Türme aus acht Sprites | Harte statt weicher Ringe. Die Türme spiegeln sich nicht |
+| `KefrensCheckerboard` | 🟡 | 50 | Schachbrett aus dem Copper, Balken im Wettlauf mit dem Strahl in einen Zeilenpuffer | Vier Balken brauchen zwei Zeilen Zeit, also halbe Zeilenauflösung. Je zwei teilen sich drei Töne |
+| `AmigaParallaxGround` | 🟡 | 50 | Zwei Playfields mit eigenem Versatz je Zeile, neun Streifen im Wechsel darauf, ihre Farben lädt der Copper | Jeder Streifen ragt nur über den vorigen und hat sieben Farben. Der Wind bewegt ihn nur als Ganzes |
+| `AmigaRotoZoomer` | 🟡 | 25 | Drehzoomer mit Zellen von 4 × 4 Pixeln in 15 Farben und 25 Bildern | In Zellen von 2 × 2 Pixeln wären es nur etwa 10 Bilder. Das zweite Fenster im Climax fällt weg |
+| `AmigaVoxelHills` | 🟡 | 17 | 80 Strahlen, rund 50 Schritte in die Tiefe, 15 Farben, jede Zeile doppelt | Grobe Zellen und 17 Bilder, drei Töne je Geländeart. Der Dunst hängt an der Bildzeile statt an der Entfernung |
 
 ## Atari ST
 
@@ -121,7 +121,7 @@ Die drei Absagen haben denselben Grund. Dem 6510 reicht die Zeit eines Bildes ni
 
 | Effekt | C64 | Amiga | Atari ST | Anmerkung |
 | :--- | :---: | :---: | :---: | :--- |
-| `Starfield` | ✅ | ✅ | ✅ | 72 Sterne auf dem C64, 180 auf dem Amiga und 120 auf dem ST passen in eine Bildzeit, die Schweife im Climax in zwei |
+| `Starfield` | ✅ | ✅ | ✅ | 72 Sterne auf dem C64, 180 auf dem Amiga und 120 auf dem ST passen in eine Bildzeit. Die Schweife brauchen zwei, nur der Amiga bekommt sie mit getauschten Bitplanes geschenkt |
 | `Copperbars` | ✅ | ✅ | ✅ | Eine Farbe je Zeile, dafür gibt es Rasterinterrupt, Copper und Timer B. Das seitliche Zittern der Balken auf C64 und Amiga verschwindet im Rahmen |
 | `TrackPresenter` | ✅ | ✅ | ✅ | Fertige Buchstaben, Pegel und Farbbalken, das schafft jeder der drei Rechner nebenbei |
 

@@ -45,22 +45,9 @@ import { AtariMetaBlobs } from './atari/meta-blobs.js';
 import { AtariJuliaCycler } from './atari/julia-cycler.js';
 import { AtariLineRibbons } from './atari/line-ribbons.js';
 import { AtariFlatShadedTrio } from './atari/flat-shaded-trio.js';
-
-// Exact-Fassungen
-import { ExactBars } from './c64/exact/bars.js';
-import { ExactBorder } from './c64/exact/border.js';
-import { ExactCastle } from './c64/exact/castle.js';
-import { ExactFire } from './c64/exact/fire.js';
-import { ExactFloor } from './c64/exact/floor.js';
-import { ExactPlasma } from './c64/exact/plasma.js';
-import { ExactPresenter } from './c64/exact/presenter.js';
-import { ExactRoad } from './c64/exact/road.js';
-import { ExactScroller } from './c64/exact/scroller.js';
-import { ExactSilicon } from './c64/exact/silicon.js';
-import { ExactStar } from './c64/exact/star.js';
-import { ExactStarfield } from './c64/exact/starfield.js';
-import { ExactSunset } from './c64/exact/sunset.js';
-import { ExactTunnel } from './c64/exact/tunnel.js';
+// Exact-Fassungen, je Rechner gesammelt, denn ihre Klassen heißen gleich
+import * as amiga from './amiga/exact/index.js';
+import * as c64 from './c64/exact/index.js';
 
 // Könnte der Originalrechner den Effekt zeigen? real: ja. near: gröber, langsamer oder ärmer an Farben.
 // fantasy: in dieser Form nicht.
@@ -199,7 +186,8 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
-        .exact('c64', ExactPresenter)
+        .exact('c64', c64.ExactPresenter)
+        .exact('amiga', amiga.ExactPresenter)
         .build(),
 
     // --- BACKGROUNDS ---
@@ -212,7 +200,8 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
-        .exact('c64', ExactStarfield)
+        .exact('c64', c64.ExactStarfield)
+        .exact('amiga', amiga.ExactStarfield)
         .build(),
     
     RegisterDSE(C64RetroSunset)
@@ -223,7 +212,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('raster-colours', 'line-shift', 'sprites')
         .onHardware('c64', 'real')
-        .exact('c64', ExactSunset)
+        .exact('c64', c64.ExactSunset)
         .build(),
 
     RegisterDSE(C64CastleFireworks)
@@ -234,7 +223,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('particles', 'sprites')
         .onHardware('c64', 'real', { fps: 25 })
-        .exact('c64', ExactCastle)
+        .exact('c64', c64.ExactCastle)
         .build(),
 
     RegisterDSE(AmigaCastleFireworks)
@@ -245,6 +234,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('palette-light', 'particles', 'mirror')
         .onHardware('amiga', 'real', { fps: 25 })
+        .exact('amiga', amiga.ExactCastle)
         .build(),
 
     RegisterDSE(AtariEnchantedCastle)
@@ -289,6 +279,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('raster-colours', 'parallax', 'mirror')
         .onHardware('amiga', 'real')
+        .exact('amiga', amiga.ExactSunset)
         .build(),
 
     RegisterDSE(AtariRetroSunset)
@@ -312,6 +303,7 @@ export const dseRegistry = [
         .techniques('rotozoomer', 'chunky')
         .detail({ cell: [2, 2] })
         .onHardware('amiga', 'near', { fps: 25, cell: [4, 4] })
+        .exact('amiga', amiga.ExactRotoZoomer)
         .build(),
 
     RegisterDSE(AmigaTechTech)
@@ -323,6 +315,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('line-shift', 'palette-cycling', 'raster-bars')
         .onHardware('amiga', 'real')
+        .exact('amiga', amiga.ExactTech)
         .build(),
 
     RegisterDSE(ChunkyPlasma)
@@ -335,7 +328,7 @@ export const dseRegistry = [
         .techniques('plasma', 'dither')
         .detail({ cell: [2, 2] })
         .onHardware('c64', 'fantasy', { cell: [8, 8] })
-        .exact('c64', ExactPlasma)
+        .exact('c64', c64.ExactPlasma)
         .build(),
 
     RegisterDSE(C64RasterTunnel)
@@ -348,7 +341,7 @@ export const dseRegistry = [
         .techniques('tunnel')
         .detail({ cell: [2, 2] })
         .onHardware('c64', 'fantasy', { fps: 17, cell: [8, 8] })
-        .exact('c64', ExactTunnel)
+        .exact('c64', c64.ExactTunnel)
         .build(),
 
     RegisterDSE(C64FireWall)
@@ -361,7 +354,7 @@ export const dseRegistry = [
         .techniques('fire')
         .detail({ cell: [2, 2] })
         .onHardware('c64', 'fantasy', { fps: 25, cell: [8, 8] })
-        .exact('c64', ExactFire)
+        .exact('c64', c64.ExactFire)
         .build(),
 
     // --- SYSTEM EXCLUSIVE BACKGROUNDS (Living Silicon) ---
@@ -373,7 +366,7 @@ export const dseRegistry = [
         .climaxHold(10.0)
         .techniques('scopes', 'colour-ram')
         .onHardware('c64', 'near', { fps: 25 })
-        .exact('c64', ExactSilicon)
+        .exact('c64', c64.ExactSilicon)
         .build(),
 
     RegisterDSE(PaulaSiliconBg)
@@ -383,7 +376,8 @@ export const dseRegistry = [
         .duration(12.0)
         .climaxHold(10.0)
         .techniques('moire', 'mirror', 'bobs')
-        .onHardware('amiga', 'near', { fps: [25, 50] })
+        .onHardware('amiga', 'near')
+        .exact('amiga', amiga.ExactPaula)
         .build(),
 
     RegisterDSE(YmSiliconBg)
@@ -414,7 +408,8 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
-        .exact('c64', ExactBars)
+        .exact('c64', c64.ExactBars)
+        .exact('amiga', amiga.ExactBars)
         .build(),
         
     RegisterDSE(KefrensCheckerboard)
@@ -425,6 +420,7 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('kefrens-bars', 'checkerboard')
         .onHardware('amiga', 'near', { cell: [1, 2] })
+        .exact('amiga', amiga.ExactKefrens)
         .build(),
 
     RegisterDSE(AmigaParallaxGround)
@@ -434,7 +430,8 @@ export const dseRegistry = [
         .duration(14.0)
         .climaxHold(12.0)
         .techniques('parallax', 'bobs')
-        .onHardware('amiga', 'near', { fps: 25 })
+        .onHardware('amiga', 'near')
+        .exact('amiga', amiga.ExactParallax)
         .build(),
 
     RegisterDSE(AmigaVoxelHills)
@@ -445,7 +442,8 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('voxel', 'chunky')
         .detail({ cell: [2, 1] })
-        .onHardware('amiga', 'near', { fps: [12, 17], cell: [4, 1] })
+        .onHardware('amiga', 'near', { fps: 17, cell: [4, 2] })
+        .exact('amiga', amiga.ExactVoxel)
         .build(),
 
     RegisterDSE(C64RasterRoad)
@@ -456,7 +454,7 @@ export const dseRegistry = [
         .climaxHold(14.0)
         .techniques('road', 'sprites')
         .onHardware('c64', 'near', { fps: 25 })
-        .exact('c64', ExactRoad)
+        .exact('c64', c64.ExactRoad)
         .build(),
 
     RegisterDSE(C64DanceFloor)
@@ -467,7 +465,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('colour-ram', 'sprites')
         .onHardware('c64', 'near', { fps: 17 })
-        .exact('c64', ExactFloor)
+        .exact('c64', c64.ExactFloor)
         .build(),
 
     RegisterDSE(AtariLaserGrid)
@@ -509,6 +507,7 @@ export const dseRegistry = [
         .maxInstances(1) 
         .techniques('glenz', 'filled-vectors')
         .onHardware('amiga', 'real', { fps: 25 })
+        .exact('amiga', amiga.ExactGlenz)
         .build(),
 
     RegisterDSE(AmigaBoingBall)
@@ -519,6 +518,7 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('precalc')
         .onHardware('amiga', 'real')
+        .exact('amiga', amiga.ExactBoing)
         .build(),
 
     RegisterDSE(AmigaTwister)
@@ -529,6 +529,7 @@ export const dseRegistry = [
         .climaxHold(14.0)
         .techniques('twister', 'precalc')
         .onHardware('amiga', 'real')
+        .exact('amiga', amiga.ExactTwister)
         .build(),
 
     RegisterDSE(AtariDotTorus)
@@ -559,6 +560,7 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('vector-balls', 'bobs')
         .onHardware('amiga', 'real', { fps: 25 })
+        .exact('amiga', amiga.ExactBalls)
         .build(),
     
     RegisterDSE(WireframeMorph)
@@ -600,7 +602,7 @@ export const dseRegistry = [
         .techniques('filled-vectors')
         .detail({ fps: 25 })
         .onHardware('c64', 'near', { fps: 12.5 })
-        .exact('c64', ExactStar)
+        .exact('c64', c64.ExactStar)
         .build(),
 
     RegisterDSE(C64SineScroller)
@@ -611,7 +613,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('sine-scroller', 'raster-colours')
         .onHardware('c64', 'near', { cell: [8, 1] })
-        .exact('c64', ExactScroller)
+        .exact('c64', c64.ExactScroller)
         .build(),
 
     RegisterDSE(C64BorderRasters)
@@ -622,7 +624,7 @@ export const dseRegistry = [
         .climaxHold(10.0)
         .techniques('raster-bars', 'open-border', 'sprites')
         .onHardware('c64', 'real')
-        .exact('c64', ExactBorder)
+        .exact('c64', c64.ExactBorder)
         .build(),
 
     RegisterDSE(VoidElement)

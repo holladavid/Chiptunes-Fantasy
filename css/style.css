@@ -4699,9 +4699,11 @@ body:has(#visual-zone:fullscreen) {
         #stage-labels {
             top: 12px;
             left: 232px;
-            max-width: calc(100% - 652px);
+            max-width: calc(100% - 688px);
+            justify-content: flex-end; /* eine zweite Zeile läge links auf dem Titel des Stücks */
         }
-        #stage-labels .effect-verdict { display: none; }
+        #stage-labels .effect-verdict,
+        #btn-edition .label-wide { display: none; }
     }
 
     #demo-container { grid-template-rows: minmax(200px, 0.62fr) auto minmax(320px, 1.38fr) 108px; }

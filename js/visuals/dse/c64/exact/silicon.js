@@ -40,7 +40,6 @@ export class ExactSilicon extends ExactPart {
         this.phases = new Float32Array(3);
         this.levels = new Float32Array(3);
         this.lines = createLines();
-        this.hasDrawn = false;
     }
 
     write(row, column, text, color) {
@@ -51,8 +50,7 @@ export class ExactSilicon extends ExactPart {
         }
     }
 
-    drawFrame() {
-        this.hasDrawn = true;
+    build() {
         this.write(0, 1, 'MOS 6581 SOUND INTERFACE DEVICE', 1);
         this.write(0, 34, '$D400', 15);
         for (let voice = 0; voice < 3; voice++) {
@@ -84,7 +82,6 @@ export class ExactSilicon extends ExactPart {
     }
 
     compute(dt) {
-        if (!this.hasDrawn) this.drawFrame();
         this.readRegisters();
         for (let voice = 0; voice < 3; voice++) this.drawVoice(voice, dt);
         const { regs } = this;

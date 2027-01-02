@@ -472,11 +472,13 @@ Dazu kommt, wo es sie gibt, die Exact-Fassung: `exact('c64', ExactPlasma)`. Ihre
 
 Regeln für Exact-Fassungen:
 
-- Sie erben von `ExactPart` und malen nie selbst, sondern schreiben in `this.vic`.
-- `static frames` nennt, wie viele Bildzeiten ein neues Bild braucht. Nur `compute()` ändert Speicher im großen Stil, `raster()` setzt in jedem Bild Register und Sprites.
+- Sie erben vom `ExactPart` ihres Rechners und malen nie selbst, sondern schreiben in `this.vic` oder `this.ocs`.
+- `build()` lädt Bilder und Tabellen, erst wenn der Part an der Reihe ist.
+- `static frames` nennt, wie viele Bildzeiten ein neues Bild braucht. Nur `compute()` ändert Speicher im großen Stil, `raster()` setzt in jedem Bild Register, Copperliste und Sprites.
 - Jeder Part füllt das ganze Bild und steht allein auf der Bühne.
 - Fertige Bilder und Tabellen entstehen einmal, zwischen ihnen wird nur umgeschaltet. Farb-RAM gibt es auf dem C64 nur einmal.
-- `test/c64-exact.test.mjs` prüft Sprites je Zeile, geschriebene Bytes und den gemeinsamen Vertrag aller Effekte.
+- Amiga-Parts nennen mit `static Motion` die große Fassung und übernehmen deren Bewegung und Farben.
+- `test/c64-exact.test.mjs` und `test/amiga-exact.test.mjs` prüfen Sprites, Copperliste, geschriebene Mengen und den gemeinsamen Vertrag aller Effekte.
 
 ### 6.2 Layer und Z-Reihenfolge
 

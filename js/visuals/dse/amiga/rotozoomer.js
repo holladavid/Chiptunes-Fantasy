@@ -9,14 +9,14 @@
 import { GLYPHS } from '../../utils/bitmap-font.js';
 import { BAYER, ColorFade, OcsField, Pace, Voices, approach, clamp01, lerp, once, ramp, smoothstep } from './amiga-kit.js';
 
-const SIZE = 128;            // Kantenlänge einer Textur, Zweierpotenz
-const MASK = SIZE - 1;
-const FINE_BITS = 4;         // 16 Teilstufen je Helligkeitsstufe, damit die Pixelschleife ganzzahlig bleibt
+export const SIZE = 128;            // Kantenlänge einer Textur, Zweierpotenz
+export const MASK = SIZE - 1;
+export const FINE_BITS = 4;         // 16 Teilstufen je Helligkeitsstufe, damit die Pixelschleife ganzzahlig bleibt
 const FINE = 1 << FINE_BITS;
-const STEPS = 28;            // Stufen einer Rampe
-const MARGIN = 10;           // Spielraum für Licht, oben und unten
-const RAMP = STEPS + 2 * MARGIN;
-const WINDOW = 1024;         // Kennzeichen der zweiten Farbe
+export const STEPS = 28;            // Stufen einer Rampe
+export const MARGIN = 10;           // Spielraum für Licht, oben und unten
+export const RAMP = STEPS + 2 * MARGIN;
+export const WINDOW = 1024;         // Kennzeichen der zweiten Farbe
 const THRESHOLDS = Int16Array.from(BAYER, (share) => share * FINE);
 const MODES = 3;             // 0 gerade, 1 gebogen, 2 Linse
 
@@ -226,4 +226,4 @@ function dome(dx, dy, radius) {
     return 0.16 + 0.66 * Math.max(0, facing) + (facing > 0.93 ? 0.2 : 0);
 }
 
-const TEXTURES = [plates, weave, board, domes].map((shade) => once(() => paintTexture(shade)));
+export const TEXTURES = [plates, weave, board, domes].map((shade) => once(() => paintTexture(shade)));

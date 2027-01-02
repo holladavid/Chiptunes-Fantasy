@@ -18,9 +18,13 @@ function create(Class, metadata) {
 }
 
 // Ein Exact-Effekt füllt immer das ganze Bild, ganz gleich auf welche Ebene er in der Show gehört.
-const exactRoles = (metadata) => Object.entries(metadata.exact).map(([system, { Class, frame }]) =>
-    create(Class, { ...metadata, systems: [system], layer: 'background', suppressedLayers: [], frame }));
+function createExact(metadata, system) {
+    if (!metadata.exact[system]) return null;
+    const { Class, frame } = metadata.exact[system];
+    return create(Class, { ...metadata, systems: [system], layer: 'background', suppressedLayers: [], frame });
+}
 
-export function createCast(edition) {
-    return dseRegistry.flatMap(({ Class, metadata }) => (edition === 'exact' ? exactRoles(metadata) : create(Class, { ...metadata }))).filter(Boolean);
+// Die Show spielt auf allen Rechnern mit derselben Besetzung, die Exact-Fassungen gehören je einem.
+export function createCast(edition, system) {
+    return dseRegistry.map(({ Class, metadata }) => (edition === 'exact' ? createExact(metadata, system) : create(Class, { ...metadata }))).filter(Boolean);
 }

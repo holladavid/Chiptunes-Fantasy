@@ -90,27 +90,33 @@ test('a solo shows the same effect in the other version, also before the music s
 });
 
 test('only machines with exact versions offer them, and the show never contains one', () => {
-    assert.deepEqual(['c64', 'amiga', 'atari'].filter(hasExactCast), ['c64']);
-    const [show, exact] = [createCast('fantasy'), createCast('exact')];
-    assert.ok(exact.every(({ metadata }) => metadata.layer === 'background' && metadata.systems.join() === 'c64'));
-    assert.ok(show.every((dse) => !dse.constructor.name.startsWith('Exact')));
+    const machines = ['c64', 'amiga', 'atari'].filter(hasExactCast);
+    assert.deepEqual(machines, ['c64', 'amiga']);
+    for (const system of machines) {
+        assert.ok(createCast('exact', system).every(({ metadata }) => metadata.layer === 'background' && metadata.systems.join() === system));
+    }
+    assert.ok(createCast('fantasy').every((dse) => !dse.constructor.name.startsWith('Exact')));
 });
 
 test('the exact stage is as small as its picture allows, the show keeps its 200 lines', () => {
     const dj = new SceneDJ({ createCanvas: () => ({ getContext: () => ({}) }) });
     assert.deepEqual(dj.resolutionFor(1280, 800), [320, 200]);
-    dj.setEdition('exact', createCast('exact'));
+    dj.setEdition('exact', createCast('exact', 'c64'));
     assert.deepEqual(dj.resolutionFor(1280, 800), [320, 200]);
     assert.deepEqual(dj.resolutionFor(1440, 300), [960, 200]);
     assert.deepEqual(dj.resolutionFor(390, 844), [320, 693]);
-    dj.stage.activeDSEs = createCast('exact').filter(({ metadata }) => metadata.name === 'C64BorderRasters');
+    const border = createCast('exact', 'c64').filter(({ metadata }) => metadata.name === 'C64BorderRasters');
+    dj.stage.activeDSEs = border;
     assert.deepEqual(dj.resolutionFor(1280, 800), [435, 272]);
+    dj.stage.activeDSEs = createCast('exact', 'amiga').slice(0, 1);
+    assert.deepEqual(dj.resolutionFor(1280, 800), [410, 256]);
 });
 
 test('sign and article change with the version', () => {
     assert.equal(describeEffect('ChunkyPlasma', 'c64').badge, 'FANTASY');
     assert.equal(describeEffect('ChunkyPlasma', 'c64', 'exact').badge, 'EXACT');
-    assert.equal(describeEffect('AmigaCube', 'amiga', 'exact').badge, describeEffect('AmigaCube', 'amiga').badge);
+    assert.equal(describeEffect('AmigaCube', 'amiga', 'exact').badge, 'EXACT');
+    assert.equal(describeEffect('AtariJuliaCycler', 'atari', 'exact').badge, 'FANTASY');
 
     const selected = { name: 'C64RasterTunnel', system: 'c64' };
     const read = (options) => renderEffectGuide({ system: 'c64', lineup: ['C64RasterTunnel'], selected, ...options }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

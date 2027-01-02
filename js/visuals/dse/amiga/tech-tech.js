@@ -9,18 +9,18 @@
 import { GLYPHS, GLYPH_HEIGHT, GLYPH_WIDTH } from '../../utils/bitmap-font.js';
 import { ColorFade, OcsField, Pace, Voices, approach, copperColor, dim, lerp, ramp, smoothstep } from './amiga-kit.js';
 
-const WORDS = ['PAULA', 'DENISE', 'AGNUS', 'COPPER', 'BLITTER'];
+export const WORDS = ['PAULA', 'DENISE', 'AGNUS', 'COPPER', 'BLITTER'];
 const DOUBLINGS = 4;       // so oft wird die Kantenlänge der 5 × 7 Schrift verdoppelt und geglättet
 const BOLD = 4;            // um so viel wird die geglättete Schrift fetter
 const BEVEL = 11;          // Breite der Fase im großen Logo
 const MODES = 3;           // 0 Welle, 1 Doppelwelle, 2 Walze
-const SWITCH_SECONDS = 0.7;
+export const SWITCH_SECONDS = 0.7;
 
 // Aufbau einer Farbwelt
-const MIRROR = 64;         // Spiegelbild: Himmel, Horizont, Boden
-const SKY = MIRROR;        // vier Farben für den Hintergrund
-const BARS = SKY + 4;
-const BAR_STEPS = 12;      // je Stimme ein Balken
+export const MIRROR = 64;         // Spiegelbild: Himmel, Horizont, Boden
+export const SKY = MIRROR;        // vier Farben für den Hintergrund
+export const BARS = SKY + 4;
+export const BAR_STEPS = 12;      // je Stimme ein Balken
 
 const chrome = (above, below, sky, bars) => Uint16Array.from([
     ...ramp(above, 34), ...ramp(below, MIRROR - 34), ...sky, ...bars.flatMap((stops) => [...ramp(stops, BAR_STEPS)])
@@ -227,7 +227,7 @@ const LOGOS = {
 
 // Gießt ein Wort in Chrom: Schrift glätten, Abstand zum Rand messen, daraus die Neigung der Fase
 // und die Stelle im Spiegelbild (1 bis 63; 0 = neben der Schrift).
-function castLogo(word, isTall) {
+export function castLogo(word, isTall = false) {
     const letters = [...word];
     let width = isTall ? GLYPH_WIDTH + 2 : letters.length * (GLYPH_WIDTH + 1) + 1;
     let height = isTall ? letters.length * (GLYPH_HEIGHT + 1) + 1 : GLYPH_HEIGHT + 2;
@@ -265,7 +265,7 @@ function castLogo(word, isTall) {
 }
 
 // Verdoppelt eine Maske und glättet dabei die Treppen (Scale2x). Der äußerste Rand ist immer leer.
-function smoothDouble(mask, width, height) {
+export function smoothDouble(mask, width, height) {
     const out = new Uint8Array(width * height * 4);
     for (let y = 1; y < height - 1; y++) {
         for (let x = 1; x < width - 1; x++) {

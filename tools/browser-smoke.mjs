@@ -564,8 +564,8 @@ test('der Umschalter zeigt denselben Effekt als Exact-Fassung, die Voreinstellun
     assert.deepEqual(await badges(), ['FANTASY']);
     await page.click('[data-edition="exact"]');
 
-    // Auf dem Amiga gibt es noch keine Exact-Fassungen, zurück auf dem C64 gilt die Wahl wieder.
-    for (const [system, isHidden] of [['amiga', true], ['c64', false]]) {
+    // Auf dem Atari gibt es noch keine Exact-Fassungen, auf dem Amiga gilt die Wahl weiter.
+    for (const [system, isHidden] of [['atari', true], ['amiga', false]]) {
         await page.click(`.tab-btn[data-theme="theme-${system}"]`);
         await page.waitForFunction((next) => document.body.classList.contains(`theme-${next}`) && !document.body.classList.contains('system-transitioning'), system);
         await page.waitForFunction((hidden) => document.getElementById('btn-edition').hidden === hidden, isHidden);

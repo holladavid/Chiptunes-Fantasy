@@ -101,20 +101,17 @@ export class ExactCastle extends ExactPart {
         this.touched = [];
         this.glow = 0;
         this.sinceBeat = 0;
-        this.isLoaded = false;
     }
 
-    load() {
+    build() {
         const { vic } = this;
         picture ??= toMulticolor(takePicture());
         vic.bitmap.set(picture.bitmap);
         vic.screen.set(picture.screen);
         vic.color.set(picture.color);
-        this.isLoaded = true;
     }
 
     compute(dt) {
-        if (!this.isLoaded) this.load();
         this.sinceBeat += dt;
         const rockets = this.hit > 0 ? this.hit : (this.sinceBeat > 1.8 ? 1 : 0);
         for (let i = 0; i < rockets; i++) this.launch(rockets);

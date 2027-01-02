@@ -9,9 +9,9 @@
 
 import { ColorFade, LINE_ORDER, OcsField, Pace, Voices, approach, castShadow, lerp, rgb } from './amiga-kit.js';
 
-const FRONT = [1, 2];          // Bitplanes der beiden Flächensorten
-const BACK = [4, 8];
-const CORE = [16, 32];
+export const FRONT = [1, 2];          // Bitplanes der beiden Flächensorten
+export const BACK = [4, 8];
+export const CORE = [16, 32];
 
 const CORNERS = [
     [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],

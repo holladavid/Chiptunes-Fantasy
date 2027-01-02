@@ -16,17 +16,17 @@ const PLACES = [0.14, 0.38, 0.62, 0.86];
 const RING = 15;                 // Abstand der Ringe in Bildpunkten
 const RING_LEVELS = 8;
 const LEDS = 16;                 // eine Leuchte für je vier Lautstärkestufen
-const PULSE_SECONDS = 1.1;
+export const PULSE_SECONDS = 1.1;
 
 // Aufbau einer Farbwelt
 const SKY = 0;                   // fünf Farben von oben nach unten
-const RINGS = 5;
-const BOARD = 6;
-const TRACE = 7;
-const LEFT = 8;                  // Leuchtfarben: dunkel, voll, Glanz
-const RIGHT = 11;
-const BODY = 14;                 // Gehäuse: Schatten, Fläche, Kante
-const PINS = 17;
+export const RINGS = 5;
+export const BOARD = 6;
+export const TRACE = 7;
+export const LEFT = 8;                  // Leuchtfarben: dunkel, voll, Glanz
+export const RIGHT = 11;
+export const BODY = 14;                 // Gehäuse: Schatten, Fläche, Kante
+export const PINS = 17;
 
 const WORLDS = [
     [0x001, 0x103, 0x317, 0x62b, 0xb5d, 0x5cf, 0x013, 0x28c, 0x024, 0x0bf, 0xcff, 0x310, 0xf80, 0xfeb, 0x112, 0x334, 0x779, 0xaab],
@@ -272,7 +272,7 @@ export class PaulaSiliconBg {
 }
 
 // Register der vier Kanäle. Ohne Registerbild steht die Lautstärke für alles.
-function readChannels(metrics) {
+export function readChannels(metrics) {
     const regs = metrics?.regs;
     const mask = regs ? regs[31] & 15 : 15;
     return [0, 1, 2, 3].map((channel) => {

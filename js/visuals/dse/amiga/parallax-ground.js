@@ -9,30 +9,30 @@
 import { BAYER, Bob, ColorFade, FREE, OcsField, Pace, Voices, approach, clamp01, hash, isLaid, lerp, mix, ramp, smoothstep } from './amiga-kit.js';
 
 const HORIZON = 0.55;
-const WIDTH = 512;                       // Breite eines Streifens, Zweierpotenz
+export const WIDTH = 512;                       // Breite eines Streifens, Zweierpotenz
 const MASK = WIDTH - 1;
-const GRASS = 0;
-const BROOK = 1;
+export const GRASS = 0;
+export const BROOK = 1;
 const PATH = 2;
 // Lage der Streifen: Unterkante des Horizonts = 0, vorn = 1
 const STRIPS = [
     [0.02, GRASS], [0.09, GRASS], [0.18, GRASS], [0.27, BROOK], [0.36, GRASS], [0.47, GRASS], [0.59, PATH], [0.76, GRASS], [0.93, GRASS]
 ];
 const FIREFLIES = 14;
-const SOIL_ROWS = 32;
+export const SOIL_ROWS = 32;
 const GUST_STEP = 4;                     // so viele Bildpunkte legt sich das Gras gemeinsam
 const SWELL = Float32Array.from({ length: WIDTH }, (_, x) => Math.sin(x / WIDTH * 2 * Math.PI)); // eine Welle
 
 // Aufbau einer Farbwelt
-const BLADES = 0;                        // Gras: Schatten bis Spitze
-const BLADE_STEPS = 10;
-const STONES = BLADES + BLADE_STEPS;
-const STONE_STEPS = 8;
-const WATERS = STONES + STONE_STEPS;
-const WATER_STEPS = 6;
-const HAZE = WATERS + WATER_STEPS;
-const BLOOM = HAZE + 1;                  // Blüten und Pilzhüte: dunkel, hell
-const SPARK = BLOOM + 2;
+export const BLADES = 0;                        // Gras: Schatten bis Spitze
+export const BLADE_STEPS = 10;
+export const STONES = BLADES + BLADE_STEPS;
+export const STONE_STEPS = 8;
+export const WATERS = STONES + STONE_STEPS;
+export const WATER_STEPS = 6;
+export const HAZE = WATERS + WATER_STEPS;
+export const BLOOM = HAZE + 1;                  // Blüten und Pilzhüte: dunkel, hell
+export const SPARK = BLOOM + 2;
 
 const world = (grass, stone, water, haze, bloom, spark) => Uint16Array.from([
     ...ramp(grass, BLADE_STEPS), ...ramp(stone, STONE_STEPS), ...ramp(water, WATER_STEPS), haze, ...bloom, spark
@@ -46,16 +46,16 @@ const WORLDS = [
 ];
 const NIGHT = 4;
 
-const BUSH = new Bob([
+export const BUSH = new Bob([
     '......44........', '....443344......', '...43332334.44..', '..4333222333434.', '.433322322333334',
     '.332223222232233', '33222122221222323', '.222112211222122.', '..1111111111111..'
 ]);
-const ROCK = new Bob(['....4444....', '..44433333..', '.4433333222.', '.4333332222.', '433333222211', '333322222111', '.1111111111.']);
-const MUSHROOM = new Bob([
+export const ROCK = new Bob(['....4444....', '..44433333..', '.4433333222.', '.4333332222.', '433333222211', '333322222111', '.1111111111.']);
+export const MUSHROOM = new Bob([
     '...6666....', '..666556...', '.665666655.', '66665566655', '65566655655', '.555555555.', '....443....', '....432....', '....432....', '...44322...'
 ]);
-const FLOWER = new Bob(['.66.', '6656', '.65.', '..3.', '3.3.', '.33.', '..2.', '..2.']);
-const POST = new Bob(['.443.', '44332', '44332', '43322', '43322', '43322', '43322', '43322', '43322', '33221', '33221']);
+export const FLOWER = new Bob(['.66.', '6656', '.65.', '..3.', '3.3.', '.33.', '..2.', '..2.']);
+export const POST = new Bob(['.443.', '44332', '44332', '43322', '43322', '43322', '43322', '43322', '43322', '33221', '33221']);
 // Streifen, Abstand der Wiederholung, Versatz, Größe
 const THINGS = [
     [BUSH, 1, 128, 30, 0.8], [BUSH, 2, 256, 90, 1.1], [ROCK, 2, 256, 210, 0.8], [FLOWER, 4, 64, 10, 1.2], [BUSH, 4, 256, 180, 1.6],
@@ -274,7 +274,7 @@ export class AmigaParallaxGround {
     }
 }
 
-function growStrips(depth) {
+export function growStrips(depth) {
     const size = depth / 115;
     const list = STRIPS.map(([near, kind], index) => {
         const base = Math.round(near * depth);
