@@ -1,11 +1,13 @@
 // === js/app/effect-guide.js ===
-// Baut den Reiter EFFECTS im Museumsfeld: Text, Urteil und Techniken eines Demo-Effekts, dazu die Liste
-// aller Effekte der Maschine. Reine Funktionen; wann gezeichnet wird, entscheidet museum-panel.js.
+// Baut den Reiter EFFECTS im Museumsfeld: Text, Urteil, Techniken und Geschichte eines Demo-Effekts, dazu
+// die Liste aller Effekte der Maschine. Reine Funktionen; wann gezeichnet wird, entscheidet museum-panel.js.
 
 import { effects } from '../content/effects.js';
+import { histories } from '../content/histories.js';
 import { techniques } from '../content/techniques.js';
 import { dseRegistry } from '../visuals/dse/registry.js';
 import { escapeHtml } from './dom.js';
+import { getHistoriesOf, getHistoryTitle, renderHistory } from './effect-history.js';
 
 const MACHINES = { c64: 'C64', amiga: 'Amiga 500', atari: 'Atari ST' };
 const VERDICTS = {
@@ -151,6 +153,7 @@ function renderArticle({ name, system }, stage) {
                     ${renderVerdict(exhibit, system, verdict)}
                     <p class="effect-note">Das Urteil ist gerechnet: für einen serienmäßigen ${machine}, auf dem die Musik mitläuft und dieser Effekt allein auf der Bühne steht. Auf echter Hardware ist es nicht ausprobiert.</p>
                 </article>
+                ${getHistoriesOf(exhibit).map(renderHistory).join('')}
             </div>
             <aside class="museum-story-sidebar">
                 ${renderFacts(exhibit, system, edition)}
@@ -163,7 +166,25 @@ const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <div class="terminal-card-header">&gt; WHAT AM I LOOKING AT?</div>
         <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
         <p>Jeden gibt es in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt ihn so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
+        <p>Unter <strong>STORIES</strong> steht, wer mit einer Technik angefangen hat und woher wir das wissen.</p>
     </div>`;
+
+// Der Effekt, neben dem eine Geschichte steht: möglichst einer vom laufenden Rechner, der vor allem diese Technik zeigt
+function findNarrator(id, system) {
+    const tellers = [...exhibits.values()].filter((exhibit) => getHistoriesOf(exhibit).includes(id));
+    const rank = (exhibit) => (runsOn(exhibit, system) ? 0 : 10) + exhibit.techniques.indexOf(id);
+    const [exhibit] = tellers.sort((a, b) => rank(a) - rank(b));
+    return { name: exhibit.name, system: runsOn(exhibit, system) ? system : Object.keys(exhibit.hardware)[0] };
+}
+
+function renderStories(activeSystem) {
+    const buttons = Object.keys(histories).map((id) => {
+        const { name, system } = findNarrator(id, activeSystem);
+        return `<button type="button" class="effect-chip" data-story="${id}" data-effect="${name}" data-system="${system}">${escapeHtml(getHistoryTitle(id))}</button>`;
+    });
+    return `<p class="effect-legend"><strong>STORIES</strong> Wer damit anfing, mit Quellen</p>
+            <div class="effect-chips">${buttons.join('')}</div>`;
+}
 
 function renderCatalogue(system, selected) {
     const names = getEffectsOf(system);
@@ -176,6 +197,7 @@ function renderCatalogue(system, selected) {
     return `<section class="terminal-card effect-catalogue" aria-label="Alle Effekte ${MACHINES[system]}">
             <div class="terminal-card-header">&gt; ALL EFFECTS · ${MACHINES[system].toUpperCase()}</div>
             ${groups.join('')}
+            ${renderStories(system)}
         </section>`;
 }
 

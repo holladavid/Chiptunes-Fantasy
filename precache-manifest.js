@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '0b938d4bd9a4';
+self.PRECACHE_REVISION = '41685785669f';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -18,6 +18,7 @@ self.PRECACHE_FILES = [
     'js/app/cores.js',
     'js/app/dom.js',
     'js/app/effect-guide.js',
+    'js/app/effect-history.js',
     'js/app/lab-panel.js',
     'js/app/media-controls.js',
     'js/app/museum-panel.js',
@@ -46,6 +47,7 @@ self.PRECACHE_FILES = [
     'js/audio/track-navigation.js',
     'js/content/cheatsheets.js',
     'js/content/effects.js',
+    'js/content/histories.js',
     'js/content/museum.js',
     'js/content/songlengths.js',
     'js/content/techniques.js',

@@ -140,7 +140,7 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories behind it all come next ([the plan](doc/concepts/effects_museum.md), German).
+Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: raster bars, sine scroller, Boing Ball and endless bobs, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 
@@ -171,7 +171,7 @@ The code is [MIT licensed](LICENSE): use it, fork it, learn from it, just keep t
 The license does **not** cover:
 
 - the music files in `tracks/`, which stay with their composers and rights holders,
-- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`, `js/content/effects.js`, `js/content/techniques.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
+- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`, `js/content/effects.js`, `js/content/techniques.js`, `js/content/histories.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
 - the fonts *Press Start 2P* and *VT323* in `assets/fonts/`, which are licensed under the SIL Open Font License (texts included there).
 
 Game titles, characters and trademarks belong to their respective owners.

@@ -31,7 +31,7 @@ If you notice something while working on a file, fix it. You don't need permissi
 | `js/parsers/` | Reads SID, MOD, XM, HIPC, YM, SNDH and VGM files |
 | `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects; `dse/c64/exact/`, `dse/amiga/exact/` and `dse/atari/exact/` hold the versions drawn by small models of the graphics chips |
 | `js/ui/` | Self-contained interface parts |
-| `js/content/` | Museum texts: machines, demo effects, techniques |
+| `js/content/` | Museum texts: machines, demo effects, techniques and their history |
 | `tracks/` | Music, playlists and museum texts |
 
 ### Inside `js/app/`
@@ -56,6 +56,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `playback-view.js` | Shows the playback state everywhere |
 | `museum-panel.js` | Museum, hardware dossier and right-hand views |
 | `effect-guide.js` | Museum text, verdict and catalogue of the demo effects |
+| `effect-history.js` | History of a technique as a timeline with sources |
 | `tracklist-panel.js` | Folders and search |
 | `lab-panel.js` | Lab Mode, Stereo Blend, power LED |
 | `media-controls.js` | Lock screen and media keys |

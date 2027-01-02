@@ -273,6 +273,9 @@ export function openMuseumEntry() {
     revealMuseum();
 }
 
+// Die Geschichte steht unter dem Text zum Effekt.
+const revealStory = (id) => document.querySelector(`[data-history="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 // Und umgekehrt: Steht schon ein Exponat allein, wechselt es mit dem Text.
 function selectEffect(name, system) {
     selectedEffect = { name, system };
@@ -312,12 +315,14 @@ export function initMuseumPanel(actions) {
     infoPanel?.addEventListener('click', (event) => {
         const button = event.target.closest('button');
         if (!button) return;
-        const { jumpMuseumTab, effect, showEffect, system, edition } = button.dataset;
+        const { jumpMuseumTab, effect, story, showEffect, system, edition } = button.dataset;
         if (jumpMuseumTab) {
             leaveChipView();
             setMuseumTab(jumpMuseumTab);
-        } else if (effect) selectEffect(effect, system);
-        else if (showEffect) stageActions.showEffect(showEffect, system);
+        } else if (effect) {
+            selectEffect(effect, system);
+            if (story) revealStory(story);
+        } else if (showEffect) stageActions.showEffect(showEffect, system);
         else if (edition) stageActions.setEdition(edition);
         else if ('startDemo' in button.dataset) stageActions.startDemo();
         else if ('backToShow' in button.dataset) stageActions.backToShow();

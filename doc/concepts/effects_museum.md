@@ -20,6 +20,8 @@ Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Expon
 | Urteil, Bildrate und Zellgröße je Rechner, Techniken je Effekt | `js/visuals/dse/registry.js`: `onHardware()`, `detail()`, `techniques()` |
 | Text je Effekt, wie es ginge und was wegfällt | `js/content/effects.js` |
 | Wie die Techniken funktionieren | `js/content/techniques.js` |
+| Wer damit anfing, mit Quellen | `js/content/histories.js`, gezeichnet von `js/app/effect-history.js` |
+| Was wir dafür gelesen und weggelassen haben | [effect-sources.md](../museum/effect-sources.md) |
 | Rechnung und Quellen zu den Urteilen | [dse_hardware_feasibility.md](dse_hardware_feasibility.md) |
 | Exact-Fassungen und die Modelle der Grafikchips | `exact/` unter `js/visuals/dse/c64/`, `amiga/` und `atari/`, angemeldet mit `exact()` in der Registry |
 | Welche Besetzung auf die Bühne kommt | `js/visuals/dse/casts.js` |
@@ -56,6 +58,22 @@ Nicht geprüft sind zyklengenaue Abläufe, der Streit um den Bus und der Platz f
 
 **Dieselben Regeln.** Die meisten Fassungen für Amiga und Atari ST übernehmen Bewegung, Farbwelten und die Antwort auf die Musik von der großen Fassung. Farbe und Lage gehen beim Umschalten aber nicht mit, jede Fassung hat ihren eigenen Stand.
 
+## Die Geschichten
+
+Eine Geschichte ist eine kurze Zeitleiste. Sie gehört zu einer Technik und erscheint bei jedem Effekt, der diese Technik zeigt. Hat eine einzelne Demo selbst Geschichte geschrieben wie der Boing Ball, gehört sie zum Effekt. Unten im Reiter `EFFECTS` führt `STORIES` zu allen.
+
+Jeder Eintrag trägt eine von drei Stufen und nennt seine Quellen:
+
+| Stufe | Bedeutung |
+| :--- | :--- |
+| `BELEGT` | Die Quelle ist von damals, kommt von den Beteiligten, oder mehrere Quellen sagen dasselbe |
+| `ÜBERLIEFERT` | Es steht nur an einer Stelle oder ist eine spätere Erinnerung |
+| `UNKLAR` | Wir haben nichts gefunden, oder die Quellen passen nicht zusammen |
+
+Was offen ist, gehört dazu. Ein Eintrag „Offen“ am Ende sagt, was wir nicht herausgefunden haben. Er ist zugleich eine Einladung an alle, die es besser wissen.
+
+Wer eine Geschichte ergänzt, schreibt sie mit eigenen Worten, trägt jede Quelle in `sources` ein und hält in [effect-sources.md](../museum/effect-sources.md) fest, was sie hergibt. `test/effect-history.test.mjs` prüft, dass keine Angabe ohne Stufe und Quelle bleibt.
+
 ## Der Rundgang
 
 `[ SHOW ALONE ]` im Text oder die Taste `S` holt einen Effekt allein auf die Bühne. Dort bleibt er, auch über das nächste Stück hinweg. `<` und `>` gehen zum nächsten Exponat, und der Text geht mit. Zurück zur Show führen `[ BACK TO SHOW ]` und noch einmal `S`. Wer die Demo stoppt und neu startet, bekommt immer die ganze Show.
@@ -71,5 +89,6 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.2` ✓ | Exact-Fassungen der 14 Effekte, die auf dem C64 laufen, und der Umschalter |
 | `v1.9.3` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Amiga laufen |
 | `v1.9.4` ✓ | Exact-Fassungen der 15 Effekte, die auf dem Atari ST laufen. Damit ist die Sammlung vollständig |
-| ab `v1.9.5` | Geschichte der Techniken mit Quellen |
+| `v1.9.5` ✓ | Die ersten vier Geschichten: Rasterbalken, Sine-Scroller, Boing Ball, unbegrenzte Bobs |
+| ab `v1.9.6` | Weitere Geschichten, zuerst die mit guten Spuren in [effect-sources.md](../museum/effect-sources.md) |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

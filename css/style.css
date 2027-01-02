@@ -1906,7 +1906,7 @@ body.chip-expanded .museum-archive-toolbar {
 }
 
 /* Demo-Effekte: Schilder auf der Bühne und Reiter EFFECTS. Das Lämpchen ist voll, halb oder leer,
-   je nachdem, ob der Originalrechner den Effekt gekonnt hätte. */
+   je nachdem, ob der Originalrechner den Effekt gekonnt hätte oder wie sicher eine Angabe ist. */
 .effect-led {
     flex: 0 0 9px;
     width: 9px;
@@ -1915,8 +1915,10 @@ body.chip-expanded .museum-archive-toolbar {
     border: 1px solid var(--bus-active-color);
 }
 [data-verdict="exact"] > .effect-led,
-[data-verdict="real"] > .effect-led { background: var(--bus-active-color); }
-[data-verdict="near"] > .effect-led { background: linear-gradient(to top, var(--bus-active-color) 50%, transparent 50%); }
+[data-verdict="real"] > .effect-led,
+[data-certainty="proven"] > .effect-led { background: var(--bus-active-color); }
+[data-verdict="near"] > .effect-led,
+[data-certainty="told"] > .effect-led { background: linear-gradient(to top, var(--bus-active-color) 50%, transparent 50%); }
 
 .effect-label,
 .effect-chip,
@@ -2005,6 +2007,10 @@ body.chip-expanded .museum-archive-toolbar {
 .effect-relatives > span { color: var(--panel-text); font-family: var(--font-main); font-size: var(--font-size-xs); }
 .effect-catalogue { margin-top: 12px; padding: clamp(10px, 1vw, 16px); }
 .effect-legend { display: flex; align-items: center; gap: 7px; margin: 14px 0 8px; }
+.effect-history { margin-top: 12px; scroll-margin-top: 12px; }
+.effect-timeline { margin: 0; padding: 0; list-style: none; }
+.museum-story-card .effect-timeline p { margin-bottom: 6px; }
+.museum-story-card .effect-timeline .effect-sources { margin-bottom: 18px; opacity: 0.85; }
 
 /* System-spezifische Lesbarkeit im Museum (C64 vs Amiga vs Atari ST) */
 body.theme-c64 .museum-story-card h3,
@@ -4430,6 +4436,8 @@ body:has(#visual-zone:fullscreen) {
         padding-top: 5px;
         background: var(--fg-color);
     }
+
+    .effect-history { scroll-margin-top: 56px; } /* unter der Leiste */
 }
 
 /* ECHTES WIDESCREEN & FULL HD (1900px+, 21:9, 4K) -> 3-Spalten Command Deck */
@@ -4761,7 +4769,7 @@ body:has(#visual-zone:fullscreen) {
         overflow: visible;
     }
 
-    .museum-archive-toolbar { scroll-margin-top: 130px; }
+    .museum-archive-toolbar, .effect-history { scroll-margin-top: 130px; }
     .museum-scroll-hint { display: none; }
 }
 
@@ -4948,7 +4956,7 @@ body:has(#visual-zone:fullscreen) {
     .atari-analyzer-grid { grid-template-columns: 1fr; gap: 6px; }
     .hud-channel { margin-bottom: 6px; padding-bottom: 6px; }
 
-    .museum-archive-toolbar { scroll-margin-top: calc(160px + env(safe-area-inset-top, 0px)); } /* unter der Leiste */
+    .museum-archive-toolbar, .effect-history { scroll-margin-top: calc(160px + env(safe-area-inset-top, 0px)); } /* unter der Leiste */
 
     #playback-bar {
         position: sticky;
@@ -5558,7 +5566,7 @@ body:has(#visual-zone:fullscreen) {
 
 /* Breite Querformat-Phones (z. B. iPhone 13/14/15/16): 1-zeilige kompakte Transportleiste */
 @media (min-width: 740px) and (max-width: 1024px) and (max-height: 580px) and (orientation: landscape) {
-    .museum-archive-toolbar { scroll-margin-top: 62px; }
+    .museum-archive-toolbar, .effect-history { scroll-margin-top: 62px; }
 
     #playback-bar {
         position: sticky;

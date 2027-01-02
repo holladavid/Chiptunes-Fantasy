@@ -1,8 +1,8 @@
 // === js/content/techniques.js ===
 // Die Techniken hinter den Demo-Effekten. Sie sind die eigentlichen Exponate des Effekte-Museums: Ein
 // Effekt führt eine oder mehrere davon vor (techniques() in js/visuals/dse/registry.js).
-// Hier steht, wie es auf den alten Rechnern funktioniert. Wer wann damit anfing, gehört erst hinein,
-// wenn es belegt ist.
+// Hier steht, wie es auf den alten Rechnern funktioniert. Wer wann damit anfing, steht mit Quellen in
+// histories.js.
 
 export const techniques = {
     'raster-colours': {

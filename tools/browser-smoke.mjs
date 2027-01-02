@@ -490,6 +490,25 @@ test('ein Schild auf der Bühne öffnet den Text zum Effekt, auch aus dem Vollbi
     assert.match(await page.locator('.effect-catalogue').innerText(), /ALL EFFECTS · C64/);
 }));
 
+test('STORIES führt zur Geschichte einer Technik, sichtbar unter der Leiste und mit ihren Quellen', async () => {
+    for (const device of [DESKTOP, PHONE, { viewport: { width: 1180, height: 820 } }]) {
+        await withApp({ hash: '#/c64/games/commando.sid', device }, async (page) => {
+            await boot(page);
+            await waitForTrack(page, 'Commando', '1/19');
+            await page.click('#btn-museum-effects');
+            await page.click('[data-story="AmigaBoingBall"]');
+            assert.match(await page.locator('#info-text h3').first().innerText(), /EFFECT: BOING BALL/);
+            const heading = page.locator('[data-history="AmigaBoingBall"] h3');
+            await page.waitForFunction(() => {
+                const box = document.querySelector('[data-history] h3').getBoundingClientRect();
+                return document.elementFromPoint(box.left + 20, box.top + box.height / 2)?.closest('[data-history]');
+            });
+            assert.match(await heading.innerText(), /HISTORY: BOING BALL/);
+            assert.ok(await page.locator('[data-history] .effect-sources a').count() > 3);
+        });
+    }
+});
+
 test('ein Effekt bleibt allein auf der Bühne, bis man zur Show zurückkehrt', () => withApp({
     hash: '#/c64/games/commando.sid'
 }, async (page) => {
