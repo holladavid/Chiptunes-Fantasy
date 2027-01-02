@@ -2,7 +2,9 @@
 // Hält Adresszeile und Fenstertitel beim laufenden Stück und gibt den Link weiter.
 // Aufbau und Auslesen der Adressen: js/ui/track-link.js
 
-import { bootFileName, buildTrackHash, findLinkedTrack, parseTrackHash } from '../ui/track-link.js';
+import { findExhibit } from '../content/exhibits.js';
+import { bootFileName, buildMuseumHash, buildTrackHash, findLinkedTrack, parseMuseumHash, parseTrackHash } from '../ui/track-link.js';
+import { getHistoryTitle } from './effect-history.js';
 import { trackRegistry } from '../../tracks/index.js';
 import { byId, setLabel } from './dom.js';
 import { getDefaultSubsong, getTracks, state } from './state.js';
@@ -14,30 +16,49 @@ export function getAddressLink() {
     return parseTrackHash(window.location.hash);
 }
 
-export function syncAddressBar() {
+// Die Adresse im Museum oder null. Ein unbekanntes Exponat führt in die Halle.
+export function getMuseumPlace() {
+    const place = parseMuseumHash(window.location.hash);
+    return place && !findExhibit(place) ? '' : place;
+}
+
+// Die Adresse des laufenden Stücks, auch wenn gerade das Museum in der Adresszeile steht
+export function getTrackHash() {
     const song = getTracks()[state.loadedTrackIndex];
-    const hash = buildTrackHash({
+    return buildTrackHash({
         system: state.activeSystem,
         path: song?.path,
         song: song && state.currentSubsongIndex !== getDefaultSubsong() ? state.currentSubsongIndex : null
     });
+}
+
+function getTitle() {
+    if (state.museumPlace === null) return state.loadedTrackIndex >= 0 ? `${state.currentTrackTitle} · Chiptunes Fantasy` : DEFAULT_TITLE;
+    const exhibit = findExhibit(state.museumPlace);
+    return `${exhibit ? `${getHistoryTitle(exhibit.story)} · ` : ''}Museum der Demo-Effekte · Chiptunes Fantasy`;
+}
+
+export function syncAddressBar() {
+    const hash = state.museumPlace === null ? getTrackHash() : buildMuseumHash(state.museumPlace);
     try {
         if (window.location.hash !== hash) window.history.replaceState(window.history.state, '', hash);
     } catch {
         // Safari begrenzt schnelle Adresswechsel. Der nächste Titel aktualisiert sie wieder.
     }
-    document.title = song ? `${state.currentTrackTitle} · Chiptunes Fantasy` : DEFAULT_TITLE;
+    document.title = getTitle();
     syncCopyLinkButton();
 }
 
-// LOAD "COMMANDO",8,1 auf dem Boot-Screen, wenn die Adresse ein Stück nennt.
+// LOAD "COMMANDO",8,1 auf dem Boot-Screen, wenn die Adresse ein Stück oder ein Exponat nennt.
 export function syncBootLink() {
     const link = getAddressLink();
     const tracks = trackRegistry[link?.system];
     const track = tracks?.[findLinkedTrack(tracks, link.path)];
+    const place = getMuseumPlace();
+    const file = place === null ? track && bootFileName(track.path) : ['MUSEUM', place.toUpperCase()].filter(Boolean).join('/');
     const element = byId('boot-link');
-    element.textContent = track ? `LOAD "${bootFileName(track.path)}",8,1` : '';
-    element.hidden = !track;
+    element.textContent = file ? `LOAD "${file}",8,1` : '';
+    element.hidden = !file;
 }
 
 export function syncCopyLinkButton(message = '') {
@@ -49,8 +70,8 @@ export function syncCopyLinkButton(message = '') {
     if (message) copyLinkResetTimer = setTimeout(syncCopyLinkButton, 2000);
 }
 
-export async function shareTrackLink() {
-    if (state.loadedTrackIndex < 0) return;
+// Gibt die Adresse in der Adresszeile weiter; report bekommt, was auf der Taste stehen soll.
+export async function shareAddress(report) {
     const url = window.location.href;
     // Handys: Teilen-Menü des Systems. Desktop: Zwischenablage.
     if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
@@ -63,8 +84,12 @@ export async function shareTrackLink() {
     }
     try {
         await navigator.clipboard.writeText(url);
-        syncCopyLinkButton('LINK COPIED');
+        report('LINK COPIED');
     } catch {
-        syncCopyLinkButton('USE ADDRESS BAR');
+        report('USE ADDRESS BAR');
     }
+}
+
+export function shareTrackLink() {
+    if (state.loadedTrackIndex >= 0) shareAddress(syncCopyLinkButton);
 }

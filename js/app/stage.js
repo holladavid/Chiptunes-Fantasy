@@ -1,123 +1,29 @@
 // === js/app/stage.js ===
-// Die Bühne: Vollbild (echt oder als iOS-Ersatz), Pure Audio und der Scene-DJ.
+// Die Bühne: Pure Audio, der Scene-DJ und was Escape der Reihe nach schließt.
 
 import { closeChipZoom, isChipZoomed } from './chip-zoom.js';
 import { byId, focusControl, isVisualFullscreen, restoreFocus } from './dom.js';
+import { closePseudoFullscreen, initFullscreen } from './fullscreen.js';
+import { isMuseumOpen, leaveMuseum } from './museum.js';
 import { resetMouseIdleTimer } from './overlays.js';
-import { syncStageModeUI, updateNowPlayingLive } from './playback-view.js';
+import { syncStageModeUI } from './playback-view.js';
 import { state, ui } from './state.js';
 import { switchSystem } from './system-switch.js';
 import { requestPlay } from './track-loader.js';
+import { keepAwake, letSleep } from './wake-lock.js';
 
 const SCENE_DJ_SEEN_KEY = 'chiptunes-fantasy.scene-dj-seen.v1';
 
 const visualZone = byId('visual-zone');
-const fullscreenButton = byId('btn-fullscreen');
 
-let fullscreenReturnFocus = null;
-let wasNativeFullscreen = false;
 let ecoReturnFocus = null;
-let wakeLock = null;
-
-const isPseudoFullscreen = () => visualZone.classList.contains('pseudo-fullscreen');
-const announceResize = () => window.dispatchEvent(new Event('resize'));
-
-function rememberFocus(fallback) {
-    return document.activeElement instanceof HTMLElement ? document.activeElement : fallback;
-}
-
-function syncStageMode() {
-    syncStageModeUI();
-    ui.displaySetup?.handleViewportChange();
-    resetMouseIdleTimer();
-}
-
-// --- Vollbild ---
-
-function enterPseudoFullscreen() {
-    if (isPseudoFullscreen()) return;
-    visualZone.classList.add('pseudo-fullscreen');
-    document.body.style.overflow = 'hidden';
-    document.body.appendChild(visualZone);
-    syncStageMode();
-    focusControl(fullscreenButton);
-    setTimeout(announceResize, 50);
-}
-
-function exitPseudoFullscreen() {
-    visualZone.classList.remove('pseudo-fullscreen');
-    document.body.style.overflow = '';
-    byId('demo-container').insertBefore(visualZone, byId('playback-bar'));
-    syncStageMode();
-    restoreFocus(fullscreenReturnFocus, fullscreenButton);
-    fullscreenReturnFocus = null;
-    setTimeout(announceResize, 50);
-}
-
-export function toggleFullscreen() {
-    if (isVisualFullscreen()) {
-        leaveFullscreen();
-        return;
-    }
-
-    fullscreenReturnFocus = rememberFocus(fullscreenButton);
-    if (visualZone.requestFullscreen) {
-        Promise.resolve(visualZone.requestFullscreen()).catch(err => {
-            console.log('Native fullscreen rejected, triggering iOS fallback.', err);
-            enterPseudoFullscreen();
-        });
-    } else if (visualZone.webkitRequestFullscreen) {
-        visualZone.webkitRequestFullscreen();
-        setTimeout(() => {
-            if (!document.webkitFullscreenElement) enterPseudoFullscreen();
-        }, 200);
-    } else {
-        enterPseudoFullscreen();
-    }
-}
-
-// Auf dem Handy wird das Vollbild erst nach einem Moment verlassen; wer danach scrollen will, wartet darauf.
-export async function leaveFullscreen() {
-    if (isPseudoFullscreen()) exitPseudoFullscreen();
-    else if (isVisualFullscreen()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-}
-
-function handleFullscreenChange() {
-    const isNative = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    syncStageMode();
-    if (isNative && !wasNativeFullscreen) {
-        updateNowPlayingLive(true);
-        focusControl(fullscreenButton);
-    } else if (!isNative && wasNativeFullscreen) {
-        if (!focusControl(fullscreenReturnFocus)) focusControl(fullscreenButton);
-        fullscreenReturnFocus = null;
-    }
-    wasNativeFullscreen = isNative;
-    announceResize();
-}
 
 // --- Pure Audio: Grafik aus, Bildschirm bleibt an ---
 
-// Der Browser gibt die Sperre frei, sobald der Tab in den Hintergrund geht. Beim Zurückkommen
-// wird sie deshalb neu angefordert (visibilitychange).
-async function keepScreenAwake() {
-    if (!state.isEcoMode || wakeLock || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
-    try {
-        const lock = await navigator.wakeLock.request('screen');
-        if (!state.isEcoMode || wakeLock) {
-            await lock.release();
-            return;
-        }
-        wakeLock = lock;
-        lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
-    } catch {
-        console.warn('Wake Lock API blockiert. Pure Audio bleibt aktiv.');
-    }
-}
-
 function enableEcoMode() {
     if (state.isEcoMode) return;
-    ecoReturnFocus = rememberFocus(byId('btn-eco'));
+    if (isMuseumOpen()) leaveMuseum();
+    ecoReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : byId('btn-eco');
     state.isEcoMode = true;
     ui.displaySetup?.close({ restoreFocus: false });
     document.getElementById('eco-overlay').classList.remove('hidden');
@@ -129,7 +35,7 @@ function enableEcoMode() {
     }
     focusControl(document.getElementById('btn-eco-off'));
 
-    keepScreenAwake();
+    keepAwake('pure-audio');
 }
 
 function disableEcoMode() {
@@ -139,12 +45,11 @@ function disableEcoMode() {
     document.body.classList.remove('eco-mode');
     syncStageModeUI();
     resetMouseIdleTimer();
-    announceResize();
+    window.dispatchEvent(new Event('resize'));
     restoreFocus(ecoReturnFocus, document.getElementById('btn-eco'));
     ecoReturnFocus = null;
 
-    wakeLock?.release().catch(() => {});
-    wakeLock = null;
+    letSleep('pure-audio');
 }
 
 export function toggleEcoMode() {
@@ -192,7 +97,9 @@ function startSceneDj() {
 
 export function toggleSceneDj() {
     if (!ui.sceneDj) return;
-    if (!state.isEcoMode && ui.sceneDj.isSceneDjActive()) {
+    const wasInMuseum = isMuseumOpen();
+    if (wasInMuseum) leaveMuseum(); // aus dem Museum führt START DEMO immer in die Show
+    if (!wasInMuseum && !state.isEcoMode && ui.sceneDj.isSceneDjActive()) {
         ui.sceneDj.setSceneDjActive(false);
         return;
     }
@@ -223,7 +130,8 @@ export function closeTopmostLayer() {
     if (isChipZoomed()) closeChipZoom();
     else if (state.isEcoMode) disableEcoMode();
     else if (ui.displaySetup?.isOpen()) ui.displaySetup.close();
-    else if (isPseudoFullscreen()) exitPseudoFullscreen();
+    else if (closePseudoFullscreen()) return true;
+    else if (isMuseumOpen()) leaveMuseum({ isStepwise: true });
     else return false;
     return true;
 }
@@ -233,8 +141,5 @@ export function initStage() {
     byId('btn-scene-dj').addEventListener('click', toggleSceneDj);
     byId('btn-eco').addEventListener('click', toggleEcoMode);
     byId('btn-eco-off').addEventListener('click', disableEcoMode);
-    fullscreenButton.addEventListener('click', toggleFullscreen);
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('visibilitychange', keepScreenAwake);
+    initFullscreen();
 }

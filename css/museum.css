@@ -1,0 +1,452 @@
+/* === css/museum.css ===
+   Das Museum der Demo-Effekte: die Halle mit zwölf Monitoren, der Raum mit Bühne und Tafel, der Schieber
+   auf der Bühne. Farben und Schriften kommen vom gewählten Rechner (css/style.css), nur die Exponate
+   behalten die Farbe ihres eigenen. */
+
+[data-machine="c64"] { --machine: #8f82ee; }
+[data-machine="amiga"] { --machine: #ff9a2e; }
+[data-machine="atari"] { --machine: #57e86b; }
+
+#museum[hidden],
+#museum > [hidden],
+#exhibit-controls[hidden] { display: none; }
+
+/* --- Anordnung --- */
+
+body[data-museum] #ui-zone { display: none; }
+body[data-museum="hall"] #visual-zone { display: none; }
+body[data-museum="hall"] #demo-container { grid-template-rows: auto minmax(0, 1fr) clamp(66px, 7.5dvh, 88px); }
+
+body[data-museum="room"] #demo-container {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    grid-template: "stage plate" minmax(0, 1fr)
+                   "bar bar" auto
+                   / minmax(0, 1.55fr) minmax(350px, 1fr);
+}
+body[data-museum="room"] #visual-zone:not(.pseudo-fullscreen) { grid-area: stage; }
+body[data-museum="room"] #playback-bar { grid-area: bar; }
+body[data-museum="room"] #museum { grid-area: plate; }
+body[data-museum="room"] #scroller-zone { display: none; }
+
+#museum {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-text) var(--screen-bg);
+    background: var(--screen-bg);
+    color: var(--text-color);
+    font-family: var(--font-prose);
+    font-size: var(--font-size-prose);
+    line-height: 1.38;
+}
+#museum p { max-width: 68ch; }
+#museum h2,
+#museum h3,
+#museum strong { color: var(--highlight-color); }
+#museum h2:focus { outline: none; }
+#museum a { color: inherit; }
+#museum .museum-jump-btn {
+    display: inline-block;
+    min-height: 30px;
+    padding: 6px 9px;
+    line-height: 1.4;
+    text-decoration: none;
+}
+#museum .is-primary,
+#museum .museum-jump-btn[aria-pressed="true"] {
+    background: var(--bg-color);
+    border-color: var(--bus-active-color);
+    color: var(--highlight-color);
+}
+
+a.museum-jump-btn { display: inline-block; text-decoration: none; }
+
+/* Die Taste in der Bedienleiste */
+#btn-museum { --label-length: 6; }
+.controls #btn-museum { color: var(--highlight-color); }
+.controls #btn-museum[aria-pressed="true"] {
+    background: var(--chassis-dark);
+    border-top-color: var(--bus-active-color);
+    border-left-color: var(--bus-active-color);
+}
+
+/* --- Halle --- */
+
+#museum-hall {
+    min-height: 100%;
+    padding: clamp(16px, 2.2vw, 40px) clamp(14px, 2.6vw, 56px);
+    background:
+        radial-gradient(ellipse 70% 46% at 50% 0, color-mix(in srgb, var(--bus-active-color) 16%, transparent), transparent 70%),
+        linear-gradient(to bottom, color-mix(in srgb, var(--screen-bg) 70%, #000), #000);
+    font-size: max(1em, 1vw);
+}
+.hall-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 40px;
+    margin-bottom: clamp(18px, 2.4vw, 36px);
+}
+.hall-head > div:first-child { flex: 1 1 420px; }
+
+/* Chrom wie im Logo: hell von oben, dunkler Horizont, darunter der Boden */
+.hall-head h2 {
+    margin-bottom: 12px;
+    font-family: var(--font-display);
+    font-size: clamp(18px, 2.5vw, 56px);
+    line-height: 1.25;
+    background: linear-gradient(to bottom, var(--logo-chrome-top) 8%, var(--logo-chrome-mid) 46%, var(--logo-chrome-horizon) 52%, var(--logo-chrome-bot) 64%, var(--logo-chrome-top) 96%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hall-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.hall-wall {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(18px, 2vw, 34px) clamp(12px, 1.4vw, 26px);
+    list-style: none;
+}
+.monitor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--text-color);
+    text-decoration: none;
+}
+.monitor:focus-visible { outline: none; }
+
+/* Die Zeitleiste: ein Draht, an dem die Monitore hängen. */
+.monitor-year {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    font-family: var(--font-display);
+    font-size: clamp(9px, 0.8vw, 18px);
+    color: var(--highlight-color);
+}
+.monitor-year::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    margin-right: calc(-1 * clamp(12px, 1.4vw, 26px));
+    background: linear-gradient(to right, var(--machine), color-mix(in srgb, var(--machine) 25%, transparent));
+}
+.monitor .effect-led { border-color: var(--machine); }
+.monitor [data-certainty="proven"] > .effect-led,
+.monitor-year[data-certainty="proven"] > .effect-led { background: var(--machine); }
+.monitor-year[data-certainty="told"] > .effect-led { background: linear-gradient(to top, var(--machine) 50%, transparent 50%); }
+
+.monitor-screen {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10.6;
+    overflow: hidden;
+    border: clamp(5px, 0.5vw, 9px) solid #1b1a22;
+    border-top-color: #2c2a36;
+    border-bottom-color: #100f15;
+    border-radius: 8px;
+    background: #000;
+    box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.75);
+    transition: box-shadow 180ms ease-out, transform 180ms ease-out;
+}
+.monitor-screen canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.monitor-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 50% 45%, transparent 58%, rgba(0, 0, 0, 0.5)),
+        repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.22) 2px 3px);
+    pointer-events: none;
+}
+.monitor:focus-visible .monitor-screen {
+    box-shadow: 0 0 0 2px var(--machine), 0 0 30px color-mix(in srgb, var(--machine) 55%, transparent);
+    transform: translateY(-3px);
+}
+@media (hover: hover) {
+    .monitor:hover .monitor-screen {
+        box-shadow: 0 0 0 2px var(--machine), 0 0 30px color-mix(in srgb, var(--machine) 55%, transparent);
+        transform: translateY(-3px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .monitor-screen { transition: none; }
+}
+
+.monitor-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 11px;
+    line-height: 1.22;
+}
+.monitor-plate strong {
+    font-family: var(--font-main);
+    font-size: max(var(--font-size-sm), 0.6vw);
+    font-weight: normal;
+    line-height: 1.4;
+}
+.monitor-plate small { color: var(--machine); font-family: var(--font-main); font-size: max(var(--font-size-xs), 0.5vw); }
+
+.hall-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: clamp(20px, 2.4vw, 36px);
+    opacity: 0.85;
+}
+.hall-note span { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-main); font-size: var(--font-size-xs); }
+
+/* --- Tafel neben dem Exponat --- */
+
+#museum-room { padding: 0 clamp(14px, 1.5vw, 26px) 24px; }
+
+/* Die Tasten bleiben stehen, während der Text rollt. */
+.room-nav,
+.room-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.room-nav { padding: 12px 0 6px; font-family: var(--font-main); font-size: var(--font-size-xs); }
+.room-nav > span { margin: 0 4px; white-space: nowrap; }
+.room-nav [data-museum-action="share"] { margin-left: auto; }
+.room-views {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 14px;
+    padding: 6px 0 10px;
+    border-bottom: 1px dashed var(--panel-text);
+    background: var(--screen-bg);
+}
+.room-views [data-museum-action="tour"] { margin-left: auto; }
+
+.room-plate h2 {
+    margin-bottom: 6px;
+    font-family: var(--font-display);
+    font-size: clamp(15px, 1.5vw, 24px);
+    line-height: 1.35;
+}
+.room-plate .effect-legend { margin: 0 0 14px; }
+.room-part { margin-top: 14px; padding-left: 12px; border-left: 3px solid var(--chassis-light); }
+.room-part h3 { margin-bottom: 3px; font-family: var(--font-main); font-size: var(--font-size-sm); font-weight: normal; line-height: 1.4; }
+.room-part .museum-jump-btn { margin-top: 8px; }
+
+/* Der Absatz zur Ansicht, die gerade auf der Bühne steht */
+[data-view="compare"] > [data-part="compare"],
+[data-view="xray"] > [data-part="xray"] { border-left-color: var(--bus-active-color); }
+.room-meter { margin-top: 4px; color: var(--panel-text); font-variant-numeric: tabular-nums; }
+
+#museum-room .effect-history { margin-top: 24px; }
+#museum-room .effect-history h3 { margin-bottom: 10px; font-family: var(--font-main); font-size: var(--font-size-sm); font-weight: normal; line-height: 1.5; }
+#museum-room .effect-history p { margin-bottom: 8px; }
+
+.room-next {
+    display: block;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--machine);
+    background: rgba(0, 0, 0, 0.35);
+    text-decoration: none;
+}
+.room-next span:first-child { color: var(--machine); font-family: var(--font-main); font-size: var(--font-size-xs); }
+.room-next strong { font-weight: normal; }
+.room-next span:last-child { display: block; }
+
+/* --- Schieber auf der Bühne --- */
+
+body[data-museum] #brand-logo,
+body[data-museum] #chip-hud,
+body[data-museum] #stage-labels,
+body[data-museum] .now-playing { display: none; }
+
+#exhibit-slider {
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    cursor: ew-resize;
+    touch-action: pan-y; /* senkrecht wischen rollt weiter die Seite */
+}
+#exhibit-split {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    min-height: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+.exhibit-handle {
+    position: absolute;
+    top: 50%;
+    left: clamp(20px, calc(var(--split, 0.5) * 100%), calc(100% - 20px));
+    width: clamp(40px, 2.4vw, 72px);
+    height: clamp(40px, 2.4vw, 72px);
+    transform: translate(-50%, -50%);
+    border: 2px solid #000;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px #fff, 0 3px 12px rgba(0, 0, 0, 0.8);
+}
+.exhibit-handle svg { display: block; width: 100%; height: 100%; }
+#exhibit-split:focus-visible + .exhibit-handle { box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--bus-active-color); }
+
+.exhibit-side {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    z-index: 12;
+    max-width: 46%;
+    padding: 5px 8px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-family: var(--font-main);
+    font-size: var(--font-size-xs);
+    line-height: 1.3;
+    pointer-events: none;
+}
+.exhibit-side[data-side="left"] { left: 12px; opacity: clamp(0, calc(var(--split, 0.5) * 12 - 1), 1); }
+.exhibit-side[data-side="right"] { right: 12px; opacity: clamp(0, calc((1 - var(--split, 0.5)) * 12 - 1), 1); }
+
+/* Im Fenster stehen diese Tasten auf der Tafel, im Vollbild braucht sie die Bühne selbst. */
+.exhibit-bar { display: none; }
+#visual-zone:fullscreen .exhibit-bar,
+#visual-zone.pseudo-fullscreen .exhibit-bar {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 13;
+    display: flex;
+    gap: 6px;
+    transform: translateX(-50%);
+    transition: opacity 0.4s ease;
+}
+.exhibit-bar .effect-label { white-space: nowrap; text-decoration: none; }
+.exhibit-bar [aria-pressed="true"],
+[data-touring] #btn-exhibit-tour { border-color: var(--bus-active-color); color: var(--bus-active-color); }
+#visual-zone.user-inactive .exhibit-bar { opacity: 0; }
+#visual-zone.user-inactive .exhibit-handle { opacity: 0.35; }
+
+#exhibit-caption {
+    position: absolute;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 12;
+    width: max-content;
+    max-width: min(820px, calc(100% - 24px));
+    padding: 12px 18px 15px;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.82);
+    color: #fff;
+    font-family: var(--font-prose);
+    font-size: clamp(18px, calc(13px + 1.1vw), 32px);
+    line-height: 1.25;
+    text-align: center;
+    pointer-events: none;
+    transition: bottom 0.3s ease;
+}
+#exhibit-caption[hidden] { display: none; }
+#exhibit-caption strong { display: block; margin-bottom: 6px; font-family: var(--font-display); font-size: 0.8em; font-weight: normal; line-height: 1.4; }
+#exhibit-caption strong:empty { display: none; }
+#exhibit-caption::after { /* Fortschritt an diesem Exponat */
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: calc(var(--progress, 0) * 100%);
+    height: 3px;
+    background: var(--bus-active-color);
+}
+#visual-zone:not(.user-inactive) #exhibit-caption { bottom: 66px; }
+#visual-zone:fullscreen:not(.user-inactive) #exhibit-caption,
+#visual-zone.pseudo-fullscreen:not(.user-inactive) #exhibit-caption { bottom: 130px; }
+
+/* --- Sehr breite Bildschirme: mehr Platz für die Bühne, die Tafel braucht ihn nicht --- */
+
+@media (min-width: 2200px) and (min-height: 900px) {
+    body[data-museum="room"] #demo-container { grid-template-columns: minmax(0, 1fr) clamp(760px, 32vw, 1100px); }
+}
+
+/* --- Kleinere Bildschirme --- */
+
+@media (max-width: 1180px) {
+    .hall-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+    .hall-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+    .hall-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Hochformat: Bühne oben, Tafel darunter */
+@media (orientation: portrait) and (min-width: 801px) {
+    body[data-museum="room"] #demo-container {
+        grid-template: "stage" min(64vw, 48dvh)
+                       "bar" auto
+                       "plate" minmax(0, 1fr)
+                       / minmax(0, 1fr);
+    }
+}
+
+@media (pointer: coarse) {
+    #museum .museum-jump-btn { min-height: 44px; padding: 12px 10px; }
+}
+
+/* Handy hochkant: Die ganze Seite rollt. Die Bühne bleibt oben stehen, die Tasten unten. */
+@media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 581px) {
+    body[data-museum="room"] #demo-container {
+        display: flex;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+    #museum { overflow: visible; }
+    body[data-museum="room"] #visual-zone:not(.pseudo-fullscreen) {
+        position: sticky;
+        top: 0;
+        height: 68vw;
+        max-height: 44dvh;
+    }
+    body[data-museum="room"] #museum { order: 2; flex: 1; }
+    body[data-museum="room"] #playback-bar {
+        order: 3;
+        position: sticky;
+        top: auto;
+        bottom: 0;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.8);
+    }
+    body[data-museum="room"] #playback-bar > :not(.controls) { display: none; }
+    .room-views { position: static; }
+    .exhibit-side { top: 8px; }
+    #visual-zone:fullscreen .exhibit-bar,
+    #visual-zone.pseudo-fullscreen .exhibit-bar { top: calc(48px + env(safe-area-inset-top, 0px)); }
+    #exhibit-title { display: none; }
+}
+
+/* Handy quer: Bühne und Tafel nebeneinander, nur die Tafel rollt. */
+@media (max-width: 1024px) and (max-height: 580px) and (orientation: landscape) {
+    body[data-museum="room"] #demo-container {
+        display: grid;
+        grid-template: "stage plate" minmax(0, 1fr)
+                       "bar bar" auto
+                       / minmax(0, 1.2fr) minmax(300px, 1fr);
+        height: 100dvh;
+        overflow: hidden;
+    }
+    body[data-museum="room"] #visual-zone:not(.pseudo-fullscreen) { height: auto; min-height: 0; }
+    body[data-museum="room"] #playback-bar { position: static; }
+    .room-nav { padding-top: 6px; }
+    .room-views { position: static; }
+}

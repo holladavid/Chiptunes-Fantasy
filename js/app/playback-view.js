@@ -126,9 +126,9 @@ export function syncStageModeUI() {
 
     for (const button of [document.getElementById('btn-eco'), document.getElementById('fs-btn-eco')]) {
         if (!button) continue;
-        button.textContent = button.id.startsWith('fs-')
-            ? (state.isEcoMode ? '[ RESUME GFX ]' : '[ HALT GFX ]')
-            : (state.isEcoMode ? 'RESUME GFX' : 'HALT GFX');
+        const verb = state.isEcoMode ? 'RESUME ' : 'HALT ';
+        if (button.id.startsWith('fs-')) button.textContent = `[ ${verb}GFX ]`;
+        else setLabel(button, verb, 'GFX');
         button.setAttribute('aria-pressed', String(state.isEcoMode));
     }
 }

@@ -18,7 +18,7 @@ const OWN_MEMBERS = new Set(['constructor', 'canvas', 'fillStyle', 'fillRect', '
 const colorBytes = new Uint8Array(4);
 const colorWord = new Uint32Array(colorBytes.buffer);
 
-function wordOf(style) {
+export function wordOf(style) {
     const rgb = parseInt(style.slice(1), 16);
     colorBytes.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255]);
     return colorWord[0];
@@ -27,7 +27,7 @@ function wordOf(style) {
 // Für alle Effekte gemeinsam: Die Amiga-Palette hat 4096 Einträge.
 const paletteWords = new WeakMap();
 
-function wordsOf(palette) {
+export function wordsOf(palette) {
     let words = paletteWords.get(palette);
     if (!words) {
         words = Uint32Array.from(palette, wordOf);

@@ -43,7 +43,10 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `shortcuts.js` | All keyboard shortcuts |
 | `speed-test.js` | Speed test: plays every demanding core and measures it |
 | `stage-labels.js` | Labels of the running demo effects, tour buttons and the `EXACT` switch |
-| `stage.js` | Fullscreen, Pure Audio, Scene-DJ |
+| `stage.js` | Pure Audio, Scene-DJ and what Escape closes |
+| `museum.js` | The Demo Museum: hall, exhibits, slider, guided tour |
+| `museum-view.js` | Pages of the museum |
+| `museum-tour.js` | Script of the guided tour |
 | `chip-zoom.js` | Full-window view of the chip |
 | `system-switch.js` | Changing the machine |
 | `track-loader.js` | Selecting, loading and advancing tunes and subsongs |
@@ -52,9 +55,10 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `telemetry.js` | Messages from the worklets, end of track |
 | `timeline.js` | Position slider and time display |
 | `transport.js` | Play, pause and seek messages to the worklets |
-| `address-bar.js` | Links to tunes |
+| `address-bar.js` | Links to tunes and exhibits |
+| `fullscreen.js` | Fullscreen stage, real or as a stand-in on iPhones |
 | `playback-view.js` | Shows the playback state everywhere |
-| `museum-panel.js` | Museum, hardware dossier and right-hand views |
+| `museum-panel.js` | Archive: track story, hardware dossier, effects and right-hand views |
 | `effect-guide.js` | Museum text, verdict and catalogue of the demo effects |
 | `effect-history.js` | History of a technique as a timeline with sources |
 | `tracklist-panel.js` | Folders and search |
@@ -62,6 +66,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | `media-controls.js` | Lock screen and media keys |
 | `overlays.js` | Fades the controls on the stage when idle |
 | `speed-test-steps.js` | Tunes and cores of the speed test |
+| `wake-lock.js` | Keeps the screen on in Pure Audio and on the guided tour |
 | `state.js` | Shared state and questions about it |
 | `dom.js` | Small DOM helpers |
 

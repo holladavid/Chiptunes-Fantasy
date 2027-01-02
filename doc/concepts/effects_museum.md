@@ -1,6 +1,6 @@
 # Das Effekte-Museum
 
-Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Exponat, das man auswählen, ansehen und verstehen kann.
+Ziel: Jeder Demo-Effekt ist ein Exponat, das man auswählen, ansehen und verstehen kann. Seit `v2.0.0` steht dafür das *Demo Museum* mit zwölf Exponaten, `#/museum`. Alle anderen Effekte liegen im Depot, dem Reiter `EFFECTS` im Archiv.
 
 ## Was bleibt, wie es ist
 
@@ -27,6 +27,9 @@ Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Expon
 | Exact-Fassungen und die Modelle der Grafikchips | `exact/` unter `js/visuals/dse/c64/`, `amiga/` und `atari/`, angemeldet mit `exact()` in der Registry |
 | Welche Besetzung auf die Bühne kommt | `js/visuals/dse/casts.js` |
 | Schilder auf der Bühne, Reiter `EFFECTS` | `js/app/stage-labels.js`, `js/app/effect-guide.js` |
+| Die zwölf Exponate: Effekt, Rechner, Musik und Texte | `js/content/exhibits.js` |
+| Vergleich am Schieber, Röntgenblick, Monitore der Halle | `js/visuals/museum/` |
+| Halle, Tafel, Rundgang und Adressen | `js/app/museum.js`, `museum-view.js`, `museum-tour.js`, `css/museum.css` |
 
 `test/effect-guide.test.mjs` prüft, dass kein Effekt ohne Urteil, Technik und Text bleibt und dass App und Bewertung dasselbe sagen.
 
@@ -75,7 +78,26 @@ Was offen ist, gehört dazu. Ein Eintrag „Offen“ am Ende sagt, was wir nicht
 
 Wer eine Geschichte ergänzt, schreibt sie mit eigenen Worten, trägt jede Quelle in `sources` ein und hält in [effect-sources.md](../museum/effect-sources.md) fest, was sie hergibt. `test/effect-history.test.mjs` prüft, dass keine Angabe ohne Stufe und Quelle bleibt.
 
-## Der Rundgang
+## Das Demo Museum
+
+**Die Halle** (`#/museum`, Taste `E`) zeigt zwölf Monitore in der Reihenfolge ihrer ältesten Spur. Auf jedem läuft die Exact-Fassung zur Musik, die gerade spielt. Gezeichnet wird reihum und höchstens drei Millisekunden je Bild. Der Monitor, vor dem man steht, läuft mit voller Bildrate.
+
+**Der Raum** (`#/museum/boing-ball`) hat eine Bühne und eine Tafel. Auf der Bühne stehen zwei Ansichten nebeneinander, getrennt durch einen Schieber:
+
+| Ansicht | links | rechts |
+| :--- | :--- | :--- |
+| `COMPARE` | Fassung von Chiptunes Fantasy | Exact-Fassung |
+| `X-RAY` | Exact-Fassung | was sie im Speicher hat |
+
+Beide laufen zur selben Musik und in derselben Auflösung. Steht die Musik, steht das Bild. Wer schon Musik hört, behält sie. Nur wenn der Rechner wechselt oder Stille herrscht, spielt das Stück zum Exponat.
+
+**Der Röntgenblick** (`js/visuals/museum/xray.js`) liest die Modelle der Grafikchips und kann deshalb jede Exact-Fassung durchleuchten, nicht nur die zwölf. Blau ist der Bildspeicher, violett das hintere Playfield, orange sind Sprites und der Ausschnitt, den der Amiga zeigt. Am Rand stehen die Farbregister Zeile für Zeile. Vier Ansichten gibt es: `memory`, `codes` für Zeichen auf dem C64, `planes` für Bitplanes und `pages` für Effekte mit mehreren Bildern im Speicher. Was er zeigt, ist unser Modell und kein Abbild eines echten Speichers: Ein Playfield steht dort mit einem Byte je Pixel, und die Zahl der Registerzugriffe zählt nur, was während des Bildaufbaus geschieht.
+
+**Der Rundgang** führt in zehn Minuten durch alle zwölf. Das Drehbuch steht in `museum-tour.js`, die Untertitel sind die Texte der Tafel. Deshalb hat keiner mehr als 190 Zeichen. Steht die Musik, wartet der Rundgang.
+
+**Ein neues Exponat** braucht eine Geschichte in `histories.js`, einen Effekt mit Exact-Fassung und einen Eintrag in `exhibits.js`, einsortiert nach dem Jahr. `test/museum.test.mjs` sagt, was noch fehlt.
+
+## Ein Effekt allein auf der Bühne
 
 `[ SHOW ALONE ]` im Text oder die Taste `S` holt einen Effekt allein auf die Bühne. Dort bleibt er, auch über das nächste Stück hinweg. `<` und `>` gehen zum nächsten Exponat, und der Text geht mit. Zurück zur Show führen `[ BACK TO SHOW ]` und noch einmal `S`. Wer die Demo stoppt und neu startet, bekommt immer die ganze Show.
 
@@ -94,4 +116,12 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.6` ✓ | Drei weitere Geschichten: offener Rahmen, Tech-Tech, Kefrens Bars. Die Quellen aus `v1.9.5` nachgelesen und die Texte berichtigt |
 | `v1.9.7` ✓ | Fünf weitere Geschichten: Sternenfeld, Vektorbälle, Plasma, Glenz, Drehzoomer. Damit sind es zwölf |
 | `v1.9.8` ✓ | Kapitel 12c zur Geschichte der Demo-Effekte im Buch, auf Grundlage dieser zwölf und mit Bildern aus unseren Fassungen. Sechs Quellen nachgelesen |
-| `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |
+| `v2.0.0` ✓ | Das Demo Museum: Halle, zwölf Räume mit Vergleich und Röntgenblick, Adressen, geführter Rundgang |
+
+Was danach kommen könnte, noch ohne Reihenfolge:
+
+- Weitere Exponate: Feuer, Tunnel, Voxel-Landschaft, Twister. Die Effekte und Exact-Fassungen gibt es, die Geschichten fehlen.
+- Die Tafeln auf Englisch.
+- Dieselbe Technik auf einem anderen Rechner, mit einem Griff: Rasterbalken auf dem C64, dem Amiga und dem ST.
+- Der Röntgenblick auch im Depot, für alle 44 Exact-Fassungen.
+- Zum Selbermachen: Regler für Balkenzahl, Wellen oder Bobs und die Rechenzeit, die es kostet.

@@ -4,8 +4,8 @@
 
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.9.8 (Buchausgabe v2.3 — Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte) · „Von Nerds für Nerds“**  
-> Auf dem Stand von v1.9.8 sind Zugabe 12c, Kapitel 26 und Anhang D. Die übrigen Kapitel über *Chiptunes Fantasy* beschreiben v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne und seit v1.8.11 die Atari-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/`, `amiga/` und `atari/`.  
+> **Chiptunes Fantasy v2.0.0 (Buchausgabe v2.3 — Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte) · „Von Nerds für Nerds“**  
+> Auf dem Stand von v2.0.0 sind Zugabe 12c, Kapitel 26 und Anhang D. Die übrigen Kapitel über *Chiptunes Fantasy* beschreiben v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne und seit v1.8.11 die Atari-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/`, `amiga/` und `atari/`.  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -732,7 +732,7 @@ Zwölf Effekte bekommen hier ihre Geschichte, ungefähr in der Reihenfolge ihrer
 
 „Älteste Spur“ heißt also: die älteste, die *wir* gefunden haben. Ob es die erste der Welt war, steht auf einem anderen Blatt.
 
-Die Bilder stammen aus *Chiptunes Fantasy*, nicht aus den alten Demos. Wo zwei nebeneinander stehen, sieht man denselben Effekt zweimal: in der großen Fassung **Chiptunes Fantasy**, die sich um Rechenzeit nicht schert, und in der Fassung **Exact**, die mit den Mitteln des Originalrechners auskommt (mehr dazu in Kapitel 26). Zu den Demos selbst führen die Links im Quellenverzeichnis.
+Die Bilder stammen aus *Chiptunes Fantasy*, nicht aus den alten Demos. Wo zwei nebeneinander stehen, sieht man denselben Effekt zweimal: in der großen Fassung **Chiptunes Fantasy**, die sich um Rechenzeit nicht schert, und in der Fassung **Exact**, die mit den Mitteln des Originalrechners auskommt (mehr dazu in Kapitel 26). Zu den Demos selbst führen die Links im Quellenverzeichnis. Und wer die Effekte laufen sehen will: Alle zwölf hängen im *Demo Museum* von *Chiptunes Fantasy*, in derselben Reihenfolge wie hier.
 
 ### Am Anfang stand die Unterschrift
 
@@ -1925,7 +1925,7 @@ Ein subtiler Fehler fast aller Musik-Visualisierer besteht darin, den Registerzu
 
 ## 26. Der *Scene-DJ* und das Effekte-Museum — 38 Demo-Effekte, zwei Fassungen und ein Regisseur mit Ohren
 
-*Stand dieses Kapitels: v1.9.8.*
+*Stand dieses Kapitels: v2.0.0.*
 
 Ein Klick auf `START DEMO`, und der Analyseschirm wird zur Demo-Bühne. Regie führt der **Scene-DJ** ([`scene-dj.js`](../../js/visuals/scene-dj.js)). Er schichtet bis zu drei Effekte übereinander, Hintergrund, Boden und Vordergrund, wechselt sie aus, wenn es musikalisch passt, und treibt alles auf einen Höhepunkt zu. Sein Ensemble zählt **38 Effekte**: drei spielen auf allen Rechnern, dazu kommen elf nur für den C64, zwölf für den Amiga und zwölf für den Atari ST ([`registry.js`](../../js/visuals/dse/registry.js)). Viele ihrer Techniken kennen wir schon aus Kapitel 12c.
 
@@ -1977,13 +1977,29 @@ Zu jedem Effekt gibt es eine zweite Fassung, **44** insgesamt, denn ein Effekt f
 
 Die Taste `X` oder der Schalter `EXACT` auf der Bühne tauscht die Fassungen mitten im Stück. Exact-Effekte stapeln sich nicht, sie laufen nacheinander wie die Parts einer echten Demo. Ein Programm für den Originalrechner ist eine Exact-Fassung trotzdem nicht. Sie zeigt, wie eines aussehen könnte.
 
-### Der Rundgang
+### Das Depot: jeder Effekt mit Schild
 
 ![Chiptunes Fantasy auf dem C64: oben die Border Rasters auf der Bühne, unten rechts der Reiter EFFECTS mit Erklärung, Fassung und Urteil](images/museum-effekte.png)
 
 *Der Reiter `EFFECTS`: oben läuft der Effekt allein, darunter steht, wie er gemacht ist und was dem C64 dabei schwerfällt.*
 
-Aus der Show ist ein kleines Museum geworden. Im Reiter **`EFFECTS`** steht zu allem, was gerade läuft, eine Erklärung. `SHOW ALONE` oder die Taste `S` holt einen Effekt allein auf die Bühne, `<` und `>` führen zum nächsten, und unter **`STORIES`** warten die zwölf Geschichten aus Kapitel 12c, jede mit ihren Quellen. Wer genug gesehen hat, kommt mit `BACK TO SHOW` zurück. Denn der Normalfall bleibt die Show: drei Effekte übereinander, in voller Pracht, zur Musik.
+Im Reiter **`EFFECTS`** des Archivs steht zu allem, was gerade läuft, eine Erklärung. `SHOW ALONE` oder die Taste `S` holt einen Effekt allein auf die Bühne, `<` und `>` führen zum nächsten, und unter **`STORIES`** warten die zwölf Geschichten aus Kapitel 12c, jede mit ihren Quellen. Wer genug gesehen hat, kommt mit `BACK TO SHOW` zurück. Denn der Normalfall bleibt die Show: drei Effekte übereinander, in voller Pracht, zur Musik.
+
+### Das *Demo Museum*: dem Rechner in den Speicher schauen
+
+Zwölf Effekte haben einen Ehrenplatz bekommen. Hinter der Taste **`MUSEUM`** liegt eine Halle mit zwölf kleinen Monitoren, aufgehängt an einer Zeitleiste von 1967 bis 1990. Auf jedem läuft sein Effekt, und zwar zu der Musik, die gerade spielt.
+
+![Die Halle des Demo Museums: zwölf Monitore in zwei Reihen, darüber die Jahreszahlen von 1967 bis 1990](../screenshots/museum-hall.png)
+
+Wer vor ein Exponat tritt, sieht es zweimal: links in der Fassung von *Chiptunes Fantasy*, rechts als *Exact*, dazwischen ein Schieber. Beim Boing Ball geht die Trennlinie mitten durch den Ball, und er passt trotzdem zusammen.
+
+Der schönste Knopf ist der **Röntgenblick**. Weil jeder Exact-Effekt in das Modell eines Grafikchips schreibt, können wir zeigen, was dort wirklich steht: in Blau der Bildspeicher, in Orange die Sprites und der Ausschnitt, den der Amiga gerade anzeigt, am Rand die Farbregister, Zeile für Zeile. Plötzlich sieht man, wovon Kapitel 12c nur erzählt hat. Der Speicher unter den Rasterbalken ist leer. Das wabernde Logo steht kerzengerade. Die Kefrens Bars sind ein einziger Streifen.
+
+![Der Boing Ball unter dem Röntgenblick: Der Ball steht still im Speicher, ein oranger Rahmen zeigt den sichtbaren Ausschnitt](../screenshots/museum-boing-ball.png)
+
+*Der Ball bewegt sich gar nicht. Was springt, ist der orange Rahmen.*
+
+Wer die Musik anhält, hält auch das Bild an und kann in Ruhe nachsehen. Und wer sich lieber führen lässt, startet den **Rundgang**: zehn Minuten, zwölf Exponate, mit Untertiteln, am besten im Vollbild. Zu jedem Exponat spielt ein Stück, das zu ihm gehört. Zum Drehzoomer ist es *Elekfunk* aus *Arte*, jener Demo, in der *„Sanity invented“* steht.
 
 Eine alte Bekannte haben wir unterwegs in den Ruhestand geschickt. Die **`LimitBar`** ([`limit-bar.js`](../../js/visuals/dse/universal/limit-bar.js)), die in früheren Ausgaben dieses Buches am Bildrand die Spannung anzeigte, ist ab Werk aus. Im *Display Setup* lässt sie sich wieder einschalten.
 
@@ -2677,4 +2693,4 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
 
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.3 (Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte · Chiptunes Fantasy v1.9.8) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a, 12b & 12c, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 88 Quellen).*
+*Stand dieses Buches: Erweiterungsausgabe v2.3 (Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte · Chiptunes Fantasy v2.0.0) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a, 12b & 12c, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 88 Quellen).*

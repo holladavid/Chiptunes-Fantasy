@@ -22,6 +22,12 @@ function createExact(metadata, system) {
     return create(Class, { ...metadata, systems: [system], layer: 'background', suppressedLayers: [], frame });
 }
 
+// Ein einzelner Effekt außer der Reihe, etwa für das Museum
+export function createPart(name, edition, system) {
+    const { Class, metadata } = dseRegistry.find((entry) => entry.metadata.name === name);
+    return edition === 'exact' ? createExact(metadata, system) : create(Class, { ...metadata });
+}
+
 // Die Show spielt auf allen Rechnern mit derselben Besetzung, die Exact-Fassungen gehören je einem.
 export function createCast(edition, system) {
     return dseRegistry.map(({ Class, metadata }) => (edition === 'exact' ? createExact(metadata, system) : create(Class, { ...metadata }))).filter(Boolean);

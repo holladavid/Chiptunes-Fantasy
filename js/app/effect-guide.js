@@ -3,8 +3,10 @@
 // die Liste aller Effekte der Maschine. Reine Funktionen; wann gezeichnet wird, entscheidet museum-panel.js.
 
 import { effects } from '../content/effects.js';
+import { exhibits as museumExhibits } from '../content/exhibits.js';
 import { histories } from '../content/histories.js';
 import { techniques } from '../content/techniques.js';
+import { buildMuseumHash } from '../ui/track-link.js';
 import { dseRegistry } from '../visuals/dse/registry.js';
 import { escapeHtml } from './dom.js';
 import { getHistoriesOf, getHistoryTitle, renderHistory } from './effect-history.js';
@@ -105,6 +107,12 @@ function renderTechnique(id, name) {
         </details>`;
 }
 
+// Zwölf Effekte stehen auch im Museum, dort mit Röntgenblick und Vergleich.
+function renderMuseumLink(name) {
+    const exhibit = museumExhibits.find(({ effect }) => effect === name);
+    return exhibit ? `<a class="museum-jump-btn" href="${buildMuseumHash(exhibit.id)}">[ IN THE MUSEUM ]</a>` : '';
+}
+
 // Die Bühne zeigt nur Effekte der laufenden Maschine; für andere wird vorher umgeschaltet.
 function renderActions({ name, system }, { activeSystem, solo }) {
     const bracket = (text) => `<span class="label-wide">[ </span>${text}<span class="label-wide"> ]</span>`;
@@ -114,7 +122,7 @@ function renderActions({ name, system }, { activeSystem, solo }) {
         : `<button type="button" class="museum-jump-btn" data-show-effect="${name}" data-system="${system}">${bracket(show)}</button>`;
     const step = (direction, sign, label) => `<button type="button" class="museum-jump-btn" data-effect="${stepEffect(name, system, direction)}"
         data-system="${system}" aria-label="${label}" title="${label}">${bracket(sign)}</button>`;
-    return `<div class="effect-actions">${stage}${step(-1, '&lt;', 'Vorheriger Effekt')}${step(1, '&gt;', 'Nächster Effekt')}</div>`;
+    return `<div class="effect-actions">${stage}${renderMuseumLink(name)}${step(-1, '&lt;', 'Vorheriger Effekt')}${step(1, '&gt;', 'Nächster Effekt')}</div>`;
 }
 
 function renderEditions(edition) {
@@ -167,6 +175,7 @@ const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
         <p>Jeden gibt es in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt ihn so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
         <p>Unter <strong>STORIES</strong> steht, wer mit einer Technik angefangen hat und woher wir das wissen.</p>
+        <p>Zwölf davon haben einen Ehrenplatz: Im <a href="${buildMuseumHash()}">Museum</a> sieht man beide Fassungen nebeneinander und kann dem Rechner in den Speicher schauen.</p>
     </div>`;
 
 // Der Effekt, neben dem eine Geschichte steht: möglichst einer vom laufenden Rechner, der vor allem diese Technik zeigt

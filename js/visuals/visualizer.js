@@ -7,6 +7,7 @@
 import { AudibleChipState } from './audible-chip-state.js';
 import { SceneDJ } from './scene-dj.js';
 import { createCast } from './dse/casts.js';
+import { ExhibitStage } from './museum/exhibit-stage.js';
 import { FftAnalyzer } from './components/fft-analyzer.js';
 import { Oscilloscope } from './components/oscilloscope.js';
 import { CrtGlitch } from './components/crt-glitch.js';
@@ -34,6 +35,10 @@ export function initVisuals(stateGetters, callbacks) {
     let edition = 'fantasy'; // oder 'exact'; gilt für alle drei Rechner
     let casts = {};          // die Show und je Rechner eine Exact-Besetzung
     let castOnStage = 'fantasy';
+
+    // Im Museum spielt statt der Show ein Exponat, oder es laufen die Monitore in der Halle.
+    const exhibitStage = new ExhibitStage();
+    let wall = null;
 
     function wireSiliconDJ() {
         dss = new SceneDJ();
@@ -257,7 +262,7 @@ export function initVisuals(stateGetters, callbacks) {
 
         // A hidden or not-yet-laid-out canvas has no drawable surface. Skip the
         // complete frame before any offscreen canvas can reach drawImage at 0px.
-        if (canvas.width === 0 || canvas.height === 0) {
+        if (!wall && (canvas.width === 0 || canvas.height === 0)) {
             stateGetters.clearVisualSnapshots();
             requestAnimationFrame(draw);
             return;
@@ -265,6 +270,7 @@ export function initVisuals(stateGetters, callbacks) {
 
         const t = (now - startTime) * 0.001;
         let dt = (now - lastDrawTime) * 0.001;
+        const elapsed = Math.max(0, Math.min(0.5, dt)); // echte Zeit, auch wenn das Gerät Bilder auslässt
         if (!Number.isFinite(dt) || dt < 0 || dt > 0.1) dt = 0.016; // FPS-Drop & Clock-Skew Protection
         lastDrawTime = now;
 
@@ -299,7 +305,9 @@ export function initVisuals(stateGetters, callbacks) {
         // 2. LIVING SILICON UPDATE (Hardware Labor Monitor)
         // =========================================================
         const isChipZoomed = stateGetters.getChipZoomed();
-        if (activeSilicon && window.siliconVisualizerInstance && (isChipZoomed || !bodyClassList.contains('archive-expanded'))) {
+        const isInMuseum = Boolean(wall || exhibitStage.exhibit);
+        const isChipVisible = !isInMuseum && !bodyClassList.contains('archive-expanded');
+        if (activeSilicon && window.siliconVisualizerInstance && (isChipZoomed || isChipVisible)) {
             window.siliconVisualizerInstance.update(chip, t);
         }
         callbacks.updateTimelineUI(chip);
@@ -313,7 +321,16 @@ export function initVisuals(stateGetters, callbacks) {
         // =========================================================
         // 3. CANVAS RENDER ROUTING
         // =========================================================
-        if (showGimmick) {
+        if (isInMuseum) dss.listen(t, chip.volumes, isPlaying, sessionId, trackMetadata, chip.regs, chip.snapshots);
+        if (wall) {
+            if (isPlaying) wall.render(t, dss.monitor.dynamics);
+            requestAnimationFrame(draw);
+            return;
+        }
+        if (exhibitStage.exhibit) {
+            callbacks.onExhibitFrame?.(elapsed, isPlaying);
+            exhibitStage.render(ctx, canvas.width, canvas.height, dss, trackMetadata);
+        } else if (showGimmick) {
             dss.render(
                 ctx, canvas.width, canvas.height, t, chip.volumes, isPlaying,
                 sessionId, trackMetadata, chip.regs, chip.snapshots
@@ -335,8 +352,9 @@ export function initVisuals(stateGetters, callbacks) {
         hudCounter++;
         if (hudCounter % 4 === 0) {
             callbacks.updateChipHUD(chip);
-            if (showGimmick) dss.readLineup(lineup);
-            callbacks.onLineup?.(showGimmick ? lineup : null);
+            const hasShow = showGimmick && !isInMuseum;
+            if (hasShow) dss.readLineup(lineup);
+            callbacks.onLineup?.(hasShow ? lineup : null);
         }
 
         requestAnimationFrame(draw);
@@ -349,6 +367,9 @@ export function initVisuals(stateGetters, callbacks) {
         setSceneDjActive,
         getSolo: () => solo,
         setSolo,
-        setEdition
+        setEdition,
+        exhibitStage,
+        // Die Halle: js/visuals/museum/monitor-wall.js, null schaltet die Monitore ab.
+        setWall: (nextWall) => { wall = nextWall; }
     };
 }

@@ -24,7 +24,8 @@ test('every picture exists, has an alt text and is used', () => {
 });
 
 test('links and commands point to files that exist', () => {
-    const links = all(/\]\((\.\.\/[^)#]+)/g).map((link) => path.resolve(BOOKS, link));
+    const links = all(/\]\((\.\.\/[^)#]+)/g) // auch Bilder aus doc/screenshots/
+       .map((link) => path.resolve(BOOKS, link));
     const commands = all(/\b((?:test|tools)\/[\w./-]+\.(?:mjs|py))\b/g).map((file) => path.join(ROOT, file));
     for (const file of [...links, ...commands]) assert.ok(existsSync(file), `${path.relative(ROOT, file)} is missing`);
 });

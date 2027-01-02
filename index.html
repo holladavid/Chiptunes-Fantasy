@@ -30,6 +30,7 @@
     <meta name="twitter:description" content="C64 SID, Amiga Paula &amp; Atari ST YM2149/SNDH live im Browser per AudioWorklet erleben – inkl. Living Silicon Visualizer, CRT-Setup &amp; Archiv.">
 
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/museum.css">
     
     <!-- Chiptunes-Fantasy-Signet für Browser-Tab und Homescreen -->
     <link rel="icon" type="image/svg+xml" href="assets/icons/chiptunes-fantasy-icon.svg">
@@ -60,7 +61,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Web Browser",
       "inLanguage": "de",
-      "softwareVersion": "1.9.8",
+      "softwareVersion": "2.0.0",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -73,7 +74,8 @@
         "Atari ST YM2149F & native 68000 SNDH Replay",
         "Living Silicon Register- & Oszilloskop-Visualisierung",
         "CRT-Monitor-Emulation, Lab Mode & Binaural Crossfeed",
-        "Kuratierte Chiptune-Bibliothek & Hardware-Museum"
+        "Kuratierte Chiptune-Bibliothek & Hardware-Archiv",
+        "Museum der Demo-Effekte mit Röntgenblick in den Speicher und geführtem Rundgang"
       ]
     }
     </script>
@@ -94,7 +96,7 @@
 
     <div id="boot-screen" role="button" tabindex="0" aria-label="Chiptunes Fantasy starten">
         <div class="boot-box">
-            <p class="boot-header">**** CHIPTUNES FANTASY V1.9.8 ****</p>
+            <p class="boot-header">**** CHIPTUNES FANTASY V2.0.0 ****</p>
             <p class="boot-subheader">64K RAM SYSTEM  38911 BASIC BYTES FREE</p>
             <div class="boot-logs">
                 <p>EMU CORES LOADED: OK</p>
@@ -345,6 +347,24 @@
             </div>
             
             <div class="scanlines"></div> <!-- CRT Monitor Effekt -->
+
+            <!-- Museum: Schieber zwischen zwei Ansichten, im Vollbild dazu die Tasten; Steuerung in js/app/museum.js -->
+            <div id="exhibit-controls" hidden>
+                <div id="exhibit-slider">
+                    <input id="exhibit-split" type="range" min="0" max="100" value="50" aria-label="Trennlinie zwischen den beiden Ansichten">
+                    <i class="exhibit-handle" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M14 10v16L5 18zM22 10v16l9-8z"/></svg></i>
+                </div>
+                <span class="exhibit-side" data-side="left"></span>
+                <span class="exhibit-side" data-side="right"></span>
+                <div class="exhibit-bar">
+                    <a id="exhibit-prev" class="effect-label effect-step" href="#/museum" aria-label="Vorheriges Exponat">&lt;</a>
+                    <span id="exhibit-title" class="effect-label"></span>
+                    <a id="exhibit-next" class="effect-label effect-step" href="#/museum" aria-label="Nächstes Exponat">&gt;</a>
+                    <button id="btn-exhibit-view" type="button" class="effect-label" aria-pressed="false" aria-keyshortcuts="X" title="Röntgenblick in den Speicher [X]">X-RAY</button>
+                    <button id="btn-exhibit-tour" type="button" class="effect-label" title="Geführter Rundgang">TOUR</button>
+                </div>
+                <p id="exhibit-caption" aria-live="polite" hidden><strong></strong><span></span></p>
+            </div>
         </div>
         
         <!-- DIE STICKY PLAYBACK BAR -->
@@ -360,7 +380,9 @@
                     title="Scene-DJ: Demo zur Musik [D]" aria-label="Scene-DJ: Demo zur Musik" aria-pressed="false"
                     aria-keyshortcuts="D"><i class="scene-dj-led" aria-hidden="true"></i><span class="btn-verb">START </span>DEMO</button>
                 <button id="btn-eco" type="button" title="Pure Audio [M]" aria-label="Pure-Audio-Modus umschalten"
-                    aria-controls="eco-overlay" aria-pressed="false" aria-keyshortcuts="M">HALT GFX</button>
+                    aria-controls="eco-overlay" aria-pressed="false" aria-keyshortcuts="M"><span class="label-wide">HALT </span>GFX</button>
+                <button id="btn-museum" type="button" title="Museum der Demo-Effekte [E]" aria-label="Museum der Demo-Effekte"
+                    aria-controls="museum" aria-pressed="false" aria-keyshortcuts="E">MUSEUM</button>
             </div>
             
             <!-- Subsongs: eigene Tasten, damit MEM/BUS immer das Stück wechselt -->
@@ -384,7 +406,13 @@
             </div>
         </div>
 
-        <!-- ZONE 2 & 3: Player und Museum -->
+        <!-- Das Museum der Demo-Effekte steht anstelle von Player und Archiv -->
+        <main id="museum" aria-label="Museum der Demo-Effekte" hidden>
+            <div id="museum-hall"></div>
+            <div id="museum-room"></div>
+        </main>
+
+        <!-- ZONE 2 & 3: Player und Archiv -->
         <div id="ui-zone">
             
             <!-- Linke Spalte: Player & Tracklist -->
@@ -445,10 +473,10 @@
                     </span>
                     <div class="workspace-mode-group" role="group" aria-label="Rechte Arbeitsbereich-Ansicht">
                         <button type="button" class="workspace-mode-btn active" data-right-mode="split"
-                            aria-pressed="true" title="Living Silicon und Museum gleichzeitig anzeigen">[ SPLIT ]</button>
+                            aria-pressed="true" title="Living Silicon und Archiv gleichzeitig anzeigen">[ SPLIT ]</button>
                         <button type="button" class="workspace-mode-btn" data-right-mode="museum"
                             aria-pressed="false" aria-keyshortcuts="A"
-                            title="Museum maximieren [A]">[ MUSEUM ]</button>
+                            title="Archiv maximieren [A]">[ ARCHIVE ]</button>
                         <button type="button" class="workspace-mode-btn" data-right-mode="chip"
                             aria-pressed="false" title="Living Silicon maximieren">[ CHIP ]</button>
                     </div>
@@ -456,7 +484,7 @@
                 <div id="living-silicon-container"></div>
                 <div class="museum-toolbar museum-archive-toolbar">
                     <button id="btn-museum-expand" type="button" class="museum-toolbar-title museum-archive-trigger"
-                        title="Museum vergrößern oder zurück in Split-Ansicht [A]"
+                        title="Archiv vergrößern oder zurück in Split-Ansicht [A]"
                         aria-pressed="false" aria-keyshortcuts="A">
                         <span>&gt; <span class="label-wide">DATABASE &amp; </span>ARCHIVE</span>
                         <span id="museum-expand-badge" class="museum-expand-badge">[ EXPAND ]</span>
@@ -491,8 +519,8 @@
                     <button type="button" data-scroller-mode="track" aria-pressed="true" title="Songtitel und Komponist">TRACK</button>
                     <button type="button" data-scroller-mode="tech" aria-pressed="false" title="Format- und Hardwaredetails">TECH</button>
                     <button type="button" data-scroller-mode="story" aria-pressed="false" title="Hintergrund aus dem Museum">STORY</button>
-                    <button type="button" id="scroller-open-museum" aria-label="Passenden Eintrag im Museum öffnen"
-                        title="Vollständigen Museums-Eintrag öffnen [A]">MUSEUM ↑</button>
+                    <button type="button" id="scroller-open-museum" aria-label="Passenden Eintrag im Archiv öffnen"
+                        title="Vollständigen Archiv-Eintrag öffnen [A]">ARCHIVE ↑</button>
                     <button type="button" id="scroller-toggle" aria-pressed="false" aria-label="Lauftext anhalten" title="Lauftext anhalten">HOLD</button>
                 </div>
             </div>

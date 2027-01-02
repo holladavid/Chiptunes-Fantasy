@@ -9,12 +9,14 @@ import { alignAnalyser, getAnalyserNode, getAudioContext, initAudioEngine, setMa
 import { loadMasterVolume, saveMasterVolume } from './audio/master-volume.js';
 import { getVisualSnapshotDueAudioFrame } from './audio/playback-timing.js';
 import { hasPlayableTrackData } from './audio/sndh-track.js';
-import { getAddressLink, shareTrackLink, syncBootLink } from './app/address-bar.js';
+import { findExhibit } from './content/exhibits.js';
+import { getAddressLink, getMuseumPlace, shareTrackLink, syncBootLink } from './app/address-bar.js';
 import { initChipZoom, isChipZoomed } from './app/chip-zoom.js';
 import { initCores, loadDefaultCores } from './app/cores.js';
 import { byId, isVisualFullscreen } from './app/dom.js';
 import { initLabPanel } from './app/lab-panel.js';
 import { initMediaControls } from './app/media-controls.js';
+import { advanceMuseum, closeMuseum, initMuseum, isMuseumOpen, leaveMuseum, visitMuseum } from './app/museum.js';
 import { initMuseumPanel, openMuseumEntry } from './app/museum-panel.js';
 import { initOverlays, resetMouseIdleTimer } from './app/overlays.js';
 import { getActiveCoreName, initPlaybackView, setPlaybackState } from './app/playback-view.js';
@@ -77,7 +79,7 @@ function initApp() {
 
     syncBootLink();
     window.addEventListener('hashchange', () => {
-        if (state.hasBooted) openTrackLink(getAddressLink());
+        if (state.hasBooted) followAddress();
         else syncBootLink();
     });
     byId('boot-screen').addEventListener('click', boot);
@@ -138,10 +140,12 @@ async function boot() {
     initOverlays();
     createPanels();
 
-    const link = getAddressLink();
-    switchSystem(link?.system || 'c64', { isBoot: true });
+    initMuseum();
+
+    const system = (getAddressLink() ?? findExhibit(getMuseumPlace()))?.system;
+    switchSystem(system || 'c64', { isBoot: true });
     if (audioInitFailed) setPlaybackState('error', 'AUDIO ENGINE INIT FAILED');
-    else openTrackLink(link);
+    else followAddress();
 }
 
 function startVisuals() {
@@ -170,6 +174,7 @@ function startVisuals() {
         onSceneDjChange: syncSceneDjUI,
         onSoloChange: syncSoloUI,
         onEditionChange: syncEditionUI,
+        onExhibitFrame: advanceMuseum,
         onLineup: showLineup
     });
 }
@@ -185,7 +190,12 @@ function startScroller() {
             core: getActiveCoreName(),
             loaded
         };
-    }, { onOpenMuseum: openMuseumEntry });
+    }, {
+        onOpenMuseum: () => {
+            if (isMuseumOpen()) leaveMuseum(); // der Lauftext meint den Eintrag im Archiv
+            openMuseumEntry();
+        }
+    });
 }
 
 function createPanels() {
@@ -212,6 +222,17 @@ function createPanels() {
 }
 
 // --- Links ---
+
+// Die Adresse nennt ein Stück oder einen Ort im Museum. Auch die Zurück-Taste des Browsers landet hier.
+function followAddress() {
+    const place = getMuseumPlace();
+    if (place !== null) {
+        visitMuseum(place);
+        return;
+    }
+    closeMuseum();
+    openTrackLink(getAddressLink());
+}
 
 async function openTrackLink(link) {
     if (!link) return;

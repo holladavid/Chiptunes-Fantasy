@@ -4,13 +4,20 @@
 import { closeChipZoom, isChipZoomed, toggleChipZoom } from './chip-zoom.js';
 import { byId, isTextEntryTarget } from './dom.js';
 import { toggleLabPanel } from './lab-panel.js';
+import { toggleFullscreen } from './fullscreen.js';
+import { isMuseumOpen, stepExhibit, toggleMuseum, toggleView } from './museum.js';
 import { toggleMuseumExpanded } from './museum-panel.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import { state, ui } from './state.js';
 import { toggleEdition, toggleSolo } from './stage-labels.js';
-import { closeTopmostLayer, toggleEcoMode, toggleFullscreen, toggleSceneDj } from './stage.js';
+import { closeTopmostLayer, toggleEcoMode, toggleSceneDj } from './stage.js';
 import { requestPlayPause, stepSubsong, stepTrack } from './track-loader.js';
 import { focusTrackSearch } from './tracklist-panel.js';
+
+// Im Museum gibt es weder Bibliothek noch Archiv und keine Show. Was sie bedient, bleibt dort stumm.
+const outside = (action) => () => { if (!isMuseumOpen()) action(); };
+
+const hasStage = () => byId('visual-zone').getClientRects().length > 0; // nicht in der Halle des Museums
 
 const SHORTCUTS = {
     n: () => stepTrack(1),
@@ -18,16 +25,19 @@ const SHORTCUTS = {
     '.': () => stepSubsong(1),
     ',': () => stepSubsong(-1),
     d: toggleSceneDj,
-    s: toggleSolo,
-    x: toggleEdition,
+    e: toggleMuseum,
+    s: outside(toggleSolo),
+    x: () => (isMuseumOpen() ? toggleView() : toggleEdition()),
     f: toggleFullscreen,
     m: toggleEcoMode,
-    l: toggleLabPanel,
-    a: toggleMuseumExpanded,
+    l: outside(toggleLabPanel),
+    a: outside(toggleMuseumExpanded),
     z: toggleChipZoom,
-    c: () => { if (!state.isEcoMode) ui.displaySetup.toggle(); },
-    '/': focusTrackSearch
+    c: () => { if (!state.isEcoMode && hasStage()) ui.displaySetup.toggle(); },
+    '/': outside(focusTrackSearch)
 };
+
+const EXHIBIT_STEPS = { arrowleft: -1, arrowright: 1 };
 
 // Diese Tasten bedienen auch die Großansicht des Chips. Alle anderen schließen sie zuerst,
 // denn was sie öffnen, läge sonst unsichtbar dahinter.
@@ -46,6 +56,11 @@ function handleShortcut(event) {
     if (key === 'b' && ui.displaySetup?.isOpen()) {
         event.preventDefault();
         ui.displaySetup.toggleBypass();
+        return;
+    }
+    // Auf dem Schieber und den Reglern gehören die Pfeiltasten dem Regler.
+    if (Object.hasOwn(EXHIBIT_STEPS, key) && event.target.type !== 'range' && stepExhibit(EXHIBIT_STEPS[key])) {
+        event.preventDefault();
         return;
     }
     if (!Object.hasOwn(SHORTCUTS, key)) return;

@@ -566,3 +566,17 @@ test('SceneDJ ignores queued snapshots from an obsolete playback session', () =>
         assert.equal(dj.monitor.dynamics.beatCount, 0);
     });
 });
+
+test('wer nur zugehört hat, füllt die Bühne beim ersten Auftritt danach', () => {
+    const dj = new SceneDJ({ createCanvas: createFakeCanvas });
+    const entered = [];
+    dj.setlist.fillEmptyLayers = () => entered.push('fill');
+    const volumes = new Float32Array([0.8, 0.7, 0.6, 0]);
+    const regs = new Uint8Array(33);
+    for (let frame = 0; frame < 20; frame++) dj.listen(frame * 0.02, volumes, true, 1, null, regs); // im Museum
+    assert.deepEqual(entered, []);
+    const ctx = createFakeCanvas().getContext('2d');
+    dj.render(ctx, 320, 200, 0.42, volumes, true, 1, null, regs);
+    dj.render(ctx, 320, 200, 0.44, volumes, true, 1, null, regs);
+    assert.deepEqual(entered, ['fill']);
+});

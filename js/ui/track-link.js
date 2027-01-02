@@ -2,6 +2,7 @@
 // Teilbare Adressen: #/c64/games/commando.sid bzw. #/c64/games/commando.sid?sub=2
 // Der Pfad ist der Anzeigepfad aus der Playlist. Alles steht im Fragment, damit die Seite
 // ohne Serverlogik und auch offline startet.
+// Ebenso das Museum: #/museum und #/museum/boing-ball
 
 export const LINK_SYSTEMS = Object.freeze(['c64', 'amiga', 'atari']);
 
@@ -27,6 +28,15 @@ export function parseTrackHash(hash) {
     }
     const song = Number(new URLSearchParams(match[3] || '').get('sub'));
     return { system, path, song: path && Number.isInteger(song) && song > 0 ? song : null };
+}
+
+// Das Museum: #/museum führt in die Halle, #/museum/boing-ball zu einem Exponat.
+export const buildMuseumHash = (exhibit = '') => `#/museum${exhibit ? `/${exhibit}` : ''}`;
+
+// null = keine Adresse im Museum; '' = die Halle. Ob es das Exponat gibt, prüft der Aufrufer.
+export function parseMuseumHash(hash) {
+    const match = /^#\/?museum(?:\/([a-z0-9-]*))?\/?$/i.exec(String(hash || ''));
+    return match ? (match[1] || '').toLowerCase() : null;
 }
 
 export function findLinkedTrack(tracks, path) {

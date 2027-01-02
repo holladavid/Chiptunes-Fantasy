@@ -14,6 +14,7 @@ export const state = {
     hasBooted: false,
     isTransitioning: false, // verhindert Spam-Klicken der Tabs
     isEcoMode: false,
+    museumPlace: null,      // '' in der Halle, sonst das Exponat; null außerhalb des Museums (museum.js)
 
     // Stück (track-loader.js)
     trackData: [],

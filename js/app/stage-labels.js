@@ -7,7 +7,8 @@
 import { describeEffect, stepEffect } from './effect-guide.js';
 import { byId, focusControl } from './dom.js';
 import { openMuseumEffect, setStageEdition, setStageLineup, setStageSolo } from './museum-panel.js';
-import { backToShow, leaveFullscreen, setEdition, showSolo } from './stage.js';
+import { leaveFullscreen } from './fullscreen.js';
+import { backToShow, setEdition, showSolo } from './stage.js';
 import { state } from './state.js';
 
 const labels = [...byId('stage-labels').querySelectorAll('[data-layer]')]; // von hinten nach vorn

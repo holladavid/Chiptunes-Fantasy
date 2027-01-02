@@ -4,13 +4,13 @@ How to prepare and publish a release. Commands and background: [testing.md](test
 
 ## 1. Version
 
-Update both places in `index.html`: the boot header (`**** CHIPTUNES FANTASY V1.9.8 ****`) and `softwareVersion` in the structured data. `npm test` checks that they match and that the release text exists.
+Update both places in `index.html`: the boot header (`**** CHIPTUNES FANTASY V2.0.0 ****`) and `softwareVersion` in the structured data. `npm test` checks that they match and that the release text exists.
 
 ## 2. Texts
 
 - `doc/releases/vX.Y.Z-Release-Text.md` for players: what they can see, hear and do. Short and in the project's tone.
 - `doc/releases/vX.Y.Z-PR-Text.md` for the audit trail: changes by area, finds along the way, validation with real numbers, known follow-ups.
-- `README.md` if controls, library or features changed. `node tools/readme-screenshots.mjs` renews the interface screenshots.
+- `README.md` if controls, library or features changed. `node tools/readme-screenshots.mjs` renews the interface and museum screenshots. Reduce them to 256 colours afterwards, e. g. with `pngquant`: same look, a sixth of the size.
 - The pictures in the book if an effect looks different now: `node tools/book-screenshots.mjs`, or with names for single pictures.
 
 ## 3. Checks

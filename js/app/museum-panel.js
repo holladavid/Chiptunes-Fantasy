@@ -185,7 +185,7 @@ function renderScrollHint() {
     const hint = document.createElement('div');
     hint.id = 'museum-scroll-hint';
     hint.className = 'museum-scroll-hint hidden';
-    hint.innerHTML = '<button type="button" class="museum-scroll-hint-btn">[ ↓ FULL MUSEUM<span class="key-hint"> (A)</span> ]</button>';
+    hint.innerHTML = '<button type="button" class="museum-scroll-hint-btn">[ ↓ FULL ARCHIVE<span class="key-hint"> (A)</span> ]</button>';
     hint.firstElementChild.addEventListener('click', () => setRightPanelMode('museum'));
     return hint;
 }
@@ -288,6 +288,13 @@ function selectEffect(name, system) {
 export function openMuseumEffect(name) {
     setRightPanelMode('museum');
     selectEffect(name, state.activeSystem);
+}
+
+// Der Reiter mit allen Effekten, aus dem Museum heraus
+export function openEffects() {
+    setRightPanelMode('museum');
+    setMuseumTab('effects');
+    revealMuseum();
 }
 
 export function setStageEdition(edition) {

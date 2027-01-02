@@ -97,6 +97,8 @@ export class SceneDJ {
         this.setlist = new SetlistManager();
         this.stage = new StageManager({ createCanvas });
         this.lastTime = null;
+        this.dt = 0.016;
+        this.didWakeUp = false;
         this.pendingPresenterMetadata = null;
         this.edition = 'fantasy';
 
@@ -213,7 +215,13 @@ export class SceneDJ {
     render(ctx, width, height, t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs, visualSnapshots = null) {
         // --- SCHUTZSCHALTUNG 1: Abfangen von 0px, NaN oder Infinity Viewports & Zeit ---
         if (width <= 0 || height <= 0 || !Number.isFinite(width / height) || !Number.isFinite(t)) return;
+        this.listen(t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs, visualSnapshots);
+        this.perform(ctx, width, height, t);
+    }
 
+    // Hört zu: Anschläge, Takt und Spannung des laufenden Stücks. Im Museum bleibt es dabei, dort spielt
+    // statt der Show ein Exponat.
+    listen(t, channelVolumes, isPlaying, sessionId, trackMetadata, chipRegs, visualSnapshots = null) {
         let dt = 0.016;
         if (this.lastTime !== null) {
             dt = t - this.lastTime;
@@ -323,6 +331,16 @@ export class SceneDJ {
         }
 
         // 2. Makro-Zustand wurde oben fuer jeden Snapshot fortgeschrieben.
+        this.dt = dt;
+        this.didWakeUp ||= didWakeUp; // gilt, bis perform() die Bühne gefüllt hat; im Museum kann das dauern
+        this.metricsWrapper.regs = latestChipRegs;
+    }
+
+    // Stellt die Effekte auf und zeichnet sie.
+    perform(ctx, width, height, t) {
+        const { dt, didWakeUp } = this;
+        this.didWakeUp = false;
+        const { isPlaying } = this.monitor.info;
 
         // 3. Setlist / Presenter / Swaps auf musikalischen Ereignissen buendeln
         if (isPlaying) {
@@ -355,7 +373,6 @@ export class SceneDJ {
         this.metricsWrapper.isClimaxLocked = this.tension.isClimaxLocked;
         this.metricsWrapper.climaxTimer = this.tension.climaxTimer;
         this.metricsWrapper.climaxHoldTime = this.tension.currentClimaxHoldTime;
-        this.metricsWrapper.regs = latestChipRegs;
 
         // =========================================================
         // HARDWARE RESOLUTION CONSTRAINTS (RETRO BLITTER)

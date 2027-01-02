@@ -4,93 +4,10 @@
 //   npm run test:browser
 // Läuft in der CI (.github/workflows/test.yml). Mit CHROMIUM_PATH lässt sich ein vorhandener Browser nutzen.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { after, before, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MIME = {
-    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-    '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'
-};
-const DESKTOP = { viewport: { width: 1440, height: 900 } };
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-
-let browser;
-let server;
-let origin;
-
-before(async () => {
-    server = createServer((request, response) => {
-        const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-        const file = path.resolve(ROOT, `.${pathname === '/' ? '/index.html' : pathname}`);
-        try {
-            if (!file.startsWith(ROOT + path.sep)) throw new Error('außerhalb des Projekts');
-            const body = readFileSync(file);
-            response.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
-            response.end(body);
-        } catch {
-            response.writeHead(pathname === '/favicon.ico' ? 204 : 404);
-            response.end();
-        }
-    });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    origin = `http://localhost:${server.address().port}`;
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
-});
-
-after(async () => {
-    await browser?.close();
-    server?.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-});
-
-// Öffnet die App in einem frischen Profil und prüft am Ende: keine Fehler, keine Anfragen an Dritte.
-async function withApp({ hash = '', device = DESKTOP, serviceWorkers = 'block', allowErrors = false }, run) {
-    const context = await browser.newContext({ ...device, serviceWorkers });
-    const problems = [];
-    try {
-        const page = await context.newPage();
-        page.on('pageerror', (error) => problems.push(`pageerror: ${error}`));
-        page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
-        context.on('request', (request) => {
-            if (/^https?:/.test(request.url()) && !request.url().startsWith(origin)) problems.push(`Anfrage an Dritte: ${request.url()}`);
-        });
-        await page.goto(`${origin}/${hash}`);
-        await run(page, context);
-        if (!allowErrors) assert.deepEqual(problems, []);
-    } finally {
-        await context.close();
-    }
-}
-
-// Der Klick auf den Boot-Screen ist die einzige Nutzergeste: Autoplay bleibt wie im normalen Browser gesperrt.
-async function boot(page) {
-    await page.click('#boot-screen');
-    await page.locator('#tracklist li').first().waitFor();
-}
-
-const waitForTrack = (page, title, subsong = '') => page.waitForFunction(([wantedTitle, wantedSubsong]) =>
-    document.body.dataset.playbackState === 'playing'
-    && document.getElementById('now-playing-title').textContent.toLowerCase() === wantedTitle.toLowerCase()
-    && document.getElementById('subsong-display').textContent.includes(wantedSubsong), [title, subsong], { timeout: 20000 });
-
-const hashOf = (page) => page.evaluate(() => window.location.hash);
-const releaseFocus = (page) => page.evaluate(() => document.activeElement?.blur());
-
-async function assertAudible(page) {
-    await page.waitForFunction(async () => {
-        const { getAnalyserNode, getAudioContext } = await import('/js/audio/audio-controller.js');
-        const samples = new Float32Array(getAnalyserNode().fftSize);
-        getAnalyserNode().getFloatTimeDomainData(samples);
-        const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
-        return getAudioContext().state === 'running' && rms > 1e-4;
-    }, null, { timeout: 10000 });
-}
+import { assertAudible, boot, DESKTOP, hashOf, origin, PHONE, releaseFocus, waitForTrack, withApp } from './lib/app-harness.mjs';
+import { LAYOUT_DEVICES, auditLayout } from './lib/layout-audit.mjs';
 
 async function volumes(page) {
     return page.evaluate(async () => {
@@ -878,54 +795,6 @@ test('Demo-Effekte: Pixelspeicher und Leinwand zeichnen Pixel für Pixel dasselb
     assert.equal(result.report.find(({ name }) => name === 'AtariEnchantedCastle').directFrames, 0);
 }));
 
-// Läuft im Browser: liefert jeden Verstoß gegen die Regeln der Oberfläche als lesbare Zeile.
-function auditLayout() {
-    const problems = [];
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    const isShown = (element) => element.checkVisibility() && element.getBoundingClientRect().width > 1;
-    const describe = (element) => `${element.id || element.className} „${element.textContent.trim().slice(0, 30)}“`;
-    const isScrolledAway = (element, y) => {
-        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-            const { overflowY } = getComputedStyle(parent);
-            const rect = parent.getBoundingClientRect();
-            if (/auto|scroll/.test(overflowY) && (y < rect.top || y > rect.bottom)) return true;
-        }
-        return false;
-    };
-    if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push(`Seite ist ${document.documentElement.scrollWidth}px breit`);
-
-    for (const control of document.querySelectorAll('#demo-container :is(button, select, input)')) {
-        if (!isShown(control) || control.closest('#info-text, #brand-logo')) continue;
-        const rect = control.getBoundingClientRect();
-        // Text darf die Taste ausfüllen, aber nicht über ihren Rand laufen
-        if (control.matches('button') && control.scrollWidth > control.clientWidth + 1) problems.push(`abgeschnitten: ${describe(control)}`);
-        if (rect.right > window.innerWidth + 1) problems.push(`ragt hinaus: ${describe(control)}`);
-        if (isTouch && (rect.height < 40 || rect.width < 40)) problems.push(`zu klein zum Tippen: ${describe(control)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-        if (y < 0 || y > window.innerHeight || isScrolledAway(control, y)) continue;
-        const top = document.elementFromPoint(x, y);
-        const isUnderSticky = ['#scroller-zone', '#playback-bar'].some((bar) => top?.closest(bar) && getComputedStyle(top.closest(bar)).position === 'sticky' && !control.closest(bar));
-        if (top && !control.contains(top) && !isUnderSticky && !control.closest('#visual-zone')) problems.push(`verdeckt: ${describe(control)}`);
-    }
-    for (const line of document.querySelectorAll('#living-silicon-title, #time-current, #time-total, #subsong-display, .silicon-toolbar-status, .museum-archive-trigger')) {
-        if (isShown(line) && line.getBoundingClientRect().height > 2.9 * parseFloat(getComputedStyle(line).fontSize) && !line.matches('button')) problems.push(`umgebrochen: ${describe(line)}`);
-    }
-    return problems;
-}
-
-const LAYOUT_DEVICES = {
-    'Handy klein': { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    'Handy hoch': PHONE,
-    'Handy quer': { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    'Tablet hoch': { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    'Tablet quer': { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    'Laptop': { viewport: { width: 1280, height: 720 } },
-    'Full HD': { viewport: { width: 1920, height: 970 } },
-    'WQHD': { viewport: { width: 2560, height: 1300 } },
-    'Ultrawide': { viewport: { width: 3440, height: 1300 } }
-};
-
 for (const [name, device] of Object.entries(LAYOUT_DEVICES)) {
     test(`Oberfläche auf ${name}: nichts abgeschnitten, verdeckt oder zu klein, auf allen drei Rechnern`, () => withApp({
         hash: '#/c64/games/commando.sid', device
@@ -956,7 +825,7 @@ async function auditLabels() {
     const stage = box(document.getElementById('visual-zone'));
     const neighbours = [...document.querySelectorAll('#brand-logo, #chip-hud, .now-playing, #stage-mode-status, .fs-stage-actions button, .fs-controls button, .fs-track-copy')]
         .filter((element) => element.checkVisibility() && box(element).width > 1);
-    const findProblems = () => [...document.querySelectorAll('.effect-label:not([hidden])')].flatMap((label) => {
+    const findProblems = () => [...document.querySelectorAll('#stage-labels .effect-label:not([hidden])')].flatMap((label) => {
         const own = box(label);
         const isInside = own.width > 20 && own.left >= stage.left && own.right <= stage.right && own.top >= stage.top && own.bottom <= stage.bottom;
         const covered = neighbours.filter((element) => {

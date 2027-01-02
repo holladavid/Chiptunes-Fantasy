@@ -31,6 +31,25 @@ But that isn’t how we remember it, is it? In our heads every demo had one more
 
 **This is our Fantasy.** Each effect on its own plays by the old rules: the machine’s palette, chunky pixels, no anti-aliasing, PAL 50 Hz. Then the **Scene-DJ** does what no real machine could. It listens to the music, stacks the effects and builds the demo you always *thought* you saw.
 
+## Visit the Demo Museum
+
+Twelve tricks that made people stare at screens, from the stars of Star Trek to a rotozoomer written in 24 hours. Each one runs live, to music that fits, and hangs on the wall in the order of its oldest trace.
+
+<p align="center">
+  <a href="https://holladavid.github.io/Chiptunes-Fantasy/#/museum"><img src="doc/screenshots/museum-hall.png" width="98%" alt="The hall of the Demo Museum: twelve small monitors on a timeline from 1967 to 1990, each running a demo effect"></a>
+  <br>
+  <img src="doc/screenshots/museum-boing-ball.png" width="32%" alt="Boing Ball under the x-ray: the ball rests in memory, an orange frame shows the part the Amiga displays">
+  <img src="doc/screenshots/museum-tech-tech.png" width="32%" alt="Tech-tech under the x-ray: the logo is straight in memory, only the orange window is bent">
+  <img src="doc/screenshots/museum-unlimited-bobs.png" width="32%" alt="Unlimited bobs under the x-ray: eight pictures in memory, shown in turn">
+</p>
+
+- **Pull the slider.** On the left our rose-tinted version, on the right the one the real machine could have shown.
+- **Press `X` for the x-ray.** Now the slider uncovers what is really in memory. The Boing Ball never moves. The wobbling logo is perfectly straight. The raster bars are not there at all.
+- **Read the plate.** What you see, how it works, who did it first, and how sure we are about that. (In German for now.)
+- **Or sit back.** The guided tour takes ten minutes, tells the whole story in subtitles and looks best in fullscreen.
+
+Every exhibit has its own address: [`#/museum/boing-ball`](https://holladavid.github.io/Chiptunes-Fantasy/#/museum/boing-ball).
+
 ## Hear it as it was, or as you remember it
 
 Every machine comes with more than one sound core:
@@ -66,21 +85,21 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 
 ## More than a jukebox
 
-- **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
+- **The archive:** every tune comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Texts are in German for now.)
 - **Labels on the stage:** while the demo runs, every effect wears a small label like in a gallery. `REAL`: the original machine could have shown it. `NEAR`: only coarser or slower. `FANTASY`: not in this form. Click it to read how the trick works and what a C64, an Amiga 500 or an ST would have made of it. (German as well.) **SHOW ALONE** keeps that one effect on stage, `<` and `>` walk you through the whole collection.
 - **Two versions of every effect:** the show is our rose-tinted memory. Press `X` and the same effect returns the way the real machine could draw it. On the C64 that means eight sprites per line, a plasma made of characters and a vector star at 12.5 frames per second. On the Amiga a Copper list does most of the work, with 32 colours, two playfields and a Blitter that has to keep up. On the Atari ST there is nothing but 16 colours, a timer that swaps them on every line, and a 68000 doing the rest by hand. One part after the other, like in a real demo.
 - **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. Click the chip (or press `Z`) and it fills the whole window. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste, down to the number of sparks its beam throws. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
 
-### Inside the bench: scope, Living Silicon & Museum
+### Inside the bench: scope, Living Silicon & archive
 
-Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **Digital Museum** dossier on the right:
+Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as a live hardware bench—themed per machine, with a phosphor oscilloscope and 48-band FFT spectrum analyzer running across the top (50 Hz–12 kHz), the file browser and core picker on the left, **Living Silicon** in the middle, and the **archive** on the right:
 
 <p align="center">
-  <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 view, SID Activity meter and Commando museum entry">
-  <img src="doc/screenshots/ui-amiga.png" width="32%" alt="Amiga UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 8364 Paula DMA view, A500 analog stage and Shadow of the Beast museum entry">
-  <img src="doc/screenshots/ui-atari.png" width="32%" alt="Atari ST UI with phosphor oscilloscope, FFT analyzer, Living Silicon YM2149F PSG view, ST mix-node board model and Captain Blood museum entry">
+  <img src="doc/screenshots/ui-c64.png" width="32%" alt="C64 UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 6581 view, SID Activity meter and the story of Commando">
+  <img src="doc/screenshots/ui-amiga.png" width="32%" alt="Amiga UI with phosphor oscilloscope, FFT analyzer, Living Silicon MOS 8364 Paula DMA view, A500 analog stage and the story of Shadow of the Beast">
+  <img src="doc/screenshots/ui-atari.png" width="32%" alt="Atari ST UI with phosphor oscilloscope, FFT analyzer, Living Silicon YM2149F PSG view, ST mix-node board model and the story of Captain Blood">
   <br>
   <sub>The bench in <b>Split</b> view: C64 <i>Commando</i> (SID Exact) · Amiga <i>Shadow of the Beast</i> (Paula 8364 Exact / A500) · Atari ST <i>Captain Blood</i> (YM2149 Exact). Click any shot to inspect the pins up close.</sub>
 </p>
@@ -88,7 +107,7 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
 - **C64 (`SID 6581/8580 Exact`):** The DIP-28 die tracks all three voices’ live frequencies, envelopes, multimode filter (`FC`, `LP/BP/HP`) and simulated chip temperature (`55°C`), paired with a separate **SID Activity** meter for envelope/gate motion and live register write rate (up to about `1000` writes/s during *Commando*’s intro).
 - **Amiga (`Paula 8364 Exact / A500`):** All four chip-RAM DMA channels appear in their physical **`L-R-R-L`** wiring with live sample rate, period and 6-bit volume, feeding the **A500 board analog stage** (`4.421 kHz` low-pass and the switchable LED filter).
 - **Atari ST (`YM2149 Exact`):** The DIP-40 PSG exposes all three tone dividers, mixer gates, the 17-bit noise LFSR, the 5-bit hardware envelope (`HEG`) and the `R14`/`R15` I/O ports—routed into the ST’s shared `1 kΩ` mix node (`R8`) and its capacitor (`C10`). MFP timer tricks (digidrums, SID-voices, sync-buzzer) show up with the voice they sit on and their real timer rate.
-- **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ MUSEUM ]` and `[ CHIP ]` views, toggle `[ STORY ]`, `[ HARDWARE ]` and `[ EFFECTS ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
+- **Built to inspect:** Switch freely between `[ SPLIT ]`, `[ ARCHIVE ]` and `[ CHIP ]` views, toggle `[ STORY ]`, `[ HARDWARE ]` and `[ EFFECTS ]`, or hit `HALT BUS` to freeze playback right in the middle of a riff. Even the ticker at the bottom is an adaptive liner reading the active tune’s telemetry.
 
 ## Press play
 
@@ -97,7 +116,7 @@ Before you hit **START DEMO** and let the Scene-DJ loose, the player doubles as 
 3. Pick a tune and it plays. **HALT BUS** means pause, **RESUME BUS** means carry on.
 4. **Hit START DEMO** (or click the logo). The Scene-DJ takes over. Sit back.
 
-Found a favourite? The address bar always points at the current tune, down to the subsong. **COPY LINK** in the museum panel hands it to a friend, and their boot screen greets them with `LOAD "COMMANDO",8,1`.
+Found a favourite? The address bar always points at the current tune, down to the subsong. **COPY LINK** in the archive hands it to a friend, and their boot screen greets them with `LOAD "COMMANDO",8,1`.
 
 | Key | Does |
 | :--- | :--- |
@@ -106,10 +125,12 @@ Found a favourite? The address bar always points at the current tune, down to th
 | `N` / `P` | Next / previous tune |
 | `.` / `,` | Next / previous subsong |
 | `D` | Scene-DJ: start / stop the demo |
+| `E` | Demo Museum |
+| `←` / `→` | In the museum: previous / next exhibit |
 | `S` | One effect alone on stage / back to the show |
-| `X` | Effects as the real machine could draw them / as we remember them |
+| `X` | Effects as the real machine could draw them / as we remember them. In the museum: x-ray |
 | `F` | Fullscreen |
-| `A` | Museum full size |
+| `A` | Archive full size |
 | `Z` | Chip full window |
 | `L` | Lab Mode (register view) |
 | `C` | CRT & scope setup (`B` compares with factory settings) |
@@ -140,7 +161,7 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: twelve of them, from the stars of Star Trek to the rotozoomer, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
+With version 2.0 the **Demo Museum** has opened its doors. Twelve exhibits are a foundation, not a collection: fire, tunnels, voxel landscapes and twisters are still in the cellar, waiting for somebody to find out who did them first. The plates should speak English. And every story ends with a question we could not answer. If you were there, please tell us ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 
@@ -171,7 +192,7 @@ The code is [MIT licensed](LICENSE): use it, fork it, learn from it, just keep t
 The license does **not** cover:
 
 - the music files in `tracks/`, which stay with their composers and rights holders,
-- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`, `js/content/effects.js`, `js/content/techniques.js`, `js/content/histories.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
+- the museum texts (`tracks/*/museum.js`, `js/content/museum.js`, `js/content/effects.js`, `js/content/techniques.js`, `js/content/histories.js`, `js/content/exhibits.js`) and the book `doc/books/Der-SID-singt-zweimal.md`, which are © 2026 holladavid, all rights reserved,
 - the fonts *Press Start 2P* and *VT323* in `assets/fonts/`, which are licensed under the SIL Open Font License (texts included there).
 
 Game titles, characters and trademarks belong to their respective owners.
