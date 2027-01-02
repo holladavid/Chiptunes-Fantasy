@@ -68,6 +68,7 @@ One of the C64 entries is not a tune but a SID torture test. You’re welcome.
 
 - **Digital Museum:** every entry comes with its story: who wrote it, for which game or demo, and what trickery it pulls. Plus dossiers on the chips and the people behind them. (Museum texts are in German for now.)
 - **Labels on the stage:** while the demo runs, every effect wears a small label like in a gallery. `REAL`: the original machine could have shown it. `NEAR`: only coarser or slower. `FANTASY`: not in this form. Click it to read how the trick works and what a C64, an Amiga 500 or an ST would have made of it. (German as well.) **SHOW ALONE** keeps that one effect on stage, `<` and `>` walk you through the whole collection.
+- **Two versions of every C64 effect:** the show is our rose-tinted memory. Press `X` and the same effect returns the way a real C64 could draw it: 320 × 200 pixels, eight sprites per line, a plasma made of characters and a vector star at 12.5 frames per second. One part after the other, like in a real demo. Amiga and Atari ST are next.
 - **Living Silicon:** watch the soundchip think. Voices, envelopes, filters, DMA channels and board output stages light up in lockstep with the audio. Click the chip (or press `Z`) and it fills the whole window. In Lab Mode on the Amiga (Exact core), click the power LED to override the LED filter. Yes, *that* LED.
 - **CRT & scope:** dress the picture up as a Commodore 1702, a 1084S or a Trinitron, and tune the phosphor scope to taste, down to the number of sparks its beam throws. There’s a SID temperature slider, too.
 - **Mercy for headphones:** Stereo Blend tames the Amiga’s hard left/right panning.
@@ -106,6 +107,7 @@ Found a favourite? The address bar always points at the current tune, down to th
 | `.` / `,` | Next / previous subsong |
 | `D` | Scene-DJ: start / stop the demo |
 | `S` | One effect alone on stage / back to the show |
+| `X` | C64 effects as the real machine could draw them / as we remember them |
 | `F` | Fullscreen |
 | `A` | Museum full size |
 | `Z` | Chip full window |
@@ -138,7 +140,7 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. Versions with the original’s own means and the stories behind them come next ([the plan](doc/concepts/effects_museum.md), German).
+Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. The C64 effects also come in an `EXACT` version built with the original’s own means. Amiga, Atari ST and the stories behind it all come next ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 

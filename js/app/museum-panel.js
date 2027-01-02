@@ -13,7 +13,8 @@ let currentTrackMuseumData = null;
 let selectedEffect = null; // { name, system }
 let stageLineup = null;    // Namen der Effekte auf der Bühne, null ohne laufende Demo
 let stageSolo = null;      // Name des Effekts, der allein auf der Bühne bleibt
-let stageActions = {};     // startDemo, showEffect, backToShow: führt stage.js aus
+let stageEdition = { edition: 'fantasy', hasExact: false };
+let stageActions = {};     // startDemo, showEffect, backToShow, setEdition: führt stage.js aus
 
 const binaryLiveState = {
     timr: '',
@@ -175,7 +176,7 @@ function renderHardware() {
 }
 
 const renderEffects = () => renderEffectGuide({
-    system: state.activeSystem, lineup: stageLineup, selected: selectedEffect, solo: stageSolo
+    system: state.activeSystem, lineup: stageLineup, selected: selectedEffect, solo: stageSolo, ...stageEdition
 });
 
 const TABS = { story: renderStory, hardware: renderHardware, effects: renderEffects };
@@ -200,7 +201,7 @@ function renderMuseumContent(scrollToTop = true) {
     info.setAttribute('aria-labelledby', `btn-museum-${activeMuseumTab}`);
 
     // Wer mit der Tastatur durch die Exponate geht, soll auf seiner Taste bleiben.
-    const actions = () => [...info.querySelectorAll('.effect-actions button')];
+    const actions = () => [...info.querySelectorAll('.effect-editions button, .effect-actions button')];
     const focused = actions().indexOf(document.activeElement);
     info.innerHTML = TABS[activeMuseumTab]();
     if (focused >= 0) focusControl(actions()[focused]);
@@ -244,7 +245,7 @@ export function resetMuseum() {
 export function setStageLineup(lineup) {
     stageLineup = lineup;
     const strip = document.querySelector('[data-effect-strip]');
-    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem, stageSolo);
+    if (strip) strip.innerHTML = renderStageStrip(stageLineup, state.activeSystem, stageSolo, stageEdition.edition);
 }
 
 // Wer vor dem Exponat steht, geht im Rundgang mit: Der Text folgt der Bühne.
@@ -286,6 +287,11 @@ export function openMuseumEffect(name) {
     selectEffect(name, state.activeSystem);
 }
 
+export function setStageEdition(edition, hasExact) {
+    stageEdition = { edition, hasExact };
+    if (isReadingEffects()) renderMuseumContent(false);
+}
+
 export function initMuseumPanel(actions) {
     stageActions = actions;
     const leaveChipView = () => {
@@ -306,12 +312,13 @@ export function initMuseumPanel(actions) {
     infoPanel?.addEventListener('click', (event) => {
         const button = event.target.closest('button');
         if (!button) return;
-        const { jumpMuseumTab, effect, showEffect, system } = button.dataset;
+        const { jumpMuseumTab, effect, showEffect, system, edition } = button.dataset;
         if (jumpMuseumTab) {
             leaveChipView();
             setMuseumTab(jumpMuseumTab);
         } else if (effect) selectEffect(effect, system);
         else if (showEffect) stageActions.showEffect(showEffect, system);
+        else if (edition) stageActions.setEdition(edition);
         else if ('startDemo' in button.dataset) stageActions.startDemo();
         else if ('backToShow' in button.dataset) stageActions.backToShow();
     });

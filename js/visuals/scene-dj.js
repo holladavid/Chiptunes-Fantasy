@@ -98,6 +98,7 @@ export class SceneDJ {
         this.stage = new StageManager({ createCanvas });
         this.lastTime = null;
         this.pendingPresenterMetadata = null;
+        this.edition = 'fantasy';
 
         // Aggregation mehrerer Audio-Snapshots innerhalb eines Browserframes.
         this.batchChannelEnvelope = new Float32Array(4);
@@ -157,6 +158,24 @@ export class SceneDJ {
     // Zeigt nur noch diesen Effekt; null bringt die Show mit allen Ebenen zurück. Meldet, wer jetzt allein steht.
     setSolo(name) {
         return this.setlist.setSolo(name, this.stage, this.monitor.info, this.tension.macroState);
+    }
+
+    // Wechselt zwischen der Show mit Ebenen und den Exact-Fassungen, die nacheinander laufen.
+    setEdition(edition, cast) {
+        this.edition = edition;
+        this.setlist.changeCast(cast, this.stage, this.monitor.info, this.tension.macroState, { isSequence: edition === 'exact' });
+    }
+
+    // Auflösung der Bühne. Die Show füllt jede Breite, die Exact-Fassungen brauchen Platz für ihr ganzes
+    // Bild; was die Bühne breiter oder höher ist, wird Rahmen.
+    resolutionFor(width, height) {
+        if (this.edition !== 'exact') {
+            const lines = SYSTEM_RESOLUTIONS[this.monitor.info.system] || 200;
+            return [Math.max(8, Math.floor(lines * (width / height))), lines];
+        }
+        const [frameWidth, frameHeight] = this.stage.activeDSEs.find(({ metadata }) => metadata.frame)?.metadata.frame ?? [320, 200];
+        const scale = Math.min(width / frameWidth, height / frameHeight);
+        return [Math.max(frameWidth, Math.round(width / scale)), Math.max(frameHeight, Math.round(height / scale))];
     }
 
     readLineup(lineup) {
@@ -341,8 +360,7 @@ export class SceneDJ {
         // =========================================================
         // HARDWARE RESOLUTION CONSTRAINTS (RETRO BLITTER)
         // =========================================================
-        const targetResY = SYSTEM_RESOLUTIONS[this.monitor.info.system] || 200;
-        const targetResX = Math.max(8, Math.floor(targetResY * (width / height)));
+        const [targetResX, targetResY] = this.resolutionFor(width, height);
 
         if (this.retroCanvas.width !== targetResX || this.retroCanvas.height !== targetResY) {
             this.retroCanvas.width = targetResX;
@@ -355,7 +373,7 @@ export class SceneDJ {
 
         this.stage.renderAll(this.retroCtx, targetResX, targetResY, t, this.monitor.dynamics, this.monitor.info, this.metricsWrapper);
 
-        ctx.imageSmoothingEnabled = false;
+        ctx.imageSmoothingEnabled = targetResY > height; // verkleinert fielen sonst ganze Zeilen weg
         ctx.drawImage(this.retroCanvas, 0, 0, width, height);
     }
 }

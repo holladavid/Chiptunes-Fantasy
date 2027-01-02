@@ -29,7 +29,7 @@ If you notice something while working on a file, fix it. You don't need permissi
 | `js/audio/` | Web Audio graph, media session, timing and navigation rules |
 | `js/worklets/` | Sound cores and chip emulation |
 | `js/parsers/` | Reads SID, MOD, XM, HIPC, YM, SNDH and VGM files |
-| `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects |
+| `js/visuals/` | Scope, spectrum, CRT, Scene-DJ and demo effects; `dse/c64/exact/` holds the versions drawn by a small VIC-II model |
 | `js/ui/` | Self-contained interface parts |
 | `js/content/` | Museum texts: machines, demo effects, techniques |
 | `tracks/` | Music, playlists and museum texts |
@@ -42,7 +42,7 @@ Imports point downwards in this table, never in a circle. `npm test` checks that
 | :--- | :--- |
 | `shortcuts.js` | All keyboard shortcuts |
 | `speed-test.js` | Speed test: plays every demanding core and measures it |
-| `stage-labels.js` | Labels of the running demo effects |
+| `stage-labels.js` | Labels of the running demo effects, tour buttons and the `EXACT` switch |
 | `stage.js` | Fullscreen, Pure Audio, Scene-DJ |
 | `chip-zoom.js` | Full-window view of the chip |
 | `system-switch.js` | Changing the machine |

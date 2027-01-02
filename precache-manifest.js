@@ -1,5 +1,5 @@
 // GENERIERT von tools/generate-precache.mjs (npm run precache). Nicht von Hand ändern.
-self.PRECACHE_REVISION = '6596d2b4274d';
+self.PRECACHE_REVISION = 'c0b7fef1c267';
 self.PRECACHE_FILES = [
     './',
     'assets/fonts/press-start-2p-greek.woff2',
@@ -117,6 +117,23 @@ self.PRECACHE_FILES = [
     'js/visuals/dse/c64/castle-fireworks.js',
     'js/visuals/dse/c64/chunky-plasma.js',
     'js/visuals/dse/c64/dance-floor.js',
+    'js/visuals/dse/c64/exact/bars.js',
+    'js/visuals/dse/c64/exact/border.js',
+    'js/visuals/dse/c64/exact/castle.js',
+    'js/visuals/dse/c64/exact/exact-part.js',
+    'js/visuals/dse/c64/exact/fire.js',
+    'js/visuals/dse/c64/exact/floor.js',
+    'js/visuals/dse/c64/exact/plasma.js',
+    'js/visuals/dse/c64/exact/presenter.js',
+    'js/visuals/dse/c64/exact/raster-kit.js',
+    'js/visuals/dse/c64/exact/road.js',
+    'js/visuals/dse/c64/exact/scroller.js',
+    'js/visuals/dse/c64/exact/silicon.js',
+    'js/visuals/dse/c64/exact/star.js',
+    'js/visuals/dse/c64/exact/starfield.js',
+    'js/visuals/dse/c64/exact/sunset.js',
+    'js/visuals/dse/c64/exact/tunnel.js',
+    'js/visuals/dse/c64/exact/vic-screen.js',
     'js/visuals/dse/c64/fire-wall.js',
     'js/visuals/dse/c64/raster-road.js',
     'js/visuals/dse/c64/raster-tunnel.js',
@@ -125,6 +142,7 @@ self.PRECACHE_FILES = [
     'js/visuals/dse/c64/sine-scroller.js',
     'js/visuals/dse/c64/vector-star.js',
     'js/visuals/dse/c64/vic-kit.js',
+    'js/visuals/dse/casts.js',
     'js/visuals/dse/demo-kit.js',
     'js/visuals/dse/register-kit.js',
     'js/visuals/dse/registry.js',

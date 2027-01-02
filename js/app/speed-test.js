@@ -170,6 +170,7 @@ async function runSpeedTest() {
     const results = [];
     let error = '';
     if (state.isEcoMode) toggleEcoMode();
+    ui.sceneDj.setSceneDjActive(false); // gemessen wird die ganze Show, auch wenn gerade ein Effekt allein stand
     ui.sceneDj.setSceneDjActive(true);
     try {
         for (const [index, step] of SPEED_TEST_STEPS.entries()) {

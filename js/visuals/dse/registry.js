@@ -46,10 +46,27 @@ import { AtariJuliaCycler } from './atari/julia-cycler.js';
 import { AtariLineRibbons } from './atari/line-ribbons.js';
 import { AtariFlatShadedTrio } from './atari/flat-shaded-trio.js';
 
+// Exact-Fassungen
+import { ExactBars } from './c64/exact/bars.js';
+import { ExactBorder } from './c64/exact/border.js';
+import { ExactCastle } from './c64/exact/castle.js';
+import { ExactFire } from './c64/exact/fire.js';
+import { ExactFloor } from './c64/exact/floor.js';
+import { ExactPlasma } from './c64/exact/plasma.js';
+import { ExactPresenter } from './c64/exact/presenter.js';
+import { ExactRoad } from './c64/exact/road.js';
+import { ExactScroller } from './c64/exact/scroller.js';
+import { ExactSilicon } from './c64/exact/silicon.js';
+import { ExactStar } from './c64/exact/star.js';
+import { ExactStarfield } from './c64/exact/starfield.js';
+import { ExactSunset } from './c64/exact/sunset.js';
+import { ExactTunnel } from './c64/exact/tunnel.js';
+
 // Könnte der Originalrechner den Effekt zeigen? real: ja. near: gröber, langsamer oder ärmer an Farben.
 // fantasy: in dieser Form nicht.
 export const VERDICTS = Object.freeze(['real', 'near', 'fantasy']);
 
+const PAL_RATE = 50;
 const toRange = (value) => (Array.isArray(value) ? value : [value, value]);
 
 // =========================================================
@@ -72,7 +89,8 @@ export class DseBuilder {
             suppressedLayers: [],      // Layer, deren managed-DSEs während der Anzeige pausieren
             techniques: [],            // Was der Effekt vorführt, Einträge aus js/content/techniques.js
             detail: { fps: [50, 50], cell: null }, // Bildrate und Rechenzelle hier im Browser
-            hardware: {}               // Urteil je Originalrechner, siehe onHardware()
+            hardware: {},              // Urteil je Originalrechner, siehe onHardware()
+            exact: {}                  // Exact-Fassung je Rechner, siehe exact()
         };
     }
 
@@ -100,6 +118,12 @@ export class DseBuilder {
     // Zahl oder [von, bis]. Begründung und Rechnung: doc/concepts/dse_hardware_feasibility.md
     onHardware(system, verdict, { fps = 50, cell = null } = {}) {
         this.meta.hardware[system] = { verdict, fps: toRange(fps), cell };
+        return this;
+    }
+
+    // Fassung mit den Mitteln des Originalrechners. Bildrate und Bildgröße bringt die Klasse mit.
+    exact(system, ExactClass) {
+        this.meta.exact[system] = { Class: ExactClass, fps: PAL_RATE / ExactClass.frames, frame: ExactClass.frame };
         return this;
     }
 
@@ -134,6 +158,10 @@ export class DseBuilder {
             if (!VERDICTS.includes(verdict)) throw new Error(`[DSE Schema] ${this.meta.name}: Invalid verdict "${verdict}".`);
             if (!this.meta.systems.includes(system) && !this.meta.systems.includes('all')) {
                 throw new Error(`[DSE Schema] ${this.meta.name}: Never runs on "${system}".`);
+            }
+            const { exact } = this.meta;
+            if (exact[system] && Math.abs(exact[system].fps - fps[1]) > 0.5) {
+                throw new Error(`[DSE Schema] ${this.meta.name}: The exact version runs at ${exact[system].fps} frames, not at ${fps[1]}.`);
             }
             if (!(fps[0] > 0 && fps[0] <= fps[1] && fps[1] <= 50)) throw new Error(`[DSE Schema] ${this.meta.name}: Invalid frame rate.`);
         }
@@ -171,6 +199,7 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
+        .exact('c64', ExactPresenter)
         .build(),
 
     // --- BACKGROUNDS ---
@@ -183,6 +212,7 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
+        .exact('c64', ExactStarfield)
         .build(),
     
     RegisterDSE(C64RetroSunset)
@@ -193,6 +223,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('raster-colours', 'line-shift', 'sprites')
         .onHardware('c64', 'real')
+        .exact('c64', ExactSunset)
         .build(),
 
     RegisterDSE(C64CastleFireworks)
@@ -203,6 +234,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('particles', 'sprites')
         .onHardware('c64', 'real', { fps: 25 })
+        .exact('c64', ExactCastle)
         .build(),
 
     RegisterDSE(AmigaCastleFireworks)
@@ -303,6 +335,7 @@ export const dseRegistry = [
         .techniques('plasma', 'dither')
         .detail({ cell: [2, 2] })
         .onHardware('c64', 'fantasy', { cell: [8, 8] })
+        .exact('c64', ExactPlasma)
         .build(),
 
     RegisterDSE(C64RasterTunnel)
@@ -314,7 +347,8 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('tunnel')
         .detail({ cell: [2, 2] })
-        .onHardware('c64', 'fantasy', { fps: [17, 25], cell: [8, 8] })
+        .onHardware('c64', 'fantasy', { fps: 17, cell: [8, 8] })
+        .exact('c64', ExactTunnel)
         .build(),
 
     RegisterDSE(C64FireWall)
@@ -326,7 +360,8 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('fire')
         .detail({ cell: [2, 2] })
-        .onHardware('c64', 'fantasy', { fps: [17, 25], cell: [8, 8] })
+        .onHardware('c64', 'fantasy', { fps: 25, cell: [8, 8] })
+        .exact('c64', ExactFire)
         .build(),
 
     // --- SYSTEM EXCLUSIVE BACKGROUNDS (Living Silicon) ---
@@ -338,6 +373,7 @@ export const dseRegistry = [
         .climaxHold(10.0)
         .techniques('scopes', 'colour-ram')
         .onHardware('c64', 'near', { fps: 25 })
+        .exact('c64', ExactSilicon)
         .build(),
 
     RegisterDSE(PaulaSiliconBg)
@@ -378,6 +414,7 @@ export const dseRegistry = [
         .onHardware('c64', 'real')
         .onHardware('amiga', 'real')
         .onHardware('atari', 'real')
+        .exact('c64', ExactBars)
         .build(),
         
     RegisterDSE(KefrensCheckerboard)
@@ -419,6 +456,7 @@ export const dseRegistry = [
         .climaxHold(14.0)
         .techniques('road', 'sprites')
         .onHardware('c64', 'near', { fps: 25 })
+        .exact('c64', ExactRoad)
         .build(),
 
     RegisterDSE(C64DanceFloor)
@@ -429,6 +467,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('colour-ram', 'sprites')
         .onHardware('c64', 'near', { fps: 17 })
+        .exact('c64', ExactFloor)
         .build(),
 
     RegisterDSE(AtariLaserGrid)
@@ -560,7 +599,8 @@ export const dseRegistry = [
         .climaxHold(15.0)
         .techniques('filled-vectors')
         .detail({ fps: 25 })
-        .onHardware('c64', 'near', { fps: [10, 12] })
+        .onHardware('c64', 'near', { fps: 12.5 })
+        .exact('c64', ExactStar)
         .build(),
 
     RegisterDSE(C64SineScroller)
@@ -571,6 +611,7 @@ export const dseRegistry = [
         .climaxHold(12.0)
         .techniques('sine-scroller', 'raster-colours')
         .onHardware('c64', 'near', { cell: [8, 1] })
+        .exact('c64', ExactScroller)
         .build(),
 
     RegisterDSE(C64BorderRasters)
@@ -581,6 +622,7 @@ export const dseRegistry = [
         .climaxHold(10.0)
         .techniques('raster-bars', 'open-border', 'sprites')
         .onHardware('c64', 'real')
+        .exact('c64', ExactBorder)
         .build(),
 
     RegisterDSE(VoidElement)

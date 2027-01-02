@@ -107,9 +107,7 @@ export function testEffects(effects, { Screen, height, lightOf }) {
 const TILES_X = 16;
 const TILES_Y = 9;
 
-function flashingShare(Class, beatSeconds, Screen, lightOf) {
-    const width = 178;
-    const height = 100;
+function flashingShare(Class, beatSeconds, Screen, lightOf, [width, height]) {
     const extremes = new Float32Array(TILES_X * TILES_Y).fill(-1);
     const directions = new Int8Array(TILES_X * TILES_Y);
     const turns = Array.from(extremes, () => []);
@@ -145,10 +143,10 @@ function flashingShare(Class, beatSeconds, Screen, lightOf) {
     return worst;
 }
 
-export function testStrobeGuard(effects, { Screen, lightOf }) {
+export function testStrobeGuard(effects, { Screen, lightOf, size = [178, 100] }) {
     for (const { Class, name } of effects) {
         test(`${name}: strobe guard, no more than three flashes per second on a third of the picture`, () => {
-            const share = flashingShare(Class, 0.15, Screen, lightOf);
+            const share = flashingShare(Class, 0.15, Screen, lightOf, size);
             assert.ok(share <= 1 / 3, `${Math.round(share * 100)} % der Fläche`);
         });
     }

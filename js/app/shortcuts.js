@@ -7,7 +7,7 @@ import { toggleLabPanel } from './lab-panel.js';
 import { toggleMuseumExpanded } from './museum-panel.js';
 import { resetMouseIdleTimer } from './overlays.js';
 import { state, ui } from './state.js';
-import { toggleSolo } from './stage-labels.js';
+import { toggleEdition, toggleSolo } from './stage-labels.js';
 import { closeTopmostLayer, toggleEcoMode, toggleFullscreen, toggleSceneDj } from './stage.js';
 import { requestPlayPause, stepSubsong, stepTrack } from './track-loader.js';
 import { focusTrackSearch } from './tracklist-panel.js';
@@ -19,6 +19,7 @@ const SHORTCUTS = {
     ',': () => stepSubsong(-1),
     d: toggleSceneDj,
     s: toggleSolo,
+    x: toggleEdition,
     f: toggleFullscreen,
     m: toggleEcoMode,
     l: toggleLabPanel,

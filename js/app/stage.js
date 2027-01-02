@@ -213,6 +213,9 @@ export async function showSolo(name, system = state.activeSystem) {
 
 export const backToShow = () => ui.sceneDj?.setSolo(null);
 
+// „exact“ oder „fantasy“. Gilt, bis die Demo endet; die nächste beginnt wieder mit der gewohnten Show.
+export const setEdition = (edition) => ui.sceneDj?.setEdition(edition);
+
 // Escape schließt der Reihe nach Großansicht, Pure Audio, Setup und Ersatz-Vollbild; true, wenn etwas offen war.
 export function closeTopmostLayer() {
     if (isChipZoomed()) closeChipZoom();

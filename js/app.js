@@ -20,8 +20,8 @@ import { initOverlays, resetMouseIdleTimer } from './app/overlays.js';
 import { getActiveCoreName, initPlaybackView, setPlaybackState } from './app/playback-view.js';
 import { initShortcuts } from './app/shortcuts.js';
 import { initSpeedTest } from './app/speed-test.js';
-import { backToShow, initStage, showSolo, syncSceneDjUI, toggleEcoMode, toggleSceneDj } from './app/stage.js';
-import { initStageLabels, showLineup, syncSoloUI } from './app/stage-labels.js';
+import { backToShow, initStage, setEdition, showSolo, syncSceneDjUI, toggleEcoMode, toggleSceneDj } from './app/stage.js';
+import { initStageLabels, showLineup, syncEditionUI, syncSoloUI } from './app/stage-labels.js';
 import { getDefaultSubsong, getSelectedTrack, getTracks, state, ui, visualSnapshotQueue } from './app/state.js';
 import { switchSystem, whenSystemSettled } from './app/system-switch.js';
 import { initTimeline, seekToRatio, showPosition, updateTimeline } from './app/timeline.js';
@@ -132,7 +132,7 @@ async function boot() {
 
     startVisuals();
     startScroller();
-    initMuseumPanel({ startDemo: toggleSceneDj, showEffect: showSolo, backToShow });
+    initMuseumPanel({ startDemo: toggleSceneDj, showEffect: showSolo, backToShow, setEdition });
     initStageLabels();
     initChipZoom();
     initOverlays();
@@ -169,6 +169,7 @@ function startVisuals() {
         onSceneDjToggle: toggleSceneDj,
         onSceneDjChange: syncSceneDjUI,
         onSoloChange: syncSoloUI,
+        onEditionChange: syncEditionUI,
         onLineup: showLineup
     });
 }

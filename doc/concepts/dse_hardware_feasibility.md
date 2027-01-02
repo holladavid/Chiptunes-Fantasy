@@ -1,6 +1,6 @@
 # Ginge das auf der echten Maschine?
 
-Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.0`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
+Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.2`. Die Frage: Könnte ein Coder jeden Effekt für sich, ohne die anderen Ebenen, auf dem Originalrechner zeigen, während die Musik spielt?
 
 ## Kurzfassung
 
@@ -15,7 +15,7 @@ Bewertung aller Demo-Effekte (DSEs), Stand `v1.9.0`. Die Frage: Könnte ein Code
 - **Was jede Zelle des Bildes in jedem Bild neu rechnet, geht nicht.** Der C64 hat je Bild etwa einen Taktzyklus pro Zelle, Plasma, Feuer und Tunnel brauchen 20 bis 45. Die Julia-Mengen bräuchten auf dem ST drei Sekunden je Bild.
 - **Dazwischen fehlt meist der Faktor 2 bis 10.** Das holt man mit größeren Zellen, 17 statt 50 Bildern je Sekunde oder weniger Farben herein.
 
-Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert.
+Die Urteile sind gerechnet und nicht auf echter Hardware ausprobiert. Für den C64 gibt es seit `v1.9.2` zu jedem Effekt eine Exact-Fassung, die nach der Spalte „So ginge es“ gebaut ist. Beim Bauen haben sich drei Bildraten geklärt: Stern 12,5, Tunnel 17 und Feuer 25 Bilder je Sekunde.
 
 Seit `v1.9.0` stehen sie auch in der App, auf den Schildern der Bühne und im Reiter `EFFECTS`. Urteil und Bildrate kommen aus `js/visuals/dse/registry.js`, die Sätze aus `js/content/effects.js`. `npm test` prüft, dass beide mit den Tabellen hier übereinstimmen.
 
@@ -70,16 +70,16 @@ Der Rechenbedarf ist ein Überschlag aus der Zahl der Zellen, Punkte oder Linien
 | Effekt | Urteil | Bilder/s | So ginge es | Was fehlt oder wegfällt |
 | :--- | :---: | ---: | :--- | :--- |
 | `C64BorderRasters` | ✅ | 50 | Rasterbalken in jeder Zeile, acht Sprites im geöffneten Rahmen | Zyklengenau zu programmieren. Wo der Rahmen offen ist, kommen die Balken aus `$D021` statt `$D020` |
-| `C64RetroSunset` | ✅ | 50 | Himmel über `$D021`, Sonne aus Sprites, Wasser über `$D016` | Die Strahlen im Climax laufen als kurze vorgerechnete Schleife. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser |
+| `C64RetroSunset` | ✅ | 50 | Himmel über `$D021`, Sonne aus Sprites, Wasser über `$D016` | Die Strahlen im Climax fehlen. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser |
 | `C64CastleFireworks` | ✅ | 25 | Fertiges Bild, Fledermäuse als Sprites, rund 350 Funkenpunkte aus vorgerechneten Bahnen mit 25 Bildern | Ein Zehntel der Felder hat zu viele Farben und braucht einen Grafiker. Funken im selben Feld teilen sich die Farbe |
-| `SidSiliconBg` | 🟡 | 25 | Schaltplan als Bild, Oszilloskope als Punkte, Register als umgefärbte Zeichen | Ein Fünftel der Felder ist selbst mit FLI zu bunt: weniger Farben auf dem Chip |
+| `SidSiliconBg` | 🟡 | 25 | Messplatz auf einem Textbildschirm: Oszilloskope aus 156 eigenen Zeichen, Register als Zahlen | Der Schaltplan. Ein Fünftel seiner Felder ist selbst mit FLI zu bunt |
 | `C64RasterRoad` | 🟡 | 25 | Straße Zeile für Zeile aus Tabellen, Wagen und Bäume als Sprites | 25 Bilder und weniger Dinge am Rand, weil in einer Zeile nur acht Sprites stehen |
 | `C64DanceFloor` | 🟡 | 17 | Boden in Multicolor, Farben über das Farb-RAM, Lichtflecken als Sprites | Rund 17 Bilder. Ferne Platten teilen sich ein Farbfeld und leuchten nicht mehr einzeln |
-| `C64VectorStar` | 🟡 | 10–12 | Gefüllte Vektoren mit Doppelpuffer | 10 bis 12 statt 25 Bilder, oder ein halb so großer Stern |
+| `C64VectorStar` | 🟡 | 12,5 | Gefüllte Vektoren mit Doppelpuffer, dahinter Rasterbalken | 12,5 statt 25 Bilder, drei Farben für den Körper und kein schwarzer Umriss |
 | `C64SineScroller` | 🟡 | 50 | Buchstaben im Zeichensatz, in Schritten von 8 Pixeln versetzt, Farben aus Rasterzeilen | Die Welle Pixelspalte für Pixelspalte schafft nur 8 bis 10 Bilder. In 8er-Schritten sind es 50 |
 | `ChunkyPlasma` | ❌ | 50 | Plasma aus 1 000 Zeichen mit geditherten Mustern, das läuft mit 50 Bildern | Die Zellen sind dann 16-mal so groß wie hier |
-| `C64RasterTunnel` | ❌ | 17–25 | Tunnel aus einer Tabelle für 40 × 25 oder 80 × 25 Felder mit 17 bis 25 Bildern | Kacheln und Kurven werden grob, weiche Übergänge fehlen |
-| `C64FireWall` | ❌ | 17–25 | Feuer auf 40 × 21 Zeichen mit 17 bis 25 Bildern | Feine Zungen, Glut und Spiegelung am Boden fehlen |
+| `C64RasterTunnel` | ❌ | 17 | Tunnel aus einer Tabelle für 40 × 25 Felder mit 17 Bildern | Kacheln und Kurven werden grob, weiche Übergänge fehlen |
+| `C64FireWall` | ❌ | 25 | Feuer auf 40 × 21 Zeichen mit 25 Bildern | Feine Zungen, Glut und Spiegelung am Boden fehlen |
 
 Die drei Absagen haben denselben Grund. Dem 6510 reicht die Zeit eines Bildes nicht einmal, um den Bildspeicher zu löschen [7]. Ein volles Bild in jedem Durchlauf neu zu rechnen, bleibt ihm verschlossen.
 

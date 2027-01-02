@@ -468,6 +468,16 @@ Metadatenbewusst wählen:
 
 Der Museumstext zu jedem Effekt steht in `js/content/effects.js`. `npm test` meldet, wenn Urteil, Technik oder Text fehlen.
 
+Dazu kommt, wo es sie gibt, die Exact-Fassung: `exact('c64', ExactPlasma)`. Ihre Bildrate muss zu `onHardware()` passen, sonst bricht die Registry ab.
+
+Regeln für Exact-Fassungen:
+
+- Sie erben von `ExactPart` und malen nie selbst, sondern schreiben in `this.vic`.
+- `static frames` nennt, wie viele Bildzeiten ein neues Bild braucht. Nur `compute()` ändert Speicher im großen Stil, `raster()` setzt in jedem Bild Register und Sprites.
+- Jeder Part füllt das ganze Bild und steht allein auf der Bühne.
+- Fertige Bilder und Tabellen entstehen einmal, zwischen ihnen wird nur umgeschaltet. Farb-RAM gibt es auf dem C64 nur einmal.
+- `test/c64-exact.test.mjs` prüft Sprites je Zeile, geschriebene Bytes und den gemeinsamen Vertrag aller Effekte.
+
 ### 6.2 Layer und Z-Reihenfolge
 
 | Layer | Z-Wert | Verwendung |

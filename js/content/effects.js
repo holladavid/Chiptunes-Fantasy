@@ -24,7 +24,7 @@ export const effects = {
         title: 'Retro Sunset',
         text: 'Sonnenuntergang am Meer. Die Spannung der Musik hebt die Sonne: halb versunken im ruhigen Teil, frei über dem Wasser im Climax. Danach geht sie unter, und Mond und Sterne stehen am Himmel.',
         how: 'Himmel über `$D021`, Sonne aus Sprites, Wasser über `$D016`',
-        missing: 'Die Strahlen im Climax laufen als kurze vorgerechnete Schleife. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser'
+        missing: 'Die Strahlen im Climax fehlen. Die Palmen müssen Sprites sein, sonst wackeln sie mit dem Wasser'
     },
     C64CastleFireworks: {
         title: 'Castle Fireworks',
@@ -35,8 +35,8 @@ export const effects = {
     SidSiliconBg: {
         title: 'Inside SID',
         text: 'Der Schaltplan des SID als Bild: drei Stimmen mit Hüllkurve und Oszilloskop, das Filter und der Ausgang. Gezeigt werden die Register des laufenden Stücks.',
-        how: 'Schaltplan als Bild, Oszilloskope als Punkte, Register als umgefärbte Zeichen',
-        missing: 'Ein Fünftel der Felder ist selbst mit FLI zu bunt: weniger Farben auf dem Chip'
+        how: 'Messplatz auf einem Textbildschirm: Oszilloskope aus 156 eigenen Zeichen, Register als Zahlen',
+        missing: 'Der Schaltplan. Ein Fünftel seiner Felder ist selbst mit FLI zu bunt'
     },
     C64RasterRoad: {
         title: 'Raster Road',
@@ -53,8 +53,8 @@ export const effects = {
     C64VectorStar: {
         title: 'Vector Star',
         text: 'Ein gefüllter Stern aus 24 Flächen mit eigener Lichtquelle. Seine sechs Zacken strecken sich paarweise mit den drei SID-Stimmen.',
-        how: 'Gefüllte Vektoren mit Doppelpuffer',
-        missing: '10 bis 12 statt 25 Bilder, oder ein halb so großer Stern'
+        how: 'Gefüllte Vektoren mit Doppelpuffer, dahinter Rasterbalken',
+        missing: '12,5 statt 25 Bilder, drei Farben für den Körper und kein schwarzer Umriss'
     },
     C64SineScroller: {
         title: 'Sine Scroller',
@@ -77,13 +77,13 @@ export const effects = {
     C64RasterTunnel: {
         title: 'Tunnel',
         text: 'Flug durch einen gewundenen, gekachelten Schacht. Jeder Ring merkt sich, wie laut seine SID-Stimme war, als er am fernen Ende auftauchte. So fliegt einem die Musik der letzten Sekunden entgegen.',
-        how: 'Tunnel aus einer Tabelle für 40 × 25 oder 80 × 25 Felder mit 17 bis 25 Bildern',
+        how: 'Tunnel aus einer Tabelle für 40 × 25 Felder mit 17 Bildern',
         missing: 'Kacheln und Kurven werden grob, weiche Übergänge fehlen'
     },
     C64FireWall: {
         title: 'Fire Wall',
         text: 'Eine Wand aus Feuer, die sich auf nassem Boden spiegelt. Drei Brandherde gehören den drei SID-Stimmen.',
-        how: 'Feuer auf 40 × 21 Zeichen mit 17 bis 25 Bildern',
+        how: 'Feuer auf 40 × 21 Zeichen mit 25 Bildern',
         missing: 'Feine Zungen, Glut und Spiegelung am Boden fehlen'
     },
     AmigaRetroSunset: {

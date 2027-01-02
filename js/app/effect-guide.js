@@ -14,6 +14,11 @@ const VERDICTS = {
     fantasy: { badge: 'FANTASY', legend: 'In dieser Form nicht', answer: 'In dieser Form nicht. Was ginge, ist ein einfacherer Verwandter.' }
 };
 
+const EXACT = { verdict: 'exact', badge: 'EXACT' };
+const EXACT_RULES = {
+    c64: 'Sie schreibt in einen nachgebauten VIC-II: 320 × 200 Pixel, seine Farben je Feld und höchstens acht Sprites in einer Zeile. Ein C64-Programm ist sie nicht'
+};
+
 const exhibits = new Map(dseRegistry
     .filter(({ metadata }) => effects[metadata.name])
     .map(({ metadata }) => [metadata.name, { ...metadata, ...effects[metadata.name] }]));
@@ -25,9 +30,11 @@ const size = ([width, height]) => `${width} × ${height}`;
 // Texte stehen ohne Schlusspunkt in Tabellenform; `Backticks` werden zu Code.
 const sentence = (text) => `${escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>')}.`;
 
-export function describeEffect(name, system) {
+// Das Urteil gilt der Show. Die Exact-Fassung braucht keines, sie ist nach den Regeln des Rechners gebaut.
+export function describeEffect(name, system, edition = 'fantasy') {
     const exhibit = exhibits.get(name);
     if (!exhibit || !runsOn(exhibit, system)) return null;
+    if (edition === 'exact' && exhibit.exact[system]) return { title: exhibit.title, ...EXACT };
     return { title: exhibit.title, verdict: exhibit.hardware[system].verdict, badge: VERDICTS[exhibit.hardware[system].verdict].badge };
 }
 
@@ -43,8 +50,8 @@ export function stepEffect(name, system, step) {
     return names[(names.indexOf(name) + step + names.length) % names.length];
 }
 
-function renderChip(name, system, { selected = null, withMachine = false } = {}) {
-    const { title, verdict, badge } = describeEffect(name, system);
+function renderChip(name, system, { selected = null, withMachine = false, edition = 'fantasy' } = {}) {
+    const { title, verdict, badge } = describeEffect(name, system, edition);
     const isSelected = selected?.name === name && selected.system === system;
     const machine = withMachine ? ` · ${MACHINES[system]}` : '';
     return `<button type="button" class="effect-chip" data-effect="${name}" data-system="${system}" data-verdict="${verdict}"
@@ -52,12 +59,12 @@ function renderChip(name, system, { selected = null, withMachine = false } = {})
 }
 
 // lineup: Namen der Effekte auf der Bühne, null ohne laufende Demo. solo: Name des Effekts, der allein bleibt
-export function renderStageStrip(lineup, system, solo = null) {
+export function renderStageStrip(lineup, system, solo = null, edition = 'fantasy') {
     if (!lineup) {
         return `<span>&gt; DEMO IS OFF</span>
             <button type="button" class="museum-jump-btn" data-start-demo>[ START DEMO ]</button>`;
     }
-    const chips = lineup.filter((name) => describeEffect(name, system)).map((name) => renderChip(name, system));
+    const chips = lineup.filter((name) => describeEffect(name, system)).map((name) => renderChip(name, system, { edition }));
     if (solo) {
         return `<span>&gt; ALONE ON STAGE</span><span class="effect-chips">${chips.join('')}</span>
             <button type="button" class="museum-jump-btn" data-back-to-show>[ BACK TO SHOW ]</button>`;
@@ -65,10 +72,11 @@ export function renderStageStrip(lineup, system, solo = null) {
     return `<span>&gt; ${chips.length ? 'ON STAGE NOW' : 'STAGE IS DARK'}</span><span class="effect-chips">${chips.join('')}</span>`;
 }
 
-function renderFacts({ detail, hardware }, system) {
+function renderFacts({ detail, hardware, exact }, system, edition) {
     const { fps, cell } = hardware[system];
-    const rows = [['RATE', `${between(fps)} FPS`, between(detail.fps)]];
-    if (cell) rows.push(['CELL', `${size(cell)} PIXEL`, size(detail.cell || [1, 1])]);
+    const shown = edition === 'exact' && exact[system] ? { fps, cell } : detail;
+    const rows = [['RATE', `${between(fps)} FPS`, between(shown.fps)]];
+    if (cell) rows.push(['CELL', `${size(cell)} PIXEL`, size(shown.cell || [1, 1])]);
     const lines = rows.map(([label, there, here]) => `<span class="lbl">[${label}]</span> <span class="val">${there} · HIER ${here}</span>`);
     return `<div class="terminal-card effect-facts-card">
             <div class="terminal-card-header">&gt; ${MACHINES[system].toUpperCase()}</div>
@@ -105,25 +113,47 @@ function renderActions({ name, system }, { activeSystem, solo }) {
     return `<div class="effect-actions">${stage}${step(-1, '&lt;', 'Vorheriger Effekt')}${step(1, '&gt;', 'Nächster Effekt')}</div>`;
 }
 
+// Zwei Fassungen, sobald es für die Maschine eine zweite gibt
+function renderEditions({ edition, hasExact }) {
+    if (!hasExact) return '';
+    const button = (value, label) => `<button type="button" class="museum-jump-btn effect-edition" data-edition="${value}" aria-pressed="${edition === value}">[ ${label} ]</button>`;
+    return `<div class="effect-editions" role="group" aria-label="Fassung der Effekte">
+            <span>&gt; VERSION</span>${button('fantasy', 'CHIPTUNES FANTASY')}${button('exact', 'EXACT')}
+        </div>`;
+}
+
+function renderVerdict({ hardware, how, missing }, system, verdict) {
+    const question = `Ginge das auf dem ${MACHINES[system]}?`;
+    const { answer } = VERDICTS[hardware[system].verdict];
+    const paragraphs = verdict === EXACT.verdict
+        ? [
+            ['In dieser Fassung:', sentence(how)],
+            ['Was dabei wegfällt:', missing && sentence(missing)],
+            [question, `Ja, mit ${String(hardware[system].fps[1]).replace('.', ',')} Bildern je Sekunde. ${EXACT_RULES[system]}.`],
+            ['Und die Fassung von Chiptunes Fantasy?', answer]
+        ]
+        : [[question, answer], ['So ginge es:', sentence(how)], ['Was fehlt oder wegfällt:', missing && sentence(missing)]];
+    return paragraphs.filter(([, text]) => text).map(([lead, text]) => `<p><strong>${lead}</strong> ${text}</p>`).join('');
+}
+
 function renderArticle({ name, system }, stage) {
     const exhibit = exhibits.get(name);
-    const { verdict } = exhibit.hardware[system];
+    const edition = system === stage.activeSystem ? stage.edition : 'fantasy';
+    const { verdict, badge } = describeEffect(name, system, edition);
     const machine = MACHINES[system];
     return `<div class="museum-story-dossier">
             <div class="museum-story-main">
                 <article class="terminal-card museum-story-card">
                     <h3>[ EFFECT: ${escapeHtml(exhibit.title.toUpperCase())} ]
-                        <span class="effect-badge" data-verdict="${verdict}"><i class="effect-led" aria-hidden="true"></i>${VERDICTS[verdict].badge}</span></h3>
+                        <span class="effect-badge" data-verdict="${verdict}"><i class="effect-led" aria-hidden="true"></i>${badge}</span></h3>
                     ${renderActions({ name, system }, stage)}
                     <p>${escapeHtml(exhibit.text)}</p>
-                    <p><strong>Ginge das auf dem ${machine}?</strong> ${VERDICTS[verdict].answer}</p>
-                    <p><strong>So ginge es:</strong> ${sentence(exhibit.how)}</p>
-                    ${exhibit.missing ? `<p><strong>Was fehlt oder wegfällt:</strong> ${sentence(exhibit.missing)}</p>` : ''}
+                    ${renderVerdict(exhibit, system, verdict)}
                     <p class="effect-note">Das Urteil ist gerechnet: für einen serienmäßigen ${machine}, auf dem die Musik mitläuft und dieser Effekt allein auf der Bühne steht. Auf echter Hardware ist es nicht ausprobiert.</p>
                 </article>
             </div>
             <aside class="museum-story-sidebar">
-                ${renderFacts(exhibit, system)}
+                ${renderFacts(exhibit, system, edition)}
                 ${exhibit.techniques.map((id) => renderTechnique(id, name)).join('')}
             </aside>
         </div>`;
@@ -132,6 +162,7 @@ function renderArticle({ name, system }, stage) {
 const INTRODUCTION = `<div class="terminal-card museum-standby-card">
         <div class="terminal-card-header">&gt; WHAT AM I LOOKING AT?</div>
         <p>Der Scene DJ stapelt bis zu drei Effekte zu einer Demo, die es so nie gab. Hier steht zu jedem, was er zeigt, welche Technik dahintersteckt und ob der Originalrechner ihn gekonnt hätte. Jeder lässt sich auch allein auf die Bühne holen.</p>
+        <p>Auf dem C64 gibt es sie schon in zwei Fassungen. <strong>Chiptunes Fantasy</strong> zeigt sie so, wie wir uns erinnern. <strong>Exact</strong> zeigt, was der Rechner wirklich konnte: gröber, langsamer und ein Effekt nach dem anderen.</p>
     </div>`;
 
 function renderCatalogue(system, selected) {
@@ -149,8 +180,9 @@ function renderCatalogue(system, selected) {
 }
 
 // selected: { name, system } oder null
-export function renderEffectGuide({ system, lineup, selected, solo = null }) {
-    return `<div class="museum-standby-strip effect-stage-strip" data-effect-strip>${renderStageStrip(lineup, system, solo)}</div>
-        ${selected ? renderArticle(selected, { activeSystem: system, solo }) : INTRODUCTION}
+export function renderEffectGuide({ system, lineup, selected, solo = null, edition = 'fantasy', hasExact = false }) {
+    return `${renderEditions({ edition, hasExact })}
+        <div class="museum-standby-strip effect-stage-strip" data-effect-strip>${renderStageStrip(lineup, system, solo, edition)}</div>
+        ${selected ? renderArticle(selected, { activeSystem: system, solo, edition }) : INTRODUCTION}
         ${renderCatalogue(system, selected)}`;
 }

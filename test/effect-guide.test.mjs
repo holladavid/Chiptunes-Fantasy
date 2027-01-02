@@ -30,7 +30,7 @@ test('no text or technique is left without an effect that shows it', () => {
 });
 
 test('the assessment in the docs says the same as the app', () => {
-    const rows = [...guide.matchAll(/^\| `(\w+)` \| (✅|🟡|❌) \| ([\d–]+) \| ([^|]+) \| ([^|]+) \|$/gm)];
+    const rows = [...guide.matchAll(/^\| `(\w+)` \| (✅|🟡|❌) \| ([\d–,]+) \| ([^|]+) \| ([^|]+) \|$/gm)];
     const universal = [...guide.matchAll(/^\| `(\w+)` \| ✅ \| ✅ \| ✅ \| ([^|]+) \|$/gm)];
     assert.deepEqual([rows.length, universal.length], [shown.length - 3, 3]);
 
@@ -38,7 +38,7 @@ test('the assessment in the docs says the same as the app', () => {
         const [{ hardware }] = shown.filter((effect) => effect.name === name);
         const [verdict] = Object.values(hardware);
         assert.equal(verdict.verdict, SYMBOLS[symbol], name);
-        assert.equal(rate(verdict.fps), fps, name);
+        assert.equal(rate(verdict.fps).replace('.', ','), fps, name);
         assert.deepEqual([effects[name].how, effects[name].missing], [how, missing], name);
     }
     for (const [, name, how] of universal) {
@@ -82,7 +82,7 @@ test('the guide explains an effect and points to its relatives on other machines
     const html = renderEffectGuide({ system: 'c64', lineup: ['ChunkyPlasma'], selected: { name: 'C64VectorStar', system: 'c64' } });
     const text = reads(html);
     assert.match(text, /EFFECT: VECTOR STAR \] NEAR/);
-    assert.match(text, /\[RATE\] 10–12 FPS · HIER 25/);
+    assert.match(text, /\[RATE\] 12.5 FPS · HIER 25/);
     assert.match(text, /GEFÜLLTE VEKTOREN/);
     assert.match(html, /data-effect="AmigaCube" data-system="amiga"/);
     assert.match(html, /data-effect="C64VectorStar" data-system="c64" data-verdict="near"\s+aria-pressed="true"/);

@@ -241,7 +241,7 @@ export class C64SineScroller {
     }
 }
 
-function scrollText(track) {
+export function scrollText(track) {
     const title = track?.name || track?.title;
     const author = track?.author;
     const isKnown = title && !/^(unknown|untitled|\?)/i.test(title);

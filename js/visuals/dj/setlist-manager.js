@@ -3,7 +3,8 @@
 // Flawless Anti-Blackout prevention at source and organic
 // Round-Robin weight recovery (Fatigue System).
 // Dazu: abgeschaltete Effekte (disabled), Ebenen, die Platz machen (suppressedLayers), und das Solo,
-// bei dem ein einzelner Effekt allein auf der Bühne bleibt.
+// bei dem ein einzelner Effekt allein auf der Bühne bleibt. Die Exact-Besetzung spielt nacheinander,
+// ein Part nach dem anderen, wie eine echte Demo.
 // =========================================================
 
 const SWAP_BARLESS_TIMEOUT = 3.5; // länger als ein langsamer Viervierteltakt
@@ -39,7 +40,42 @@ export class SetlistManager {
         this.pendingSwaps = new Map();
         this.queuedTransitions = new Map();
         this.suppressedVacatedLayers = new Set();
-        this.solo = null; // dieser Effekt bleibt allein auf der Bühne
+        this.solo = null;           // dieser Effekt bleibt allein auf der Bühne
+        this.isSequence = false;    // ein Part nach dem anderen statt Ebenen übereinander
+        this.part = null;
+        this.hasPartEntered = false;
+        this.unplayed = [];         // Parts, die in dieser Runde noch kommen
+        this.track = null;
+    }
+
+    // Tauscht die Besetzung in einem harten Schnitt. Der vorderste Effekt macht in der anderen Fassung
+    // weiter, damit man beide vergleichen kann.
+    changeCast(dses, stageManager, info, macroState, { isSequence }) {
+        const soloName = this.solo?.metadata.name ?? null;
+        const visible = stageManager.activeDSEs.filter(({ metadata }) => metadata.lifecycle === 'managed' && !metadata.isVoid);
+        const leadName = soloName ?? visible.pop()?.metadata.name;
+        const permanent = this.registeredDSEs.filter(dse => dse.metadata.lifecycle === 'permanent');
+        for (const dse of stageManager.activeDSEs) {
+            if (permanent.includes(dse)) continue;
+            dse.state = 'idle';
+            dse._markedForRemoval = false;
+        }
+        stageManager.activeDSEs = stageManager.activeDSEs.filter(dse => permanent.includes(dse));
+        this.pendingSwaps.clear();
+        this.clearQueuedTransitions();
+        this.registeredDSEs = permanent;
+        for (const dse of dses) this.registerDSE(dse);
+        this.isSequence = isSequence;
+        this.part = null;
+        this.unplayed = [];
+        this.solo = null;
+        if (this.track) this.tellTrack(info);
+        const lead = this.registeredDSEs.find(dse => dse.metadata.name === leadName && runsOn(dse, info.system)) ?? null;
+        if (soloName) this.solo = lead;
+        else if (isSequence) this.part = lead;
+        if (macroState === 'idle') return;
+        if (lead) this.enter(lead, stageManager, macroState);
+        this.fillEmptyLayers(stageManager, info, macroState);
     }
 
     clearQueuedTransitions() {
@@ -52,9 +88,10 @@ export class SetlistManager {
         const before = this.solo;
         this.solo = this.registeredDSEs.find(dse => dse.metadata.name === name && runsOn(dse, info.system)) || null;
         if (this.solo) {
-            this.holdSolo(stageManager, info, macroState);
+            this.keepOnly(this.solo, stageManager, info, macroState);
             return name;
         }
+        this.part = this.isSequence ? before : null;
         if (before && macroState !== 'idle') {
             if (before.state === 'playing' || before.state === 'buildup') before.stateTime = 0.0; // bleibt noch eine Runde
             this.fillEmptyLayers(stageManager, info);
@@ -64,22 +101,43 @@ export class SetlistManager {
 
     // Räumt die Bühne für den einen Effekt und holt ihn zurück, falls er fehlt. Überblendet wird wie in
     // der Show: Vordergründe sofort, deckende Ebenen nacheinander.
-    holdSolo(stageManager, info, macroState) {
-        const { solo } = this;
+    keepOnly(chosen, stageManager, info, macroState, initialState = 'starting') {
         this.pendingSwaps.clear();
         this.clearQueuedTransitions();
         let isLayerFree = true;
         for (const dse of stageManager.activeDSEs) {
-            if (dse === solo || dse.metadata.lifecycle === 'permanent') continue;
+            if (dse === chosen || dse.metadata.lifecycle === 'permanent') continue;
             dse._markedForRemoval = true;
-            if (OPAQUE_LAYERS.has(solo.metadata.layer) && dse.metadata.layer === solo.metadata.layer) isLayerFree = false;
+            if (OPAQUE_LAYERS.has(chosen.metadata.layer) && dse.metadata.layer === chosen.metadata.layer) isLayerFree = false;
         }
-        if (stageManager.activeDSEs.includes(solo)) {
-            if (solo.metadata.lifecycle === 'managed') solo._markedForRemoval = false;
-        } else if (isLayerFree && macroState !== 'idle' && runsOn(solo, info.system)) {
-            this.enter(solo, stageManager, 'starting');
+        if (stageManager.activeDSEs.includes(chosen)) {
+            if (chosen.metadata.lifecycle === 'managed') chosen._markedForRemoval = false;
+        } else if (isLayerFree && macroState !== 'idle' && runsOn(chosen, info.system)) {
+            this.enter(chosen, stageManager, initialState);
             stageManager.sortZOrder();
         }
+    }
+
+    // Jeder Part kommt einmal an die Reihe, bevor sich einer wiederholt. Gewechselt wird auf der Eins.
+    playParts(stageManager, info, macroState, isBar, initialState) {
+        const { part } = this;
+        const isOnStage = stageManager.activeDSEs.includes(part);
+        this.hasPartEntered ||= isOnStage;
+        const isOver = part && (part.metadata.lifecycle === 'oneshot'
+            ? this.hasPartEntered && (!isOnStage || part._markedForRemoval)
+            : isBar && isOnStage && part.stateTime >= part.metadata.duration && (macroState === 'playing' || macroState === 'buildup'));
+        if (!part || isOver || !runsOn(part, info.system)) this.part = this.nextPart(info);
+        if (this.part) this.keepOnly(this.part, stageManager, info, macroState, initialState);
+    }
+
+    nextPart(info) {
+        if (this.unplayed.length === 0) {
+            this.unplayed = this.registeredDSEs.filter(dse => dse.metadata.lifecycle === 'managed'
+                && !dse.metadata.isVoid && !dse.metadata.isDisabled && dse !== this.part && runsOn(dse, info.system));
+        }
+        this.hasPartEntered = false;
+        const [next] = this.unplayed.splice(Math.floor(Math.random() * this.unplayed.length), 1);
+        return next ?? null;
     }
 
     enter(dse, stageManager, state) {
@@ -240,8 +298,13 @@ export class SetlistManager {
     }
 
     fillEmptyLayers(stageManager, info, initialState = 'starting', targetLayers = null) {
+        this.enterPermanents(stageManager, info, initialState);
         if (this.solo) {
-            this.holdSolo(stageManager, info, 'playing');
+            this.keepOnly(this.solo, stageManager, info, 'playing', initialState);
+            return;
+        }
+        if (this.isSequence) {
+            this.playParts(stageManager, info, 'playing', false, initialState);
             return;
         }
         let layerFilled = { 'background': false, 'floor': false, 'foreground': false, 'overlay': false };
@@ -323,18 +386,17 @@ export class SetlistManager {
             }
         }
 
-        // Aktivierte permanente Overlays (z. B. LimitBar) unabhängig von One-Shots auf dem Layer aktivieren
-        for (let perm of this.registeredDSEs) {
-            if (perm.metadata.isDisabled) continue;
-            if (perm.metadata.lifecycle !== 'permanent') continue;
-            if (perm.state !== 'idle' || perm._markedForRemoval) continue;
-            if (!runsOn(perm, info.system)) continue;
-            if (stageManager.activeDSEs.includes(perm)) continue;
-            this.enter(perm, stageManager, initialState);
-        }
-
         this.enforceLayerSuppressions(stageManager);
         stageManager.sortZOrder();
+    }
+
+    // Die Limitleiste steht über allem, auch über einem Solo.
+    enterPermanents(stageManager, info, initialState) {
+        for (const dse of this.registeredDSEs) {
+            if (dse.metadata.lifecycle !== 'permanent' || dse.metadata.isDisabled || !runsOn(dse, info.system)) continue;
+            if (dse.state !== 'idle' || stageManager.activeDSEs.includes(dse)) continue;
+            this.enter(dse, stageManager, initialState);
+        }
     }
 
     setPermanentDseEnabled(name, enabled, stageManager, info, macroState = 'idle') {
@@ -388,7 +450,11 @@ export class SetlistManager {
     // barStarted: Bühnenwechsel beginnen auf dem Taktstrich.
     manageSwaps(stageManager, info, macroState, dt, barStarted = false) {
         if (this.solo) {
-            this.holdSolo(stageManager, info, macroState);
+            this.keepOnly(this.solo, stageManager, info, macroState);
+            return;
+        }
+        if (this.isSequence) {
+            this.playParts(stageManager, info, macroState, barStarted);
             return;
         }
         const safeDt = sanitizeDt(dt);
@@ -536,21 +602,32 @@ export class SetlistManager {
     }
 
     triggerPresenter(stageManager, info, trackMetadata) {
-        // Manche Effekte nennen das laufende Stück in ihrem Text.
-        for (const dse of this.registeredDSEs) {
-            if (typeof dse.announceTrack === 'function') dse.announceTrack(trackMetadata);
+        this.track = trackMetadata;
+        const presenter = this.tellTrack(info);
+        if (!presenter || this.solo) return; // neben einem einzelnen Effekt hat die Ansage nichts zu suchen
+
+        if (this.isSequence) {
+            this.part = presenter;
+            this.hasPartEntered = false;
+            this.keepOnly(presenter, stageManager, info, 'playing');
+            return;
         }
-
-        const presenter = this.registeredDSEs.find(dse => !dse.metadata.isDisabled &&
-            dse.metadata.lifecycle === 'oneshot' && runsOn(dse, info.system));
-        if (!presenter) return;
-        if (typeof presenter.setTrackInfo === 'function') presenter.setTrackInfo(trackMetadata);
-        else presenter.trackInfo = trackMetadata;
-        if (this.solo) return; // neben einem einzelnen Effekt hat die Ansage nichts zu suchen
-
         const idx = stageManager.activeDSEs.indexOf(presenter);
         if (idx !== -1) stageManager.activeDSEs.splice(idx, 1);
         this.enter(presenter, stageManager, 'starting');
         stageManager.sortZOrder();
+    }
+
+    // Manche Effekte nennen das laufende Stück in ihrem Text. Liefert die Ansage dieser Maschine.
+    tellTrack(info) {
+        for (const dse of this.registeredDSEs) {
+            if (typeof dse.announceTrack === 'function') dse.announceTrack(this.track);
+        }
+        const presenter = this.registeredDSEs.find(dse => !dse.metadata.isDisabled &&
+            dse.metadata.lifecycle === 'oneshot' && runsOn(dse, info.system));
+        if (!presenter) return null;
+        if (typeof presenter.setTrackInfo === 'function') presenter.setTrackInfo(this.track);
+        else presenter.trackInfo = this.track;
+        return presenter;
     }
 }

@@ -1914,6 +1914,7 @@ body.chip-expanded .museum-archive-toolbar {
     box-sizing: border-box;
     border: 1px solid var(--bus-active-color);
 }
+[data-verdict="exact"] > .effect-led,
 [data-verdict="real"] > .effect-led { background: var(--bus-active-color); }
 [data-verdict="near"] > .effect-led { background: linear-gradient(to top, var(--bus-active-color) 50%, transparent 50%); }
 
@@ -1954,6 +1955,10 @@ body.chip-expanded .museum-archive-toolbar {
     border: 1px solid var(--chassis-light);
     color: var(--panel-text);
 }
+#btn-edition[aria-pressed="true"] { border-color: var(--bus-active-color); color: var(--bus-active-color); }
+.effect-editions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.effect-editions > span { font-family: var(--font-main); font-size: var(--font-size-xs); }
+.effect-edition[aria-pressed="true"],
 .effect-chip[aria-pressed="true"] {
     background: var(--bg-color);
     color: var(--highlight-color);
@@ -4835,16 +4840,24 @@ body:has(#visual-zone:fullscreen) {
         top: auto;
         bottom: 10px;
         left: 10px;
+        right: 10px;
         flex-direction: column;
         align-items: flex-start;
-        max-width: calc(100% - 150px);
+        width: auto;
+        max-width: none;
         transform: none;
+    }
+    #stage-labels [data-layer] { max-width: calc(100% - 130px); }
+    #btn-edition {
+        position: absolute;
+        right: 0;
+        bottom: 46px; /* über CRT und FULL, links ist neben drei Schildern kein Platz */
     }
 
     /* Im Rundgang steht das Schild oben, darunter die Tasten in einer Zeile. */
     #stage-labels:has([data-solo-control]:not([hidden])) {
         display: grid;
-        grid-template-columns: auto auto 1fr;
+        grid-template-columns: auto auto auto 1fr;
         justify-items: start;
     }
     #stage-labels:has([data-solo-control]:not([hidden])) [data-layer] { order: -1; grid-column: 1 / -1; }
@@ -4855,6 +4868,13 @@ body:has(#visual-zone:fullscreen) {
         top: calc(72px + var(--stage-safe-top));
         bottom: auto;
         left: calc(12px + var(--stage-safe-left));
+    }
+    #visual-zone:fullscreen #btn-edition,
+    #visual-zone:-webkit-full-screen #btn-edition,
+    #visual-zone.pseudo-fullscreen #btn-edition {
+        position: relative;
+        right: auto;
+        bottom: auto;
     }
 
     #visual-zone:fullscreen #brand-logo,

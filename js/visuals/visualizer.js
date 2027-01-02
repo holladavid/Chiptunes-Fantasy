@@ -6,7 +6,7 @@
 
 import { AudibleChipState } from './audible-chip-state.js';
 import { SceneDJ } from './scene-dj.js';
-import { dseRegistry } from './dse/registry.js';
+import { createCast, hasExactCast } from './dse/casts.js';
 import { FftAnalyzer } from './components/fft-analyzer.js';
 import { Oscilloscope } from './components/oscilloscope.js';
 import { CrtGlitch } from './components/crt-glitch.js';
@@ -31,17 +31,13 @@ export function initVisuals(stateGetters, callbacks) {
     let dss = null;
     let solo = null; // Name des Effekts, der allein auf der Bühne steht; null heißt Show
 
+    let wantedEdition = 'fantasy'; // gewünschte Fassung; „exact“ gilt nur, wo es sie schon gibt
+    let casts = {};
+
     function wireSiliconDJ() {
         dss = new SceneDJ();
-        dseRegistry.forEach(entry => {
-            try {
-                const effectInstance = new entry.Class();
-                effectInstance.metadata = { ...entry.metadata };
-                dss.registerDSE(effectInstance);
-            } catch (err) {
-                console.error(`[SCENE-DJ] Failed to register DSE: ${entry.Class.name}`, err);
-            }
-        });
+        casts = { fantasy: createCast('fantasy') };
+        for (const dse of casts.fantasy) dss.registerDSE(dse);
         dss.setOptions(displaySettings.getEffectiveEmu());
     }
 
@@ -109,6 +105,7 @@ export function initVisuals(stateGetters, callbacks) {
         const sys = getActiveSystemFromDOM();
         dss.forceSystemChange(sys);
         setSolo(solo);
+        applyEdition(sys);
         if (sys !== currentCrtSystem) {
             currentCrtSystem = sys;
             if (displaySettings.getState().crtPreset === 'auto') {
@@ -144,6 +141,22 @@ export function initVisuals(stateGetters, callbacks) {
         if (solo !== before) callbacks.onSoloChange?.(solo);
     }
 
+    // Die Exact-Besetzung entsteht erst, wenn jemand sie sehen will.
+    function applyEdition(system = getActiveSystemFromDOM()) {
+        const isAvailable = hasExactCast(system);
+        const edition = isAvailable ? wantedEdition : 'fantasy';
+        if (edition !== dss.edition) {
+            casts[edition] ??= createCast(edition);
+            dss.setEdition(edition, casts[edition]);
+        }
+        callbacks.onEditionChange?.(edition, isAvailable);
+    }
+
+    function setEdition(edition) {
+        wantedEdition = edition;
+        applyEdition();
+    }
+
     // Einziger Schalter für den Scene-DJ: Logo, Bedienleisten und Taste D laufen hier zusammen.
     function setSceneDjActive(active) {
         const nextActive = Boolean(active);
@@ -151,7 +164,8 @@ export function initVisuals(stateGetters, callbacks) {
         showGimmick = nextActive;
         if (!showGimmick) {
             osc.clear();
-            setSolo(null); // START DEMO beginnt immer mit der ganzen Show
+            setSolo(null); // START DEMO beginnt immer mit der ganzen Show von Chiptunes Fantasy
+            setEdition('fantasy');
         }
 
         if (logo) {
@@ -260,6 +274,7 @@ export function initVisuals(stateGetters, callbacks) {
 
         if (dss.currentSystem !== currentSystem) {
             dss.forceSystemChange(currentSystem);
+            applyEdition(currentSystem);
         }
         if (currentSystem !== currentCrtSystem) {
             currentCrtSystem = currentSystem;
@@ -325,12 +340,15 @@ export function initVisuals(stateGetters, callbacks) {
         requestAnimationFrame(draw);
     }
 
+    applyEdition();
     draw();
 
     return {
         isSceneDjActive: () => showGimmick,
         setSceneDjActive,
         getSolo: () => solo,
-        setSolo
+        setSolo,
+        getEdition: () => dss.edition,
+        setEdition
     };
 }

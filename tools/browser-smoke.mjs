@@ -537,6 +537,49 @@ test('ein Effekt bleibt allein auf der Bühne, bis man zur Show zurückkehrt', (
     assert.ok(await page.evaluate(() => document.getElementById('btn-solo-end').hidden), 'auf dem Atari läuft dieser Effekt nicht');
 }));
 
+test('der Umschalter zeigt denselben Effekt als Exact-Fassung, die Voreinstellung bleibt die Show', () => withApp({
+    hash: '#/c64/games/commando.sid'
+}, async (page) => {
+    await boot(page);
+    await waitForTrack(page, 'Commando', '1/19');
+    const badges = () => page.evaluate(() => [...document.querySelectorAll('[data-layer]:not([hidden]) .effect-verdict')].map((badge) => badge.textContent));
+    const isExact = () => page.evaluate(() => document.getElementById('btn-edition').getAttribute('aria-pressed') === 'true');
+    const waitForDemo = () => page.waitForFunction(() => document.querySelector('.effect-label[data-layer]:not([hidden])'));
+
+    assert.ok(await page.locator('#btn-edition').isHidden(), 'ohne Demo gibt es nichts umzuschalten');
+    await releaseFocus(page);
+    await page.keyboard.press('d');
+    await waitForDemo();
+    assert.ok(!(await badges()).includes('EXACT'));
+
+    await page.evaluate(async () => (await import('/js/app/stage.js')).showSolo('ChunkyPlasma'));
+    await page.waitForFunction(() => document.querySelector('[data-layer="foreground"]').dataset.effect === 'ChunkyPlasma');
+    await releaseFocus(page);
+    await page.keyboard.press('x');
+    assert.deepEqual(await badges(), ['EXACT']);
+    await page.click('#btn-museum-effects');
+    await page.click('.effect-catalogue [data-effect="ChunkyPlasma"]');
+    assert.match(await page.locator('#info-text').innerText(), /EFFECT: PLASMA \]\s+EXACT/);
+    await page.click('[data-edition="fantasy"]');
+    assert.deepEqual(await badges(), ['FANTASY']);
+    await page.click('[data-edition="exact"]');
+
+    // Auf dem Amiga gibt es noch keine Exact-Fassungen, zurück auf dem C64 gilt die Wahl wieder.
+    for (const [system, isHidden] of [['amiga', true], ['c64', false]]) {
+        await page.click(`.tab-btn[data-theme="theme-${system}"]`);
+        await page.waitForFunction((next) => document.body.classList.contains(`theme-${next}`) && !document.body.classList.contains('system-transitioning'), system);
+        await page.waitForFunction((hidden) => document.getElementById('btn-edition').hidden === hidden, isHidden);
+        assert.equal(await isExact(), !isHidden);
+    }
+
+    // Eine neue Demo beginnt immer als Show.
+    await releaseFocus(page);
+    await page.keyboard.press('d');
+    await page.keyboard.press('d');
+    await waitForDemo();
+    assert.ok(!await isExact());
+}));
+
 test('Vollbild samt iOS-Ersatz, Setup und Pure Audio schließen mit Escape', () => withApp({ hash: '#/c64/games/commando.sid' }, async (page) => {
     await boot(page);
     await waitForTrack(page, 'Commando');
