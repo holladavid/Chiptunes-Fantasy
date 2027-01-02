@@ -22,6 +22,7 @@ Plan für die Reihe `v1.9.x` und `v2.0.0`. Ziel: Jeder Demo-Effekt ist ein Expon
 | Wie die Techniken funktionieren | `js/content/techniques.js` |
 | Wer damit anfing, mit Quellen | `js/content/histories.js`, gezeichnet von `js/app/effect-history.js` |
 | Was wir dafür gelesen und weggelassen haben | [effect-sources.md](../museum/effect-sources.md) |
+| Dieselben Geschichten als Erzählung | Kapitel 12c in [Der SID singt zweimal](../books/Der-SID-singt-zweimal.md), Bilder aus `tools/book-screenshots.mjs` |
 | Rechnung und Quellen zu den Urteilen | [dse_hardware_feasibility.md](dse_hardware_feasibility.md) |
 | Exact-Fassungen und die Modelle der Grafikchips | `exact/` unter `js/visuals/dse/c64/`, `amiga/` und `atari/`, angemeldet mit `exact()` in der Registry |
 | Welche Besetzung auf die Bühne kommt | `js/visuals/dse/casts.js` |
@@ -92,5 +93,5 @@ Ein Exponat von einem anderen Rechner schaltet erst die Maschine um und startet 
 | `v1.9.5` ✓ | Die ersten vier Geschichten: Rasterbalken, Sine-Scroller, Boing Ball, unbegrenzte Bobs |
 | `v1.9.6` ✓ | Drei weitere Geschichten: offener Rahmen, Tech-Tech, Kefrens Bars. Die Quellen aus `v1.9.5` nachgelesen und die Texte berichtigt |
 | `v1.9.7` ✓ | Fünf weitere Geschichten: Sternenfeld, Vektorbälle, Plasma, Glenz, Drehzoomer. Damit sind es zwölf |
-| `v1.9.8` | Kapitel zur Geschichte der Demo-Effekte im Buch, auf Grundlage dieser zwölf |
+| `v1.9.8` ✓ | Kapitel 12c zur Geschichte der Demo-Effekte im Buch, auf Grundlage dieser zwölf und mit Bildern aus unseren Fassungen. Sechs Quellen nachgelesen |
 | `v2.0.0` | Rund zwölf gut belegte Exponate, der Rest mit Kurztext |

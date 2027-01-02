@@ -140,11 +140,11 @@ Accuracy costs cycles. The `CPU` meter next to each sound core shows its share o
 
 The dream: a living, playable testimony to the chiptunes *and* the demoscene of the home-computer era.
 
-Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: twelve of them, from the starfield of 1979 to the rotozoomer, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
+Next stop is an **Effects Museum**. How does a copper bar, a tech-tech or a rotozoomer work? Who pulled it off first, on which machine, and how did it get wilder over the years? Read it, then watch it run right next to the text. The first room is open: every effect already has its label, its technique and an honest answer to whether the old machine could do it. And each one comes in an `EXACT` version, built with the original’s own means. The stories have begun, too: twelve of them, from the stars of Star Trek to the rotozoomer, each with its sources and a note on how sure we are ([the plan](doc/concepts/effects_museum.md), German).
 
 ## For deep divers
 
-- [*Der SID singt zweimal*](doc/books/Der-SID-singt-zweimal.md) (“The SID sings twice”): a whole book on the three chips, their engineers and composers, registers, assembler and aging silicon. In German.
+- [*Der SID singt zweimal*](doc/books/Der-SID-singt-zweimal.md) (“The SID sings twice”): a whole book on the three chips, their engineers and composers, registers, assembler and aging silicon. With an illustrated history of twelve demo effects. In German.
 - Under the hood: [C64 SID](doc/specs/emulation/c64/technical-deep-dive-c64.md) · [Amiga Paula](doc/specs/emulation/amiga/amiga-sound-chain.md) · [Atari ST](doc/specs/emulation/atari/atari-sound-chain.md) · [Hippel COSO format](doc/specs/hipc-coso-verified-spec.md) (German) · [Demo effect rulebook](doc/concepts/dse_development_rules.md) (German) · [Could the demo effects run on the real machines?](doc/concepts/dse_hardware_feasibility.md) (German)
 - What changed lately: [Releases](https://github.com/holladavid/Chiptunes-Fantasy/releases)
 

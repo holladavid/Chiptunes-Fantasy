@@ -1,6 +1,6 @@
 # Geschichte der Demo-Effekte: Quellen und offene Fragen
 
-Hier steht, worauf sich `js/content/histories.js` stützt, was wir weggelassen haben und wo es weitergeht. Die Stufen *belegt*, *überliefert* und *unklar* erklärt [effects_museum.md](../concepts/effects_museum.md).
+Hier steht, worauf sich `js/content/histories.js` und Kapitel 12c im Buch [Der SID singt zweimal](../books/Der-SID-singt-zweimal.md) stützen, was wir weggelassen haben und wo es weitergeht. Die Stufen *belegt*, *überliefert* und *unklar* erklärt [effects_museum.md](../concepts/effects_museum.md).
 
 Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
@@ -12,10 +12,10 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
 | Quelle | Stand | Was sie hergibt |
 | :--- | :--- | :--- |
-| [Lorenz Wiest, Reverse Engineering Star Raiders](https://mcfp.felk.cvut.cz/publicDatasets/pocorgtfo/contents/articles/13-02.pdf) | gelesen | Artikel aus PoC\|\|GTFO 0x13. Zerlegt den Code: Sterne als Punkte im Raum, Drehung mit Schiebebefehlen statt Multiplikation. Spiel von Doug Neubauer, 1979 |
-| [Wikipedia, Star Raiders](https://en.wikipedia.org/wiki/Star_Raiders) | Auszug | Star Trek und Star Wars als Anregung für den Hyperraum |
-| [Academic Kids, Star Raiders](https://academickids.com/encyclopedia/index.php/Star_Raiders) | Auszug | Alte Fassung des Wikipedia-Artikels: das Sternenfeld als Blickfang in den Läden |
-| [Muffinlabs, Starfield](https://muffinlabs.com/screensavers/2-stars/) | Auszug | „Starfield Simulation“ als Bildschirmschoner von Windows, Star Raiders als früher Vorläufer |
+| [Lorenz Wiest, Reverse Engineering Star Raiders](https://mcfp.felk.cvut.cz/publicDatasets/pocorgtfo/contents/articles/13-02.pdf) | gelesen | Artikel aus PoC\|\|GTFO 0x13. Zerlegt den Code: Sterne als Punkte im Raum, Drehung mit Schiebebefehlen statt Multiplikation. Spiel von Doug Neubauer, nennt 1979 als Erscheinungsjahr |
+| [Wikipedia, Star Raiders](https://en.wikipedia.org/wiki/Star_Raiders) | gelesen | Entwickelt 1979, erschienen im März 1980. Star Trek und Star Wars als Anregung, Schlangen vor dem Messestand |
+| [Academic Kids, Star Raiders](https://academickids.com/encyclopedia/index.php/Star_Raiders) | gelesen | Das Sternenfeld als Blickfang in den Läden. Ohne Autor und Beleg, vermutlich eine alte Fassung des Wikipedia-Artikels |
+| [Muffinlabs, Starfield](https://muffinlabs.com/screensavers/2-stars/) | gelesen | Cass Mitchell über Vorläufer des Bildschirmschoners: die Sterne in Star Trek nach einem Artikel im American Cinematographer vom Oktober 1967, dann Star Raiders, dann Windows |
 
 ### Rasterbalken
 
@@ -23,6 +23,7 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 | :--- | :--- | :--- |
 | [COMPUTE! 21, Februar 1982](https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php) | gelesen | Fred und Doug Tedsen. Programm für die 8-Bit-Atari, das in jeder Rasterzeile ein Farbregister ändert, mit auf- und abwanderndem Regenbogen. Balken und Abstufungen sind als Variante beschrieben |
 | [C64-Wiki, Demo](https://www.c64-wiki.com/wiki/Demo) | gelesen | Intro der Swedish Cracking Crew vom 28. Januar 1986 mit Sprites, Rasterzeilen und Lauftext. Das früheste datierte auf der Seite, als erstes bezeichnet es niemand |
+| [Reunanen, Wasiak, Botz: Crack Intros](https://ijoc.org/index.php/ijoc/article/download/3731/1345/14892) | gelesen | Begutachteter Aufsatz im International Journal of Communication 9, 2015. Anfänge der Crack-Intros, Balken im Intro „Dynamic Duo“ von 1986, die 1001 Crew und der Weg vom Intro zur Demo |
 | [Recollection, Survey](https://www.atlantis-prophecy.org/recollection/?load=online_issues&issue=1&sub=article&id=17) | gelesen | Graham über Rasterbalken 1987. Nennt keine erste Demo |
 | [Recollection, World Firsts](https://www.atlantis-prophecy.org/recollection/?load=world_of_demos) | gelesen | Liste von Jazzcat, aufgebaut auf Codebase64 und Hinweisen aus der Szene. Nennt sich selbst unvollständig. Rasterbalken fehlen |
 | [ST NEWS 7.3, Stefan Posthuma](https://st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history) | gelesen | Zeitzeuge. „Little Color Demo“ von TEX im Herbst 1987 |
@@ -42,6 +43,7 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 | :--- | :--- | :--- |
 | Recollection, World Firsts (siehe oben) | gelesen | Oben und unten: Flash, 11. Oktober 1985. Seiten: TSI/1001 Crew, April 1986 |
 | [C64-Wiki, Timetable](https://www.c64-wiki.com/wiki/Timetable_of_C64_demos) | gelesen | „Flash XI“, 1985, als erste Demo mit Sprites im Rahmen |
+| [Jesper Juul, Too Much Fun, Kapitel 3](https://jesperjuul.net/c64/3/) | gelesen | Gibt Julian Rignall aus Zzap!64 vom Dezember 1986 wieder: ein Bild der 1001 Crew ohne Rahmen. Damit ein Beleg von damals, das Heft selbst kennen wir nicht |
 | [CSDb, Sodan](https://csdb.dk/scener/?id=1817) | Auszug | Sodan beansprucht die Seiten für sich, „Flash XI“ sei oben und unten aber ein paar Wochen früher gewesen. Nennt „Border Letter I“ der 1001 Crew. Geöffnet bekamen wir nur eine gespeicherte Fassung ohne diesen Hinweis |
 | [Recollection, Cracker’s Map Niederlande](https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands) | gelesen | Der Streit in Zeitschriften und auf Compunet, rund vier Monate Vorsprung für die 1001 Crew. Nennt TSI als Programmierer und für oben und unten ebenfalls Flash |
 | [Demozoo, Radwar Enterprises](https://demozoo.org/groups/6158/) | gelesen | Schreibt den oberen Rahmen Radwar zu, ohne Demo und Datum |
@@ -66,7 +68,7 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 | Quelle | Stand | Was sie hergibt |
 | :--- | :--- | :--- |
 | [Wikipedia, Plasma effect](https://en.wikipedia.org/wiki/Plasma_effect) | gelesen | Bret Mulvey, 1988, VGA, CompuServe. Anderes Rechenverfahren als in Demos. Für die Geschichte nennt der Artikel selbst keine Quelle |
-| [Pouët, Copper dir einen](https://www.pouet.net/prod.php?which=14580) | Auszug | Prong, Amiga, Juni 1990, Dritter auf der Party von Quadlite, Defcon One und Onyx. Ein Kommentar: vielleicht das erste Plasma |
+| [Pouët, Copper dir einen](https://www.pouet.net/prod.php?which=14580) | gelesen | Prong, Amiga, Juni 1990, Dritter auf der Party von Quadlite, Defcon One und Onyx. Ein Kommentar: vielleicht das erste Plasma |
 | ST NEWS 7.3 (siehe oben) | gelesen | Plasma der Overlanders in „Punish Your Machine“, 1991 |
 
 ### Glenz
@@ -82,11 +84,11 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
 | Quelle | Stand | Was sie hergibt |
 | :--- | :--- | :--- |
-| [Demozoo, Realtime Zoomer](https://demozoo.org/productions/116611/) | Auszug | Blue Devil/Gigabyte Crew, Atari ST, 16. Juni 1990, Platz 3 im 24-Stunden-Wettbewerb der ICC |
-| [Pouët, Syntax Terror](https://www.pouet.net/prod.php?which=498) | Auszug | Delta Force, Dezember 1990, enthält den Drehzoomer der Gigabyte Crew |
+| [Demozoo, Realtime Zoomer](https://demozoo.org/productions/116611/) | gelesen | Blue Devil/Gigabyte Crew, Atari ST, 16. Juni 1990, Platz 3 im 24-Stunden-Wettbewerb der ICC. Musik von Mad Max |
+| [Pouët, Syntax Terror](https://www.pouet.net/prod.php?which=498) | gelesen | Delta Force, Dezember 1990, enthält den Drehzoomer der Gigabyte Crew. Mehrere Kommentare nennen ihn den ersten |
 | [Pouët, World of Commodore](https://www.pouet.net/prod.php?which=2938) | gelesen | Sanity, Amiga, November 1992, Platz 2. In den Kommentaren stehen beide Meinungen |
 | [fenarinarsa auf Shelter](https://shelter.moe/@fenarinarsa/109426831413792185) | teils gelesen | „Sanity invented“ in „Arte“, und dass es nicht stimmt. Den Besuch von Chaos auf der Atari-Party kennen wir nur aus dem Suchauszug des Threads |
-| [Frans Bouma, C# Rotozoomer](https://github.com/FransBouma/CSRotoZoomer) | Auszug | Nennt Chaos und 1989, dazu einen eigenen Drehzoomer von 1990 |
+| [Frans Bouma, C# Rotozoomer](https://github.com/FransBouma/CSRotoZoomer) | Auszug | Nennt Chaos und 1989, dazu einen eigenen Drehzoomer von 1990. Die Seite ließ sich zweimal nicht abrufen |
 
 ### Kefrens Bars
 
@@ -127,6 +129,12 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 - **Der Drehzoomer** ist für Juni 1990 belegt, weil die Produktion mit Tag, Wettbewerb und Platz verzeichnet ist. „Der erste“ schreiben wir trotzdem nicht.
 - **Der Ton des Boing Ball** steht unter „Offen“. Das Garagentor kennen wir nur aus einem Kommentar.
 
+## Berichtigt in `v1.9.8`
+
+- **Star Raiders, „1979“:** Wiest nennt 1979 als Erscheinungsjahr, die Wikipedia den März 1980. Jetzt steht beides da.
+- **Die älteste Spur des Sternenfelds** war bei uns Star Raiders. Die Sterne in Star Trek sind zwölf Jahre älter.
+- **Die 1001 Crew** hatte bisher nur Quellen aus der Szene. Zzap!64 ist von damals, wir kennen die Stelle aber nur durch Jesper Juul.
+
 ## Berichtigt in `v1.9.6`
 
 - **Farquhar und der Boing Ball:** In `v1.9.5` stand, er lege Ton und Seitensprung schon in den Januar. Zum Seitensprung sagt er nichts. Berichtigt.
@@ -146,6 +154,6 @@ Stand: 2. Januar 2027. Die Texte fassen die Quellen mit eigenen Worten zusammen.
 
 ## Spuren für die nächsten Geschichten
 
-- **Offener Rahmen:** Das Heft ZZAP!64, Ausgabe 20, soll im Dezember 1986 schon Bilder der 1001 Crew ohne Rahmen gezeigt haben. Das wäre ein Beleg von damals.
-- **Freax von Tamás Polgár:** Das Buch wird in den Foren oft als Quelle genannt, wir kennen es nur aus Zitaten. Für das Buchkapitel lohnt es sich.
+- **Offener Rahmen:** Das Heft Zzap!64, Ausgabe 20, Seite 131, im Original ansehen.
+- **Freax von Tamás Polgár:** Das Buch wird in den Foren oft als Quelle genannt, wir kennen es nur aus Zitaten.
 - **Feuer, Tunnel, Voxel, Twister:** noch nichts gesucht. Die Seite von Daniel Botz und die Listen bei Pouët sind ein guter Anfang.

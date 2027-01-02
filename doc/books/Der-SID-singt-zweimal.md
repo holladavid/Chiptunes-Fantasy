@@ -4,8 +4,8 @@
 
 *Eine technische und musikalische Biographie der drei prägenden Heimcomputer-Soundchips — **MOS 6581/8580 SID** (Commodore 64), **MOS 8364 Paula** (Amiga) und **Yamaha YM2149F** (Atari ST): über die Ingenieure und Komponisten der 80er Jahre, über Registerkarten und Maschinensprache-Programmierung, über sterbende Halbleiter und moderne Ersatzschaltungen — und über ihre Echtzeit-Rekonstruktion samt visueller Messbank in Chiptunes Fantasy.*
 
-> **Chiptunes Fantasy v1.6.9 (Buchausgabe v2.2 — Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben) · „Von Nerds für Nerds“**  
-> Stand der Kerne in diesem Buch: v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne und seit v1.8.11 die Atari-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/`, `amiga/` und `atari/`.  
+> **Chiptunes Fantasy v1.9.8 (Buchausgabe v2.3 — Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte) · „Von Nerds für Nerds“**  
+> Auf dem Stand von v1.9.8 sind Zugabe 12c, Kapitel 26 und Anhang D. Die übrigen Kapitel über *Chiptunes Fantasy* beschreiben v1.6.9. Seit v1.8.9 rechnen die C64-Kerne anders, seit v1.8.10 auch die Amiga-Kerne und seit v1.8.11 die Atari-Kerne; was heute gilt, steht in `doc/specs/emulation/c64/`, `amiga/` und `atari/`.  
 > Dieses Buch erzählt zwei Geschichten, die untrennbar miteinander verwoben sind: die historische Entstehung der drei prägenden Soundchips der Heimcomputer-Ära samt den Programmierer-Komponisten, die ihnen durch Maschinencode Kunst entlockten, und die ingenieurwissenschaftliche Rekonstruktion aller drei Systeme im modernen Webbrowser. Historische Berichte, persönliche Erinnerungen der Pioniere und eigene Messungen werden bewusst unterschieden. „Exact“ bezeichnet in diesem Projekt das Ziel und die klar benannten Modellgrenzen eines spezifischen Nachbaus — nicht die vermessene Behauptung vollkommener Übereinstimmung mit jedem jemals gefertigten Exemplar aus Silizium.
 
 ---
@@ -717,6 +717,229 @@ Und während Ende der neunziger Jahre im Mainstream längst CD-Audio lief, über
 
 * **Sami „Psi“ Tammilehto, Purple Motion & Skaven *(Future Crew · `Scream Tracker 3` & `GUS`)*:** Tammilehto programmierte mit **`Scream Tracker 3`** (`S3M`, bis zu 99 8-Bit-Samples und effektiv **25 Kanäle: 16 PCM + 9 OPL2/3-FM gleichzeitig!**) das Werkzeug, mit dem **Purple Motion** die beiden `S3M`-Module für das legendäre ***Second Reality*** (1993) baute — **mit einem hinterhältigen Demo-Trick:** In `MUSIC0` (*„UnreaL ][ – The 2ND Reality“*) versteckt sich hinter der offiziellen Endemarke (`255 "---"`) noch eine geheime Fortsetzungs-Sequenz, an die die Demo direkt hinspringt, während gewöhnliche Player vorher anhalten! [[73]](#quellen)
 * **Alexander Brandon & Michiel van den Bos *(Impulse Tracker `.it` · Unreal & Deus Ex)*:** Noch 1998 (*Unreal*) und 2000 (***Deus Ex***, gemeinsam mit Dan Gardopee) verzichteten diese Meister der späten PC-Ära bewusst auf starre MP3-Streams und setzten auf dynamische **`Impulse-Tracker`-Module (`.it`)** — sobald der Spieler aus einem Gespräch in einen Feuerkampf geriet, sprang die Engine blitzschnell von ruhigen Ambient-Schleifen auf treibende Techno- und Jazz-Action um (*„UNATCO“*, *„The Synapse“*, *„Main Title“*)! [[73]](#quellen)
+
+---
+
+## 12c. Zugabe C: Was man sah, während man hörte — Kleine Geschichte der Demo-Effekte
+
+Eine Demo hat zwei Hälften. Von der einen erzählt dieses ganze Buch: von drei Chips und den Menschen, die sie zum Singen brachten. Die andere flimmerte dazu über den Bildschirm, und sie hört auf denselben Taktgeber. Der **Raster-IRQ** aus Kapitel 14, der fünfzigmal in der Sekunde den Musik-Treiber weckt, ist auch das Werkzeug, mit dem man mitten im Bild die Farbe wechselt. Wer das eine beherrschte, hielt das andere schon in der Hand.
+
+Zwölf Effekte bekommen hier ihre Geschichte, ungefähr in der Reihenfolge ihrer ältesten Spur. Dabei gibt es ein Problem: Die Szene hat ihre Werke liebevoll aufgehoben, aber selten notiert, wer was zuerst konnte. Vieles steht nur in Foren, aus dem Gedächtnis, zwanzig Jahre danach. Darum trägt jede Spur einen Stempel:
+
+* **Belegt:** Die Quelle ist von damals, kommt von den Beteiligten, oder mehrere Quellen sagen dasselbe.
+* **Überliefert:** Es steht nur an einer Stelle oder ist eine spätere Erinnerung.
+* **Unklar:** Wir haben nichts gefunden, oder die Quellen passen nicht zusammen.
+
+„Älteste Spur“ heißt also: die älteste, die *wir* gefunden haben. Ob es die erste der Welt war, steht auf einem anderen Blatt.
+
+Die Bilder stammen aus *Chiptunes Fantasy*, nicht aus den alten Demos. Wo zwei nebeneinander stehen, sieht man denselben Effekt zweimal: in der großen Fassung **Chiptunes Fantasy**, die sich um Rechenzeit nicht schert, und in der Fassung **Exact**, die mit den Mitteln des Originalrechners auskommt (mehr dazu in Kapitel 26). Zu den Demos selbst führen die Links im Quellenverzeichnis.
+
+### Am Anfang stand die Unterschrift
+
+Bevor es Demos gab, gab es geknackte Spiele. Auf dem Apple II hinterließen Cracker schon um 1981 ein *„cracked by“* in fremden Titelbildern. Die C64-Szene in Europa machte daraus um 1983 eine eigene Kunstform, zuerst in der Bundesrepublik und in den Niederlanden: Das **Crack-Intro** läuft vor dem Spiel und gehört ganz der Gruppe. 1985 war die Form gefunden, die bis heute jeder wiedererkennt: ein Logo, Musik und unten ein Lauftext. [[74]](#quellen)
+
+Von da war es nur noch ein Schritt. Die Intros wurden aufwendiger, als ein Vorspann sein muss, und irgendwann ließ jemand das Spiel weg. Die Autoren Markku Reunanen, Patryk Wasiak und Daniel Botz nennen als Beispiel ausgerechnet die **1001 Crew**, der wir gleich am Bildschirmrahmen begegnen: Ihre Kunststücke waren so gut, dass sie für sich allein erschienen. [[74]](#quellen) Einen braven Vorläufer hatte die Demo da schon: Commodore selbst brachte 1982 eine Weihnachtsdemo für den C64 heraus. [[78]](#quellen)
+
+### Sternenfeld
+
+> **Älteste Spur:** Oktober 1967, *Star Trek* (überliefert) · im Heimcomputer ***Star Raiders***, 1979 oder 1980 (belegt) · **Bei uns:** *Starfield* auf allen drei Rechnern
+
+Der älteste Effekt dieser Sammlung kommt aus dem Fernsehen. Für *Star Trek* malte man schwarze Sterne auf weißen Grund und setzte sie in der Kopiermaschine hinter das Raumschiff. Das Fachblatt *American Cinematographer* erklärte den Trick im Oktober 1967. [[75]](#quellen)
+
+In den Heimcomputer flogen die Sterne dank eines alten Bekannten aus dem Vorspiel (V.2): **Doug Neubauer**, der am `POKEY` mitgearbeitet hatte, schrieb 1979 ***Star Raiders*** für Atari, angeregt von *Star Trek* und *Star Wars*. In der Kurve dreht sich jeder Stern mit, und für diese Drehung braucht der Code keine einzige Multiplikation. Ob das Spiel noch 1979 oder erst im März 1980 in den Handel kam, darüber sind sich die Quellen uneinig. Einig sind sie sich über die Wirkung: Auf Computermessen standen die Leute Schlange, und in den Läden lief das Sternenfeld als Blickfang. [[75]](#quellen) Ein Programm, das zeigt, was der Rechner kann: Genau genommen war das schon eine Demo.
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Lange Sternschweife wirbeln um die Bildmitte](images/sternenfeld-fantasy.png) | ![Einzelne helle Punkte fliegen aus der Bildmitte nach außen](images/sternenfeld-exact.png) |
+
+*Amiga im Climax. Links ziehen die Sterne Schweife und geraten in einen Strudel, rechts sind es 180 Punkte mit kurzem Nachbild. So viele schafft der Amiga in jedem Bild.*
+
+Das Rezept ist bis heute dasselbe. Jeder Stern hat eine Tiefe, und durch sie wird sein Ort geteilt: Nahe Sterne rasen nach außen, ferne stehen fast still. Weil Teilen teuer ist, steht der Kehrwert in einer Tabelle. Anfang der neunziger Jahre flogen dieselben Sterne als Bildschirmschoner von Windows durch die Büros. [[75]](#quellen) Welche Demo als erste hindurchflog, hat offenbar niemand aufgeschrieben.
+
+### Rasterbalken
+
+> **Älteste Spur:** Februar 1982, Magazin *COMPUTE!* (belegt) · erste Demo: unklar · **Bei uns:** *Raster Bars* auf allen drei Rechnern
+
+Der Elektronenstrahl zeichnet das Bild Zeile für Zeile. Wer zwischen zwei Zeilen ein Farbregister ändert, bekommt einen Balken, der im Speicher kein einziges Pixel belegt. Auch Bewegung kostet fast nichts, denn es wandert nur die Startzeile.
+
+Das wusste man schon, bevor der erste C64 im Laden stand. Im Februar 1982 druckte *COMPUTE!* ein Programm von **Fred und Doug Tedsen** für die 8-Bit-Atari: ein Regenbogen, der durchs Bild wandert, hinauf und wieder hinunter. [[76]](#quellen) Auf dem C64 stammt das früheste datierte Intro mit Rasterzeilen, das wir gefunden haben, von der *Swedish Cracking Crew*, 28. Januar 1986. [[77]](#quellen) Später im selben Jahr glänzen im Intro *Dynamic Duo* Balken, die aussehen wie Rohre aus Metall. [[74]](#quellen)
+
+| C64: 16 feste Farben | Amiga: 4.096 Farben |
+|:---:|:---:|
+| ![Farbige Balken mit groben Farbstufen auf dem C64](images/rasterbalken-c64.png) | ![Balken mit weichen Verläufen wie poliertes Metall auf dem Amiga](images/rasterbalken-amiga.png) |
+
+*Zweimal derselbe Effekt in der Exact-Fassung. Auf dem C64 muss man aus 16 Farben Helligkeitsstufen zusammensuchen, auf dem Amiga wird daraus Metall.*
+
+Sauber waren die Balken anfangs selten. **Graham** aus der C64-Szene erinnert sich an 1987: Viele färbten damit ihre Lauftexte, aber kaum jemand verstand das Timing des VIC-II. [[77]](#quellen) Schuld sind unter anderem die **Badlines** aus Kapitel 13, die der CPU in jeder achten Zeile die Zeit stehlen. Wer gerade Kanten wollte, musste das lernen, und aus diesem Wissen entstand vieles, was danach kam. Auf dem Atari ST gilt die *Little Color Demo* von **TEX** aus dem Herbst 1987 als erste richtige Demo mit Rasterfarben, Lauftext und Musik. [[79]](#quellen) Auf dem Amiga nimmt der **Copper** der CPU fast die ganze Arbeit ab. Deshalb heißen die Balken dort *Copperbars*.
+
+### Boing Ball
+
+> **Älteste Spur:** Januar 1984, Messe CES (belegt) · **Bei uns:** *Boing Ball* auf dem Amiga
+
+Die bekannteste Demo des Amiga ist älter als der Amiga. In einer Nacht auf der CES im Januar 1984 brachten **Dale Luck** und **RJ Mical** auf einem Prototyp namens *Lorraine* einen rot-weiß karierten Ball zum Springen. Zu sehen bekamen ihn nur geladene Gäste. [[80]](#quellen)
+
+Ein halbes Jahr später, auf der Sommermesse, sprang der Ball auch seitwärts, und ein aufgenommener Schlag wanderte mit ihm von Lautsprecher zu Lautsprecher. So rekonstruiert es Jimmy Maher. Bei Dave Farquhar ist der Ton schon im Januar zu hören. [[80]](#quellen) In einem Buch über Soundchips verdient dieser Knall einen Absatz: ein Sample in Stereo, im Takt des Bildes, ein gutes Jahr vor dem Verkaufsstart. Und was kracht da? Ein Garagentor, heißt es, auf das jemand mit einem Plastikschläger haut, aufgenommen mit einem Apple II. Die Geschichte ist zu schön, um sie wegzulassen. Von den Beteiligten selbst haben wir sie aber nicht gefunden.
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Karierter Ball mit Glanzlicht und rotem Nachbild vor Schwarz](images/boing-fantasy.png) | ![Karierter Ball mit Schatten vor einem Gitterraum](images/boing-exact.png) |
+
+*Links springt der Ball mit Nachbildern und Funken, in der Show vor anderen Effekten. Rechts hat er seinen Gitterraum für sich und kommt mit sechs Farben aus.*
+
+Der Trick dahinter: Der Ball steht einmal im Speicher und wird nie neu gezeichnet. Es verschiebt sich nur der Ausschnitt, den der Amiga zeigt. Für die Drehung ist jede Fläche in schmale Streifen geteilt, und die Farben rücken von Streifen zu Streifen weiter. [[80]](#quellen) Unsere Exact-Fassung blättert stattdessen durch 24 fertige Bilder.
+
+### Offener Rahmen
+
+> **Älteste Spur:** Oktober 1985, *Flash XI* (oben und unten, belegt) · April 1986, *Border Letter 1* (Seiten, belegt und trotzdem umstritten) · **Bei uns:** *Border Rasters* auf dem C64
+
+Um das Bild des C64 liegt ein einfarbiger Rahmen, in dem nichts zu sehen sein soll. Der VIC-II schaltet ihn ein, sobald der Strahl die letzte Bildzeile erreicht. Stellt man kurz vorher, um Rasterzeile 248, von 25 auf 24 Textzeilen um, liegt die neue Grenze schon hinter dem Strahl, und die alte gilt nicht mehr. Der Rahmen bleibt offen. [[78]](#quellen) Ein Bildspeicher gehört nicht dazu, aber Sprites laufen hindurch.
+
+![Rasterbalken reichen bis an den Bildschirmrand, im Rahmen wandern Kugeln](images/rahmen-exact.png)
+
+*Exact auf dem C64: acht Sprites im geöffneten Rahmen. Der schwarze Kasten ist das eigentliche Bild.*
+
+*Flash XI* der **Flash Cracking Group** zeigte das im Oktober 1985. Ein halbes Jahr später öffnete die niederländische **1001 Crew** in *Border Letter 1* auch die Seiten. [[77]](#quellen) Das ist ungleich schwerer: Oben und unten genügt ein Griff je Bild, an den Seiten muss die CPU in jeder einzelnen Zeile auf den Takt genau zur Stelle sein. Im Dezember 1986 staunte **Julian Rignall** in *Zzap!64* über ein Bild der Gruppe, das den ganzen Schirm füllte. [[78]](#quellen)
+
+Um kaum einen Trick wurde so gestritten. **Sodan** beansprucht die Seiten für sich, ausgetragen wurde das in Zeitschriften und auf *Compunet*, und das Magazin *Recollection* gibt der 1001 Crew vier Monate Vorsprung. [[77]](#quellen) Auf dem Atari ST begann alles von vorn: **Alyssa** von TEX fand den Weg durch den unteren Rahmen, und in *The Union Demo* vom Januar 1989 war er in Level 16 zum ersten Mal ringsum verschwunden. [[79]](#quellen) Die Musik dazu kennen wir aus Kapitel 12: Mad Max’ *L16 Fullscreen*, so sparsam geschrieben, weil der 68000 fast jeden Takt für den Rahmen brauchte.
+
+### Sine-Scroller
+
+> **Älteste Spur:** 27. Juni 1986, **Yip** von *Pure-Byte* (belegt) · **Bei uns:** *Sine Scroller* auf dem C64
+
+Der Lauftext grüßt, prahlt und lästert, und seit Juni 1986 schaukelt er dabei. Jeder Buchstabe bekommt seine eigene Höhe. Die Szene nennt das **DYCP**, *Different Y Character Position*. Die Liste der *World Firsts* nennt Yip und den 27. Juni [[77]](#quellen), bei Pouët steht für denselben Monat *Fifth Dream Reprise* derselben Gruppe. [[81]](#quellen) Ein Name und sogar ein Tag, das ist in dieser Geschichte selten.
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Buchstaben, die sich weich auf einer Welle biegen](images/sine-scroller-fantasy.png) | ![Buchstaben, die in groben Stufen auf einer Welle stehen](images/sine-scroller-exact.png) |
+
+*Links wandert jede Pixelspalte einzeln. Nach unserer Rechnung schafft der C64 das nur acht- bis zehnmal in der Sekunde. Rechts bewegt er Spalten von acht Pixeln, dafür volle fünfzigmal.*
+
+Auf dem Atari ST trieben es die **Carebears** in *The Union Demo* so weit, dass Stefan Posthuma den Text als 3D-Sinus mit noch viel mehr darin beschreibt. Die meisten, sagt er, hielten diesen Teil für den besten, der je geschrieben wurde. [[79]](#quellen) Wer als Erster jede Pixelspalte einzeln versetzt hat, haben wir nicht herausgefunden.
+
+### Tech-Tech
+
+> **Älteste Spur:** November 1987, *Tech Tech* auf dem Venlo Meeting (belegt) · ob es die erste war: unklar · **Bei uns:** *Tech-Tech* auf dem Amiga
+
+Ein Logo steht still. Dann rückt jede Zeile ein Stück weiter zur Seite als die darüber, und aus Chrom wird Gummi. Der Amiga kann eine Bildzeile um bis zu 15 Pixel verschieben, der C64 um bis zu 7. Für größere Ausschläge liest man sie zusätzlich von einer anderen Stelle im Speicher.
+
+| Ruhig | Im Climax |
+|:---:|:---:|
+| ![Das Wort PAULA aus Chrom, gerade](images/tech-tech-ruhig.png) | ![Dasselbe Wort, in Wellen verbogen](images/tech-tech-climax.png) |
+
+*Exact auf dem Amiga. Gezeichnet wird auch rechts nichts, der Copper verschiebt nur die Zeilen.*
+
+Im November 1987 brachten **Sodan** und **Magician 42** die Amiga-Demo *Tech Tech* mit auf das Treffen in Venlo. Bei Pouët nennt sie jemand den Anfang des Wabbelns, andere halten sie für den Anfang der Demoszene überhaupt. [[82]](#quellen) Vermutlich hat der Effekt seinen Namen von ihr, beweisen können wir es nicht. Für den C64 nennt die Liste der *World Firsts* den 13. Juni 1988 und die Namen **Omega Supreme** und **Moonray**. [[77]](#quellen) Ist das derselbe Sodan wie am Bildschirmrahmen? Es spricht viel dafür. Gelesen haben wir es noch nirgends.
+
+### Vektorbälle
+
+> **Älteste Spur:** April 1988, *Vector Bobs* (überliefert) · **Bei uns:** *Vector Balls* auf dem Amiga
+
+Man nehme einen Körper aus Punkten, drehe ihn und hänge an jeden Punkt einen fertig gemalten Ball. Nach jeder Drehung wird nach Tiefe sortiert und von hinten nach vorn kopiert. Auf dem Amiga kopiert der **Blitter**, und daher hat der *Bob* seinen Namen: *Blitter Object*.
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Doppelhelix aus großen, fein schattierten Kugeln](images/vektorbaelle-fantasy.png) | ![Dieselbe Doppelhelix aus kleineren Kugeln, unten gespiegelt](images/vektorbaelle-exact.png) |
+
+*56 Kugeln in beiden Fassungen. Rechts sind sie kleiner und haben drei Farbtöne, dafür spiegeln sie sich: Unten zeigt der Amiga dieselben Zeilen noch einmal, in umgekehrter Reihenfolge.*
+
+Bei Pouët führt *cruzer* eine Liste mit 29 Produktionen. Die älteste darin ist das Amiga-Intro *Vector Bobs* von *Bamiga Sector One* und *Quoram*. 1989 wollten es dann alle: **TomSoft** im April, *Red Sector* und *The Clumsy Creepers* mit ihrem *Megademo* im September, dazu zwei Demos auf dem C64. [[83]](#quellen) Eine zweite Quelle für den Anfang haben wir nicht.
+
+### Unbegrenzte Bobs
+
+> **Älteste Spur:** März 1990, *Megademo* der **Dragons** (belegt) · wer die Idee hatte: unklar · **Bei uns:** *Bob Chains* auf dem Atari ST, im Climax
+
+Mehr Bälle, mehr Ruhm. 1989 stand die Zahl schon im Titel: *100 Bobs*, *Now 165 Bobs*, *178 Bobluni*, *216 Bobs*. [[82]](#quellen) Dann kam im März 1990 die französische Gruppe **Dragons**, und das Zählen hatte sich erledigt. Ihr *Megademo*, programmiert von **Corsair**, zeigt **unbegrenzte Bobs**. [[84]](#quellen)
+
+Es ist ein Taschenspielertrick. Je Bild kommt nur ein einziger Bob dazu, und gelöscht wird nichts. Gezeichnet wird reihum in mehrere Bildspeicher, und genauso reihum werden sie gezeigt. Das Auge sieht Hunderte Bälle unterwegs, die Maschine zeichnet einen.
+
+| Nach einer Sekunde | Nach vier | Nach sieben |
+|:---:|:---:|:---:|
+| ![Drei kurze Ketten aus Kugeln](images/bobs-1.png) | ![Die Ketten sind viel länger](images/bobs-4.png) | ![Ein dichter Knäuel aus Kugeln](images/bobs-7.png) |
+
+*Exact auf dem Atari ST. In jedem dieser Bilder zeichnet er gleich viel: einen neuen Bob je Kette. Acht Bildspeicher wechseln sich ab.*
+
+Der Trick machte schnell die Runde. **Equinox** baute ihn auf dem Atari ST in die *Vodka Demo* ein, mit Formeln, die Corsair ihnen gegeben hatte. Arnaud Carré nennt außerdem *Dark Side of the Spoon* von **ULM** [[84]](#quellen), erschienen um Weihnachten 1990. [[79]](#quellen) Vielleicht ist die Idee sogar älter. Unter einem Intro der Dragons vom November 1989 steht, der Effekt sei damals schon bekannt gewesen. Auf die Frage nach einem Titel hat dort niemand geantwortet. [[84]](#quellen)
+
+### Plasma
+
+> **Älteste Spur:** der Name 1988 auf dem PC, der Effekt im Juni 1990 in *Copper dir einen* (beides überliefert) · **Bei uns:** *Plasma* auf dem C64
+
+Mehrere Sinuswellen werden addiert, und die Summe wählt die Farbe. Mehr ist Plasma nicht. Wer dieses Buch bis hierher gelesen hat, darf dabei an Klang denken: Genauso baut man einen Ton aus Sinuswellen auf, nur dass die Wellen hier über eine Fläche laufen.
+
+Der Name kommt vielleicht vom PC. Dort verteilte **Bret Mulvey** 1988 über den Onlinedienst CompuServe ein Programm *Plasma*, das ein Wolkenmuster ausrechnete und dann die Farben kreisen ließ. Mit den Sinuswellen der Demos hat das rechnerisch nichts zu tun. Auf dem Amiga wurde *Copper dir einen* von **Prong** im Juni 1990 Dritter auf einer Party. Ein Kommentar bei Pouët hält das Plasma darin für eines der ersten, vielleicht das erste überhaupt. [[85]](#quellen) Auf dem Atari ST, der keinen Copper hat, folgten 1991 die **Overlanders** in *Punish Your Machine*. [[79]](#quellen) Wann das erste Plasma auf dem C64 lief, wissen wir nicht.
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Weiche Farbwolken in feinen Zellen](images/plasma-fantasy.png) | ![Dieselben Farben in groben, gerasterten Mustern](images/plasma-exact.png) |
+
+*C64 in 16 Farben. Rechts ist jede Zelle ein ganzes Zeichen mit einem Punktmuster. So genügen 1.000 Zeichen für das Bild, und der 6510 schafft es fünfzigmal in der Sekunde.*
+
+### Kefrens Bars
+
+> **Älteste Spur:** 1989, *Megademo 3* von **Alcatraz** (belegt) · **Bei uns:** *Kefrens Bars* auf dem Amiga
+
+Manchmal erbt jemand anders den Namen. Die fallenden, ineinander verschlungenen Bänder heißen überall *Kefrens Bars*. Zu sehen sind sie aber schon 1989 im *Megademo 3* von **Alcatraz**, nach einer Stimme bei Pouët geschrieben von **Metalwar**. **StingRay**, der die Demo für WHDLoad überarbeitet hat, sieht dort den Ursprung. **Detron** von Kefrens baute eine eigene Fassung, und deren Name blieb hängen. StingRay findet sie gut und wünscht sich trotzdem, man würde *Alcatraz Bars* sagen. [[86]](#quellen) Hier steht es wenigstens einmal.
+
+![Vier leuchtende Bänder winden sich über einem Schachboden](images/kefrens-exact.png)
+
+*Exact auf dem Amiga: vier Bänder für Paulas vier Stimmen, dahinter ein Schachboden aus dem Copper.*
+
+Dahinter steckt ein Wettlauf mit dem Elektronenstrahl. Alle Bildzeilen zeigen denselben Zeilenspeicher. Nach jeder Zeile kommt ein Stück Balken hinein, gelöscht wird nicht, und die Reste der Zeilen darüber bilden das fallende Band. Auf dem C64 nennt *Recollection* **Glasnost** von *Camelot* und den 28. Dezember 1991. [[77]](#quellen)
+
+### Glenz-Vektoren
+
+> **Älteste Spur:** Februar 1990, *Megademo 8* von **Kefrens** (überliefert) · **Bei uns:** *Glenz Cube* auf dem Amiga
+
+Bei diesem Effekt wissen wir mehr über das Wort als über den Ersten, der ihn gezeigt hat. Es stammt von **Photon** aus der Gruppe *Scoopex*: *blänk* und *gläns* sind schwedisch und beschreiben, wie Aluminium glänzt und wie ein Diamant funkelt. Sein *Stunner Dentro* erschien im Februar 1991. [[87]](#quellen)
+
+Da war der durchsichtige Körper schon ein Jahr alt. Im Februar 1990 gewann Kefrens mit dem *Megademo 8* die Wertung auf der eigenen Party, und im Teil *Transformer* von **Promax** dreht sich ein Körper, durch den man hindurchsieht. Im Dezember mischte **Celebrandil** in *Animotion* von *Phenomena* Vorder- und Rückseite so, dass es nach Glas aussah. Gefragt, ob er der Erste gewesen sei, war er sich selbst nicht sicher. Er meinte, etwas Ähnliches schon irgendwo gesehen zu haben, wusste aber nicht mehr, wo. [[87]](#quellen)
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Durchsichtiger Kristall mit leuchtendem Kern](images/glenz-fantasy.png) | ![Derselbe Kristall mit flacheren Farben im Kern](images/glenz-exact.png) |
+
+*Zwei Körper aus je 24 Dreiecken, einer im anderen. Rechts bleiben für den inneren kaum eigene Farben übrig.*
+
+Gemischt wird dabei eigentlich nichts. Vorder- und Rückseiten liegen auf verschiedenen Bitplanes, und wo sie sich überlagern, ergibt die Kombination der Bits eine eigene Farbe. Das erledigt der Videochip, und niemand muss Flächen sortieren.
+
+### Drehzoomer
+
+> **Älteste Spur:** 16. Juni 1990, *Realtime Zoomer* auf dem Atari ST (belegt) · **Bei uns:** *Rotozoomer* auf dem Amiga
+
+Wer auf dem Amiga nach dem Erfinder des *Rotozoomers* fragt, hört den Namen **Chaos** von **Sanity**. *World of Commodore* zeigte den Effekt im November 1992, groß und weich verwischt, und danach wollte ihn jeder haben. In *Arte* schrieb die Gruppe 1993 selbst *„Sanity invented“* darüber. [[88]](#quellen)
+
+Auf dem Atari ST erzählt man es anders. Dort schrieb **Blue Devil** von der *Gigabyte Crew* schon im Juni 1990 den *Realtime Zoomer*, in einem Wettbewerb, der nur 24 Stunden dauerte, und mit Musik von Mad Max. Er wurde Dritter. Im Dezember steckte der Zoomer in *Syntax Terror* von *Delta Force*. *fenarinarsa* aus der Atari-Szene berichtet, Chaos habe den Effekt auf einer Atari-Party gesehen und zu Hause nachgebaut. [[88]](#quellen)
+
+| Chiptunes Fantasy | Exact |
+|:---:|:---:|
+| ![Gedrehtes Muster aus violetten Kugeln und Ringen in feiner Auflösung](images/drehzoomer-fantasy.png) | ![Dasselbe Muster, näher und in groben Blöcken](images/drehzoomer-exact.png) |
+
+*Rechts ist eine Zelle 4 × 4 Pixel groß, und der Amiga schafft 25 Bilder in der Sekunde. Mit feineren Zellen wären es nach unserer Rechnung noch etwa zehn.*
+
+Dass so etwas in einem Tag zu schreiben ist, liegt an der Idee. Zeile für Zeile läuft ein Lesezeiger schräg durch die Textur. Von Zelle zu Zelle genügen zwei Additionen, die teure Winkelrechnung fällt nur einmal je Bild an.
+
+### Alle zwölf auf einen Blick
+
+| Effekt | Älteste Spur | Stufe | Rechner | Was offen ist |
+|---|---|---|---|---|
+| **Sternenfeld** | *Star Trek*, 1967; *Star Raiders*, 1979/80 | überliefert / belegt | Atari 400/800 | die erste Demo mit Sternen |
+| **Rasterbalken** | *COMPUTE!*, Februar 1982 | belegt | Atari 400/800 | die erste Demo, die ersten Copperbars |
+| **Boing Ball** | CES, Januar 1984 | belegt | Amiga (Prototyp) | woher der Knall kommt |
+| **Offener Rahmen** | *Flash XI*, Oktober 1985 | belegt | C64 | der Streit um die Seiten |
+| **Sine-Scroller** | Yip/*Pure-Byte*, 27. Juni 1986 | belegt | C64 | wer jede Pixelspalte einzeln bewegte |
+| **Tech-Tech** | *Tech Tech*, November 1987 | belegt | Amiga | ob es Vorgänger gab |
+| **Vektorbälle** | *Vector Bobs*, April 1988 | überliefert | Amiga | eine zweite Quelle |
+| **Plasma** | Bret Mulvey, 1988; *Copper dir einen*, Juni 1990 | überliefert | PC, Amiga | das erste Plasma auf dem C64 |
+| **Kefrens Bars** | *Megademo 3*, 1989 | belegt | Amiga | wann Kefrens sie zuerst zeigte |
+| **Glenz-Vektoren** | *Megademo 8*, Februar 1990 | überliefert | Amiga | was Celebrandil gesehen hat |
+| **Unbegrenzte Bobs** | *Megademo*, März 1990 | belegt | Amiga | wer die Idee hatte |
+| **Drehzoomer** | *Realtime Zoomer*, 16. Juni 1990 | belegt | Atari ST | ob es ältere gibt |
+
+### Dasselbe Handwerk
+
+Beim Schreiben fiel uns auf, wie sehr sich die beiden Hälften einer Demo ähneln. Die Tricks wandern von Rechner zu Rechner wie Hubbards Melodien in Kapitel 12. Und fast alle beantworten dieselbe Frage, die auch die Musiker umtrieb: Was kann man weglassen, ohne dass es jemand merkt? Der Boing Ball wird nie neu gezeichnet, die unbegrenzten Bobs sind in Wahrheit einer, und für die Kefrens Bars genügt der Speicher einer einzigen Zeile. Drei Stimmen, die klingen wie fünf, und ein Ball, der aussieht wie hundert: Das ist dasselbe Handwerk.
+
+In jeder der zwölf Geschichten steckt noch ein Loch. Feuer, Tunnel, Voxel-Landschaften und Twister haben wir noch gar nicht gesucht, und das Buch *Freax* von **Tamás Polgár**, auf das sich viele Stimmen in den Foren berufen, kennen wir nur aus Zitaten. Was wir gelesen, verworfen und berichtigt haben, steht offen im Repository ([`effect-sources.md`](../museum/effect-sources.md)). Wer damals dabei war und es besser weiß: Bitte melden. Genau dafür haben wir die Lücken stehen lassen.
 
 ---
 
@@ -1589,7 +1812,7 @@ In Phase 2 wurden die digitalen Bausteine des `MOS6581_R3`-Pfads von alten Behel
 
 Für den Exact-Pfad wurden **639 Filter-Antworten über den externen Audioeingang (`EXT-IN`)** an der öffentlichen Programmierschnittstelle einer fest definierten `libresidfp`-Referenzversion gemessen. Aus diesen Black-Box-Beobachtungen generiert das Projekt eigene Kennlinien für **2.048 Grenzfrequenz-Schritte** und **16 Resonanzstufen**, ergänzt um Band-/Hochpass-Durchgriffe, additive Filterkombinationen, lineare Master-Lautstärke und die schaltplangemäße `Voice-3-OFF`-Regel.
 
-Der direkte Vergleich (`tools/sid-filter-measure.mjs`) liefert klare, ungeschönte Kennzahlen:
+Der direkte Vergleich mit dem damaligen Messskript (heute prüft `test/sid-filter.test.mjs`) lieferte klare, ungeschönte Kennzahlen:
 
 | Metrik über 639 EXT-IN-Antworten | Gemessene Abweichung |
 |---|---:|
@@ -1637,7 +1860,7 @@ Im Amiga-Worklet [`paula-exact.js`](../../js/worklets/amiga/paula-exact.js) grei
 
 ### `ym-exact.js` & `sndh-exact.js`: 2-MHz-Lockstep, Log-Summe & Polyphase-Gutachten
 
-Für den Atari ST verfolgen [`ym-exact.js`](../../js/worklets/atari/ym-exact.js) und [`sndh-exact.js`](../../js/worklets/atari/sndh-exact.js) eine konsequente **2.000.000-Hz-Lockstep-Architektur**:
+Für den Atari ST verfolgen [`ym-exact.js`](../../js/worklets/atari/ym-exact.js) und `sndh-exact.js` (heute [`sndh-machine.js`](../../js/worklets/lib/sndh-machine.js)) eine konsequente **2.000.000-Hz-Lockstep-Architektur**:
 
 1. **`YM2149Core` & `YM6Effects`:** Jeder der drei Rechteck-Oszillatoren, das 17-Bit-LFSR-Rauschen und der **32-stufige Hardware-Envelope-Generator (`YM2149_DAC32`)** rechnen exakt auf Einzeltakt-Ebene. Über `MFP_CLOCK = 2.457.600 Hz` und die Original-Vorteiler (`[0, 4, 10, 16, 50, 64, 100, 200]`) erzeugt `YM6Effects` mittels Ganzzahl-Phasenakkumulatoren **Digidrums**, **SID-Voices**, **Sinus-SID** und phasenstarren **Sync-Buzzer** ohne Jitter.
 2. **Nichtlineare `32×32×32`-ST-Knotenmischung & 1986er STF-RC-Filter:** Statt drei lineare Stimm-Outputs stumpf zu addieren, schlägt `YM2149Core` jede Taktkombination `(effA, effB, effC)` in **`YM2149_MIX32`** nach — einer `32 × 32 × 32` großen Leitwert-Tabelle, die exakt das nichtlineare Verhalten der drei Open-Emitter-Endstufen am gemeinsamen `1-kΩ`-Pulldown-Widerstand (`R8 / Q1`, `WARP = 5/3`) nachbildet. Direkt auf dieser `2-MHz`-Ebene greift **`StfOutputRC`**: der asymmetrische `1986er STF`-Tiefpass (`C10 = 0,1 µF` parallel zu `R8 = 1 kΩ`) mit unterschiedlicher Lade- (`7.693,7 Hz`) und Entladeflanke (`2.096,6 Hz`) — völlig unabhängig von der späteren Soundkarten-Abtastrate!
@@ -1649,7 +1872,7 @@ Für den Atari ST verfolgen [`ym-exact.js`](../../js/worklets/atari/ym-exact.js)
 | **48.000 Hz** | `163 + 297` | **0,811333 ms** | **−102,999 dB** |
 | **96.000 Hz** | `73 + 87` | **0,129979 ms** | **−98,939 dB** |
 
-4. **`YMTPlayer` & nativer 68000-Replay in `sndh-exact.js`:** Neben klassischen `YM3`/`YM5`/`YM6`-Streams dekodiert `ym-exact.js` auch mehrspurige **`YMT1`/`YMT2`**-Tracker-Frames mit dynamischem Master-Takt. Und mit [`sndh-exact.js`](../../js/worklets/atari/sndh-exact.js) (`SndhRenderer`) kam in v1.6.9 der nächste Meilenstein hinzu: Ein eigener 68000-Replayer führt echte, relokierbare **`.sndh`**-Maschinenprogramme (inklusive selbstgeschriebener MFP-Timer-Tricks und Spezialtreiber) direkt im Worklet aus und speist deren Schreibzugriffe auf `$FFFF8800/$FFFF8802` in **denselben `YM2149Core` samt `TwoStagePolyphaseResampler`** ein.
+4. **`YMTPlayer` & nativer 68000-Replay in `sndh-exact.js`:** Neben klassischen `YM3`/`YM5`/`YM6`-Streams dekodiert `ym-exact.js` auch mehrspurige **`YMT1`/`YMT2`**-Tracker-Frames mit dynamischem Master-Takt. Und mit `sndh-exact.js` (`SndhRenderer`) kam in v1.6.9 der nächste Meilenstein hinzu: Ein eigener 68000-Replayer führt echte, relokierbare **`.sndh`**-Maschinenprogramme (inklusive selbstgeschriebener MFP-Timer-Tricks und Spezialtreiber) direkt im Worklet aus und speist deren Schreibzugriffe auf `$FFFF8800/$FFFF8802` in **denselben `YM2149Core` samt `TwoStagePolyphaseResampler`** ein.
 
 ## 24. Wenn Erinnerung größer wird als Silizium — *Studio*, *Blade Runner* & Master-DSP
 
@@ -1700,35 +1923,69 @@ Ein subtiler Fehler fast aller Musik-Visualisierer besteht darin, den Registerzu
 * **Amiga (`Paula8364`):** Visualisiert den DIP-48-Verbund aus Register-Adressbus (`RGA8–RGA1`), `DMAL`-Anforderungen an Agnus, die vier physischen **`L-R-R-L`-DMA-Kanäle**, ihre 6-Bit-Lautstärken (`0..64`), echte Chip-RAM-Wortlängen in Bytes (`lenWords * 2 B`), die exakte Samplefrequenz (`3.546.895 / period`) und das aktive CIA-A-`$BFE001`-LED-Filter.
 * **Atari ST (`Ym2149`):** Macht den DIP-40-Baustein samt `BDIR/BC1/BC2`-Busprotokoll, IOA/IOB-Leitungen, den drei 12-Bit-Tonperioden, der 5-Bit-Rauschfrequenz-Tabelle (`NOISE_LUT_HZ` von `125.000 Hz` bis `4.032 Hz`), allen **zehn ASCII-Hüllkurvensymbolen (`YM_ENV_SHAPES`)**, aktiv-low-geschalteten Mixer-LEDs (im Ruhezustand sperrt `idleRegs[7] = 0xFF` alle sechs Gatter sauber) und Digidrum-Impulsen sichtbar.
 
-## 26. Der *Scene-DJ*, `TensionManager` & `LimitBar` v4.0.0 — 42 Demo-Effekte unter strengen Palette-Gesetzen
+## 26. Der *Scene-DJ* und das Effekte-Museum — 38 Demo-Effekte, zwei Fassungen und ein Regisseur mit Ohren
 
-Sobald der Besucher auf das Markenlogo klickt, verwandelt sich der Analyseschirm in eine lebendige Demoscene-Bühne — dirigiert vom **Scene-DJ** ([`scene-dj.js`](../../js/visuals/scene-dj.js)) aus **42 im Builder registrierten Demo-Scene-Elementen (DSEs)** ([`js/visuals/dse/registry.js`](../../js/visuals/dse/registry.js)), strikt eingeteilt in vier Ebenen (`background`, `floor`, `foreground`, `overlay`) und drei Lebenszyklen (`managed`, `permanent`, `oneshot`).
+*Stand dieses Kapitels: v1.9.8.*
 
-### Hardware-Palette statt weichgespülter Echtfarben (`hardware-constraints.js`)
+Ein Klick auf `START DEMO`, und der Analyseschirm wird zur Demo-Bühne. Regie führt der **Scene-DJ** ([`scene-dj.js`](../../js/visuals/scene-dj.js)). Er schichtet bis zu drei Effekte übereinander, Hintergrund, Boden und Vordergrund, wechselt sie aus, wenn es musikalisch passt, und treibt alles auf einen Höhepunkt zu. Sein Ensemble zählt **38 Effekte**: drei spielen auf allen Rechnern, dazu kommen elf nur für den C64, zwölf für den Amiga und zwölf für den Atari ST ([`registry.js`](../../js/visuals/dse/registry.js)). Viele ihrer Techniken kennen wir schon aus Kapitel 12c.
 
-Damit ein C64-Effekt im Browser wirklich wie 1986 aussieht — und ein Amiga-Copperbar sich unverkennbar von einem Atari-ST-Shifter-Effekt unterscheidet —, erzwingt [`hardware-constraints.js`](../../js/visuals/utils/hardware-constraints.js) historische Grafikgesetze:
+### Der DJ hört zu (`TrackMonitor` & `BeatClock`)
 
-| System | Vertikale Raster-Basis | Verbindliche Farbphysik im Scene-DJ |
+Eine Diskokugel reagiert auf Bass und pumpt bei jedem Flächenklang ziellos mit. Der Scene-DJ hat bessere Ohren. Anfangs las er nur die Chip-Register. Die sagen aber, was der Musik-Treiber verlangt, und nicht, was man davon hört. Seit v1.8.2 misst jeder Klangkern deshalb mit, wie laut jede Stimme wirklich aus dem Chip kommt, und der [`TrackMonitor`](../../js/visuals/dj/track-monitor.js) macht daraus dreierlei:
+
+* **Anschläge:** Ein Pegel, der deutlich über seinen eigenen Nachklang steigt, ist ein neuer Ton. Jeder zählt als `SOFT`, `MEDIUM` (ab einem Drittel der vollen Stärke) oder `HARD` (ab zwei Dritteln), im Ganzen und für jede Stimme einzeln.
+* **Takt:** Die [`BeatClock`](../../js/visuals/dj/beat-clock.js) findet Tempo, Schlag und Taktstrich. Bei `.mod` und `.xm` verrät ihr der Player die Zeile, die gerade spielt. Bei allen anderen Formaten sucht sie in den Anschlägen der letzten zehn Sekunden den Abstand, in dem sie sich wiederholen.
+* **Lautheit:** Verglichen wird immer mit dem Stück selbst. Eine leise Aufnahme bewegt die Bühne genauso wie eine laute.
+
+Viele Effekte ordnen ihre Teile den Stimmen des Chips zu. Man sieht dann, wer gerade spielt: drei Ketten aus Kugeln für die drei Stimmen des YM2149F, vier fallende Bänder für Paula.
+
+### Die Dramaturgie (`TensionManager`)
+
+Aus dem Gehörten formt der [`TensionManager`](../../js/visuals/dj/tension-manager.js) einen Spannungsbogen mit fünf Zuständen: `idle → playing → buildup → climax → afterglow`.
+
+* **Spannung sammeln:** Lautheit, Schwung und Neuigkeit füllen einen Zähler von `0` bis `20`. Für die Neuigkeit liest der DJ weiterhin die Register: eine neue Wellenform im SID, ein Periodensprung in Paula, ein Rauschwechsel im YM2149F. Gezählt wird auf allen drei Rechnern gleich schnell, und im *Display Setup* lässt sich das Tempo halbieren oder verdoppeln (`SLOW / NORM / FAST`).
+* **Auf die Eins warten:** Ist der Zähler voll, schlägt der Climax nicht irgendwo ein. Er wartet auf den nächsten Taktstrich, höchstens dreieinhalb Sekunden.
+* **Ausklingen:** Die erste Hälfte der Zeit gehört dem Climax, die zweite dem `afterglow`, in dem die Spannung gleichmäßig auf null fällt.
+
+### Farben, die es gab (`hardware-constraints.js`)
+
+Beide Fassungen eines Effekts halten sich an die Palette ihres Rechners:
+
+| System | Bildzeilen | Farben |
 |---|---|---|
-| **Commodore 64** | `200` Zeilen | Feste **16-Farben-Colodore-Palette** (`C64_PALETTE`, exakte VIC-II-Zuordnung über `getNearestC64Color`) |
-| **Commodore Amiga** | `256` PAL-Zeilen | **12-Bit-OCS-Palette (`4.096` Farben)** per `quantizeAmiga12Bit` plus **EHB (*Extra Half-Brite*)**-Halbierung |
-| **Atari ST** | `200` Zeilen | **9-Bit-Shifter-Palette (`512` Farben)** per `quantizeAtari9Bit` (`3` Bit je R/G/B-Kanal) |
+| **Commodore 64** | `200` | 16 feste Farben des VIC-II (`C64_PALETTE`) |
+| **Commodore Amiga** | `256` (PAL) | 12 Bit, `4.096` Farben, dazu halbhelle im EHB-Modus (*Extra Half-Brite*) |
+| **Atari ST** | `200` | 9 Bit, `512` Farben (`3` Bit je Rot, Grün und Blau) |
 
-Selbst das Ein- und Ausblenden ganzer Demo-Effekte verzichtet vollständig auf weiche Alpha-Transparenzen: `applyOrderedDitherFade` verwendet eine in `CanvasPattern` vorgerenderte **`4×4`-Ordered-Dither-Matrix** — harte Pixel, die genau in der nativen Systempalette einrasten.
+Halbdurchsichtige Farben gibt es nicht. Auch wer ein- oder ausblendet, rückt durch dunklere Farben derselben Palette oder löst das Bild in ein Punktmuster auf. Gezeichnet wird in ganzen Pixeln, die zusammen in einem einzigen Zug auf die Leinwand kommen ([`pixel-surface.js`](../../js/visuals/utils/pixel-surface.js)). Der [`StageManager`](../../js/visuals/dj/stage-manager.js) hält dazu den **50-Hz-Takt** eines PAL-Fernsehers, auch wenn der Monitor mit `60`, `120` oder `144 Hz` arbeitet. Wer mag, drosselt auf `25`, `16,7` oder `12,5 Hz`. Ein Schlag, der dabei zwischen zwei Bilder fällt, wird gemerkt und im nächsten nachgeliefert.
 
-### `TrackMonitor` & `TensionManager`: Register-Sniffing als Regisseur
+### Hätte das die alte Kiste geschafft?
 
-Eine gewöhnliche Diskokugel reagiert auf einen simplen Tiefton-RMS-Wert und pumpt bei jedem Flächensynthesizer ziellos mit. Der [`TrackMonitor`](../../js/visuals/dj/track-monitor.js) arbeitet grundlegend anders: Er schnüffelt direkt in den dekodierten Chip-Registern nach **steigenden Flanken** — `Gate-On`- und Wellenformwechsel oder weiten Filterfahrten auf dem SID, plötzlichen `vol`/`period`-Sprüngen auf Paula sowie `R13`-Hüllkurven, Rausch-Toggles und Digidrum-Triggern auf dem YM2149F — und teilt jeden Takt in `SOFT`, `MEDIUM` (`>= 1/3`) und `HARD` (`>= 2/3`) ein.
+Die richtige Palette macht noch keinen C64. Also haben wir nachgerechnet, für jeden Effekt und jeden Rechner, auf dem er spielt: Takte je Bild, Speicher, Sprites, Blitterzeit. Im Museum steht das Ergebnis als Schild daneben.
 
-Darauf setzt der [`TensionManager`](../../js/visuals/dj/tension-manager.js) eine fünfstufige Dramaturgie-Maschine (`idle -> playing -> buildup -> climax -> afterglow`):
-* **Normalisiertes Momentum + Hardware-Freshness:** Energieanstieg (auf `60 Hz` normiertes `momentum`) und frische Registerereignisse treiben die Spannung `tension` (`0..20`) an — systemkalibriert unterschiedlich schnell (`c64: 0,40`, `amiga: 0,30`, `atari: 0,65`) und skalierbar über das Profil **`SLOW / NORM / FAST`** (`rateScale = 0,5 / 1,0 / 2,0`).
-* **Anti-Blackout & 50/50-Climax/Afterglow-Split:** Verlässt ein Stück den Ruhezustand (`idle`), räumt der Regisseur alte Reste per `clearNonPermanentDSEs()` sofort beiseite; erreicht die Spannung den Höhepunkt unter voller Mehrkanal-Last (`fullBoardDrive`), hält der Climax exakt die **erste Hälfte** der längsten aktiven `climaxHold`-Zeit durch und gleitet in der **zweiten Hälfte** kontrolliert in den `afterglow` zurück.
+| Urteil | Bedeutung | C64 | Amiga | Atari ST |
+|---|---|:---:|:---:|:---:|
+| **`REAL`** | Der Originalrechner könnte es fast so zeigen | 6 | 10 | 10 |
+| **`NEAR`** | Es ginge gröber, langsamer oder mit weniger Farben | 5 | 5 | 4 |
+| **`FANTASY`** | So ginge es nicht, nur als viel einfacherer Verwandter | 3 | 0 | 1 |
 
-### Synchrones Frame-Pacing (`StageManager`) & `LimitBar` v4.0.0
+Die ganze Rechnung samt Quellen steht in [`dse_hardware_feasibility.md`](../concepts/dse_hardware_feasibility.md). Sie ist überschlagen und nicht auf echten Maschinen gemessen.
 
-Über den [`StageManager`](../../js/visuals/dj/stage-manager.js) bleiben alle DSEs an den echten **50-Hz-PAL-Rastertakt** gekoppelt — unabhängig davon, ob der Browser des Nutzers mit `60`, `120` oder `144 Hz` zeichnet. Wer den Effekt-Takt auf **`25 Hz`**, **`16,7 Hz`** oder **`12,5 Hz`** drosselt (`refreshDivisor = 1..4`), erlebt den authentischen Zweifach- oder Dreifach-Frame-Rhythmus alter Demos, ohne je einen Schlagzeug-Impuls zu verlieren: Beats, die auf einem übersprungenen Frame landen, werden pro Kanal zwischengepuffert (*Beat Latching*) und beim nächsten sichtbaren PAL-Tick exakt nachgeliefert.
+### `EXACT`: dieselbe Idee mit den Mitteln von damals
 
-Ein Musterbeispiel dieser Hardware-Disziplin ist [`LimitBar`](../../js/visuals/dse/universal/limit-bar.js) (**v4.0.0 — Demoscene Hardware Edition**): komplett **alpha-frei**, null Objekt-Allokation pro Frame und streng auf drei Welten geeicht — mit **$D020/$D021-Rasterbars und 3 SID-LEDs** beim C64, einer vorberechneten **12-Bit-OCS-Copperlist samt EHB-Unterkante, Blitter-Sweep und `L-R-R-L`-DMA-Pips** beim Amiga sowie einem **9-Bit-Shifter-Bezel, Timer-B-Split-Pulse und geclippten Bresenham-Funken (`drawAliasedLineClipped`)** beim Atari ST.
+Zu jedem Effekt gibt es eine zweite Fassung, **44** insgesamt, denn ein Effekt für alle drei Rechner braucht drei. Ein Exact-Effekt malt keine Pixel. Er schreibt in Bildspeicher und Register eines kleinen Modells, und nur dieses Modell malt: [`vic-screen.js`](../../js/visuals/dse/c64/exact/vic-screen.js) mit Farb-RAM, Zeichensatz und acht Sprites, [`ocs-screen.js`](../../js/visuals/dse/amiga/exact/ocs-screen.js) mit Bitplanes und Copperliste, [`shifter-screen.js`](../../js/visuals/dse/atari/exact/shifter-screen.js) mit 16 Farbregistern und Timer B. Was der Chip nicht kann, kann deshalb auch der Effekt nicht. Tests zählen nach, ob die Änderungen je Bild in die Rechenzeit gepasst hätten.
+
+Die Taste `X` oder der Schalter `EXACT` auf der Bühne tauscht die Fassungen mitten im Stück. Exact-Effekte stapeln sich nicht, sie laufen nacheinander wie die Parts einer echten Demo. Ein Programm für den Originalrechner ist eine Exact-Fassung trotzdem nicht. Sie zeigt, wie eines aussehen könnte.
+
+### Der Rundgang
+
+![Chiptunes Fantasy auf dem C64: oben die Border Rasters auf der Bühne, unten rechts der Reiter EFFECTS mit Erklärung, Fassung und Urteil](images/museum-effekte.png)
+
+*Der Reiter `EFFECTS`: oben läuft der Effekt allein, darunter steht, wie er gemacht ist und was dem C64 dabei schwerfällt.*
+
+Aus der Show ist ein kleines Museum geworden. Im Reiter **`EFFECTS`** steht zu allem, was gerade läuft, eine Erklärung. `SHOW ALONE` oder die Taste `S` holt einen Effekt allein auf die Bühne, `<` und `>` führen zum nächsten, und unter **`STORIES`** warten die zwölf Geschichten aus Kapitel 12c, jede mit ihren Quellen. Wer genug gesehen hat, kommt mit `BACK TO SHOW` zurück. Denn der Normalfall bleibt die Show: drei Effekte übereinander, in voller Pracht, zur Musik.
+
+Eine alte Bekannte haben wir unterwegs in den Ruhestand geschickt. Die **`LimitBar`** ([`limit-bar.js`](../../js/visuals/dse/universal/limit-bar.js)), die in früheren Ausgaben dieses Buches am Bildrand die Spannung anzeigte, ist ab Werk aus. Im *Display Setup* lässt sie sich wieder einschalten.
 
 ## 27. Elektronenstrahl und Kalibrierungsdeck — *CRT Shadow Mask*, `100-Hz`-Oszilloskop & `4096-Punkt`-FFT
 
@@ -1801,8 +2058,8 @@ Eine ehrliche technische Biographie verschweigt nicht, welche Fragen noch auf k�
 Vom ersten C64-Meilenstein in Version **1.5.0** — damals **50 automatisierte SID-Tests** ohne einen einzigen Fehler — ist *Chiptunes Fantasy* bis zur Drei-Säulen-Ausgabe (**v1.6.9** bis **v1.7.3**) zu einem ausgewachsenen Labor herangewachsen:
 
 * **Drei eigenständige Echtzeit-Taktdomänen** (`985.248 / 1.022.727 Hz`, `3.546.895 Hz`, `2.000.000 / 2.457.600 Hz`) in zehn Zero-Allocation-`AudioWorkletProcessor`-Kernen (`sid-*`, `paula-*`, `ym-*`, `sndh-exact`) hinter einem gemeinsamen Master-DSP (`bs2b`-Crossfeed + `1,0-ms`-Lookahead-Limiter).
-* **`96` automatisierte Testdateien (`test/*.test.mjs`)** plus Prüf- und Renderwerkzeuge (`tools/*.mjs`, `tools/*.py`), die digitale Verträge, Resampler, CPU/CIA/68k-Logik, DSE-Regelkonformität, CRT-Shader und Oszilloskop automatisch überwachen. Dabei gilt das ehrliche Prinzip der **Hash-Verankerung**: Verändern physische Kalibrierungsschritte (wie `v1.7.2` mit `YM2149_MIX32` und `StfOutputRC` oder erweiterte `v1.7.3`-Telemetry und In-Place-SNDH-Loops) gewollte Wellenformen, schlagen historische Hash-Anker bewusst so lange Alarm, bis die neuen Referenzartefakte geprüft und neu festgeschrieben (*re-pinned*) wurden — lieber ein ehrlicher Alarm als ein schweigender Selbstbetrug.
-* **Ein lebendiges Labor im Browser:** Wer heute auf *Living Silicon*, die Live-`TRACK_TELEMETRY`-Badges, die 42 streng palettenreinen Demo-Effekte oder das `100-Hz`-Phosphor-Oszilloskop blickt, hört drei Computer-Generationen nicht nur — er sieht jedem einzelnen Register bei der Arbeit zu.
+* **Über hundert automatisierte Testdateien (`test/*.test.mjs`)** plus Prüf- und Renderwerkzeuge (`tools/*.mjs`, `tools/*.py`), die digitale Verträge, Resampler, CPU/CIA/68k-Logik, DSE-Regelkonformität, CRT-Shader und Oszilloskop automatisch überwachen. Dabei gilt das ehrliche Prinzip der **Hash-Verankerung**: Verändern physische Kalibrierungsschritte (wie `v1.7.2` mit `YM2149_MIX32` und `StfOutputRC` oder erweiterte `v1.7.3`-Telemetry und In-Place-SNDH-Loops) gewollte Wellenformen, schlagen historische Hash-Anker bewusst so lange Alarm, bis die neuen Referenzartefakte geprüft und neu festgeschrieben (*re-pinned*) wurden — lieber ein ehrlicher Alarm als ein schweigender Selbstbetrug.
+* **Ein lebendiges Labor im Browser:** Wer heute auf *Living Silicon*, die Live-`TRACK_TELEMETRY`-Badges, die 38 palettenreinen Demo-Effekte mit ihren Exact-Fassungen oder das `100-Hz`-Phosphor-Oszilloskop blickt, hört drei Computer-Generationen nicht nur — er sieht jedem einzelnen Register bei der Arbeit zu.
 
 ---
 
@@ -1922,7 +2179,10 @@ Hochpassfilter (z. B. `16 Hz` über `C13` auf der C64-Platine bzw. `25 Hz` im At
 Digitale Schlagzeugklänge auf reinen Synthesizerchips — auf dem C64 durch tausendfache `$D418`-Lautstärkesprünge oder PWM, auf dem Atari ST durch Timer-gesteuerte 4-Bit-Schreibzugriffe über eine nichtlineare Log-DAC-Lookup-Tabelle in `R8–R10`.
 
 **DSE (Demo-Scene-Element)**  
-Eigenständiger, rein in nativen Systempaletten (`Colodore`, `12-Bit OCS/EHB`, `9-Bit Shifter`) und ohne Alpha-Blending gezeichneter Visualisierungseffekt im *Scene-DJ*.
+Ein Effekt des *Scene-DJ*, gezeichnet nur mit den Farben des jeweiligen Rechners und ohne halbdurchsichtige Flächen. Jeder hat zwei Fassungen: *Chiptunes Fantasy* für die Show und *Exact* mit den Mitteln des Originals (Kapitel 26).
+
+**DYCP**  
+*Different Y Character Position*: Lauftext, in dem jeder Buchstabe seine eigene Höhe hat. Älteste Spur im Juni 1986 (Kapitel 12c).
 
 **Hard Sync**  
 Harte Phasensynchronisation im SID, bei der ein Oszillator den Phasenzähler seines Nachbarn bei jedem eigenen Umlauf auf null zwingt — berühmt für schreiende Lead-Klänge.
@@ -2006,6 +2266,8 @@ doc/specs/emulation/c64/sid-analog-model.md
 doc/specs/emulation/c64/sid-cpu-cia-timing.md
 doc/specs/emulation/c64/sid-cores.md
 doc/specs/emulation/c64/sid-measurement-harness.md
+doc/specs/emulation/amiga/amiga-sound-chain.md
+doc/specs/emulation/amiga/amiga-measurement-tools.md
 doc/specs/emulation/atari/atari-sound-chain.md
 doc/specs/emulation/atari/atari-measurement-tools.md
 doc/specs/hipc-coso-verified-spec.md
@@ -2013,15 +2275,17 @@ doc/specs/hipc-specification.md
 doc/specs/oscilloscope_deep_dive.md
 doc/museum/c64-track-sources.md
 doc/museum/amiga-track-sources.md
+doc/museum/effect-sources.md
+doc/concepts/dse_hardware_feasibility.md
 tracks/atari/SOURCES.md
 ```
 
-### 2. Automatisierte Testsuiten (`96` Dateien unter `test/*.test.mjs`)
+### 2. Automatisierte Testsuiten (über hundert Dateien unter `test/*.test.mjs`)
 
 Ein repräsentativer Querschnitt über alle drei Chip-Kerne, CPU/Timer-Logik und Visuals lässt sich im Projektstamm direkt mit Node.js ausführen (`--expose-gc` schaltet die Zero-Allocation-GC-Prüfungen scharf):
 
 ```bash
-# C64 SID / CPU / CIA / Resampler / Multi-SID & NTSC-PAL
+# C64: SID, CPU, CIA, Resampler, Multi-SID, NTSC und PAL
 node --expose-gc --test \
   test/sid-digital.test.mjs test/sid-filter.test.mjs \
   test/sid-resampler.test.mjs test/sid-cpu-timing.test.mjs \
@@ -2029,25 +2293,29 @@ node --expose-gc --test \
   test/sid-offline.test.mjs test/sid-pin-labels.test.mjs \
   test/step1-fixes.test.mjs test/step2-clock.test.mjs
 
-# Amiga Paula / Filter / MOD & XM (zzgl. COSO/HIP-Tests bei vorhandenen lokalen Amiga-Fixtures)
+# Amiga: Paula, Filter, MOD, XM und COSO
 node --expose-gc --test \
-  test/paula-hw.test.mjs test/amiga-phase0.test.mjs \
-  test/amiga-phase1.test.mjs test/amiga-phase3.test.mjs \
-  test/amiga-phase4.test.mjs test/amiga-phase5.test.mjs
+  test/paula.test.mjs test/amiga-cores.test.mjs test/amiga-registers.test.mjs \
+  test/protracker-player.test.mjs test/fasttracker-player.test.mjs \
+  test/coso-vm.test.mjs test/coso-replayer.test.mjs
 
-# Atari ST YM2149F / 68000 / SNDH / STF-Kalibrierung (nach v1.7.2-Update ggf. Hash-Re-Pinning prüfen)
+# Atari ST: YM2149F, 68000, SNDH
 node --test \
-  test/m68k.test.mjs test/ym-parser.test.mjs test/ym6-effects.test.mjs \
-  test/ymt-player.test.mjs test/ym-resampler.test.mjs test/ym-core.test.mjs \
-  test/sndh-parser.test.mjs test/sndh-ice-depack.test.mjs \
-  test/sndh-stage0-baseline.test.mjs test/sndh-stage2-machine.test.mjs \
-  test/sndh-stage3-playback.test.mjs
+  test/ym2149.test.mjs test/atari-cores.test.mjs test/atari-reference.test.mjs \
+  test/ym-parser.test.mjs test/ym-file-player.test.mjs test/ymt-player.test.mjs \
+  test/m68k.test.mjs test/sndh-parser.test.mjs test/sndh-ice-depack.test.mjs \
+  test/sndh-machine.test.mjs
 
-# Visuals, Living Silicon, CRT Shadow Mask, Oszilloskop & v1.7.3 DSE-Physik
+# Scene-DJ, Exact-Fassungen und die Geschichten aus Kapitel 12c
 node --test \
-  test/atari-flat-shaded-trio.test.mjs test/sid-silicon-bg.rules.test.mjs \
-  test/limit-bar.test.mjs test/display-settings.test.mjs \
-  test/oscilloscope.test.mjs test/crt-shadow-mask.test.mjs
+  test/beat-clock.test.mjs test/onset-detector.test.mjs test/scene-dj-tension.test.mjs \
+  test/c64-exact.test.mjs test/amiga-exact.test.mjs test/atari-exact.test.mjs \
+  test/effect-guide.test.mjs test/effect-history.test.mjs test/book.test.mjs
+
+# Living Silicon, Oszilloskop und Bildröhre
+node --test \
+  test/living-silicon.test.mjs test/sid-silicon-bg.rules.test.mjs \
+  test/display-settings.test.mjs test/oscilloscope.test.mjs test/crt-shadow-mask.test.mjs
 ```
 
 ### 3. Offline-Worklet-Renderer & Messwerkzeuge (`tools/`)
@@ -2055,18 +2323,20 @@ node --test \
 Eigene, legal vorhandene Dateien aller drei Plattformen lassen sich offline ohne Browser direkt durch dieselben Produktions-Worklets rendern und spektral bzw. bitgenau vermessen:
 
 ```bash
-# C64 SID: Synthetische Messuhr, Filter-Vergleich, Resampler & Produktions-Worklet
+# C64: synthetische Messfälle, Resampler und ein Stück durch das echte Worklet
 node tools/sid-render.mjs --case all --check
-node tools/sid-filter-measure.mjs --check
 node tools/sid-resampler-measure.mjs
 node tools/sid-worklet-render.mjs --engine exact --input /pfad/zu/stueck.sid --seconds 20 --sample-rate 48000 --out exact.wav --report exact.json
 
-# Amiga Paula: Offline-Render mit Abgriffen für paula / zoh / a500 + Determinismus- & Blockgrößen-Check
-node tools/amiga-worklet-render.mjs --input tracks/amiga/demoscene/elysium.mod --seconds 5 --sample-rate 48000 --repeat 2 --out-prefix /tmp/paula
+# Amiga und Atari ST: Stücke aus der Bibliothek durch das echte Worklet
+node tools/amiga-worklet-render.mjs --engine exact --input demoscene/elysium.mod --seconds 20 --out elysium.wav
+node tools/atari-worklet-render.mjs --engine exact --input games/xenon/title.ym --seconds 20 --out xenon.wav
 
-# Atari ST YM2149F & SNDH: Produktions-Worklet-Render & begrenzter 68000-Korpus-Audit
-node tools/ym-worklet-render.mjs --input /pfad/zu/stueck.ym --seconds 60 --sample-rate 48000 --repeat 2 --report /tmp/ym.json
+# Atari ST: alle SNDH-Dateien eines Ordners auf dem nachgebauten 68000 ausführen
 node tools/sndh-corpus-audit.mjs --corpus tracks/atari --all-subtunes 1 --max-subtune-runs 100 --max-total-cycles 500000000
+
+# Die Bilder in Kapitel 12c und 26
+node tools/book-screenshots.mjs
 ```
 
 Jede Messung gegen `libresidfp`, `UADE`, `ST-Sound` oder `Hatari` bleibt dabei genau das, was in Kapitel 29 beschrieben wurde: ein streng kontrollierter, reproduzierbarer Vergleich von Modell zu Modell — und ein dauerhaftes Versprechen, Wahrheit über Nostalgie zu stellen.
@@ -2336,6 +2606,75 @@ Die historischen und technischen Kapitel stützen sich auf die folgenden Quellen
 
 73. **Wikipedia / secondreality1993.com / pc2000s Interview:** *Sami „Psi“ Tammilehto* (`Scream Tracker 3`, 25 effektive Kanäle, versteckte `255 "---"`-Sequenz in *Second Reality* 1993) sowie *Alexander Brandon & Michiel van den Bos* (`Impulse Tracker`, *Unreal* 1998, *Deus Ex* 2000).
 
+74. **Markku Reunanen, Patryk Wasiak & Daniel Botz: *Crack Intros: Piracy, Creativity, and Communication*, International Journal of Communication 9 (2015).**  
+    [ijoc.org/index.php/ijoc/article/download/3731/1345/14892](https://ijoc.org/index.php/ijoc/article/download/3731/1345/14892)
+
+75. **Zum Sternenfeld: Lorenz Wiest (*Reverse Engineering Star Raiders*, PoC\|\|GTFO 0x13), Wikipedia & Academic Kids (*Star Raiders*), Cass Mitchell / Muffinlabs (*Starfield*, mit dem Hinweis auf den *American Cinematographer* vom Oktober 1967).**  
+    [mcfp.felk.cvut.cz/publicDatasets/pocorgtfo/contents/articles/13-02.pdf](https://mcfp.felk.cvut.cz/publicDatasets/pocorgtfo/contents/articles/13-02.pdf)  
+    [en.wikipedia.org/wiki/Star_Raiders](https://en.wikipedia.org/wiki/Star_Raiders)  
+    [academickids.com/encyclopedia/index.php/Star_Raiders](https://academickids.com/encyclopedia/index.php/Star_Raiders)  
+    [muffinlabs.com/screensavers/2-stars](https://muffinlabs.com/screensavers/2-stars/)
+
+76. **Fred & Doug Tedsen: *Put A Rainbow In Your Atari*, COMPUTE! 21, Februar 1982.**  
+    [atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php](https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php)
+
+77. **Chroniken der C64-Szene: Recollection (*World Firsts and Records*, *Survey*, *Cracker’s Map: The Netherlands*), C64-Wiki (*Demo*, *Timetable of C64 demos*), CSDb (*Sodan*, nur im Auszug gelesen).**  
+    [atlantis-prophecy.org/recollection/?load=world_of_demos](https://www.atlantis-prophecy.org/recollection/?load=world_of_demos)  
+    [atlantis-prophecy.org/recollection (Survey)](https://www.atlantis-prophecy.org/recollection/?load=online_issues&issue=1&sub=article&id=17)  
+    [atlantis-prophecy.org/recollection (Niederlande)](https://www.atlantis-prophecy.org/recollection/?load=crackers_map&country=netherlands)  
+    [c64-wiki.com/wiki/Demo](https://www.c64-wiki.com/wiki/Demo)  
+    [c64-wiki.com/wiki/Timetable_of_C64_demos](https://www.c64-wiki.com/wiki/Timetable_of_C64_demos)  
+    [csdb.dk/scener/?id=1817](https://csdb.dk/scener/?id=1817)
+
+78. **Jesper Juul: *Too Much Fun*, Kapitel 3 (Weihnachtsdemo von 1982, offener Rahmen, Julian Rignall in *Zzap!64* vom Dezember 1986).**  
+    [jesperjuul.net/c64/3](https://jesperjuul.net/c64/3/)
+
+79. **Stefan Posthuma: *The ST Demo Scene, a History*, ST NEWS 7.3 (*Little Color Demo*, *The Union Demo*, *Punish Your Machine*).**  
+    [st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history](https://st-news.com/issues/st-news-volume-7-issue-3/reviews/the-st-demo-scene-a-history)
+
+80. **Zum Boing Ball: Gary Oberbrunner (Mitschrift eines Vortrags von RJ Mical), Jimmy Maher (*The 68000 Wars*, Part 1 & 2), Dave Farquhar, Hacker News (Aufbau der Demo).**  
+    [ftp.icm.edu.pl/packages/aminet/misc/antiq/AmigaInc.txt](https://ftp.icm.edu.pl/packages/aminet/misc/antiq/AmigaInc.txt)  
+    [filfre.net/2015/03/the-68000-wars-part-1-lorraine](https://www.filfre.net/2015/03/the-68000-wars-part-1-lorraine/)  
+    [filfre.net/2015/04/the-68000-wars-part-2-jack-is-back](https://www.filfre.net/2015/04/the-68000-wars-part-2-jack-is-back/)  
+    [dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984](https://dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984/)  
+    [news.ycombinator.com/item?id=12330689](https://news.ycombinator.com/item?id=12330689)
+
+81. **Zum Sine-Scroller: Pouët (*Fifth Dream Reprise*, *Timeline of demo effects*).**  
+    [pouet.net/prod.php?which=26551](https://www.pouet.net/prod.php?which=26551)  
+    [pouet.net/topic.php?which=9413](https://www.pouet.net/topic.php?which=9413)
+
+82. **Zu Tech-Tech und zum Wettlauf der Bobs: Pouët (*TechTech*), Daniel Botz (Demos zum Buch *Kunst, Code und Maschine*).**  
+    [pouet.net/prod.php?which=4445](https://www.pouet.net/prod.php?which=4445)  
+    [danielbotz.de/demos2.html](https://www.danielbotz.de/demos2.html)
+
+83. **Zu den Vektorbällen: *cruzer*, Liste „Vectorballs“ bei Pouët.**  
+    [pouet.net/lists.php?which=288](https://www.pouet.net/lists.php?which=288)
+
+84. **Zu den unbegrenzten Bobs: Pouët (*Megademo* und *Nishiran Preversion* der Dragons), Arnaud Carré (*Graphics Tricks from Boomers*).**  
+    [pouet.net/prod.php?which=3841](https://www.pouet.net/prod.php?which=3841)  
+    [pouet.net/prod.php?which=17731](https://www.pouet.net/prod.php?which=17731)  
+    [arnaud-carre.github.io/2024-09-08-4ktribute](https://arnaud-carre.github.io/2024-09-08-4ktribute/)
+
+85. **Zum Plasma: Wikipedia (*Plasma effect*), Pouët (*Copper dir einen*).**  
+    [en.wikipedia.org/wiki/Plasma_effect](https://en.wikipedia.org/wiki/Plasma_effect)  
+    [pouet.net/prod.php?which=14580](https://www.pouet.net/prod.php?which=14580)
+
+86. **Zu den Kefrens Bars: StingRay (*Megademo 3*, WHDLoad), Pouët (*A list of oldschool demoeffects*).**  
+    [whdload.de/demos/Alcatraz_Megademo3.html](https://whdload.de/demos/Alcatraz_Megademo3.html)  
+    [pouet.net/topic.php?which=7523&page=3](https://www.pouet.net/topic.php?which=7523&page=3)
+
+87. **Zu Glenz: Photon / Scoopex (*Stunner Dentro*), Pouët (*Megademo 8*, *Notable Glenz*, *Noobish question* mit einem Auszug aus dem Interview mit Celebrandil in *Freax*).**  
+    [scoopex1988.org/stunner-dentro.html](https://www.scoopex1988.org/stunner-dentro.html)  
+    [pouet.net/prod.php?which=5088](https://www.pouet.net/prod.php?which=5088)  
+    [pouet.net/topic.php?which=11829](https://www.pouet.net/topic.php?which=11829)  
+    [pouet.net/topic.php?which=6723](https://www.pouet.net/topic.php?which=6723)
+
+88. **Zum Drehzoomer: Demozoo (*Realtime Zoomer*), Pouët (*Syntax Terror*, *World of Commodore*), fenarinarsa.**  
+    [demozoo.org/productions/116611](https://demozoo.org/productions/116611/)  
+    [pouet.net/prod.php?which=498](https://www.pouet.net/prod.php?which=498)  
+    [pouet.net/prod.php?which=2938](https://www.pouet.net/prod.php?which=2938)  
+    [shelter.moe/@fenarinarsa/109426831413792185](https://shelter.moe/@fenarinarsa/109426831413792185)
+
 ---
 
-*Stand dieses Buches: Erweiterungsausgabe v2.2 (Three Pillars Edition + Historisches Vorspiel & Komponisten-Zugaben · Chiptunes Fantasy v1.6.9–v1.7.3) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a & 12b, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 73 verifizierte Quellen).*
+*Stand dieses Buches: Erweiterungsausgabe v2.3 (Three Pillars Edition + Historisches Vorspiel, Komponisten-Zugaben & Geschichte der Demo-Effekte · Chiptunes Fantasy v1.9.8) — Vollständig abgeschlossen (Prolog, Vorspiel V.1–V.8, Teile 1–7 inkl. Zugaben 12a, 12b & 12c, Epilog, Anhänge A–E [40 Hörbeispiele] sowie 88 Quellen).*

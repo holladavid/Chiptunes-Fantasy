@@ -17,6 +17,7 @@ export const sources = {
     carre: { title: 'Arnaud Carré: Graphics Tricks from Boomers', url: 'https://arnaud-carre.github.io/2024-09-08-4ktribute/' },
     compute: { title: 'COMPUTE! 21, Februar 1982: Put A Rainbow In Your Atari', url: 'https://atarimagazines.com/compute/issue21/Put_A_Rainbow_In_Your_Atari.php' },
     copperDirEinen: { title: 'Pouët: Copper dir einen', url: 'https://www.pouet.net/prod.php?which=14580' },
+    crackIntros: { title: 'Reunanen, Wasiak, Botz: Crack Intros, 2015', url: 'https://ijoc.org/index.php/ijoc/article/download/3731/1345/14892' },
     csdbSodan: { title: 'CSDb: Sodan', url: 'https://csdb.dk/scener/?id=1817' },
     farquhar: { title: 'Dave Farquhar: Amiga’s debut demonstration at CES, 1984', url: 'https://dfarq.homeip.net/amigas-debut-demonstration-at-ces-1984/' },
     fenarinarsa: { title: 'fenarinarsa: Zur Geschichte des Rotozoomers', url: 'https://shelter.moe/@fenarinarsa/109426831413792185' },
@@ -25,6 +26,7 @@ export const sources = {
     filfreLorraine: { title: 'Jimmy Maher: The 68000 Wars, Part 1', url: 'https://www.filfre.net/2015/03/the-68000-wars-part-1-lorraine/' },
     glenzName: { title: 'Pouët: Noobish question', url: 'https://www.pouet.net/topic.php?which=6723' },
     intuition: { title: 'Demozoo: Intuition', url: 'https://demozoo.org/groups/11451/' },
+    juul: { title: 'Jesper Juul: Too Much Fun, Kapitel 3', url: 'https://jesperjuul.net/c64/3/' },
     megademo: { title: 'Pouët: Megademo von Dragons', url: 'https://www.pouet.net/prod.php?which=3841' },
     megademo3: { title: 'WHDLoad: Megademo 3 von Alcatraz', url: 'https://whdload.de/demos/Alcatraz_Megademo3.html' },
     megademo8: { title: 'Pouët: Megademo 8 von Kefrens', url: 'https://www.pouet.net/prod.php?which=5088' },
@@ -53,28 +55,28 @@ export const sources = {
 
 export const histories = {
     starfield: {
-        lead: 'Der älteste Effekt in diesem Museum kommt nicht aus einer Demo, sondern aus einem Spiel.',
+        lead: 'Der älteste Effekt in diesem Museum kommt nicht aus einer Demo, sondern aus dem Fernsehen.',
         entries: [
             {
-                when: '1979',
-                certainty: 'proven',
-                text: 'In „Star Raiders“ für die neuen Heimcomputer von Atari fliegen einem die Sterne räumlich entgegen. Doug Neubauer hat es geschrieben, der auch den Soundchip POKEY entwarf. Fliegt man eine Kurve, dreht sich jeder Stern mit, und das ganz ohne Multiplikation. Lorenz Wiest hat den Maschinencode Befehl für Befehl zerlegt und beschreibt, wie das geht.',
-                sources: ['starRaidersCode']
+                when: '1967',
+                certainty: 'told',
+                text: 'Für die Serie Star Trek malt man schwarze Sterne auf weißen Grund und setzt sie in der Kopiermaschine hinter das Raumschiff. Das Magazin American Cinematographer erklärt den Trick im Oktober 1967.',
+                sources: ['muffinlabs']
             },
             {
-                when: 'Das Vorbild',
-                certainty: 'told',
-                text: 'Der Sprung durch den Hyperraum kommt aus Film und Fernsehen: Neubauer ließ sich von Star Trek und Star Wars anregen.',
-                sources: ['starRaiders']
+                when: '1979 oder 1980',
+                certainty: 'proven',
+                text: 'In „Star Raiders“ für die neuen Heimcomputer von Atari fliegen einem die Sterne räumlich entgegen. Doug Neubauer schreibt es 1979, angeregt von Star Trek und Star Wars. In der Kurve dreht sich jeder Stern mit, und für diese Drehung braucht er keine einzige Multiplikation. In den Handel kommt das Spiel je nach Quelle noch 1979 oder erst im März 1980.',
+                sources: ['starRaidersCode', 'starRaiders']
             },
             {
                 when: 'Anfang der 80er',
                 certainty: 'told',
-                text: 'In den Läden läuft das Sternenfeld des Spiels als Blickfang auf den Vorführgeräten und zeigt, was der Rechner kann. Genau genommen ist das schon eine Demo.',
-                sources: ['starRaidersStores']
+                text: 'Auf Messen stehen die Leute Schlange, und in den Läden läuft das Sternenfeld des Spiels als Blickfang. Es zeigt, was der Rechner kann. Genau genommen ist das schon eine Demo.',
+                sources: ['starRaiders', 'starRaidersStores']
             },
             {
-                when: 'Später',
+                when: 'Anfang der 90er',
                 certainty: 'told',
                 text: 'Als Bildschirmschoner von Windows fliegen die Sterne durch Büros in aller Welt. Microsoft nennt das eine „Simulation“.',
                 sources: ['muffinlabs']
@@ -97,10 +99,10 @@ export const histories = {
                 sources: ['compute']
             },
             {
-                when: 'Januar 1986',
-                certainty: 'told',
-                text: 'Das früheste datierte Intro mit Rasterzeilen, das wir gefunden haben, stammt von der Swedish Cracking Crew auf dem C64. Das C64-Wiki nennt den 28. Januar.',
-                sources: ['c64WikiDemo']
+                when: '1986',
+                certainty: 'proven',
+                text: 'Das früheste datierte Intro mit Rasterzeilen, das wir gefunden haben, stammt vom 28. Januar, von der Swedish Cracking Crew auf dem C64. Später im Jahr zeigt das Intro „Dynamic Duo“ Balken, die wie Rohre aus Metall aussehen.',
+                sources: ['c64WikiDemo', 'crackIntros']
             },
             {
                 when: '1987',
@@ -163,8 +165,8 @@ export const histories = {
             {
                 when: 'April 1986',
                 certainty: 'proven',
-                text: 'Die 1001 Crew aus den Niederlanden öffnet in „Border Letter 1“ auch die Seiten. Das ist viel schwerer, denn dafür muss der Prozessor in jeder einzelnen Zeile im richtigen Moment zur Stelle sein.',
-                sources: ['recollectionFirsts', 'csdbSodan']
+                text: 'Die 1001 Crew aus den Niederlanden öffnet in „Border Letter 1“ auch die Seiten. Das ist viel schwerer, denn dafür muss der Prozessor in jeder einzelnen Zeile im richtigen Moment zur Stelle sein. Im Dezember staunt Julian Rignall im Magazin Zzap!64 über ein Bild der Gruppe, das den ganzen Schirm füllt.',
+                sources: ['recollectionFirsts', 'juul']
             },
             {
                 when: '1987 bis 1989',
